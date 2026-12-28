@@ -22,7 +22,9 @@ The table is then at `http://localhost:3000/t/dev`, and `/t/dev/practice` is the
 
 ## Where it runs
 
-A Railway Function, which is a single file of at most 96 KB. So `dist/index.tsx` is only the server, and the page and the court cards are stored next to the scores on its volume. The server knows them by their fingerprint and accepts nothing else. After every deploy, run `./send.sh https://…` once. Until then the site answers "not ready". The `Dockerfile` is for moving it elsewhere.
+A Railway Function, which is a single file of at most 96 KB. So `dist/index.tsx` is only the server, and the page and the court cards are stored next to the scores on its volume. The server knows them by their fingerprint and accepts nothing else. After every deploy, run `./send.sh https://…` once. Until then the site says the table is being set up.
+
+If only the page changed, there's no need to deploy the server file again: set the variable `PAGE` to the new fingerprint that `bun build.ts` prints, then run `send.sh`. That is how it's set now. The `Dockerfile` is for moving it elsewhere.
 
 `TABLE_KEY` is the secret part of the family link. Changing it closes the old link.
 
