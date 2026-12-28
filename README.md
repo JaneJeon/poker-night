@@ -1,0 +1,33 @@
+# Family poker
+
+A private poker table for one family, with their own rules (`RULES.md`). One permanent link, up to four people, Korean or English for each person.
+
+## What's here
+
+- `src/engine.ts` the rules. No screens, no network. `bun test` checks it.
+- `src/server.ts` one Bun server. It holds the cards and sends each person only what they may see.
+- `src/client.ts` everything that happens in the browser: wording, drawing, movement, sound.
+- `src/page.ts` the layout for each screen size, the chip face and the card back.
+- `src/bot.ts` the players on the practice table.
+- `art/` the court cards, and the recordings of chips and cards.
+- `test/` the rule tests, and `deck.ts`, which draws the whole deck on one page.
+
+## Running it
+
+    bun build.ts                                        # makes dist/
+    TABLE_KEY=dev DATA_DIR=./data PORT=3000 bun dist/index.tsx
+    ./send.sh http://localhost:3000                     # hands the server its page and pictures
+
+The table is then at `http://localhost:3000/t/dev`, and `/t/dev/practice` is the table with bots.
+
+## Where it runs
+
+A Railway Function, which is a single file of at most 96 KB. So `dist/index.tsx` is only the server, and the page and the court cards are stored next to the scores on its volume. The server knows them by their fingerprint and accepts nothing else. After every deploy, run `./send.sh https://…` once. Until then the site answers "not ready". The `Dockerfile` is for moving it elsewhere.
+
+`TABLE_KEY` is the secret part of the family link. Changing it closes the old link.
+
+## Where things come from
+
+- Card figures, numbers and suit shapes: "Vectorized Playing Cards 1.3", copyright 2011 Chris Aguilar, LGPL 3. The inks, the court frame, the small corner signs and the back were matched to photographs of real Bee No. 92 cards. The ace of spades is an original drawing, because Bee's own is a trademark.
+- Sounds of chips and cards: Kenney's "Casino Audio", public domain (CC0). The knock is made in the browser.
+- The chips and the case are drawn from Jane's photographs of the real set.

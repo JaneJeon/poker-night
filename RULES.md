@@ -7,17 +7,23 @@ Jane's rules, from her messages on 28 December 2026. "Decided" marks a gap I fil
 | Chips | 1 black = 5 red, 1 red = 10 white. Everything is counted in whites. |
 | Changing chips | Always allowed at those rates, so the app does it for you. |
 | Ante | 1 white each, every hand. Decided: "1 chip" means white. |
-| Dealer | Whoever won last time. First hand: picked at random. With side pots, whoever won the most (decided). |
+| Dealer | Whoever won last time. First hand: picked at random. With side pots, whoever had the best hand, even if someone else took more chips (decided). |
 | Start | Four cards each, face down. You pick two to turn up. Everyone's turn up at once (decided). |
 | Round 1 | One card each, face up, clockwise from the dealer. The best face-up hand bets first. |
 | Round 1 bets | Open with up to 4 white. After that a raise can be any size. No black chips. |
-| Round 2 | One card each, face up, clockwise from the best face-up hand. Same betting, and black chips are allowed. |
+| Round 2 | One card each, face up, clockwise from the best face-up hand. Same betting, so the opening bet is still 4 at most, and black chips are allowed. In practice black is for raising. |
 | Round 3 | One card each, face down, same order. No limit at all. |
 | Best face-up hand | Four of a kind, three, two pair, pair, high card. Straights and flushes can't count with four cards. Suits break ties. |
 | Winner | Best five of your seven cards. |
-| Same hand twice | The suit decides: spade, diamond, heart, club. It compares the leading card: the pair, the top of the straight, the highest card. |
+| Same hand twice | The suit decides: spade, diamond, heart, club. Only when both hands are the same all the way down: with two pairs of kings, the next-highest card decides first (decided, worth asking). Then it compares the leading card: the pair, the top of the straight, the highest card. |
 | A-2-3-4-5 | The lowest straight. |
 | Smallest raise | 1 white more (decided). |
 | Out of chips | You're all in, and can only win from each person what you put in yourself (decided: the usual side pots). |
 | Broke | Take another 300. Scores keep track of it (decided). |
 | Everyone folds | The winner doesn't have to show, but can (decided). |
+| Putting out the call | Your first tap puts out what it takes to call. Every chip you tap goes on top, as in "받고 3 더" (decided). |
+| Everyone all in | The cards still to come are dealt one round at a time, then hands turn over (decided). |
+| Turning over | One hand at a time, from whoever led the betting in the last round (decided). |
+| Dealing the next hand | The winner gets about 7 seconds before the others can deal too (decided). |
+| Someone gone or slow | After 30 seconds without a connection, or 2 minutes with one, the others may go on without them. That takes two taps, and it checks for them if checking is free (decided). |
+| A new evening | Six hours after the last hand, everyone starts at 300 again and the old scores are kept to look at (decided). |
