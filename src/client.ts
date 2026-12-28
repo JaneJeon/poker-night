@@ -650,7 +650,7 @@ export function client() {
   // ------------------------------------------------------------------ keeping a human pace
   // The move that closes a round, the cards going over and the winner would otherwise all land at once.
   // So each gets its moment: S stays a step behind until the last one is up.
-  let steps: [Any, number][] = [], beat: Any = 0, newest: Any = null
+  let steps: [Any, number, boolean?][] = [], beat: Any = 0, newest: Any = null
   function play(m: Any) {
     const a = newest?.hand, b = m.hand, same = a && b && a.no === b.no
     const still = { options: null, skipIn: {}, dealIn: 0 }
@@ -671,12 +671,14 @@ export function client() {
       }
     }
     newest = m
-    steps.push([m, 0])
+    steps.push([m, 0, steps.length > 0])
     next()
   }
   function next() {
-    const [m, ms] = steps.shift()!
+    const [m, ms, waited] = steps.shift()!
     S = m
+    // Whoever deals next gets their head start from the moment the result is on the table, not from when the server knew it.
+    if (waited && m.hand?.over) m.dealIn = Math.max(m.dealIn ?? 0, performance.now() + (m.dealer === m.me || m.practice || !m.players.find((p: Any) => p.id === m.dealer)?.on ? 2500 : 7000))
     beat = steps.length ? setTimeout(next, ms) : 0
     draw()
   }
