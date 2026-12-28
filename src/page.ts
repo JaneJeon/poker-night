@@ -166,6 +166,9 @@ h2{font-size:24px}.n{font-size:26px}.stock{--w:clamp(32px,2.9vw,44px);gap:2px}.w
 .bar{grid-column:1/4;justify-content:center;gap:12px;min-height:92px}.bar button{flex:0 1 340px;font-size:24px}.quiet{font-size:22px}.quiet small{display:inline;margin-left:14px;font-size:19px}
 .look{inset:auto 0 92px}}
 
+@media (min-width:900px) and (min-height:560px) and (max-height:700px) and (min-aspect-ratio:1/1){.cloth:not(.door){grid-template-rows:minmax(0,1.15fr) minmax(0,.85fr) minmax(0,1.75fr) auto}
+.rival{grid-template-rows:auto auto 40px!important;row-gap:5px;--cw:min((100cqh - 98px)*.71,24cqw)}.rival .lane{--w:32px;height:36px}.who .stock{--w:32px;min-height:38px}.n1 .rival,.n3 .rival:nth-child(2){grid-template-rows:minmax(0,1fr) 38px!important;--cw:min((100cqh - 44px)*.71,18cqw)}
+.heap,.idle .heap{--w:32px;height:58px}.pot{gap:0}.status{font-size:25px}.me{grid-template-rows:46px minmax(0,1fr);--w:40px;padding-block:2px 10px}.rows{--cw:min(10.4cqw,(100cqh - 72px)*.71)}.bar{min-height:80px}.look{bottom:80px}}
 /* a phone on its side: the others on the left, you on the right */
 @media (max-height:559px) and (min-aspect-ratio:1/1),(max-width:899px) and (min-aspect-ratio:1/1){
 .cloth:not(.door){grid-template:auto minmax(0,1fr) auto/minmax(0,1fr) minmax(0,1.2fr)}.rivals{grid-row:1/4;border-right:1px solid #17181c1f}
