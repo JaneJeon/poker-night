@@ -106,7 +106,7 @@ export function client() {
     const pip = (x: number, y: number) => `<use href="#s${s}" width="27" height="27" transform="${y > 70 ? `rotate(180 ${x} ${y}) ` : ''}translate(${x - 13.5} ${y - 13.5})"/>`
     const corner = `<path transform="scale(.05)" d="${FIG[r]}"/><use href="#s${s > 2 ? 4 : s}" width="27" height="27" transform="translate(${(8.1 - 13.5 * w).toFixed(2)} ${(y0 - 13.5 * h).toFixed(2)}) scale(${w} ${h})"/>`
     const middle: string = c === 51 ? '<use href="#ace" width="100" height="140"/>' : SPOTS[r]?.flatMap(([side, y]: number[]) => (side ? [pip(col, y), pip(100 - col, y)] : [pip(50, y)])).join('')
-      ?? `<svg x="15" y="13.7" width="70" height="112.6" viewBox="${s * 224} ${court * 364} 224 364" preserveAspectRatio="none"><image href="/art/ART.webp" width="896" height="1092"/></svg><path d="M14.8 13.5H85.2V126.5H14.8z" fill="none" stroke="#1c3f8f" stroke-width=".7"/>`
+      ?? `<svg x="15" y="13.7" width="70" height="112.6" viewBox="${s * 224} ${court * 364} 224 364" preserveAspectRatio="none"><image href="/art/ART.webp" width="896" height="1092"/></svg><path d="M14.8 13.5H85.2V126.5H14.8z" fill="none" stroke="#0c2668" stroke-width=".7"/>`
     return `${corner}<g transform="rotate(180 50 70)">${corner}</g>${middle}`
   }
   // Chips seen from the side, as they lie in the case. Each one is turned a little differently, and
@@ -164,7 +164,7 @@ export function client() {
   function stock(n: number, slots?: (k: string, chips: string, n: number) => string) {
     return mix(n).map(([k, m]) => {
       const cols = k === 'k' ? Math.min(4, Math.ceil(m / 6)) : 1, tall = Math.ceil(m / cols), order = [1, 3, 0, 2].filter(i => i < cols)
-      const chips = m ? `<span class="wall" data-k="wall" style="--c:${cols}">${order.map(i => stack(k, Math.min(tall, m - i * tall), i + 3, `--i:${i}`)).join('')}</span>` : ''
+      const chips = m ? `<span class="wall" data-k="wall" style="--c:${cols};--t:${tall - 1 + (cols > 1 ? 3 : 0)}">${order.map(i => stack(k, Math.min(tall, m - i * tall), i + 3, `--i:${i}`)).join('')}</span>` : ''
       return slots ? slots(k, chips, m) : chips && `<span data-k="${k}">${chips}</span>`
     }).join('')
   }
@@ -319,7 +319,7 @@ export function client() {
       else bar = late ? skip(late) : quiet(T.wait(wait.join(', ')), mine ? T.chosen : '')
     } else {
       const next = !h.fresh && h.next && h.next !== h.turn ? (h.next === S.me ? T.youNext : esc(T.nextUp(who(h.next)))) : ''
-      small = (S.practice ? T.practice + ', ' : '') + (h.turn ? (h.fresh && h.turn === h.lead ? esc(T.leads(T.rounds[h.street], h.lead === S.me ? T.me : who(h.lead), T.hand(showing(h.seats.find((x: Any) => x.id === h.lead).up)))) : T.rounds[h.street]) : '')
+      small = (S.practice ? T.practice + ', ' : '') + (h.turn ? (h.fresh && h.turn === h.lead ? esc(T.leads(T.rounds[h.street], h.lead === S.me ? T.me : who(h.lead), T.hand(showing(h.seats.find((x: Any) => x.id === h.lead).up)).replace(/ /g, '\u00a0'))) : T.rounds[h.street]) : '')
       if (o && ui.x) {
         const open = h.high === 0
         say = `<small>${T.undo}</small>`

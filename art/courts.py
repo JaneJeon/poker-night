@@ -4,7 +4,7 @@ from PIL import Image
 D='/home/claude/decks/richardschneider_cardsJS/cards/'
 N=['JC','JH','JD','JS','QC','QH','QD','QS','KC','KH','KD','KS']; W,H=224,364
 # one set of inks for the whole deck, taken from photographs of three real Bee No. 92 decks with the paper as white
-INKS=[((212,0,0),(203,30,48)),((226,207,0),(244,211,44)),((19,31,103),(28,63,143)),((0,0,0),(20,20,22)),((255,255,255),(255,255,255))]
+INKS=[((212,0,0),(178,15,42)),((226,207,0),(240,212,38)),((19,31,103),(12,38,104)),((0,0,0),(20,20,22)),((255,255,255),(255,255,255))]
 src=np.array([a for a,_ in INKS],float); dst=np.array([b for _,b in INKS],np.uint8)
 sheet=Image.new('RGB',(W*4,H*3),(255,255,255))
 for i,c in enumerate(N):
