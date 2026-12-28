@@ -22,8 +22,8 @@ export function client() {
       yourTurn: 'Your turn', turn: (n: Any) => `${n}’s turn`, choose: 'Pick two to show', chosen: 'Tap a card to change your mind', chooseGo: 'Show these two',
       wait: (n: Any) => `Waiting for ${n}`, choosing: (n: Any) => `Waiting for ${n}`, rounds: ['Choosing', 'Round 1', 'Round 2', 'Last round'], sees: 'Everyone sees', only: 'Only you',
       fold: 'Fold', sure: 'Fold anyway?', free: 'Checking is free', check: 'Check', call: 'Call', bet: 'Bet', raise: 'Raise', allin: 'All in', most: 'Max', cap: 'Opening bet: 4 at most',
-      raiseTo: (n: Any) => `Raise\u00a0${n}`, betGo: (n: Any) => `Bet\u00a0${n}`, clear: 'Take back', undo: 'Tap a chip to take it back', one: (n: Any) => `Take back ${n}`, howBet: 'Tap your chips to bet', howRaise: 'Tap your chips to raise', shown: 'Show', noBlack: 'No black chips in round 1', chip: { k: 'Black', r: 'Red', w: 'White' },
-      did: { fold: 'Folded', check: 'Checked', call: 'Called', bet: 'Bet', raise: 'Raised to' }, dealer: 'Dealer', ready: 'Ready', picking: 'Picking',
+      raiseTo: (n: Any, all: Any) => `Raise\u00a0to\u00a0${all}`, betGo: (n: Any) => `Bet\u00a0${n}`, clear: 'Take all back', undo: 'Tap a chip to take it back', one: (n: Any) => `Take back ${n}`, howBet: 'Tap your chips to bet', howRaise: 'Tap your chips to raise', shown: 'Show', noBlack: 'No black chips in round 1', chip: { k: 'Black', r: 'Red', w: 'White' },
+      did: { fold: 'Folded', check: 'Checked', call: 'Called', bet: 'Bet', raise: 'Raised to' }, dealer: 'Dealer', ready: 'Ready', picking: 'Choosing',
       deal: 'Deal', next: (n: Any) => `${n} deals next`, won: (n: Any, k: Any) => `${n} won ${k}`, iWon: (k: Any) => `You won ${k}`, allFold: 'Everyone else folded',
       suit: 'Same hand, so the suit decides', main: 'Main pot', side: 'Side pot', show: 'Show cards',
       skip: (n: Any) => `Go on without ${n}`, off: 'Offline', awayTag: 'Sitting out', broke: 'Out of chips',
@@ -39,7 +39,7 @@ export function client() {
       },
       list: ['Royal flush', 'Straight flush', 'Four of a kind', 'Full house', 'Flush', 'Straight', 'Three of a kind', 'Two pair', 'One pair', 'High card'], low: 'A-2-3-4-5 is the lowest straight',
       leads: (r: Any, n: Any, b: Any) => `${r}: ${n === T.me ? 'you start' : n + ' starts'}, ${b.toLowerCase()} showing`, nextUp: (n: Any) => `Next: ${n}`, youNext: 'You’re next',
-      total: (n: Any) => `${n} in all`, nextHand: 'You’re in from the next hand', hurry: 'Everyone’s waiting for you', cardsUp: 'Cards up', restAfter: 'You’ll sit out after this hand', slow: 'That took a while, so the table moved on', no: 'Not yet', cols: ['Chips', 'Score'], practice: 'Practice',
+      total: (n: Any, all: Any) => `${n} more`, nextHand: 'You’re in from the next hand', hurry: 'Everyone’s waiting for you', cardsUp: 'Cards up', restAfter: 'You’ll sit out after this hand', slow: 'That took a while, so the table moved on', no: 'Not yet', cols: ['Chips', 'Score'], practice: 'Practice',
       again: (n: Any, free: Any) => `Tap again and ${n} ${free ? 'checks' : 'folds'}`,
       suitName: ['clubs', 'hearts', 'diamonds', 'spades'], card: (r: Any, s: Any) => `${r} of ${s}`,
     },
@@ -64,8 +64,8 @@ export function client() {
         return [`${A} 탑`, `${A} 원페어`, `${A}, ${C} 투페어`, `${A} 트리플`, run, `${A} 플러시`, `${A} 풀하우스`, `${A} 포카드`, b.run === 'top' ? '로열 스트레이트 플러시' : b.run === 'wheel' ? '백스트레이트 플러시' : `${A} 스트레이트 플러시`][b.cat]
       },
       list: ['로열 스트레이트 플러시', '스트레이트 플러시', '포카드', '풀하우스', '플러시', '스트레이트', '트리플', '투페어', '원페어', '탑 (노페어)'], low: '백스트레이트(A-2-3-4-5)는 가장 낮은 스트레이트예요',
-      leads: (r: Any, n: Any, b: Any) => `${r}: ${n}부터 (\u2060보이는\u00a0패\u00a0${b})`, nextUp: (n: Any) => `다음은 ${n}`, youNext: '다음은 나',
-      total: (n: Any) => `총 ${n}`, nextHand: '다음 판부터 함께해요', hurry: '다들 기다리고 있어요', cardsUp: '카드 공개', restAfter: '이번 판까지만 하고 쉬어요', slow: '오래 걸려서 내 차례는 넘어갔어요', no: '아니요', cols: ['칩', '점수'], practice: '연습',
+      leads: (r: Any, n: Any, b: Any) => `${r}: ${n}부터 (보이는\u00a0패\u00a0${b})`, nextUp: (n: Any) => `다음은 ${n}`, youNext: '다음은 나',
+      total: (n: Any, all: Any) => `총 ${all}`, nextHand: '다음 판부터 함께해요', hurry: '다들 기다리고 있어요', cardsUp: '카드 공개', restAfter: '이번 판까지만 하고 쉬어요', slow: '오래 걸려서 내 차례는 넘어갔어요', no: '아니요', cols: ['칩', '점수'], practice: '연습',
       again: (n: Any, free: Any) => `한 번 더 누르면 ${n} ${free ? '체크' : '다이'}`,
       suitName: ['클로버', '하트', '다이아몬드', '스페이드'], card: (r: Any, s: Any) => `${s} ${r}`,
     },
@@ -148,7 +148,7 @@ export function client() {
       if (z > a) blocks += `M${p(a, 0)}L${p((a + z) / 2, 0)}L${p(z, 0)}L${p(z, RISE)}L${p((a + z) / 2, RISE)}L${p(a, RISE)}z`
     }
     const body = `M0 31v${RISE}a50 30 0 0 0 100 0v${-RISE}`
-    const out = `<g class="c" data-c="${k}" data-k="${i}" transform="translate(${dx.toFixed(1)} ${-i * RISE})"><path d="${body}a50 30 0 0 0 -100 0z" fill="${c}"/><path d="${blocks}" fill="${b}"/><path d="${body}a50 30 0 0 1 -100 0z" fill="url(#round)"/><path d="M2.4 ${40 + RISE - 0.4}A50 30 0 0 0 97.6 ${40 + RISE - 0.4}" fill="none" stroke="#000" stroke-opacity="${k === 'k' ? 0.8 : 0.3}" stroke-width=".9"/>${faced ? `<g transform="translate(50 31) scale(1 .6)"><g class="spin" style="--c:${c};--n:${b}"><use href="#chip" x="-50" y="-50" width="100" height="100" transform="rotate(${90 - turn})"/></g></g>` : ''}</g>`
+    const out = `<g class="c" data-c="${k}" data-k="${i}" transform="translate(${dx.toFixed(1)} ${-i * RISE})"><path d="${body}a50 30 0 0 0 -100 0z" fill="${c}"/><path d="${blocks}" fill="${b}"/><path d="${body}a50 30 0 0 1 -100 0z" fill="url(#round)"/><path d="M2.4 ${40 + RISE - 0.4}A50 30 0 0 0 97.6 ${40 + RISE - 0.4}" fill="none" stroke="#000" stroke-opacity="${k === 'k' ? 0.8 : 0.3}" stroke-width=".9"/>${faced ? `<g transform="translate(50 31) scale(1 .6)"><g class="spin" style="--c:${c};--n:${b}${k === 'w' ? ';--e:.17' : ''}"><use href="#chip" x="-50" y="-50" width="100" height="100" transform="rotate(${90 - turn})"/></g></g>` : ''}</g>`
     seen.set(id, out)
     return out
   }
@@ -170,7 +170,7 @@ export function client() {
   }
   // The front door is the family's own case, open: black, blue, green, the cards, red, white, white.
   function box0() {
-    const deck = `<g transform="translate(176 66) rotate(-3)"><path d="M0 4h82v116H0z" fill="#d9d8d2"/><path d="M0 116h82v5H0z" fill="#b9b8b2"/><svg width="82" height="115" viewBox="0 0 100 140"><use href="#back"/></svg></g>`
+    const deck = `<g transform="translate(154 63) rotate(-3) scale(.97)"><rect width="80" height="121" rx="4.4" y="1" fill="#c9c8c1"/><path d="M1 117h78M1 119.4h78" stroke="#8f8e88" stroke-width=".5"/><clipPath id="corner"><rect width="80" height="112" rx="4.4"/></clipPath><rect width="80" height="112.6" rx="4.4" fill="#fff"/><g clip-path="url(#corner)"><svg width="80" height="112" viewBox="0 0 100 140"><use href="#back"/></svg></g></g>`
     const rivet = (x: number, y: number) => `<circle cx="${x}" cy="${y}" r="3.9" fill="url(#rivet)"/>`
     // round bar: dark edge, grey body, a bright band and a thin glint
     const tube = (d: string, w: number) => [['#656b72', 1, 0], ['#b3b9bf', 0.86, 0], ['#f7f9fa', 0.5, -0.1], ['#8e959c', 0.16, 0.2], ['#fff', 0.14, -0.22]].map(([c, k, o]: Any) => `<path d="${d}" stroke="${c}" stroke-width="${(w * k).toFixed(1)}" transform="translate(${(w * o * 0.6).toFixed(1)} ${(w * o).toFixed(1)})"/>`).join('')
@@ -179,12 +179,12 @@ export function client() {
     const mount = (x: number) => `<g transform="translate(${x})" fill="url(#chrome)" stroke="#7f868d" stroke-width=".6"><rect x="-14.5" y="222" width="7.5" height="29" rx="3"/><rect x="7" y="222" width="7.5" height="29" rx="3"/><path d="M-31 212h62l-4 14q-1 4-5 4h-44q-4 0-5-4z"/></g>${rivet(x - 22, 220.5)}${rivet(x + 22, 220.5)}`
     const cap = `<path d="M0 206H21l6 49H0z" fill="url(#chrome)" stroke="#7f868d" stroke-width=".6"/>${rivet(13, 230)}`, tie = 'fill="none" stroke-linecap="round" stroke="#f6f5ee" stroke-width="2"'
     return `<svg class="open" viewBox="0 0 390 300" aria-hidden="true"><filter id="soft" x="-20%" y="-20%" width="140%" height="150%"><feGaussianBlur stdDeviation="3.2"/></filter>
-      ${side('k', 37, 4.4, 50, 12, 24, false, 3)}${side('b', 37, 4.4, 50, 66, 24, false, 8)}${side('g', 37, 4.4, 50, 120, 24, false, 5)}${deck}${side('r', 34, 4.4, 40, 268, 38, false, 4)}${side('w', 34, 4.4, 34, 312, 36, false, 9)}${side('w', 34, 4.4, 34, 349, 36, false, 2)}
-      <g filter="url(#soft)" fill="none" stroke="#0b0c10" stroke-opacity=".34"><path d="M0 256H390" stroke-width="7"/><path d="${grip}" stroke-width="11" transform="translate(4 8)"/><path d="${loop(66)}${loop(324)}" stroke-width="4" transform="translate(3 5)"/><circle cx="283" cy="310" r="21" fill="#0b0c10" fill-opacity=".34"/></g>
+      ${side('k', 40, 4.1, 43, 11, 24, false, 3)}${side('b', 40, 4.1, 43, 58, 24, false, 8)}${side('g', 40, 4.1, 43, 105, 24, false, 5)}${deck}${side('r', 40, 4.1, 43, 242, 24, false, 4)}${side('w', 40, 4.1, 43, 289, 24, false, 9)}${side('w', 40, 4.1, 43, 336, 24, false, 2)}
+      <g filter="url(#soft)" fill="none" stroke="#0b0c10" stroke-opacity=".34"><path d="M0 256H390" stroke-width="7"/><path d="${grip}" stroke-width="11" transform="translate(4 8)"/><path d="${loop(66)}${loop(324)}" stroke-width="4" transform="translate(3 5)"/><ellipse rx="19" ry="26" transform="translate(287 311) rotate(-16)" fill="#0b0c10" fill-opacity=".34"/></g>
       <rect y="206" width="390" height="50" fill="url(#alu)"/><rect y="220" width="390" height="20" fill="url(#bead)"/>${cap}<g transform="translate(390) scale(-1 1)">${cap}</g>
-      ${latch(66)}${latch(324)}<path d="M266 293C262 276 252 265 239 267" ${tie}/><g fill="none" stroke-linejoin="round">${tube(grip, 12.5)}</g>${mount(147)}${mount(243)}
-      <g style="--c:#ebe8dc;--n:#25347c" transform="rotate(14 280 303)"><use href="#chip" x="254" y="277" width="52" height="52"/></g><circle cx="266" cy="293" r="2.4" fill="#77786f"/>
-      <g stroke="#0003" transform="translate(.6 1.2)"><path d="M239 267C233 269 236 277 246 279C260 282 270 289 282 302L300 314" fill="none" stroke-width="2.4"/></g><path d="M266 293L282 302M239 267C233 269 236 277 246 279C260 282 270 289 282 302L300 314" ${tie}/><circle cx="282" cy="302" r="3.2" fill="#fbfaf5" stroke="#c6c5ba" stroke-width=".6"/></svg>`
+      ${latch(66)}${latch(324)}<path d="M270.4 286.6C265 275 253 265 239 267" ${tie}/><g fill="none" stroke-linejoin="round">${tube(grip, 12.5)}</g>${mount(147)}${mount(243)}
+      <g style="--c:#ebe8dc;--n:#25347c;--e:.16"><g transform="translate(285.4 305.6) rotate(-16) scale(.72 1)" fill="#b9b6a8"><circle r="26"/></g><use href="#chip" x="-26" y="-26" width="52" height="52" transform="translate(284 305) rotate(-16) scale(.72 1) rotate(20)"/></g><ellipse cx="270.4" cy="286.6" rx="1.9" ry="2.3" fill="#6d6e66"/>
+      <path d="M239 267C233 269 236 277 246 279C258 281 264 283 270.4 286.6" fill="none" stroke="#0003" stroke-width="2.2" transform="translate(.6 1.2)"/><path d="M239 267C233 269 236 277 246 279C258 281 264 283 270.4 286.6" ${tie}/></svg>`
   }
     // `at` is when a card leaves the dealer's hand, in milliseconds. Cards already on the table have none.
   function card(c: number, o: { cls?: string; tap?: boolean; on?: boolean; at?: number | null } = {}) {
@@ -229,16 +229,16 @@ export function client() {
   }
 
   let S: Any = null, ui: Any = { sel: [], lie: null, look: '', why: '', skip: '', hand: 0, x: 0, sure: false, end: false, sent: false, note: '', draft: '' }
-  let online = false, seenNews = 0, wasMine = false, soon: Any = 0
+  let online = false, seenNews = 0, wasMine = false, wasFree = false, soon: Any = 0
   const nm = (p: Any) => (p.name === '~me' ? T.me : p.name[0] === '~' ? T.bot(p.name.slice(1)) : p.name)
   // Next to a small row of cards there's only room for the kind of hand.
-  const tag = (b: Any) => (b.cat < 2 ? T.hand(b) : T.list[b.cat === 8 && b.run === 'top' ? 0 : 9 - b.cat])
+  const tag = (b: Any) => (b.cat < 4 || b.cat === 7 || lang === 'ko' ? T.hand(b) : T.list[b.cat === 8 && b.run === 'top' ? 0 : 9 - b.cat])
   const who = (id: string) => { const p = S.players.find((p: Any) => p.id === id); return p ? nm(p) : '' }
   const btn = (act: string, label: string, cls = '', arg = '', off = false) =>
     `<button data-k="${act}${arg}" class="${cls}" data-do="${act}" data-arg="${esc(arg)}"${off || ((ui.sent || !online) && !/sheet|end|night0|ask/.test(act)) ? ' disabled' : ''}>${label}</button>`
 
   // The deck lies in front of whoever deals, so it also says who that is.
-  const deck = (id: string) => (S.hand && S.dealer === id ? `<i class="deck" data-k="deck" role="img" aria-label="${T.dealer}"><svg viewBox="0 0 100 140" aria-hidden="true"><use href="#back"/></svg></i>` : '')
+  const deck = (id: string) => (S.hand && S.dealer === id ? `<i class="deck" data-k="deck" role="img" aria-label="${T.dealer}"><svg viewBox="12.5 17.5 25 35" aria-hidden="true"><use href="#back" width="100" height="140"/></svg></i>` : '')
   // Once hands are compared, the five that count lie together and the other two are greyed.
   // They're laid out the way people do it: pairs and threes first, then from high to low.
   const sorted = (cards: number[], five?: number[]) => {
@@ -280,7 +280,7 @@ export function client() {
   function middle(status: string, small = '') {
     const h = S.hand, live = h && !h.over
     return `<section data-k="pot" class="patch pot ${live ? '' : 'idle'}"><div class="heap" data-k="heap">${live ? heap(potIn(h), h.street !== 1) : ''}</div>
-      <div class="words"><p class="status" role="status">${status || `<small>${T.pot}</small> <b class="sum">${potIn(h)}</b>`}</p><p class="small">${ui.note ? esc(ui.note) : small}</p></div>${btn('sheet', T.sheet, 'plain')}</section>`
+      <div class="words"><p class="status" role="status">${status || `<small>${T.pot}</small> <b class="sum">${potIn(h)}</b>${h.pot > potIn(h) ? ` <small class="in">+${h.pot - potIn(h)}</small>` : ''}`}</p><p class="small">${ui.note ? esc(ui.note) : small}</p></div>${btn('sheet', T.sheet, 'plain')}</section>`
   }
 
   function table() {
@@ -304,7 +304,7 @@ export function client() {
       small = S.practice ? T.practice : ''
       bar = (S.players.length < 4 && !S.practice ? btn('invite', T.invite, 'w') : '') + (me.chips < 1 ? btn('stack', T.more, 'r') : missing ? '' : dealer)
     } else if (over) {
-      const won = Object.keys(over.gain).sort((a, b) => over.gain[b] - over.gain[a]), best = over.gain[S.me] ? S.me : won[0]
+      const won = Object.keys(over.gain).sort((a, b) => over.gain[b] - over.gain[a]), best = over.gain[S.me] ? S.me : over.pots[0].win
       status = best === S.me ? T.iWon(over.gain[best]) : esc(T.won(who(best), over.gain[best]))
       small = !over.showdown ? T.allFold : over.bySuit ? `${T.suit} ${[3, 2, 1, 0].map(suit).join(' &gt; ')}` : won.filter(id => id !== best).map(id => `${esc(who(id))}\u00a0+${over.gain[id]}`).join(', ')
       const canShow = s && !over.shown.includes(S.me)
@@ -323,13 +323,13 @@ export function client() {
       else bar = late ? skip(late) : quiet(T.choosing(wait.join(', ')), mine ? T.chosen : '')
     } else {
       const next = !h.fresh && h.next && h.next !== h.turn ? (h.next === S.me ? T.youNext : esc(T.nextUp(who(h.next)))) : ''
-      small = (S.practice ? T.practice + ', ' : '') + (h.turn ? (h.fresh && h.turn === h.lead ? esc(T.leads(T.rounds[h.street], h.lead === S.me ? T.me : who(h.lead), T.hand(showing(h.seats.find((x: Any) => x.id === h.lead).up)).replace(/ /g, '\u00a0'))) : T.rounds[h.street]) : h.run ? T.rounds[h.street] : '')
+      small = (S.practice ? T.practice + ', ' : '') + (h.turn ? (h.fresh && h.turn === h.lead ? esc(T.leads(T.rounds[h.street], h.lead === S.me ? T.me : who(h.lead), T.hand(showing(h.seats.find((x: Any) => x.id === h.lead).up)).replace(/ /g, '\u00a0'))).replace(/\([^(]*\)$/, m => `<span class="whole">${m}</span>`) : T.rounds[h.street]) : h.run ? T.rounds[h.street] : '')
       if (o && ui.x) {
         const open = h.high === 0
         say = `<small class="u">${T.undo}</small>`
-        bar = btn('clear', T.clear, 'k') + btn('raise', me.chips + s.bet === h.high + ui.x ? `${T.allin}<small>${o.call + ui.x}</small>` : open ? T.betGo(ui.x) : `${T.raiseTo(ui.x)}<small>${T.total(h.high + ui.x)}</small>`, 'r')
+        bar = btn('clear', T.clear, 'k') + btn('raise', me.chips + s.bet === h.high + ui.x ? `${T.allin}<small>${o.call + ui.x}</small>` : open ? T.betGo(ui.x) : `${T.raiseTo(ui.x, h.high + ui.x)}<small>${T.total(ui.x, h.high + ui.x)}</small>`, 'r')
       } else if (o) {
-        say = `<b>${T.yourTurn}</b>${hurry ? `<small>${T.hurry}</small>` : ui.sure ? `<small>${T.free}</small>` : o.max && !lay ? `<small>${h.high ? T.howRaise : T.howBet}</small>` : ''}`
+        say = `<b>${T.yourTurn}</b>${hurry ? `<small>${T.hurry}</small>` : ui.sure ? `<small>${T.free}</small>` : o.max && !lay ? `<small class="how">${h.high ? T.howRaise : T.howBet}</small>` : ''}`
         bar = btn('fold', ui.sure ? T.sure : T.fold, 'k') + (o.check ? btn('check', T.check, 'w') : o.call === me.chips ? btn('call', `${T.allin}<small>${T.call} ${o.call}</small>`, 'r') : btn('call', `${T.call} ${o.call}`, 'w'))
       } else if (late) bar = (S.players.find((p: Any) => p.id === late)?.on ? quiet(esc(T.turn(who(late)))) : '') + skip(late)
       else if (h.turn) bar = quiet(esc(T.turn(who(h.turn))), next)
@@ -365,7 +365,7 @@ export function client() {
       <section data-k="me" class="patch me ${live ? 'live' : ''} ${gain ? 'won' : ''} ${h && !mine ? 'out' : ''}">
         ${s && (h.street || over) ? `<div class="lane" data-k="lane"><div class="put ${ui.x ? 'held' : ''}" data-k="put">${put}</div><p class="say" data-k="say">${say}</p>${all}</div>` : ''}${hand}
         <div class="name" data-k="name"><h2><span>${esc(nm(me))}</span><b class="n">${left}</b>${deck(S.me)}</h2><p class="did">${s?.folded ? T.did.fold : me.away && !(mine && !over) ? T.awayTag : best && mine ? esc(T.hand(best)) : ''}</p></div>
-        <div class="mychips" data-k="mychips"><b class="n">${left}</b><div class="stock" data-k="stock">${stock(left, (k, chips, n) => `<button data-k="${k}" class="slot ${o && ((k === 'k' && h.street === 1) || (o.max ? o.max - h.high - ui.x : 0) < VAL[k]) ? 'shut' : ''}" data-do="add" data-arg="${VAL[k]}" aria-label="${T.chip[k]} ${VAL[k]}, ×${n}">${chips}<b>${VAL[k]}</b></button>`)}</div></div></section>
+        <div class="mychips" data-k="mychips">${o?.max && !ui.x ? `<p class="tip" data-k="tip"><small>${h.high ? T.howRaise : T.howBet}</small>${all.replace('data-k="push"', 'data-k="push2"')}</p>` : ''}<b class="n">${left}</b><div class="stock" data-k="stock">${stock(left, (k, chips, n) => `<button data-k="${k}" class="slot ${o && ((k === 'k' && h.street === 1) || (o.max ? o.max - h.high - ui.x : 0) < VAL[k]) ? 'shut' : ''}" data-do="add" data-arg="${VAL[k]}" aria-label="${T.chip[k]} ${VAL[k]}, ×${n}">${chips}<b>${VAL[k]}</b></button>`)}</div></div></section>
       <nav data-k="bar" class="bar">${bar}</nav>${close}</main>`
   }
 
@@ -402,8 +402,8 @@ export function client() {
     }
     const warp = Array.from({ length: N / 2 }, thread), weft = Array.from({ length: N / 2 }, thread)
     for (let y = 0, i = 0; y < N; y++) for (let x = 0; x < N; x++, i += 4) {
-      const over = ((x >> 1) + (y >> 1)) & 1, v = 227 + (over ? warp[x >> 1][y] * 1.5 + weft[y >> 1][x] * 0.4 : weft[y >> 1][x] * 1.5 + warp[x >> 1][y] * 0.4) + ((x & y & 1) ? -5 : 1) + Math.random() * 3
-      px.data[i] = v + 1; px.data[i + 1] = v; px.data[i + 2] = v - 5; px.data[i + 3] = 255
+      const over = ((x >> 1) + (y >> 1)) & 1, v = 225 + (over ? warp[x >> 1][y] * 1.5 + weft[y >> 1][x] * 0.4 : weft[y >> 1][x] * 1.5 + warp[x >> 1][y] * 0.4) + ((x & y & 1) ? -5 : 1) + Math.random() * 3
+      px.data[i] = v; px.data[i + 1] = v; px.data[i + 2] = v - 3; px.data[i + 3] = 255
     }
     g.putImageData(px, 0, 0)
     doc.documentElement.style.setProperty('--cotton', `url(${c.toDataURL()})`)
@@ -595,7 +595,12 @@ export function client() {
     const now = performance.now(), bar = `${S?.hand?.n} ${S?.hand?.street} ${ui.sure} ${ui.skip} ${[...root.querySelectorAll('.bar [data-k]')].map((b: Any) => b.dataset.k)}`
     if (bar !== ui.bar) { ui.bar = bar; ui.fresh = now; for (const b of root.querySelectorAll('.bar button')) b.animate([{ opacity: 0.35 }, { opacity: 0.35, offset: 0.5 }, { opacity: 1 }], { duration: (b as Any).dataset.do === 'fold' && now - (ui.put ?? -9e3) < 200 ? 1400 : 650 }) }
     if (live && !wasMine) { chime([660, 880]); navigator.vibrate?.(60) }
-    wasMine = live
+    // Your chips stir when the turn comes to you: these are what you bet with.
+    if (S?.options?.max && !wasFree && !calm.matches) root.querySelectorAll('.mychips .slot:not(.shut)').forEach((b: Any, i: number) => {
+      const top = [...b.querySelectorAll('.stack:last-child g.c')].at(-1)
+      top?.animate([{ translate: '0 0' }, { translate: '0 -30px', offset: 0.42, easing: 'ease-in' }, { translate: '0 0' }], { duration: 300, delay: 420 + i * 130, easing: 'ease-out' })
+    })
+    wasMine = live; wasFree = !!S?.options?.max
     clearTimeout(soon)
     const next = Math.min(...[...Object.values(S?.skipIn ?? {}), S?.dealIn ?? 0, S?.hand && !S.hand.over ? S.since + 45e3 : 0].map(Number).filter(n => n > now))
     if (next < Infinity) soon = setTimeout(draw, next - now + 60)
