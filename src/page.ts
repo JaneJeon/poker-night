@@ -9,7 +9,7 @@
 import { readFileSync } from 'node:fs'
 import { client } from './client'
 
-const TAPE = readFileSync('art/tape.mp3').toString('base64')
+const TAPE = readFileSync(new URL('../art/tape.mp3', import.meta.url)).toString('base64')
 
 export const CSS = `
 :root{--ink:#17181c;--soft:#494d54;--navy:#25347c;--red:#b3202a;--pip:#b20f2a;--ivory:#ebe8dc;--velvet:#101114;--cloth:#e4e3df;
@@ -33,7 +33,7 @@ ul,ol{list-style:none}a{color:inherit;text-underline-offset:4px}
 @keyframes spin{from{transform:rotate(-150deg)}}
 .stock,.put,.bet,.more{display:flex;align-items:flex-end}.stock>*,.bet>*,.more>*{position:relative;flex:none}
 .stock{--w:30px;gap:1px}.who .stock{height:43px}
-.wall{position:relative;display:block;--lap:.44;width:calc(var(--w)*(1 - var(--lap) + var(--lap)*var(--c)));height:calc(var(--w)*(.69 + .07*var(--t)))}.wall .stack{position:absolute;bottom:0;left:calc(var(--w)*var(--lap)*var(--i))}.wall .stack[style*="i:1"],.wall .stack[style*="i:3"]{bottom:calc(var(--w)*.2)}
+.wall{position:relative;display:block;--lap:.44;width:calc(var(--w)*(1 - var(--lap) + var(--lap)*var(--c)));height:calc(var(--w)*(.69 + .064*var(--t)))}.wall .stack{position:absolute;bottom:0;left:calc(var(--w)*var(--lap)*var(--i))}.wall .stack[style*="i:1"],.wall .stack[style*="i:3"]{bottom:calc(var(--w)*.2)}
 /* a bet: colours set down close together, blacks a little behind */
 .bet>*+*,.more>*+*{margin-left:calc(var(--w)*-.08)}.bet>:nth-child(2),.more>:nth-child(2){translate:0 calc(var(--w)*.14)}
 .heap{position:relative;font-size:var(--w)}.heap .stack{position:absolute;left:50%;top:56%;margin:-.345em -.5em}
@@ -53,10 +53,10 @@ h2{font-size:19px;font-weight:700;line-height:1.2;white-space:nowrap;display:fle
 .rival .did{font-size:13.5px;line-height:1.15;min-height:0;white-space:normal;text-align:center;text-wrap:balance}.did{font-size:15px;min-height:1.3em;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .out{background:#17181c0f}.out :is(h2,.n,.did){color:var(--soft);font-weight:500}
 
-.card{position:relative;display:block;width:100%;aspect-ratio:5/7;border-radius:calc(var(--cw)*.055);overflow:hidden;background:#fff;color:var(--ink);box-shadow:0 0 0 .75px #17181c80,0 1px 3px #0000003d}
-.card.r{color:var(--pip)}
+.card{position:relative;display:block;width:100%;aspect-ratio:5/7;border-radius:calc(var(--cw)*.055);overflow:hidden;background:#fff;color:var(--ink);box-shadow:0 0 0 .5px #17181c42,0 1px 3px #0000003d}
+.card.k{color:#101114}.card.r{color:var(--pip)}
 .card .cover{position:absolute;inset:0;z-index:1;box-shadow:0 1px 4px #0008}.card svg{display:block;width:100%;height:100%;fill:currentColor}
-.back{box-shadow:0 0 0 .75px #ffffffa6,-1px 1px 4px #00000070}
+.back{box-shadow:0 0 0 .4px #ffffff80,-1px 1px 3px #00000075}
 .dim::after{content:"";position:absolute;inset:0;background:#b9b9b38c}
 .cards{display:flex}.cards li{position:relative;flex:0 1 var(--cw);min-width:0}.cards li>.card{width:var(--cw)}.cards li:last-child{flex-shrink:0}
 .gone .cards,.cards.gone{filter:grayscale(.55) opacity(.42)}.gone p{visibility:hidden}
@@ -182,25 +182,40 @@ h2,.n{font-size:17px}.did{font-size:14px}.deck{width:14px;height:20px}
 .mychips .stock{--w:38px;gap:6px;height:60px}.mychips .n{font-size:21px}.name .did{font-size:15px}.bar{min-height:calc(72px + env(safe-area-inset-bottom));padding-top:15px}.bar button{font-size:20px}h1{font-size:40px}.case{padding-top:12px}.case svg.open{margin-top:6px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 `
-// The chip face, copied from the family's white chip with the photo flattened to a circle: six straight
-// blocks at the rim, an embossed die in every gap, and twelve dashes on a fine groove, one under each.
-const spots: Record<number, number[][]> = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]], 5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]] }
-const die = (n: number, i: number) => `<g transform="rotate(${i * 60 + 30}) translate(0 -40.4)"><path d="M-5.6-6.2H5.6V5H-5.6z" fill="none" stroke="#000" stroke-opacity=".2" stroke-width=".9"/><path d="M-4.2-4.8H4.2V3.7H-4.2z" fill="none" stroke="#000" stroke-opacity=".1" stroke-width=".7"/>${spots[n].map(([x, y]) => `<circle cx="${x * 2.5}" cy="${y * 2.5 - 0.5}" r="1"/>`).join('')}</g>`
+// The chip face, measured off the family's own chips and photos of the same type: six blocks at the rim that
+// narrow a little inwards; in every gap an engraved die, one square with a second groove along its outer and
+// right-hand side; and twelve dashes filling a sunken ring. Matte plastic, so no shine and no drawn outline.
+const at = 3.1, spots: Record<number, number[][]> = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]], 5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6: [[-1, -1.05], [1, -1.05], [-1, 0], [1, 0], [-1, 1.05], [1, 1.05]] }
+const die = (n: number, i: number) => `<g transform="rotate(${i * 60 + 30}) translate(0 -40.4)"><g fill="none" stroke-width="1"><path d="M-5.6-5.6H5.6V5.6H-5.6zM-3.8-7.7H5M7.7-5V3.8" stroke="#000" stroke-opacity=".3"/><path d="M-4.7 4.7V-4.7H4.7" stroke="#fff" stroke-opacity=".12" stroke-width=".7"/></g>${spots[n].map(([x, y]) => `<circle cx="${(x * at).toFixed(1)}" cy="${(y * at).toFixed(1)}" r="1.22"/>`).join('')}</g>`
 const six = (f: (i: number) => string) => [0, 1, 2, 3, 4, 5].map(f).join('')
+// The back, from photographs of Bee's diamond back No. 67: ropes crossing at a slant. Between two crossings a rope
+// has three white blocks with hairlines between them, and every crossing is one clean white diamond.
+function rope() {
+  const half = 0.19, hair = 0.022, long = (1 - 2 * half) / 3
+  const box = (u0: number, u1: number, v0: number, v1: number) => 'M' + [[u0, v0], [u1, v0], [u1, v1], [u0, v1]].map(([u, v]) => `${((u + v) * 3.125).toFixed(2)} ${((u - v) * 4.375).toFixed(2)}`).join('L') + 'z'
+  let d = ''
+  for (let i = -1; i < 3; i++) for (let j = -2; j < 2; j++) {
+    d += box(i - half + hair, i + half - hair, j - half + hair, j + half - hair)
+    for (let k = 0; k < 3; k++) { const a = half + k * long + hair, b = half + (k + 1) * long - hair, w = half - 0.012; d += box(i + a, i + b, j - w, j + w) + box(i - w, i + w, j + a, j + b) }
+  }
+  return d
+}
 export const ART = `<svg width="0" height="0" style="position:absolute" aria-hidden="true">
 <symbol id="s0" viewBox="0 0 540 540"><path d="M204 525c26-52 45-105 48-161c3-21-9-21-11-7c-37 140-230 102-224-29c6-106 111-129 166-94c22 13 21 5 9-8c-82-91-32-209 78-211c119 7 150 133 77 207c-9 9-29 37 1 17c74-52 177 4 175 85c-4 149-186 160-225 36c-4-14-15-21-12 2c6 43 17 107 49 163z"/></symbol>
 <symbol id="s1" viewBox="0 0 540 540"><path d="M163 14c63-5 96 50 103 93c4 6 6 5 7-1c4-55 53-100 98-94c75 1 120 84 107 154c-15 85-61 137-96 190c-40 55-93 134-110 172c0 0-54-82-124-178c-47-65-84-135-88-195c-4-69 24-131 103-141z"/></symbol>
 <symbol id="s2" viewBox="0 0 540 540"><path d="M72 272c88-86 146-180 202-271c49 100 119 187 194 271c-81 84-143 173-194 267c-56-96-115-184-202-267z"/></symbol>
 <symbol id="s3" viewBox="0 0 540 540"><path d="M251 372c0-18-14-18-14-5c-1 66-57 99-98 91c-63-12-83-74-82-111c2-113 116-197 219-342c75 131 199 234 207 335c10 135-161 185-185 28c-2-11-15-16-14 0c4 43-1 61 47 167l-127 0c28-50 45-111 47-163z"/></symbol>
-<symbol id="s4" viewBox="0 0 540 540"><path d="M270 12C330 110 490 240 490 343C490 405 445 437 388 437C348 437 320 418 308 394C304 386 296 386 296 394C296 440 322 490 360 525H180C218 490 244 440 244 394C244 386 236 386 232 394C220 418 192 437 152 437C95 437 50 405 50 343C50 240 210 110 270 12z"/></symbol>
-<symbol id="chip" viewBox="-50 -50 100 100"><clipPath id="disc"><circle r="49.4"/></clipPath><circle r="49.4" fill="var(--c)"/><g fill="var(--n)"><g clip-path="url(#disc)">${six(i => `<path transform="rotate(${i * 60})" d="M-7.3-50v10.6q0 1.5 1.5 1.5H5.8q1.5 0 1.5-1.5V-50z"/>`)}</g>${[6, 4, 3, 1, 5, 2].map(die).join('')}</g><g fill="none"><circle r="31.2" stroke="var(--n)" stroke-width="2.3" stroke-dasharray="7.4 8.936" stroke-dashoffset="3.7"/><g stroke="#000"><circle r="29.7" stroke-opacity=".24" stroke-width=".7"/><circle r="32.8" stroke-opacity=".13" stroke-width=".6"/><circle r="46.6" stroke-opacity=".12" stroke-width=".7"/><circle r="49.4" stroke-opacity=".42" stroke-width="1.1"/></g></g></symbol>
+<symbol id="s4" viewBox="0 0 540 540"><path d="M270 12C330 106 490 226 490 324C490 384 446 414 390 414C350 414 321 396 308 372C304 365 296 365 296 373C296 432 322 488 362 526H178C218 488 244 432 244 373C244 365 236 365 232 372C219 396 190 414 150 414C94 414 50 384 50 324C50 226 210 106 270 12z"/></symbol>
+<symbol id="s5" viewBox="0 0 540 540"><path d="M270 22C337 22 388 70 388 134C388 176 368 208 338 232C330 239 335 247 345 243C358 238 374 235 390 235C455 235 505 283 505 345C505 408 455 456 390 456C345 456 310 434 292 398C288 390 282 391 283 400C288 452 312 496 350 526H190C228 496 252 452 257 400C258 391 252 390 248 398C230 434 195 456 150 456C85 456 35 408 35 345C35 283 85 235 150 235C166 235 182 238 195 243C205 247 210 239 202 232C172 208 152 176 152 134C152 70 203 22 270 22z"/></symbol>
+<symbol id="s6" viewBox="0 0 540 540"><path d="M270 24C334 122 392 196 460 270C392 344 334 418 270 516C206 418 148 344 80 270C148 196 206 122 270 24z"/></symbol>
+<symbol id="chip" viewBox="-50 -50 100 100"><clipPath id="disc"><circle r="49.6"/></clipPath><circle r="49.6" fill="var(--c)"/><g fill="var(--n)"><g clip-path="url(#disc)">${six(i => `<path transform="rotate(${i * 60})" d="M-7.9-51 -7.2-40.2q.1 1.3 1.4 1.3H5.8q1.3 0 1.4-1.3L7.9-51z"/>`)}</g>${[6, 2, 3, 1, 5, 4].map(die).join('')}</g><g fill="none"><circle r="31.9" stroke="#000" stroke-opacity=".1" stroke-width="3"/><circle r="31.9" stroke="var(--n)" stroke-width="2.4" stroke-dasharray="9.1 7.603" stroke-dashoffset="4.55"/><circle r="49.5" stroke="#000" stroke-opacity=".2" stroke-width=".5"/></g></symbol>
 <linearGradient id="round" x2="1" y2="0"><stop stop-opacity=".22"/><stop offset=".25" stop-opacity=".13"/><stop offset=".6" stop-opacity=".13"/><stop offset="1" stop-opacity=".32"/></linearGradient>
-<radialGradient id="shade"><stop stop-opacity=".62"/><stop offset=".72" stop-opacity=".5"/><stop offset="1" stop-opacity="0"/></radialGradient>
+<radialGradient id="shade"><stop stop-opacity=".5"/><stop offset=".7" stop-opacity=".36"/><stop offset="1" stop-opacity="0"/></radialGradient>
 <linearGradient id="chrome" x2="0" y2="1"><stop stop-color="#fdfefe"/><stop offset=".2" stop-color="#c6cbd0"/><stop offset=".42" stop-color="#f1f3f4"/><stop offset=".58" stop-color="#a3aab0"/><stop offset=".8" stop-color="#dde0e3"/><stop offset="1" stop-color="#868d94"/></linearGradient>
 <radialGradient id="rivet" cx=".38" cy=".32" r=".75"><stop stop-color="#fff"/><stop offset=".45" stop-color="#b4bac0"/><stop offset="1" stop-color="#5f656c"/></radialGradient>
 <linearGradient id="alu" x2="0" y2="1"><stop stop-color="#f7f8f9"/><stop offset=".14" stop-color="#bfc3c7"/><stop offset=".22" stop-color="#eceef0"/><stop offset=".3" stop-color="#b9bdc2"/><stop offset=".36" stop-color="#d9dcdf"/><stop offset=".74" stop-color="#cdd1d4"/><stop offset=".8" stop-color="#a5aab0"/><stop offset=".88" stop-color="#eef0f1"/><stop offset="1" stop-color="#8b9096"/></linearGradient>
 <pattern id="engrave" width="3.8" height="5.32" patternUnits="userSpaceOnUse" x="50" y="50"><path d="M0 0 3.8 5.32M3.8 0 0 5.32" stroke="#fff" stroke-width=".6"/></pattern>
-<pattern id="weave" width="6.25" height="8.75" patternUnits="userSpaceOnUse"><path fill="#15246e" d="M0 0h6.25v8.75H0z"/><path fill="#fff" d="M3.12 -1.31 4.06 0 3.12 1.31 2.19 0zM0 3.06 .94 4.38 0 5.69 -.94 4.38zM2.15 .16 3.01 1.37 2.62 1.92 1.75 .71zM1.6 .92 2.47 2.13 2.07 2.69 1.21 1.48zM1.06 1.69 1.92 2.9 1.52 3.45 .66 2.24zM.51 2.45 1.37 3.66 .98 4.22 .11 3.01zM6.25 3.06 7.19 4.37 6.25 5.69 5.31 4.38zM4.1 .16 4.5 .71 3.63 1.92 3.24 1.37zM4.65 .92 5.04 1.48 4.18 2.69 3.78 2.13zM5.19 1.69 5.59 2.24 4.73 3.45 4.33 2.9zM5.74 2.45 6.14 3.01 5.27 4.22 4.88 3.66zM3.12 7.44 4.06 8.75 3.12 10.06 2.19 8.75zM.98 4.53 1.37 5.09 .51 6.3 .11 5.74zM5.28 4.53 6.14 5.74 5.74 6.3 4.88 5.09zM1.52 5.3 1.92 5.85 1.06 7.06 .66 6.51zM4.73 5.3 5.59 6.51 5.19 7.06 4.33 5.85zM2.07 6.06 2.47 6.62 1.6 7.83 1.21 7.27zM4.18 6.06 5.04 7.27 4.65 7.83 3.78 6.62zM2.62 6.83 3.01 7.38 2.15 8.59 1.75 8.04zM3.63 6.83 4.5 8.04 4.1 8.59 3.24 7.38z"/></pattern><symbol id="ace" viewBox="0 0 100 140"><clipPath id="acep"><path d="M50 39C58.5 51 74 63 74 79C74 87 68.5 91 63 91C58.5 91 55 88.5 53 85C53 91 55.5 96.5 59.5 101H40.5C44.5 96.5 47 91 47 85C45 88.5 41.5 91 37 91C31.5 91 26 87 26 79C26 63 41.5 51 50 39z"/></clipPath><g stroke="currentColor" stroke-miterlimit="9"><path stroke-width="6.4" d="M50 39C58.5 51 74 63 74 79C74 87 68.5 91 63 91C58.5 91 55 88.5 53 85C53 91 55.5 96.5 59.5 101H40.5C44.5 96.5 47 91 47 85C45 88.5 41.5 91 37 91C31.5 91 26 87 26 79C26 63 41.5 51 50 39z"/><path stroke="#fff" stroke-width="3.4" d="M50 39C58.5 51 74 63 74 79C74 87 68.5 91 63 91C58.5 91 55 88.5 53 85C53 91 55.5 96.5 59.5 101H40.5C44.5 96.5 47 91 47 85C45 88.5 41.5 91 37 91C31.5 91 26 87 26 79C26 63 41.5 51 50 39z"/><path stroke-width="1" d="M50 39C58.5 51 74 63 74 79C74 87 68.5 91 63 91C58.5 91 55 88.5 53 85C53 91 55.5 96.5 59.5 101H40.5C44.5 96.5 47 91 47 85C45 88.5 41.5 91 37 91C31.5 91 26 87 26 79C26 63 41.5 51 50 39z"/><g clip-path="url(#acep)"><path fill="url(#engrave)" stroke="#fff" stroke-width="12.6" d="M50 39C58.5 51 74 63 74 79C74 87 68.5 91 63 91C58.5 91 55 88.5 53 85C53 91 55.5 96.5 59.5 101H40.5C44.5 96.5 47 91 47 85C45 88.5 41.5 91 37 91C31.5 91 26 87 26 79C26 63 41.5 51 50 39z"/><path fill="none" stroke-width="11.2" d="M50 39C58.5 51 74 63 74 79C74 87 68.5 91 63 91C58.5 91 55 88.5 53 85C53 91 55.5 96.5 59.5 101H40.5C44.5 96.5 47 91 47 85C45 88.5 41.5 91 37 91C31.5 91 26 87 26 79C26 63 41.5 51 50 39z"/></g></g></symbol>
+<pattern id="weave" width="6.25" height="8.75" x="1.4" y="2.6" patternUnits="userSpaceOnUse"><path fill="#13316f" d="M0 0h6.25v8.75H0z"/><path fill="#fff" d="${rope()}"/></pattern><symbol id="ace" viewBox="0 0 100 140"><clipPath id="acep"><path d="M50 39C58.5 51 74 63 74 79C74 87 68.5 91 63 91C58.5 91 55 88.5 53 85C53 91 55.5 96.5 59.5 101H40.5C44.5 96.5 47 91 47 85C45 88.5 41.5 91 37 91C31.5 91 26 87 26 79C26 63 41.5 51 50 39z"/></clipPath><g stroke="currentColor" stroke-miterlimit="9"><path stroke-width="6.4" d="M50 39C58.5 51 74 63 74 79C74 87 68.5 91 63 91C58.5 91 55 88.5 53 85C53 91 55.5 96.5 59.5 101H40.5C44.5 96.5 47 91 47 85C45 88.5 41.5 91 37 91C31.5 91 26 87 26 79C26 63 41.5 51 50 39z"/><path stroke="#fff" stroke-width="3.4" d="M50 39C58.5 51 74 63 74 79C74 87 68.5 91 63 91C58.5 91 55 88.5 53 85C53 91 55.5 96.5 59.5 101H40.5C44.5 96.5 47 91 47 85C45 88.5 41.5 91 37 91C31.5 91 26 87 26 79C26 63 41.5 51 50 39z"/><path stroke-width="1" d="M50 39C58.5 51 74 63 74 79C74 87 68.5 91 63 91C58.5 91 55 88.5 53 85C53 91 55.5 96.5 59.5 101H40.5C44.5 96.5 47 91 47 85C45 88.5 41.5 91 37 91C31.5 91 26 87 26 79C26 63 41.5 51 50 39z"/><g clip-path="url(#acep)"><path fill="url(#engrave)" stroke="#fff" stroke-width="12.6" d="M50 39C58.5 51 74 63 74 79C74 87 68.5 91 63 91C58.5 91 55 88.5 53 85C53 91 55.5 96.5 59.5 101H40.5C44.5 96.5 47 91 47 85C45 88.5 41.5 91 37 91C31.5 91 26 87 26 79C26 63 41.5 51 50 39z"/><path fill="none" stroke-width="11.2" d="M50 39C58.5 51 74 63 74 79C74 87 68.5 91 63 91C58.5 91 55 88.5 53 85C53 91 55.5 96.5 59.5 101H40.5C44.5 96.5 47 91 47 85C45 88.5 41.5 91 37 91C31.5 91 26 87 26 79C26 63 41.5 51 50 39z"/></g></g></symbol>
 <symbol id="back" viewBox="0 0 100 140"><path fill="url(#weave)" d="M0 0h100v140H0z"/></symbol>
 <pattern id="bead" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="1.5" cy="1.5" r="1" fill="#fff"/><circle cx="1.9" cy="2" r=".8" fill="#8d9298" fill-opacity=".5"/></pattern></svg>`
 

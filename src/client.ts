@@ -20,9 +20,9 @@ export function client() {
     en: {
       title: 'Family poker', pot: 'Pot', opening: 'Opening the table', lost: 'Connection lost. Trying again', me: 'You', bot: (n: Any) => 'Bot ' + n,
       yourTurn: 'Your turn', turn: (n: Any) => `${n}’s turn`, choose: 'Pick two to show', chosen: 'Tap a card to change your mind', chooseGo: 'Show these two',
-      wait: (n: Any) => `Waiting for ${n}`, rounds: ['Choosing', 'Round 1', 'Round 2', 'Last round'], sees: 'Everyone sees', only: 'Only you',
+      wait: (n: Any) => `Waiting for ${n}`, choosing: (n: Any) => `Waiting for ${n}`, rounds: ['Choosing', 'Round 1', 'Round 2', 'Last round'], sees: 'Everyone sees', only: 'Only you',
       fold: 'Fold', sure: 'Fold anyway?', free: 'Checking is free', check: 'Check', call: 'Call', bet: 'Bet', raise: 'Raise', allin: 'All in', most: 'Max', cap: 'Opening bet: 4 at most',
-      raiseTo: (n: Any) => `Raise\u00a0${n}`, betGo: (n: Any) => `Bet\u00a0${n}`, clear: 'Take back', undo: 'Tap a chip to take it back', howBet: 'Tap your chips to bet', howRaise: 'Tap your chips to raise', shown: 'Show', noBlack: 'No black chips in round 1', chip: { k: 'Black', r: 'Red', w: 'White' },
+      raiseTo: (n: Any) => `Raise\u00a0${n}`, betGo: (n: Any) => `Bet\u00a0${n}`, clear: 'Take back', undo: 'Tap a chip to take it back', one: (n: Any) => `Take back ${n}`, howBet: 'Tap your chips to bet', howRaise: 'Tap your chips to raise', shown: 'Show', noBlack: 'No black chips in round 1', chip: { k: 'Black', r: 'Red', w: 'White' },
       did: { fold: 'Folded', check: 'Checked', call: 'Called', bet: 'Bet', raise: 'Raised to' }, dealer: 'Dealer', ready: 'Ready', picking: 'Picking',
       deal: 'Deal', next: (n: Any) => `${n} deals next`, won: (n: Any, k: Any) => `${n} won ${k}`, iWon: (k: Any) => `You won ${k}`, allFold: 'Everyone else folded',
       suit: 'Same hand, so the suit decides', main: 'Main pot', side: 'Side pot', show: 'Show cards',
@@ -46,26 +46,26 @@ export function client() {
     ko: {
       title: '가족 포커', pot: '판돈', opening: '들어가는 중이에요', lost: '연결이 끊겼어요. 다시 연결 중', me: '나', bot: (n: Any) => '컴퓨터 ' + n,
       yourTurn: '내 차례', turn: (n: Any) => `${n} 차례`, choose: '공개할 두\u00a0장을 고르세요', chosen: '바꾸려면 카드를 누르세요', chooseGo: '이 두 장 공개',
-      wait: (n: Any) => `${n} 기다리는 중`, rounds: ['카드 고르기', '첫 번째 베팅', '두 번째 베팅', '마지막 베팅'], sees: '모두에게 보여요', only: '나에게만 보여요',
-      fold: '다이', sure: '그래도 다이', free: '체크하면 칩을 안 내도 돼요', check: '체크', call: '콜', bet: '베팅', raise: '레이즈', allin: '올인', most: '최대', cap: '먼저 걸 때는 4개까지',
-      raiseTo: (n: Any) => `레이즈 +${n}`, betGo: (n: Any) => `베팅 ${n}`, clear: '모두 빼기', undo: '낸 칩을 누르면 돌아와요', howBet: '걸려면 칩을 누르세요', howRaise: '더 올리려면 칩을 누르세요', shown: '공개', noBlack: '첫 번째 베팅에는 검은 칩을 안 써요', chip: { k: '검은 칩', r: '빨간 칩', w: '흰 칩' },
-      did: { fold: '다이', check: '체크', call: '콜', bet: '베팅', raise: '레이즈, 총' }, dealer: '선', ready: '골랐음', picking: '고르는 중',
+      wait: (n: Any) => `${n} 오면 시작해요`, choosing: (n: Any) => `${n}만 고르면 돼요`, rounds: ['카드 고르기', '첫 번째 베팅', '두 번째 베팅', '마지막 베팅'], sees: '모두에게 보여요', only: '나에게만 보여요',
+      fold: '다이', sure: '그래도 다이', free: '체크하면 칩을 안 내도 돼요', check: '체크', call: '콜', bet: '베팅', raise: '레이즈', allin: '올인', most: '최대', cap: '먼저 걸 때는 흰 칩 4개까지',
+      raiseTo: (n: Any) => `레이즈 +${n}`, betGo: (n: Any) => `베팅 ${n}`, clear: '모두 빼기', undo: '이 칩을 누르면 하나씩 빠져요', one: (n: Any) => `${n} 빼기`, howBet: '베팅하려면 칩을 누르세요', howRaise: '더 올리려면 칩을 누르세요', shown: '공개', noBlack: '첫 번째 베팅에는 검은 칩을 안 써요', chip: { k: '검은 칩', r: '빨간 칩', w: '흰 칩' },
+      did: { fold: '다이', check: '체크', call: '콜', bet: '베팅', raise: '레이즈, 총' }, dealer: '선', ready: '골랐어요', picking: '고르는 중',
       deal: '카드 돌리기', next: (n: Any) => `다음 선: ${n}`, won: (n: Any, k: Any) => `${n} 승리 +${k}`, iWon: (k: Any) => `이겼어요! +${k}`, allFold: '나머지 모두 다이',
-      suit: '같은 패라서 무늬로 결정', main: '메인 팟', side: '사이드 팟', show: '내 카드 보여주기',
+      suit: '같은 패라서 무늬로 결정', main: '판돈', side: '추가 판돈', show: '내 카드 보여주기',
       skip: (n: Any) => `${n} 빼고 계속하기`, off: '연결 끊김', awayTag: '쉬는 중', broke: '칩 없음',
       name: '이름', noName: '이름을 적어 주세요.', resting: (n: Any) => `${n} 쉬는 중`, meResting: '쉬는 중이에요', sit: '자리에 앉기', back: '앉던 자리가 있으면 누르세요', iam: (n: Any) => `${n} 자리`, full: '자리가 다 찼어요.', taken: '이미 있는 이름이에요.',
       solo: '컴퓨터와 연습하기', family: '가족 포커로 가기', needOne: '한 명만 더 오면 시작해요', needChips: '칩 없는 사람이 칩을 받아야 시작해요', start: '시작할 수 있어요', invite: '가족 초대하기', copied: '링크를 복사했어요',
       sheet: '메뉴', close: '닫기', now: '오늘 점수', last: '지난번', more: '칩 300개 더 받기', busy: '이번 판이 끝나면 할 수 있어요', rest: '잠시 쉬기', unrest: '다시 들어가기',
-      night: '모두 끝내고 점수 저장', nightSure: '점수를 저장하고 오늘은 끝낼까요? 다음엔 모두 300개로 시작해요.', yes: '네, 끝낼게요', ranks: '족보', suits: '패가 똑같으면 무늬로 결정해요', free1: (n: Any) => `${n} 자리 비우기`,
-      news: { sat: (n: Any) => `${n} 입장`, back: (n: Any) => `${n} 다시 입장`, stack: (n: Any) => `${n} 칩 300개 추가`, skip: (n: Any) => `${n} 빼고 진행`, night: () => '점수를 저장했어요. 모두 300개로 시작해요' },
+      night: '다 같이 끝내고 점수 저장', nightSure: '점수를 저장하고 오늘은 끝낼까요? 다음엔 모두 300개로 시작해요.', yes: '네, 끝낼게요', ranks: '족보', suits: '패가 똑같으면 무늬로 결정해요', free1: (n: Any) => `${n} 자리 비우기`,
+      news: { sat: (n: Any) => `${n} 왔어요`, back: (n: Any) => `${n} 다시 왔어요`, stack: (n: Any) => `${n} 칩 300개 더 받았어요`, skip: (n: Any) => `${n} 빼고 계속해요`, night: () => '점수를 저장했어요. 모두 300개로 시작해요' },
       hand(b: Any) {
         const [a, c] = b.ranks, A = R[a], C = R[c]
         const run = b.run === 'top' ? '마운틴' : b.run === 'wheel' ? '백스트레이트' : `${A} 스트레이트`
         return [`${A} 탑`, `${A} 원페어`, `${A}, ${C} 투페어`, `${A} 트리플`, run, `${A} 플러시`, `${A} 풀하우스`, `${A} 포카드`, b.run === 'top' ? '로열 스트레이트 플러시' : b.run === 'wheel' ? '백스트레이트 플러시' : `${A} 스트레이트 플러시`][b.cat]
       },
       list: ['로열 스트레이트 플러시', '스트레이트 플러시', '포카드', '풀하우스', '플러시', '스트레이트', '트리플', '투페어', '원페어', '탑 (노페어)'], low: '백스트레이트(A-2-3-4-5)는 가장 낮은 스트레이트예요',
-      leads: (r: Any, n: Any, b: Any) => `${r}: ${n}부터, ${b}`, nextUp: (n: Any) => `다음은 ${n}`, youNext: '다음은 나',
-      total: (n: Any) => `총 ${n}`, nextHand: '다음 판부터 함께해요', hurry: '모두 기다리고 있어요', cardsUp: '카드 공개', restAfter: '이번 판이 끝나면 쉬어요', slow: '오래 걸려서 대신 넘어갔어요', no: '아니요', cols: ['칩', '점수'], practice: '연습',
+      leads: (r: Any, n: Any, b: Any) => `${r}: ${n}부터 (보이는\u00a0패\u00a0${b})`, nextUp: (n: Any) => `다음은 ${n}`, youNext: '다음은 나',
+      total: (n: Any) => `총 ${n}`, nextHand: '다음 판부터 함께해요', hurry: '다들 기다리고 있어요', cardsUp: '카드 공개', restAfter: '이번 판까지만 하고 쉬어요', slow: '오래 걸려서 내 차례는 넘어갔어요', no: '아니요', cols: ['칩', '점수'], practice: '연습',
       again: (n: Any, free: Any) => `한 번 더 누르면 ${n} ${free ? '체크' : '다이'}`,
       suitName: ['클로버', '하트', '다이아몬드', '스페이드'], card: (r: Any, s: Any) => `${s} ${r}`,
     },
@@ -97,16 +97,16 @@ export function client() {
     A: 'M69 415l0-24l24 0l50-261l29 0l56 261l19 0l0 24l-65 0l0-24l17 0l-7-40l-66 0l-5 40l18 0l0 24zM187 322l-29-139l-27 139z',
   }
   // Where the pips sit differs a little by suit: clubs are wider, so their columns stand closer in.
-  const SUIT: Any = [[27.6, .407, .417, 28.4], [25, .41, .443, 28.4], [25, .41, .41, 28.4], [25, .347, .4455, 27.8]]
+  const SUIT: Any = [[27.6, .407, .417, 28.4], [25, .41, .443, 28.4], [25, .41, .41, 28.4], [25, .352, .44, 28.4]]
   const TWO = [[0, 25.5], [0, 114.5]], FOUR = [[1, 25.5], [1, 114.5]], SIX = [...FOUR, [1, 70]], TEN = [...FOUR, [1, 54.9], [1, 85.1]]
   const SPOTS: Any = { 2: TWO, 3: [...TWO, [0, 70]], 4: FOUR, 5: [...FOUR, [0, 70]], 6: SIX, 7: [...SIX, [0, 47.7]], 8: [...SIX, [0, 47.7], [0, 92.3]], 9: [...TEN, [0, 70]], 10: [...TEN, [0, 40.2], [0, 99.8]], A: [[0, 70]] }
   const face = (c: number) => `<svg viewBox="0 0 100 140" aria-hidden="true">${full(c)}</svg>`
   function full(c: number) {
     const r = R[c >> 2], s = c & 3, court = (c >> 2) - 9, [col, w, h, y0] = SUIT[s] // J Q K are 0 1 2
-    const pip = (x: number, y: number) => `<use href="#s${s}" width="27" height="27" transform="${y > 70 ? `rotate(180 ${x} ${y}) ` : ''}translate(${x - 13.5} ${y - 13.5})"/>`
-    const corner = `<path transform="scale(.05)" d="${FIG[r]}"/><use href="#s${s > 2 ? 4 : s}" width="27" height="27" transform="translate(${(8.1 - 13.5 * w).toFixed(2)} ${(y0 - 13.5 * h).toFixed(2)}) scale(${w} ${h})"/>`
+    const big = s > 2 ? 28.1 : 27, pip = (x: number, y: number) => `<use href="#s${s}" width="${big}" height="${big}" transform="${y > 70 ? `rotate(180 ${x} ${y}) ` : ''}translate(${x - big / 2} ${y - big / 2})"/>`
+    const corner = `<path transform="scale(.05)" d="${FIG[r]}"/><use href="#s${[5, 1, 6, 4][s]}" width="27" height="27" transform="translate(${(8.1 - 13.5 * w).toFixed(2)} ${(y0 - 13.5 * h).toFixed(2)}) scale(${w} ${h})"/>`
     const middle: string = c === 51 ? '<use href="#ace" width="100" height="140"/>' : SPOTS[r]?.flatMap(([side, y]: number[]) => (side ? [pip(col, y), pip(100 - col, y)] : [pip(50, y)])).join('')
-      ?? `<svg x="15" y="13.7" width="70" height="112.6" viewBox="${s * 224} ${court * 364} 224 364" preserveAspectRatio="none"><image href="/art/ART.webp" width="896" height="1092"/></svg><path d="M14.8 13.5H85.2V126.5H14.8z" fill="none" stroke="#0c2668" stroke-width=".7"/>`
+      ?? `<svg x="15" y="13.7" width="70" height="112.6" viewBox="${s * 280} ${court * 455} 280 455" preserveAspectRatio="none"><image href="/art/ART.webp" width="1120" height="1365"/></svg><path d="M14.8 13.5H85.2V126.5H14.8z" fill="none" stroke="#0c2668" stroke-width="1"/>`
     return `${corner}<g transform="rotate(180 50 70)">${corner}</g>${middle}`
   }
   // Chips seen from the side, as they lie in the case. Each one is turned a little differently, and
@@ -135,20 +135,20 @@ export function client() {
   // Chips standing on the table, seen from where you sit. A stack is chip on chip, each turned and nudged a
   // little. The plastic is dead matte (checked against photos of used ones), so there is no highlight anywhere,
   // only a faint shade towards one side. Every one of them is a separate thing (`g.c`) that can be picked up, slid over and put down.
-  const RISE = 7, seen = new Map<string, string>()
+  const RISE = 6.4, seen = new Map<string, string>()
   function coin(k: string, i: number, seed: number, faced: boolean) {
     const id = `${k}${i}.${seed}.${faced}`
     if (seen.has(id)) return seen.get(id)!
-    const [c, b] = INK[k], roll = (n: number) => { const x = Math.sin((i + 1) * 12.9898 * n + seed * 78.233 + n) * 43758.5453; return x - Math.floor(x) }
-    const turn = Math.floor(roll(1) * 60), dx = i ? (roll(2) - 0.5) * 4.4 : 0
+    const [c, b] = INK[k], roll = (n: number) => { const x = Math.sin((i + 1) * 12.9898 * n + seed * 78.233 + k.charCodeAt(0) * 3.7 + n) * 43758.5453; return x - Math.floor(x) }
+    const turn = Math.floor(roll(1) * 60), dx = i ? (roll(2) - 0.5) * 3.4 : 0
     const p = (d: number, y: number) => `${(50 - 49.6 * Math.cos(d / 57.2958)).toFixed(1)} ${(31 + y + 30 * Math.sin(d / 57.2958)).toFixed(1)}`
     let blocks = ''
     for (let j = 0; j < 4; j++) {
-      const m = turn + j * 60, a = Math.max(0, m - 8.6), z = Math.min(180, m + 8.6)
+      const m = turn + j * 60, a = Math.max(0, m - 8.4 - roll(3 + j)), z = Math.min(180, m + 8.4 + roll(7 + j))
       if (z > a) blocks += `M${p(a, 0)}L${p((a + z) / 2, 0)}L${p(z, 0)}L${p(z, RISE)}L${p((a + z) / 2, RISE)}L${p(a, RISE)}z`
     }
     const body = `M0 31v${RISE}a50 30 0 0 0 100 0v${-RISE}`
-    const out = `<g class="c" data-c="${k}" data-k="${i}" transform="translate(${dx.toFixed(1)} ${-i * RISE})"><path d="${body}a50 30 0 0 0 -100 0z" fill="${c}"/><path d="${blocks}" fill="${b}"/><path d="${body}a50 30 0 0 1 -100 0z" fill="url(#round)"/><path d="M0 ${31 + RISE}a50 30 0 0 0 100 0" fill="none" stroke="#000" stroke-opacity="${k === 'k' ? 0.85 : 0.38}" stroke-width="1.2"/>${faced ? `<g transform="translate(50 31) scale(1 .6)"><g class="spin" style="--c:${c};--n:${b}"><use href="#chip" x="-50" y="-50" width="100" height="100" transform="rotate(${90 - turn})"/></g></g>` : ''}</g>`
+    const out = `<g class="c" data-c="${k}" data-k="${i}" transform="translate(${dx.toFixed(1)} ${-i * RISE})"><path d="${body}a50 30 0 0 0 -100 0z" fill="${c}"/><path d="${blocks}" fill="${b}"/><path d="${body}a50 30 0 0 1 -100 0z" fill="url(#round)"/><path d="M2.4 ${40 + RISE - 0.4}A50 30 0 0 0 97.6 ${40 + RISE - 0.4}" fill="none" stroke="#000" stroke-opacity="${k === 'k' ? 0.8 : 0.3}" stroke-width=".9"/>${faced ? `<g transform="translate(50 31) scale(1 .6)"><g class="spin" style="--c:${c};--n:${b}"><use href="#chip" x="-50" y="-50" width="100" height="100" transform="rotate(${90 - turn})"/></g></g>` : ''}</g>`
     seen.set(id, out)
     return out
   }
@@ -209,7 +209,7 @@ export function client() {
   // A bet: a short stack of each colour, set down close together.
   const pile = (n: number, black = true, take = '') => (['k', 'r', 'w'] as const).map(k => {
     const m = change(n, black).filter(x => x === k).length, chips = m ? stack(k, m, k === 'r' ? 5 : 8) : ''
-    return m ? (take ? `<button data-k="${k}" data-do="${take}" data-arg="${VAL[k]}" aria-label="${T.clear} ${VAL[k]}">${chips}</button>` : `<span data-k="${k}">${chips}</span>`) : ''
+    return m ? (take ? `<button data-k="${k}" data-do="${take}" data-arg="${VAL[k]}" aria-label="${T.one(VAL[k])}">${chips}</button>` : `<span data-k="${k}">${chips}</span>`) : ''
   }).join('')
   // The pot: everyone's chips pushed together, lying as they fell. The highest ones are in the middle.
   function heap(n: number, black: boolean) {
@@ -316,7 +316,7 @@ export function client() {
       const set = s?.ready && ui.sel.length === 2 && ui.sel.every((c: number) => s.pick.includes(c))
       small = hurry && mine && !s.ready ? T.hurry : T.rounds[0]
       if (mine && !set) bar = btn('choose', ui.sel.length === 2 ? T.chooseGo : T.choose, 'r', '', ui.sel.length !== 2)
-      else bar = late ? skip(late) : quiet(T.wait(wait.join(', ')), mine ? T.chosen : '')
+      else bar = late ? skip(late) : quiet(T.choosing(wait.join(', ')), mine ? T.chosen : '')
     } else {
       const next = !h.fresh && h.next && h.next !== h.turn ? (h.next === S.me ? T.youNext : esc(T.nextUp(who(h.next)))) : ''
       small = (S.practice ? T.practice + ', ' : '') + (h.turn ? (h.fresh && h.turn === h.lead ? esc(T.leads(T.rounds[h.street], h.lead === S.me ? T.me : who(h.lead), T.hand(showing(h.seats.find((x: Any) => x.id === h.lead).up)).replace(/ /g, '\u00a0'))) : T.rounds[h.street]) : '')
