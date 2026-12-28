@@ -269,7 +269,10 @@ export function client() {
     else if (s && !over && !h.hold && p.on && lay === s.bet) did = h.street === 0 ? (s.ready ? T.ready : T.picking) : s.last && !(s.last.k === 'check' && h.high) ? (s.last.allin ? T.allin : T.did[s.last.k]) + (s.bet ? ` ${s.bet}` : '') : ''
     if (!did && !p.chips && !(h && !over && s && !s.folded)) did = T.broke
     const left = p.chips - (s ? lay && lay - s.bet : 0)
-    return `<article data-k="${p.id}" class="patch rival ${turn ? 'live' : ''} ${s?.folded || (h && !s) ? 'out' : ''} ${gain ? 'won' : ''}">
+    // On a phone a long name, a long number or a rich stack needs a little more of the row, and the cards give it up.
+    const wide = Math.min(108, [...nm(p)].reduce((n, c) => n + (c > '\u1100' ? 18.5 : 10.6), 0)) + String(left).length * 11.6 + 12 + (h && S.dealer === p.id ? 26 : 0)
+    const more = Math.round(Math.min(46, Math.max(0, wide - 114, mix(left)[0][1] > 18 ? 18 : 0)))
+    return `<article data-k="${p.id}" style="--more:${more}px" class="patch rival ${turn ? 'live' : ''} ${s?.folded || (h && !s) ? 'out' : ''} ${gain ? 'won' : ''}">
       <div class="who"><h2><span>${esc(nm(p))}</span><b class="n">${left}</b>${deck(p.id)}</h2><span class="stock" data-k="stock">${stock(left)}</span></div>
       <div class="lane"><div class="put" data-k="put">${lay ? `<span class="bet" data-k="bet">${pile(lay, h.street > 1)}</span>` : ''}</div>${gain ? `<em>+${gain}</em>` : ''}<p class="did">${did}</p></div>
       <div class="hand"><ul class="cards${!s?.up.length ? ' fan' : open ? ' open' : ''}" style="--b:${s && !open ? s.hidden : 0};--u:${s ? s.up.length + (open ? s.down.length : 0) : 0}"${s?.up.length ? ` data-do="look" data-arg="${p.id}"` : ''}>${cards}</ul></div></article>`

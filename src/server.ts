@@ -7,7 +7,7 @@ const KEY = Bun.env.TABLE_KEY ?? ''
 const DIR = Bun.env.DATA_DIR ?? '/data'
 // The page and the picture of the court figures sit beside the table on disk, too big for this file. Their
 // fingerprints are written in here when it's built, and nothing else is ever accepted or served as them.
-const FILES: Record<string, string> = { page: 'PAGEHASH', art: 'ARTHASH' }
+const FILES: Record<string, string> = { page: Bun.env.PAGE ?? 'PAGEHASH', art: Bun.env.ART ?? 'ARTHASH' } // PAGE and ART can be set to a newer file's fingerprint without touching this code
 const NIGHT = 6 * 3600e3 // a gap this long means a new evening
 const SLOW = 120e3, GONE = 30e3 // how long the others wait before they may move on without someone
 // After a hand: a moment to see who won, then the winner deals, then anyone can. Someone with no chips gets longer.
