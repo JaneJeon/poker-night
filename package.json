@@ -1,0 +1,2 @@
+{ "name": "family-poker", "private": true, "type": "module",
+  "scripts": { "test": "bun test", "build": "bun build.ts", "dev": "bun build.ts && TABLE_KEY=dev PORT=3000 bun dist/index.tsx" } }
