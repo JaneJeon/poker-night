@@ -270,7 +270,7 @@ export function client() {
     return `<article data-k="${p.id}" class="patch rival ${turn ? 'live' : ''} ${s?.folded || (h && !s) ? 'out' : ''} ${gain ? 'won' : ''}">
       <div class="who"><h2><span>${esc(nm(p))}</span><b class="n">${left}</b>${deck(p.id)}</h2><span class="stock" data-k="stock">${stock(left)}</span></div>
       <div class="lane"><div class="put" data-k="put">${lay ? `<span class="bet" data-k="bet">${pile(lay, h.street > 1)}</span>` : ''}</div>${gain ? `<em>+${gain}</em>` : ''}<p class="did">${did}</p></div>
-      <div class="hand"><ul class="cards${!s?.up.length ? ' fan' : open ? ' open' : ''}"${s?.up.length ? ` data-do="look" data-arg="${p.id}"` : ''}>${cards}</ul></div></article>`
+      <div class="hand"><ul class="cards${!s?.up.length ? ' fan' : open ? ' open' : ''}" style="--b:${s && !open ? s.hidden : 0};--u:${s ? s.up.length + (open ? s.down.length : 0) : 0}"${s?.up.length ? ` data-do="look" data-arg="${p.id}"` : ''}>${cards}</ul></div></article>`
   }
 
   function middle(status: string, small = '') {

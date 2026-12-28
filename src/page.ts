@@ -62,7 +62,7 @@ h2{font-size:19px;font-weight:700;line-height:1.2;white-space:nowrap;display:fle
 .gone .cards,.cards.gone{filter:grayscale(.55) opacity(.42)}.gone p{visibility:hidden}
 
 .rival{display:grid;grid-template-columns:var(--who) minmax(0,1fr) auto;column-gap:8px;align-items:center;container-type:size;--cw:min(100cqh*.714,17.6cqw);--who:112px;--bet:64px;--room:calc(100cqw - var(--who) - var(--bet) - 16px);--st:min(var(--cw)*.78,(var(--room) - var(--cw)*1.37)/3);--st7:min(var(--cw)*.7,(var(--room) - var(--cw))/6)}
-.who{min-width:0;position:relative;z-index:1}.rival .cards li:not(:last-child){flex:0 0 var(--st)}.rival .open li:not(:last-child){flex-basis:var(--st7)}
+.who{min-width:0;position:relative;z-index:1}.rival .cards{flex:none;width:calc(var(--cw)*(1.19 + .09*var(--b)) + (var(--u) - 1)*var(--st))}.rival .open{width:calc(var(--cw) + (var(--u) - 1)*var(--st7))}.rival .fan{width:calc(var(--cw)*(.7 + .3*var(--b)))}.rival .cards li:not(:last-child){flex:0 0 var(--st)}.rival .open li:not(:last-child){flex-basis:var(--st7)}
 /* face-down cards are squared up and tucked under the first open one */
 .rival .b{flex:0 0 calc(var(--cw)*.09)!important}.rival .b:has(+li:not(.b)){flex-basis:calc(var(--cw)*.28)!important}.fan .b{flex-basis:calc(var(--cw)*.3)!important}.rival .b:last-child{flex-basis:var(--cw)!important}
 .rival .lane{--w:27px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px}
