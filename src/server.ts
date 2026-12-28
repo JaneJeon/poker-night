@@ -9,7 +9,7 @@ const DIR = Bun.env.DATA_DIR ?? '/data'
 // fingerprints are written in here when it's built, and nothing else is ever accepted or served as them.
 const FILES: Record<string, string> = { page: 'PAGEHASH', art: 'ARTHASH' }
 const NIGHT = 6 * 3600e3 // a gap this long means a new evening
-const SLOW = 90e3, GONE = 30e3 // how long the others wait before they may move on without someone
+const SLOW = 120e3, GONE = 30e3 // how long the others wait before they may move on without someone
 // After a hand: a moment to see who won, then the winner deals, then anyone can. Someone with no chips gets longer.
 const LOOK = 5e3, DEAL_WAIT = 10e3, REFILL = 15e3
 
@@ -65,6 +65,8 @@ class Room {
     const mine = dealer === me || !dealer || this.isBot(dealer) || !this.online(dealer)
     return Math.max(0, this.since + (broke ? REFILL : mine ? LOOK : DEAL_WAIT) - Date.now())
   }
+  // Someone who comes back on their own turn gets a fresh start, so nobody is offered to go on without them.
+  welcome(p: string) { if (this.waitingOn().includes(p)) this.since = Date.now() }
   maySkip(p: string) {
     const now = Date.now()
     return this.waitingOn().includes(p) && (now - this.since > SLOW || (!this.online(p) && now - (this.left[p] ?? BOOT) > GONE))
@@ -134,6 +136,7 @@ function handle(room: Room, s: Socket, m: Msg) {
     for (const k in room.owners) if (room.owners[k] === p.id) { delete room.owners[k]; room.before[k] = p.id }
     room.owners[token] = p.id
     delete room.before[token]
+    room.welcome(p.id)
     t.news = { n: (t.news?.n ?? 0) + 1, k: 'back', who: p.id }
   } else if (!seated) throw new E.Nope('seat')
   else if (m.t === 'deal') {
@@ -231,9 +234,10 @@ const server = Bun.serve<{ token: string; room: Room }>({
   websocket: {
     maxPayloadLength: 2048, idleTimeout: 60, sendPings: true,
     open(s) {
-      const { room } = s.data
+      const { room, token } = s.data, p = room.owners[token], was = p && room.online(p)
       room.freshNight()
       room.sockets.add(s)
+      if (p && !was) room.welcome(p)
       room.changed(false)
     },
     message(s, raw) {

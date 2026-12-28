@@ -61,11 +61,12 @@ h2{font-size:19px;font-weight:700;line-height:1.2;white-space:nowrap;display:fle
 .cards{display:flex}.cards li{position:relative;flex:0 1 var(--cw);min-width:0}.cards li>.card{width:var(--cw)}.cards li:last-child{flex-shrink:0}
 .gone .cards,.cards.gone{filter:grayscale(.55) opacity(.42)}.gone p{visibility:hidden}
 
-.rival{display:grid;grid-template-columns:var(--who) minmax(0,1fr) auto;column-gap:8px;align-items:center;container-type:size;--cw:min(100cqh*.714,17.6cqw);--who:112px;--bet:64px;--room:calc(100cqw - var(--who) - var(--bet) - 16px);--st:min(var(--cw)*.78,(var(--room) - var(--cw)*1.37)/3);--st7:min(var(--cw)*.7,(var(--room) - var(--cw))/6)}
+.rival{display:grid;grid-template-columns:var(--who) minmax(0,1fr) auto;column-gap:8px;align-items:center;container-type:size;--cw:min(100cqh*.714,17.6cqw);--who:calc(112px + var(--more,0px));--bet:64px;--room:calc(100cqw - var(--who) - var(--bet) - 16px);--st:min(var(--cw)*.78,(var(--room) - var(--cw)*1.37)/3);--st7:min(var(--cw)*.7,(var(--room) - var(--cw))/6)}
 .who{min-width:0;position:relative;z-index:1}.rival .cards{flex:none;width:calc(var(--cw)*(1.19 + .09*var(--b)) + (var(--u) - 1)*var(--st))}.rival .open{width:calc(var(--cw) + (var(--u) - 1)*var(--st7))}.rival .fan{width:calc(var(--cw)*(.7 + .3*var(--b)))}.rival .cards li:not(:last-child){flex:0 0 var(--st)}.rival .open li:not(:last-child){flex-basis:var(--st7)}
 /* face-down cards are squared up and tucked under the first open one */
 .rival .b{flex:0 0 calc(var(--cw)*.09)!important}.rival .b:has(+li:not(.b)){flex-basis:calc(var(--cw)*.28)!important}.fan .b{flex-basis:calc(var(--cw)*.3)!important}.rival .b:last-child{flex-basis:var(--cw)!important}
-.rival .lane{--w:27px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px}
+.rival:has([style*="--c:4"]){--more:18px}
+.rival .lane{--w:27px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:7px}
 
 .pot{display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:14px;align-items:center;min-height:72px;padding-block:5px}
 .heap{--w:30px;height:60px;width:112px}.idle .heap{width:0;margin-right:-14px}
@@ -77,7 +78,7 @@ h2{font-size:19px;font-weight:700;line-height:1.2;white-space:nowrap;display:fle
 .me .lane{grid-area:1/1/2/3;display:flex;align-items:center;gap:12px;min-width:0}
 .me .put{align-items:center;transition:translate .24s cubic-bezier(.3,.6,.3,1);translate:0 -3px}.me .put.held{translate:0 3px}.put b{font-size:20px;line-height:1;margin-left:7px;font-variant-numeric:tabular-nums}.more{margin-left:13px}
 .put button{position:relative}.put button::after{content:"";position:absolute;inset:-16px -4px -10px}
-.say{flex:1;min-width:0;line-height:1.15}.say b{display:block;font-size:20px}.say small{font-size:14.5px;color:var(--soft)}
+.say{flex:1;min-width:0;line-height:1.15;container-type:inline-size}@container (max-width:88px){.held+.say small,.say small.u{display:none}}.put b small{display:block;font-size:12.5px;line-height:1;font-weight:500;color:var(--soft)}.say b{display:block;font-size:20px}.say small{font-size:14.5px;color:var(--soft)}
 .push{position:relative;flex:none;min-height:44px;padding:0 4px;font-size:18px;font-weight:700;text-decoration:underline;text-underline-offset:5px}
 .rows,.four,.old{grid-area:2/1/3/3}.choosing .four,.me>.old{grid-row:1/3}
 .rows{display:flex;gap:14px;min-height:0;align-items:center;--cw:min(27cqw,(100cqh - 142px)*.71);--step:min(var(--cw) + 4px,(100cqw - 14px - 2*var(--cw))/var(--k))}
@@ -90,14 +91,14 @@ h2{font-size:19px;font-weight:700;line-height:1.2;white-space:nowrap;display:fle
 .tag{position:absolute;inset:auto 0 -6px;text-align:center;font-size:16px;color:var(--navy)}
 .won :is(.rows,.hand) li:not(:has(.dim)){translate:0 -5px}
 .name{grid-area:3/1/4/2;align-self:end;min-width:0;padding-bottom:12px}.name .did{font-size:17px;line-height:1.18;white-space:normal}
-.mychips{grid-area:3/2/4/3;position:relative;z-index:1;display:flex;align-items:flex-end;gap:12px}.mychips .n{font-size:25px;margin-bottom:22px}
-.mychips .stock{--w:43px;gap:7px;height:66px}
+.mychips{grid-area:3/2/4/3;position:relative;z-index:1;display:flex;align-items:flex-end;gap:12px}.name h2{align-items:baseline;gap:8px}.name .n{font-size:25px;line-height:1}.name .deck{align-self:center}
+.mychips>.n{display:none}.mychips .stock{--w:43px;gap:7px;height:66px}
 .slot{min-width:var(--w);padding-bottom:15px;isolation:isolate}.slot::before{content:"";position:absolute;inset:auto -4px -4px;height:74px}
 .slot>b{position:absolute;inset:auto 0 -1px;font-size:13px;line-height:15px;font-weight:500;color:var(--soft)}.slot:not(:has(.stack)){height:45px}.slot:not(:has(.stack))::after{content:"";position:absolute;inset:auto 8% 18px;aspect-ratio:100/60;border-radius:50%;background:#17181c12}
-.slot.shut{opacity:.4}
+.slot.shut{opacity:.42}
 
-.look{position:absolute;inset:auto 0 84px;z-index:3;padding:14px 14px 18px;background:var(--cotton,var(--cloth)) 0 0/256px;border-top:1px solid #17181c40;box-shadow:0 -6px 24px #0006;container-type:inline-size;animation:rise .18s ease-out}.look .rows{--cw:min(34cqw,200px,(100vh - 190px)*.71);--step:min(var(--cw) + 4px,(100cqw - var(--cw))/var(--g));margin-top:8px}.look .g4{--g:3}[data-do=look]{cursor:pointer}
-@keyframes rise{from{transform:translateY(24px);opacity:0}}
+.look{position:absolute;inset:0 0 auto;z-index:3;padding:12px 14px 18px;background:var(--cotton,var(--cloth)) 0 0/256px;border-bottom:1px solid #17181c40;box-shadow:0 6px 24px #0006;container-type:inline-size;animation:rise .18s ease-out}.look h2{justify-content:space-between}.look u{font-size:18px;font-weight:500;text-underline-offset:5px;padding:6px 4px}.look .rows{--cw:min(34cqw,200px,(46vh - 84px)*.71);margin-top:8px}.look .cards{--step:min(var(--cw) + 4px,(100cqw - var(--cw))/var(--g))}[data-do=look]{cursor:pointer}
+@keyframes rise{from{transform:translateY(-24px);opacity:0}}
 .me .old{max-width:420px;margin:6px 0;align-self:center}caption{text-align:left;font-size:16px;color:var(--soft);padding-bottom:4px}
 
 /* the near edge: brushed aluminium, then velvet, with what you can do or who it's waiting for */
@@ -118,7 +119,7 @@ h1{font-size:clamp(44px,13vw,72px);font-weight:400;line-height:1.02;letter-spaci
 .form{display:flex;flex-direction:column;gap:10px;font-size:18px}.form:last-child{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
 form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 0;max-width:460px}form label{grid-column:1/3}
 input{background:#fff;color:var(--ink);padding:0 14px;height:58px;font-size:22px;user-select:text;-webkit-user-select:text;min-width:0;box-shadow:inset 0 0 0 1.5px var(--ink)}
-form button,.picks button{height:58px;padding:0 20px;font-weight:700;background:var(--red);color:#fff}.picks{display:flex;flex-wrap:wrap;gap:8px}.picks button{background:var(--navy)}
+form button,.picks button{height:58px;padding:0 20px;font-weight:700;background:var(--red);color:#fff}.picks{display:flex;flex-wrap:wrap;gap:8px}.picks button{background:var(--navy)}.picks .k{background:none;color:var(--ink);box-shadow:inset 0 0 0 1.5px #17181c66}
 .err:empty{display:none}.err{color:var(--red);font-weight:700}
 .langs{display:flex;gap:18px}.langs button{min-height:44px;font-size:18px}.langs button[aria-pressed=true]{font-weight:700;text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:7px}
 
@@ -142,8 +143,8 @@ dialog{margin:auto}}
 .patch{padding-inline:24px}.rival{--who:190px;--bet:130px;--cw:min(100cqh*.714,15cqw)}.rival .lane{--w:42px}
 .status{font-size:32px}.status small,.small{font-size:20px}.pot{min-height:100px}.heap{--w:38px;height:80px;width:160px}.plain{font-size:20px}
 .me{--w:54px;grid-template-rows:66px minmax(0,1fr) auto}.put b{font-size:28px}.say b{font-size:28px}.say small,.rows p{font-size:19px}.rows p{line-height:26px}.push{font-size:24px}.rows{--cw:min(22cqw,(100cqh - 215px)*.71)}.four{--cw:min(21cqw,(100cqh - 180px)*.7);gap:14px}
-.name .did{font-size:23px}.mychips{gap:20px}.mychips .n{font-size:34px;margin-bottom:32px}.mychips .stock{--w:68px;gap:14px;height:104px}.slot>b{font-size:17px;line-height:20px}.slot{padding-bottom:21px}.slot::before{height:112px}
-.bar{min-height:116px;gap:12px;padding-inline:16px}.bar button{font-size:30px}.bar small{font-size:18px}.quiet{font-size:27px}.quiet small{font-size:21px}.look{bottom:116px}}
+.name .did{font-size:23px}.mychips{gap:20px}.name .n{font-size:34px}.mychips .stock{--w:68px;gap:14px;height:104px}.slot>b{font-size:17px;line-height:20px}.slot{padding-bottom:21px}.slot::before{height:112px}
+.bar{min-height:116px;gap:12px;padding-inline:16px}.bar button{font-size:30px}.bar small{font-size:18px}.quiet{font-size:27px}.quiet small{font-size:21px}}
 
 /* laptop: four sides of a table. The next player sits on your left, then across, then on your right, and the pot is in the middle. */
 @media (min-width:900px) and (min-height:560px) and (min-aspect-ratio:1/1){
@@ -159,30 +160,31 @@ h2{font-size:24px}.n{font-size:26px}.stock{--w:clamp(32px,2.9vw,44px);gap:2px}.w
 .pot{grid-area:2/2/3/3;display:flex;flex-direction:column;justify-content:center;gap:4px;text-align:center;position:static;padding:0}.heap,.idle .heap{--w:42px;width:240px;height:86px;margin:0}.idle .heap{height:0}.status{font-size:30px}.small{font-size:17px}.pot .plain{position:absolute;right:24px;bottom:20px;z-index:4;color:#fff;font-size:19px}
 .n2 .pot{grid-area:1/2/3/3}
 .me{grid-area:3/1/4/4;grid-template:60px minmax(0,1fr)/minmax(var(--side),1fr) auto minmax(var(--side),1fr);column-gap:34px;--w:48px;padding-block:6px 16px}
-.me .lane{grid-area:1/1/2/4;justify-content:center;justify-self:center;gap:18px}.put b{font-size:26px}.say{flex:0 1 auto}.say b{display:inline;font-size:25px;margin-right:12px}.say small{font-size:17px}.push{font-size:21px}
-.rows,.four,.old{grid-area:2/2}.choosing .four,.me>.old{grid-row:1/3}.me{--side:clamp(170px,16cqw,240px)}.rows{--in:calc(100cqw - 2*var(--side) - 68px);gap:34px;justify-content:center;--cw:min(10.4cqw,(100cqh - 88px)*.71);--step:min(var(--cw) + 5px,(var(--in) - 34px - 2*var(--cw))/var(--k))}.rows:has(.g7){--step:min(var(--cw) + 5px,(var(--in) - var(--cw))/6)}.rows p{text-align:center;font-size:15px;margin-top:5px}.four{--cw:min(11.5cqw,(100cqh - 60px)*.7);gap:16px}
+.me .lane{grid-area:1/1/2/4;justify-content:center;justify-self:center;gap:18px}.put b{font-size:26px}.say{flex:0 1 auto;container-type:normal}.say b{display:inline;font-size:25px;margin-right:12px}.say small{font-size:17px}.push{font-size:21px}
+.rows,.four,.old{grid-area:2/2}.choosing .four,.me>.old{grid-row:1/3}.me{--side:clamp(190px,18cqw,272px)}.rows{--in:calc(100cqw - 2*var(--side) - 68px);gap:34px;justify-content:center;--cw:min(10.4cqw,(100cqh - 88px)*.71);--step:min(var(--cw) + 5px,(var(--in) - 34px - 2*var(--cw))/var(--k))}.rows:has(.g7){--step:min(var(--cw) + 5px,(var(--in) - var(--cw))/6)}.rows p{text-align:center;font-size:15px;margin-top:5px}.four{--cw:min(11.5cqw,(100cqh - 60px)*.7);gap:16px}
 .name{grid-area:2/1/3/2;padding:0 0 44px;justify-self:end;text-align:right}.name h2{font-size:28px;justify-content:flex-end}.name .did{font-size:20px}
-.mychips{grid-area:2/3/3/4;align-self:end;padding-bottom:14px;gap:10px;flex-direction:column;align-items:flex-start}.mychips .n{font-size:32px;margin:0 0 2px 4px}.mychips .stock{--w:clamp(44px,3.9vw,64px);gap:11px;height:auto}.mychips .wall{--lap:.3}.slot>b{font-size:15px;line-height:18px}.slot{padding-bottom:20px}
-.bar{grid-column:1/4;justify-content:center;gap:12px;min-height:92px}.bar button{flex:0 1 340px;font-size:24px}.quiet{font-size:22px}.quiet small{display:inline;margin-left:14px;font-size:19px}
-.look{inset:auto 0 92px}}
+.mychips{grid-area:2/3/3/4;align-self:end;padding-bottom:14px;gap:10px;flex-direction:column;align-items:flex-start}.mychips>.n{display:block;font-size:32px;margin:0 0 2px 4px}.mychips .stock{--w:clamp(44px,3.9vw,64px);gap:11px;height:auto}.mychips .wall{--lap:.3}.slot>b{font-size:15px;line-height:18px}.slot{padding-bottom:20px}
+.bar{grid-column:1/4;justify-content:center;gap:12px;min-height:92px}.bar button{flex:0 1 340px;font-size:24px}.quiet{font-size:22px}.quiet small{display:inline;margin-left:14px;font-size:19px}.bar{padding-inline:128px}.quiet:not(:only-child){flex:0 1 auto;margin-right:20px}.quiet+button{flex-basis:300px}
+.rival.out .lane{grid-row:2}.n1 .rival.out .lane,.n3 .rival.out:nth-child(2) .lane{grid-area:1/2;align-self:center}.who h2{max-width:none}.who h2 span{max-width:9em}.name .n{display:none}
+.look{inset:0 auto auto 50%;width:min(980px,76vw);translate:-50% 0;padding-inline:26px}.look .rows{justify-content:center}}
 
 @media (min-width:900px) and (min-height:560px) and (max-height:700px) and (min-aspect-ratio:1/1){.cloth:not(.door){grid-template-rows:minmax(0,1.15fr) minmax(0,.85fr) minmax(0,1.75fr) auto}
 .rival{grid-template-rows:auto auto 40px!important;row-gap:5px;--cw:min((100cqh - 98px)*.71,24cqw)}.rival .lane{--w:32px;height:36px}.who .stock{--w:32px;min-height:38px}.n1 .rival,.n3 .rival:nth-child(2){grid-template-rows:minmax(0,1fr) 38px!important;--cw:min((100cqh - 44px)*.71,18cqw)}
-.heap,.idle .heap{--w:32px;height:58px}.pot{gap:0}.status{font-size:25px}.me{grid-template-rows:46px minmax(0,1fr);--w:40px;padding-block:2px 10px}.rows{--cw:min(10.4cqw,(100cqh - 72px)*.71)}.bar{min-height:80px}.look{bottom:80px}}
+.heap,.idle .heap{--w:32px;height:58px}.pot{gap:0}.status{font-size:25px}.me{grid-template-rows:46px minmax(0,1fr);--w:40px;padding-block:2px 10px}.rows{--cw:min(10.4cqw,(100cqh - 72px)*.71)}.bar{min-height:80px}}
 /* a phone on its side: the others on the left, you on the right */
 @media (max-height:559px) and (min-aspect-ratio:1/1),(max-width:899px) and (min-aspect-ratio:1/1){
 .cloth:not(.door){grid-template:auto minmax(0,1fr) auto/minmax(0,1fr) minmax(0,1.2fr)}.rivals{grid-row:1/4;border-right:1px solid #17181c1f}
-.rival{--who:98px;--bet:56px;column-gap:4px;padding-inline:12px;--cw:min(100cqh*.714,17cqw)}.rival .lane{--w:24px}.rival .stock{--w:26px}.who .stock{height:42px}
+.rival{--who:calc(98px + var(--more,0px));--bet:56px;column-gap:4px;padding-inline:12px;--cw:min(100cqh*.714,17cqw)}.rival .lane{--w:24px}.rival .stock{--w:26px}.who .stock{height:42px}
 .pot{min-height:50px;padding-block:2px}.heap{--w:21px;width:86px;height:42px}.status{font-size:20px}.small{font-size:13.5px}
 h2,.n{font-size:17px}.did{font-size:14px}.deck{width:14px;height:20px}
 .me{grid-template-rows:32px minmax(0,1fr) auto;--w:29px;padding-block:3px 4px}.put b,.say b{font-size:17px}.say b{display:inline;margin-right:8px}.say small{font-size:13px}.push{font-size:16px;min-height:32px}.rows p{display:none}.rows{--cw:min(25cqw,(100cqh - 86px)*.71)}.four{--cw:min(20cqw,(100cqh - 78px)*.7)}.four button[aria-pressed=true]{transform:translateY(-10px)}.tag{font-size:13px;bottom:-9px}
-.name{padding-bottom:4px}.name .did{font-size:15px}.mychips .n{font-size:20px;margin-bottom:8px}.mychips .stock{--w:37px;height:50px}.slot{padding-bottom:3px}.slot>b{display:none}.slot::before{height:56px}
-.bar{min-height:calc(62px + env(safe-area-inset-bottom));padding:12px 8px calc(5px + env(safe-area-inset-bottom));background-size:100% 7px,auto}.bar button{font-size:18px}.bar small{font-size:12px}.quiet{font-size:17px}.quiet small{display:inline;margin-left:10px;font-size:14px}.look{inset:auto 0 0 0;padding:8px 14px 10px}.look .rows p{display:none}}
+.name{padding-bottom:4px}.name .did{font-size:15px}.name .n{font-size:20px}.mychips .stock{--w:37px;height:50px}.slot{padding-bottom:3px}.slot>b{display:none}.slot::before{height:56px}
+.bar{min-height:calc(62px + env(safe-area-inset-bottom));padding:12px 8px calc(5px + env(safe-area-inset-bottom));background-size:100% 7px,auto}.bar button{font-size:18px}.bar small{font-size:12px}.quiet{font-size:17px}.quiet small{display:inline;margin-left:10px;font-size:14px}.look{inset:0 auto auto 0;width:45.6%;padding:6px 14px 12px}.look .rows{--cw:min(34cqw,150px,(100vh - 70px)*.71)}.look .rows p{display:none}}
 
 /* the smallest phones */
-@media (max-height:600px) and (max-aspect-ratio:1/1),(max-width:350px){h2,.n{font-size:17px}.did{font-size:13.5px;line-height:1.2}.patch{padding-inline:11px}.rival{--who:97px;--bet:52px;column-gap:4px;padding-block:4px}.rival .stock{--w:25px}.who .stock{height:36px}.rival .did{font-size:12.5px}.rival .lane{--w:22px;gap:1px}
+@media (max-height:600px) and (max-aspect-ratio:1/1),(max-width:350px){h2,.n{font-size:17px}.did{font-size:13.5px;line-height:1.2}.patch{padding-inline:11px}.rival{--who:calc(97px + var(--more,0px));--bet:52px;column-gap:4px;padding-block:4px}.rival .stock{--w:25px}.who .stock{height:36px}.rival .did{font-size:12.5px}.rival .lane{--w:22px;gap:5px}.won :is(.rows,.hand) li:not(:has(.dim)){translate:0 -3px}
 .pot{min-height:56px}.heap{--w:22px;width:84px;height:46px}.status{font-size:20px}.small{font-size:13.5px}.me{grid-template-rows:38px minmax(0,1fr) auto;--w:32px}.rows{--cw:min(27cqw,(100cqh - 124px)*.71)}.four{--cw:min(23cqw,(100cqh - 104px)*.7)}.say b,.put b{font-size:18px}.say small{font-size:13px}
-.mychips .stock{--w:38px;gap:6px;height:60px}.mychips .n{font-size:21px}.name .did{font-size:15px}.bar{min-height:calc(72px + env(safe-area-inset-bottom));padding-top:15px}.bar button{font-size:20px}h1{font-size:40px}.case{padding-top:12px}.case svg.open{margin-top:6px}}
+.mychips .stock{--w:38px;gap:6px;height:60px}.name .n{font-size:21px}.name .did{font-size:15px}.bar{min-height:calc(72px + env(safe-area-inset-bottom));padding-top:15px}.bar button{font-size:20px}h1{font-size:40px}.case{padding-top:12px}.case svg.open{margin-top:6px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 `
 // The chip face, measured off the family's own chips and photos of the same type: six blocks at the rim that
