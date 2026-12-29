@@ -635,8 +635,9 @@ export function client() {
   // they set off from where they were at that moment, in the air, in your fingers or in a stack. Nothing else can make a chip
   // move, nothing can put one in two places, and none comes from nowhere: only when there's no chip left over does one come out of the case.
   type Spot = { key: string; g: string; k: string; e: Any; id?: number }
+  type Flight = { e: Any; to: Any; a: Animation; hid: Animation[] } // what flies, where it will lie, and what's hidden until then
   let ledger = new Map<string, number>(), chips = 0
-  const colour = new Map<number, string>(), flying = new Map<number, { e: Any; to: Any; a: Animation; end: number }>(), shown = new Map<string, number>()
+  const colour = new Map<number, string>(), flying = new Map<number, Flight>(), shown = new Map<string, number>()
   // Every spot a chip can lie in, as it's drawn right now. `g` is whose it is or what: s: somebody's stacks, f what's in front of you,
   // h your fingers, b: a bet, heap, w: what somebody has just won.
   function lying(): Spot[] {
@@ -671,8 +672,9 @@ export function client() {
     if (p === 'b') return q === 'heap' ? 2 : q === 'w' ? 4 : q === 's' ? (x === y ? 5 : 7) : 8
     return q === 'w' ? 3 : q === 's' ? 5 : 6 // the heap
   }
-  // While it's on its way, what's drawn at the other end isn't to be seen. That ends when it arrives, not when a clock says so.
-  const away = (e: Any, trip: Animation) => { const a = e.animate([{ opacity: 0 }, { opacity: 0 }], { duration: 1e5 }); trip.finished.then(() => a.cancel(), () => a.cancel()) }
+  // While a chip is on its way, what's drawn at the other end isn't to be seen. Landing is one act: it's there, and gone from the air.
+  const away = (f: Flight, e: Any) => { f.to = e; f.hid.push(e.animate([{ opacity: 0 }, { opacity: 0 }], { duration: 1e5 })) }
+  const land = (id: number, f = flying.get(id)) => { if (!f) return; for (const h of f.hid) h.cancel(); f.e.remove(); f.a.cancel(); if (flying.get(id) === f) flying.delete(id) }
   function moveChips(was: Map<number, Any>, out0: string[]) {
     const now = lying(), left = new Map(ledger), next = new Map<string, number>(), open: Spot[] = [], t0 = performance.now(), due = new Map<string, number>()
     for (const s of now) { const id = ledger.get(s.key); if (id != null && colour.get(id) === s.k) { s.id = id; next.set(s.key, id); left.delete(s.key) } else open.push(s) }
@@ -685,7 +687,7 @@ export function client() {
     // Whatever is still open comes out of the case, and whatever is still over goes back into it.
     const dealt: Any[] = []
     for (const s of open) if (s.id == null) { s.id = ++chips; colour.set(s.id, s.k); next.set(s.key, s.id); if (out0.includes(s.g)) dealt.push(s.e.closest('.stack')) }
-    for (const x of lost) if (!x.to) { colour.delete(x.id); flying.get(x.id)?.e.remove(); flying.delete(x.id) }
+    for (const x of lost) if (!x.to) { colour.delete(x.id); land(x.id) }
     ledger = next
     for (const s of now) s.e.dataset.id = s.id
     if (dealt.length) drop([...new Set(dealt)], 150)
@@ -699,7 +701,7 @@ export function client() {
       const first = !now.some(s => s.g === b && s.k === k && !l.some(x => x.to === s))
       l.forEach(({ id, to }, i) => {
         const p = was.get(id) ?? from, end = wait + ms, svg = to.e.closest('svg')
-        flying.get(id)?.e.remove(); flying.delete(id)
+        land(id)
         if (b === 'h') { const q = seat0(to.e); to.e.animate([{ translate: `${((p.x - q.x) * 100) / q.w}px ${((p.y - q.y) * 100) / q.w}px` }, { translate: '0 0' }], { duration: ms, easing: 'cubic-bezier(.3,.7,.3,1)' }); return }
         if (calm.matches) move(to.e, [], { duration: ms, delay: wait })
         else {
@@ -707,8 +709,8 @@ export function client() {
           air.insertAdjacentHTML('beforeend', `<svg class="stack" viewBox="0 0 100 69" aria-hidden="true" data-fly="${id}">${i ? '' : '<ellipse cx="53" cy="43" rx="57" ry="34" fill="url(#shade)"/>'}${to.e.outerHTML.replace(/translate\([^)]*\)/, 'translate(0,0)').replace(/ data-id="\d+"/, '')}</svg>`)
           const e = air.lastElementChild as Any, put = (p: Any) => `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) scale(${(p.w / 40).toFixed(3)})`
           const trip = e.animate([{ transform: put(p) }, { transform: put(q) }], { duration: ms, delay: wait, easing: a === 'h' ? 'cubic-bezier(.3,.7,.3,1)' : 'cubic-bezier(.4,.05,.2,1)', fill: 'both' })
-          trip.onfinish = () => { e.remove(); if (flying.get(id)?.e === e) flying.delete(id) }
-          flying.set(id, { e, to: to.e, a: trip, end }); away(to.e, trip)
+          const f: Flight = { e, to: to.e, a: trip, hid: [] }
+          flying.set(id, f); away(f, to.e); trip.finished.then(() => land(id, f), () => {})
         }
         seen.set(svg, Math.min(seen.get(svg) ?? 1e9, end))
       })
@@ -721,7 +723,7 @@ export function client() {
     // A stack that isn't there yet throws no shadow.
     for (const [svg, end] of seen) if ([...svg.querySelectorAll('g.c')].every((e: Any) => { const f = flying.get(+e.dataset.id); return !!f })) { const s = svg.querySelector('ellipse'); if (s) hide(s, end) }
     // Drawn anew while one is still on its way: the drawing goes on waiting for it.
-    for (const s of now) { const f = flying.get(s.id!); if (f && f.to !== s.e) { away(s.e, f.a); f.to = s.e } }
+    for (const s of now) { const f = flying.get(s.id!); if (f && f.to !== s.e) away(f, s.e) }
     // A number counts the chips it lies next to, so it changes when they arrive and not before.
     const nums: [string, Any][] = [...S.players.map((p: Any) => ['s:' + p.id, root.querySelector(p.id === S.me ? '.purse .n' : `.rival[data-id="${p.id}"] .own .n`)]), ['heap', root.querySelector('.sum span')]] as Any
     for (const [g, e] of nums) {
@@ -1334,15 +1336,16 @@ export function client() {
     // Where the chips are decides, not where the fingertip is. Over your own chips it always means: back.
     const own = root.querySelector('.purse')!.getBoundingClientRect()
     g.home = y > own.top - (g.mouse ? 6 : 20) && x > own.left - 20
+    let tip: Offer | null = null // under the fingertip: that counts when the chips themselves aren't over anything that takes them
     for (const o of g.offers as Offer[]) {
-      const el = placeOf(o.at), boxes = (o.at === 'pot' ? (wide.matches ? [...root.querySelectorAll('.pot .heap,.pot .side.b,.pot .words')] : [el]) : o.at === 'fore' ? [...root.querySelectorAll('.me .lane,.me .hand')] : [...(el?.querySelectorAll('.who,.cards,.lane') ?? [])]).filter(Boolean).map((e: Any) => e.getBoundingClientRect()), pad = o.at === 'pot' ? (wide.matches ? 14 : 2) : 10, into = !g.home && boxes.some((r: Any) => x > r.left - pad && x < r.right + pad && y > r.top - pad && y < r.bottom + pad)
-      if (into && !g.to) { if (o.ok) g.to = o; else g.not ??= o }
+      const el = placeOf(o.at), boxes = (o.at === 'pot' ? (wide.matches ? [...root.querySelectorAll('.pot .heap,.pot .side.b,.pot .words')] : [el]) : o.at === 'fore' ? [...root.querySelectorAll('.me .lane,.me .hand')] : [...(el?.querySelectorAll('.who,.cards,.lane') ?? [])]).filter(Boolean).map((e: Any) => e.getBoundingClientRect()), pad = o.at === 'pot' ? (wide.matches ? 14 : 2) : 10, over = (y: number) => !g.home && boxes.some((r: Any) => x > r.left - pad && x < r.right + pad && y > r.top - pad && y < r.bottom + pad)
+      if (over(y)) { if (o.ok) { if (!g.to || g.to === tip) g.to = o } else g.not ??= o } else if (!g.mouse && o.ok && !g.to && over(e.clientY)) g.to = tip = o
     }
     if (g.to?.at !== had || !root.querySelector('[data-aim]')) announce(g) // also when the table was drawn anew meanwhile
     flag('chip')
   }
   // A fingertip hides what it touches, so what it holds is above it.
-  const ABOVE = 46
+  const ABOVE = 54
   // A finger can't point at one chip in a stack: the whole stack is as high as the fingertip. So it does what a hand does. Touch a
   // stack, and one chip comes up into your fingers. Keep still, and one after the other joins it. Move, and they come along. Let go,
   // and they lie in front of you. It stops for a moment where it's enough for the call.

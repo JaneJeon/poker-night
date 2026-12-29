@@ -46,6 +46,6 @@ const art = Buffer.from(await Bun.file(import.meta.dir + '/../art/courts.webp').
 let page = PAGE.replaceAll('/art/ART.webp', `data:image/webp;base64,${art}`).replace(/\/art\/DOOR\.jpg/g, '')
 const at = page.indexOf('<script>'); if (at < 0) throw new Error('no script')
 page = page.slice(0, at) + `<script>${js}</script>` + page.slice(at)
-if (process.argv[3] === 'QUICK') { const was = page; page = page.replace(/check: ?750, ?fold: ?900, ?call: ?1050, ?bet: ?1150, ?raise: ?1300/, 'check:300,fold:300,call:420,bet:420,raise:420').replace(/did\.allin \? 1700/g, 'did.allin ? 500').replace(/showdown \? 2200 : 700/g, 'showdown ? 600 : 300'); if (page === was) throw new Error('the pauses are written differently now') }
+if (process.argv[3] === 'QUICK') { const was = page; page = page.replace(/check: ?750, ?fold: ?900, ?call: ?1050, ?bet: ?1150, ?raise: ?1300/, 'check:300,fold:300,call:420,bet:420,raise:420').replace(/did\.allin \? 1700/g, 'did.allin ? 500').replace(/showdown \? 2200 : 700/g, 'showdown ? 600 : 300'); page = page.replace(/function draw\(\) \{/, 'function draw(){window.__table=S;window.__mine=ui;'); if (!page.includes('window.__table=S') || page === was) throw new Error('the pauses are written differently now') }
 await Bun.write(process.argv[2], page.replaceAll('OGHOST', 'x'))
 console.log(`${process.argv[2]} ${(page.length / 1024).toFixed(0)} KB, ${page.split('data:image/webp').length - 1} pictures`)

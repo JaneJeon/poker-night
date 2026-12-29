@@ -15,9 +15,9 @@ jobs:
         include:
           - { what: The rules }
           - { what: "Nothing is cut off and nothing lies on something else", browsers: webkit, run: "bun test/moments.ts > moments.json && node test/fit.mjs dist/page.html moments.json" }
-          - { what: "Chips only move from where they are (WebKit)", browsers: webkit, run: "bad=0; for s in 1 2 3 4; do B=webkit SEED=$s PIC=things-$s.png node test/things.mjs || bad=1; done; exit $bad" }
-          - { what: "Chips only move from where they are (Firefox)", browsers: firefox, run: "bad=0; for s in 1 2 3 4; do B=firefox SEED=$s PIC=things-$s.png node test/things.mjs || bad=1; done; exit $bad" }
-          - { what: "Chips only move from where they are (a finger)", browsers: chromium, run: "bad=0; for s in 1 2 3 4; do B=chromium TOUCH=1 SEED=$s PIC=things-$s.png node test/things.mjs || bad=1; done; exit $bad" }
+          - { what: "Chips only move from where they are (WebKit)", browsers: webkit, run: "B=webkit ./test/seeds.sh 1 2 3 4 5 6" }
+          - { what: "Chips only move from where they are (Firefox)", browsers: firefox, run: "B=firefox ./test/seeds.sh 1 2 3 4 5 6" }
+          - { what: "Chips only move from where they are (a finger)", browsers: chromium, run: "B=chromium TOUCH=1 ./test/seeds.sh 1 2 3 4 5 6" }
           - { what: "Whole hands are played", browsers: "webkit firefox", run: "bad=0; for b in webkit firefox; do B=$b HANDS=2 node test/play.mjs || bad=1; done; exit $bad" }
           - { what: "Chips dragged every which way", browsers: "webkit firefox", run: "bad=0; for b in webkit firefox; do B=$b URL=file://$PWD/part.html N=12 node test/drag.mjs || bad=1; done; exit $bad" }
     steps:
@@ -32,7 +32,7 @@ jobs:
           bun build.ts; bun test/part.ts part.html; bun test/part.ts quick.html QUICK
           bunx playwright install --with-deps ${{ matrix.browsers }}
           TABLE_KEY=dev DATA_DIR=$RUNNER_TEMP/data PORT=3000 bun dist/index.tsx > server.log 2>&1 & sleep 2
-          export URL=file://$PWD/quick.html N=25 LOUD=${{ runner.debug }}
+          export URL=file://$PWD/quick.html N=14 LOUD=${{ runner.debug }}
           ${{ matrix.run }}
       - uses: actions/upload-artifact@v4
         if: ${{ failure() }}

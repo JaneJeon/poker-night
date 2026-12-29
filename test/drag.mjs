@@ -16,6 +16,7 @@ for (let i = 0; i < N && !bad; i++) {
   const names = Object.keys(to), name = names[rnd(names.length)], fast = rnd(2), at = [r.x + r.width / 2, from === '.slot' ? r.y + r.width * (.1 + .08 * rnd(8)) : r.y + r.height / 2]
   await p.mouse.move(at[0] - 6, at[1] - 2); await p.mouse.move(...at); if (rnd(3) === 0) { await p.mouse.click(...at); await p.waitForTimeout(60) }
   await p.mouse.down(); const t = to[name] ? await to[name]() : [at[0] + 9, at[1] - 6]; if (!t) { await p.mouse.up(); continue }
+  if (Math.hypot(t[0] - at[0], t[1] - at[1]) < 10 && to[name]) t[0] += 40 // a few pixels aren't a drag
   await p.mouse.move(...t, { steps: fast ? 2 : 12 }); if (!fast) await p.waitForTimeout(120)
   const during = await st(); if (process.env.SHOT && i === +process.env.SHOT) await p.screenshot({ path: '/tmp/d1.png' }); await p.mouse.up(); if (name === 'off the page') await p.mouse.move(520, 400, { steps: 3 }); await p.waitForTimeout(500); let now = await st(); if (now.air) { await p.waitForTimeout(1600); now = await st() }
   const line = `${i} ${from === '.slot' ? 'stack' : 'staged'} → ${name}${fast ? ' (fast)' : ''} | ${was.turn ? 'my turn' : 'not my turn'} "${was.go}" → "${now.go}" | own ${was.own}→${now.own} staged ${was.fore}→${now.fore} | carried ${during.air}`
