@@ -99,7 +99,7 @@ test.each(cases)(
   ({ c, has, own, plan }) => {
     expect(planExchange(c, has, own)).toEqual(plan)
     expect(exchangeFor(c, E.plus(own, c, -1), has)).toEqual(
-      plan && { gets: plan.get, swaps: plan.by }
+      plan && { gets: plan.get }
     )
     if (!plan) return
     const room = roomWith(own, has)
@@ -152,13 +152,20 @@ test('exchange.both-halves-before: the React owner sees the exact return while o
   expect(quote).toMatchObject({
     does: 'exchange',
     gets: [0, 4, 10],
-    swaps: [0]
+    give: [1, 0, 0]
   })
   if (quote.does !== 'exchange') throw Error('exchange missing')
   const before = E.total(t)
   const own = E.player(t, id).has
-  for (const k of quote.swaps)
-    room.take(id, { t: 'swap', with: '1', k, fromWon: h.no })
+  room.take(id, {
+    t: 'exchange',
+    with: quote.with,
+    c: quote.give,
+    back: quote.gets,
+    no: quote.no,
+    fromWon: true,
+    i: 'quote'
+  })
   expect(E.stacks(t, id)).toEqual(
     E.plus(E.plus(own, [1, 0, 0], -1), quote.gets)
   )
@@ -185,7 +192,7 @@ test('exchange.not-possible-goes-back: the React heap does not promise black cha
   expect(offerAt('stacks:1', said, things)).toMatchObject({
     does: 'exchange',
     gets: [0, 4, 10],
-    swaps: [0]
+    give: [1, 0, 0]
   })
   expect(() => room.take('0', { t: 'swap', with: 'pot', k: 0 })).toThrow('none')
 })

@@ -18,11 +18,15 @@ const BETWEEN_CARDS: Partial<Record<Act, number>> = { deal: 125, card: 340 }
 const CARD_FLIES = 420
 const CHIP_FLIES = 420
 const SHORT = 260
-/** The second half of an exchange comes after the first. */
+/** The change for a payment follows the first half. */
 const OTHER_HALF = 240
 const PILE_SLIDES = 900
 
-export function trips(moved: Moved[], act: Act): Map<string, Trip> {
+export function trips(
+  moved: Moved[],
+  act: Act,
+  explicitExchange = false
+): Map<string, Trip> {
   if (act === 'look') return new Map()
   let cards = 0
   const giver = moved.find(m => at(m.from) === 'stacks')?.from
@@ -31,7 +35,9 @@ export function trips(moved: Moved[], act: Act): Map<string, Trip> {
       const isCard = m.id.startsWith('card')
       return [
         m.id,
-        isCard ? cardTrip(m, act, cards++) : chipTrip(m, act, giver ?? null)
+        isCard
+          ? cardTrip(m, act, cards++)
+          : chipTrip(m, act, giver ?? null, explicitExchange)
       ]
     })
   )
@@ -41,9 +47,14 @@ const cardTrip = (m: Moved, act: Act, nth: number): Trip => {
   const trip = { delay: nth * (BETWEEN_CARDS[act] ?? 0), ms: CARD_FLIES }
   return m.from === 'deck' ? { ...trip, covered: true } : trip
 }
-function chipTrip(m: Moved, act: Act, giver: string | null): Trip {
+function chipTrip(
+  m: Moved,
+  act: Act,
+  giver: string | null,
+  explicitExchange: boolean
+): Trip {
   if (act === 'win') return { delay: 0, ms: PILE_SLIDES }
-  if (act === 'exchange' && m.from !== giver)
+  if (act === 'exchange' && !explicitExchange && m.from !== giver)
     return { delay: OTHER_HALF, ms: CHIP_FLIES }
   const near = act === 'home' || act === 'bet' || act === 'gather'
   return { delay: 0, ms: near ? SHORT : CHIP_FLIES }

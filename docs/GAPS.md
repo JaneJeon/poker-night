@@ -8,9 +8,11 @@ This page holds only breaks that were read off the code on `master` and that no 
 
 1. **A wrong name can't be put right after the first hand.** "Not me" in the menu gives the place up (`giveBack` in `src/room.ts`). Somebody who has played keeps the name they typed. Breaks `name.can-be-put-right`.
 
-2. **The exchange can return different chips from the ones shown.** A black offered to a holder with five reds and twenty whites shows four reds and ten whites coming back. If another seat takes a red before the exchange, the two requests return three reds and twenty whites. Breaks `exchange.both-halves-before`, `exchange.both-halves-move`, and `exchange.from-real-chips`. An exchange must deliver the chips shown together, or the carried chips go home. Live verification remains open.
+2. **The exchange can return different chips from the ones shown.** A black offered to a holder with five reds and twenty whites shows four reds and ten whites coming back. If another seat takes a red before the exchange, the two requests return three reds and twenty whites. Breaks `exchange.both-halves-before`, `exchange.both-halves-move`, and `exchange.from-real-chips`. An exchange must deliver the chips shown together, or the carried chips go home. The React adapter sends one request for the shown mix and waits for the table to accept it. Live verification remains open.
 
 ## React preview
+
+- `drag.is-the-thing` and `exchange.both-halves-move`: if a reconnect misses the accepted exchange view entirely and receives a newer view after another move, the table can recover the holdings but lose the carried chip’s path. The request counts once. Its original chip may appear back in the owner’s stack. A received exchange view keeps the carried chip through skipped playback.
 
 - `title.case-can-be-touched`: the title shows the original case illustration, which cannot yet be picked up or dragged.
 

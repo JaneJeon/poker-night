@@ -95,7 +95,8 @@ export function enterRoom(
       return {
         say(something) {
           void say(something).then(refused => {
-            if (refused) hears.refused(refused)
+            if (refused) hears.refused(refused, something)
+            else hears.accepted?.(something)
           })
         },
         show: glimpse => void socket.volatile.emit('show', glimpse),

@@ -12,7 +12,8 @@ export function flow(
   chips: Chip[],
   want: Map<ChipPlace, number>,
   act: Act,
-  me: string | null
+  me: string | null,
+  carried?: ReadonlySet<string>
 ): Chip[] {
   const mine: ChipPlace = `stacks:${me}`
   const has = (p: ChipPlace) => chips.filter(c => c.place === p)
@@ -20,9 +21,15 @@ export function flow(
   const short = new Map<ChipPlace, number>()
   for (const p of new Set([...want.keys(), ...chips.map(c => c.place)])) {
     if (p === 'case' || UNSAID.includes(p)) continue
-    // A bet is paid with what you had laid out. For anything else what you hold is left alone as long as it can be.
+    // A bet takes what you laid out. An accepted exchange takes the released chips. Other acts leave your hand alone if possible.
     const from: ChipPlace[] =
-      p !== mine ? [p] : act === 'bet' ? [...UNSAID, p] : [p, ...UNSAID]
+      p !== mine
+        ? [p]
+        : act === 'bet'
+          ? [...UNSAID, p]
+          : has('fingers').some(c => carried?.has(c.id))
+            ? ['fingers', p, 'cloth']
+            : [p, ...UNSAID]
     let over = from.flatMap(has).length - (want.get(p) ?? 0)
     if (over < 0) short.set(p, -over)
     for (const q of from) {
@@ -66,8 +73,10 @@ function pour(
       for (const [to, n] of [...short])
         if (n > 0 && from !== to && ok(from, to)) move(from, to, n)
   }
-  for (const m of CHIP_MOVES)
-    pairs((a, b) => at(a) === m.from && at(b) === m.to && listed(a, b, act))
+  // A catch-up keeps existing chips in circulation before taking new ones out of the case.
+  if (act !== 'look')
+    for (const m of CHIP_MOVES)
+      pairs((a, b) => at(a) === m.from && at(b) === m.to && listed(a, b, act))
   pairs(() => true) // no move for it: a fault, but the table has to be right
   for (const from of spare.keys())
     if (from !== 'case') move(from, 'case', Infinity)

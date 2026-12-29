@@ -4,6 +4,7 @@ import { layoutFor, type Screen } from '../layout/layout.ts'
 import type { Said } from '../things/said.ts'
 import { TableContext, type AtTable } from './context.ts'
 import { Labels } from './Labels.tsx'
+import { Refusal } from './Refusal.tsx'
 import { Outlines } from './Outlines.tsx'
 import type { PlayedTable } from '../state/play.ts'
 import { Things } from './Things.tsx'
@@ -30,6 +31,7 @@ export function Table({ table, screen, children, ...rest }: TableProps) {
           <FreePlaces />
           <Outlines />
           <Labels />
+          <Refusal />
           <Things />
           {children}
         </TableContext>

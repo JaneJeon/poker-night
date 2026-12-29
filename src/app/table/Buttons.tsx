@@ -1,6 +1,7 @@
 import {
   buttons,
   dropButton,
+  exchangeButton,
   type Button as ShownButton
 } from '../signs/buttons.ts'
 import { ChipPicture } from '../draw/ChipPicture.tsx'
@@ -24,7 +25,13 @@ export function Buttons({ say }: { say: (say: Say) => Promise<void> }) {
     displayName(words, now.table?.players.find(p => p.id === id)?.name ?? '')
   const { x, y, width, height } = box
   const preview = dropButton(now)
-  const displayed = now.hand?.moved ? (preview ? [preview] : []) : buttons(now)
+  const displayed = now.pendingExchange
+    ? [exchangeButton({ t: 'exchange', ...now.pendingExchange.quote })]
+    : now.hand?.moved
+      ? preview
+        ? [preview]
+        : []
+      : buttons(now)
   return (
     <div
       className="buttons"
@@ -35,7 +42,7 @@ export function Buttons({ say }: { say: (say: Say) => Promise<void> }) {
         <div key={`${b.is} ${b.n}`} data-side={b.side}>
           <Button
             look={LOOKS[b.side]}
-            isDisabled={!!now.hand}
+            isDisabled={!!now.hand || !!now.pendingExchange}
             onPress={() => say(b.says)}
           >
             {b.exchange ? (

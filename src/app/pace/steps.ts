@@ -11,6 +11,7 @@ export type { Step }
 export function steps(was: Said | null, now: Said): Step[] {
   const rest = (act: Act = 'say'): Step => ({
     act,
+    ...(act === 'exchange' ? { explicitExchange: true } : {}),
     table: now,
     quiet: false,
     read: 0

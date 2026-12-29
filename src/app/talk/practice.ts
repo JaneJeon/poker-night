@@ -143,7 +143,17 @@ export function practice(hears: Hears): Talk {
 
   timer = setTimeout(tell)
   return {
-    say: say => attempt(() => take(table, say), hears.refused),
+    say: say => {
+      let accepted = true
+      attempt(
+        () => take(table, say),
+        why => {
+          accepted = false
+          hears.refused(why, say)
+        }
+      )
+      if (active() && accepted) hears.accepted?.(say)
+    },
     show: () => {}, // nobody else is looking
     leave() {
       left = true
@@ -163,6 +173,8 @@ function take(table: E.Table, say: Say) {
     case 'stack':
       if (say.no !== table.hand?.no) throw new E.Nope('late')
       return E.stackWinnings(table, YOU)
+    case 'exchange':
+      return E.exchange(table, YOU, say)
     case 'swap':
       if (say.fromWon !== undefined && say.fromWon !== table.hand?.no)
         throw new E.Nope('late')

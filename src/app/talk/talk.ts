@@ -13,7 +13,9 @@ export interface Hears {
   /** How the table you sit at is now. */
   said: (said: Said) => void
   /** What you said doesn't count, and why. The table is as it was. */
-  refused: (why: string) => void
+  refused: (why: string, say?: Say) => void
+  /** The request counted, and its resulting view has already been sent. */
+  accepted?: (say: Say) => void
   /** What somebody else does with their hands. */
   glimpse: (who: string, glimpse: Glimpse) => void
   /** The connection was lost: nothing unsaid should linger. */

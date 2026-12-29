@@ -31,12 +31,14 @@ const join = (hears: Hears) => {
     say(s: Say) {
       try {
         if (s.t === 'act') E.act(table, ME, s.move)
+        else if (s.t === 'exchange') E.exchange(table, ME, s)
         else if (s.t === 'swap') E.swap(table, ME, s.k, s.with)
         else if (s.t === 'deal') E.nextCard(table)
         else if (s.t === 'pick') E.pick(table, ME, s.cards)
         tell()
+        hears.accepted?.(s)
       } catch (e) {
-        hears.refused(e instanceof Error ? e.message : String(e))
+        hears.refused(e instanceof Error ? e.message : String(e), s)
       }
     },
     show() {},

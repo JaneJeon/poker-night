@@ -4,6 +4,7 @@ import type { Said } from '../things/said.ts'
 /** One thing that happens at the table. */
 export interface Step {
   act: Act
+  explicitExchange?: boolean
   /** How the table is once it has happened. */
   table: Said
   /** Something is still going on, so nobody is asked for anything. */

@@ -57,12 +57,11 @@ function pile(h: HandSaid, things: Things): Map<ChipPlace, Chips> {
   let heap = h.pot
   for (const s of h.seats) {
     if (!s.bet || h.over) continue
-    // What lies there already is right if it's worth what they bet. Somebody who paid with too big a chip has other chips of the
-    // pile standing for it, and any that are worth the same will do.
+    // Prefer the paid mix. After change, count out that same bet from the chips still available.
     const fits = (c: Chips) =>
       worth(c) === s.bet && c.every((n, i) => n >= 0 && n <= heap[i])
     const chips =
-      [count(chipsIn(things, `bet:${s.id}`)), s.put].find(fits) ??
+      [s.put, count(chipsIn(things, `bet:${s.id}`))].find(fits) ??
       exact(heap, s.bet)
     if (!chips) continue
     out.set(`bet:${s.id}`, chips)
@@ -82,7 +81,9 @@ export function chipsSaid(
   act: Act
 ): Map<ChipPlace, Chips> {
   const h = t.hand
-  const out = h ? pile(h, things) : new Map<ChipPlace, Chips>([['heap', NONE]])
+  const out = h
+    ? pile(h, act === 'exchange' ? [] : things)
+    : new Map<ChipPlace, Chips>([['heap', NONE]])
   for (const p of t.players) {
     // Collection is a room act: every screen agrees on whether the winnings are still in a heap.
     const heap = act === 'tidy' ? NONE : wonBy(t, p.id)

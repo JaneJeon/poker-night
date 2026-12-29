@@ -26,7 +26,12 @@ export function takeSeat(join: (hears: Hears) => Talk): Seat {
           seen.hear(said)
           table.hear(said, !document.hidden)
         },
-        refused: table.refuse,
+        refused: (_why, say) => {
+          table.refuse(say?.t === 'exchange')
+        },
+        accepted: say => {
+          if (say.t === 'exchange') table.confirmExchange()
+        },
         glimpse: seen.glimpse,
         forgetGlimpses: () => {
           seen.clear()
@@ -46,7 +51,10 @@ export function takeSeat(join: (hears: Hears) => Talk): Seat {
     },
     say(say) {
       if (!talk) return Promise.resolve()
-      store.setState({ said: true })
+      if (say.t === 'exchange') {
+        if (!table.sendExchange(say)) return Promise.resolve()
+      } else if (store.getState().pendingExchange) return Promise.resolve()
+      store.setState({ said: true, why: null })
       return new Promise(answered => {
         const stop = store.subscribe(s => {
           if (s.said || s.quiet || s.trips.size) return

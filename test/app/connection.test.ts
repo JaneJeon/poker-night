@@ -80,7 +80,7 @@ test('whoever comes to the table late hears how it is, and is told what doesn’
   talk.say(SWAP)
   talk.say({ t: 'deal', v: 1 })
   await vi.waitFor(() => expect(atTable.refused).toHaveBeenCalled())
-  expect(atTable.refused.mock.calls).toEqual([['late']])
+  expect(atTable.refused.mock.calls).toEqual([['late', { t: 'deal', v: 1 }]])
 })
 
 test('play again leads to the room the server names', async () => {
