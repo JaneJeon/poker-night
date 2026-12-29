@@ -31,19 +31,26 @@ export async function pickEveryTwo(page) {
   const cards = Object.keys(start)
   const width = page.viewportSize().width
   const faults = new Set()
-  const look = async () => {
-    await page.waitForTimeout(80)
+  const look = async touched => {
     for (const [card, now] of Object.entries(await places())) {
+      if (card === touched) continue
       const moved = Math.hypot(now.left - start[card].left, now.top - start[card].top)
       if (moved > 0.5) faults.add(`a card you didn't pick moves by ${Math.round(moved)}`)
       if (now.right > width || now.left < 0) faults.add(`a card you didn't pick leaves the screen by ${Math.round(Math.max(now.right - width, -now.left))}`)
     }
   }
-  const pick = card => page.locator(`.me [data-do=mark][data-arg="${card}"]`).click()
+  const pick = async card => {
+    await page.locator(`.me [data-do=mark][data-arg="${card}"]`).click()
+    // A mouse that stays lifts the card it's on.
+    await page.mouse.move(0, 0)
+  }
+  const rest = () => page.waitForFunction(() => document.getAnimations().every(moving => moving.playState !== 'running'))
   // Picking both and putting them back in the same order leaves each of them out alone once.
   for (const [i, first] of cards.entries()) for (const second of cards.slice(i + 1)) {
     for (const card of [first, second, first, second]) {
       await pick(card)
+      await look(card)
+      await rest()
       await look()
     }
   }
