@@ -1,0 +1,24 @@
+laptop: card card sticks out by #
+laptop: cost lies on a card
+laptop: did lies on a card
+laptop: did lies on chips
+laptop: id h# and did lie on each other
+laptop: id h# lies on chips
+laptop: lead lies on chips
+laptop: word did sticks out by #
+laptop: word lies on a card
+laptop: word word sticks out by #
+laptop: your cards are only # wide
+phone: button go is too small for its text
+phone: by b lies on a card
+phone: card card sticks out by #
+phone: did lies on chips
+phone: id h# and did lie on each other
+phone: id h# and lead lie on each other
+phone: id h# and word lie on each other
+phone: id h# lies on chips
+phone: lead lies on chips
+phone: word go sticks out by #
+phone: word lies on a card
+phone: word lies on chips
+phone: word word sticks out by #
