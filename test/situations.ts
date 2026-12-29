@@ -50,7 +50,8 @@ function purse({ chips, has }: any) {
   return has[0] && has[1] ? 'some of each' : 'one colour gone'
 }
 
-function moment({ me, hand }: any) {
+function moment({ me, hand, sealed }: any) {
+  if (sealed) return 'the room is over'
   if (!me) return 'at the door'
   if (!hand) return 'before the first hand'
   if (hand.over)
@@ -62,13 +63,13 @@ function moment({ me, hand }: any) {
 }
 
 function yourPart(view: any) {
+  if (view.sealed) return 'read how it ended'
   if (!view.me) return view.was ? 'come in where you sat before' : 'come in'
   if (view.players.length < 2) return 'wait for more people'
   const me = you(view)
   if (isBetween(view)) {
     if (view.all === view.me) return 'have every chip'
     if (!me.chips) return 'have no chips'
-    if (me.away) return 'only watch'
     return view.deal ? 'deal' : 'wait'
   }
   const seat = seatOf(view, view.me)
@@ -85,11 +86,11 @@ function yourPart(view: any) {
 
 function whyYouWatch(view: any) {
   if (yourPart(view) !== 'only watch') return 'you don’t'
-  if (you(view).away) return 'you sit out'
   return you(view).chips ? 'you came during the hand' : 'you have no chips'
 }
 
 function others(view: any) {
+  if (view.sealed) return 'nobody else'
   const them = view.players.filter(({ id }: any) => id !== view.me)
   const isPlaying = ({ id }: any) => !!seatOf(view, id)
   const awaited = Object.values(view.skipIn) as number[]
@@ -100,9 +101,7 @@ function others(view: any) {
       : 'all there and playing' // that's all you see of them from the door
   if (awaited.some(ms => ms <= 0)) return 'can be left behind'
   if (awaited.length) return 'is offline and holds everybody up'
-  if (them.some(({ out }: any) => out)) return 'has left'
   if (them.some(({ on }: any) => !on)) return 'is offline'
-  if (them.some(({ away }: any) => away)) return 'sits out'
   if (
     them.some(
       (person: any) => !person.chips && (isBetween(view) || !isPlaying(person))
@@ -127,10 +126,15 @@ function deckPlace({ me, dealer, players }: any) {
 
 const PEOPLE = ['nobody', 'one', 'two', 'three', 'four']
 export const QUESTIONS = {
-  people: { answers: PEOPLE, of: ({ players }: any) => PEOPLE[players.length] },
+  people: {
+    answers: PEOPLE,
+    of: ({ players, sealed }: any) =>
+      PEOPLE[Math.min(4, (sealed ?? players).length)]
+  },
   when: {
     answers: [
       'at the door',
+      'the room is over',
       'before the first hand',
       'choosing two',
       'the two are up',
@@ -148,6 +152,7 @@ export const QUESTIONS = {
     answers: [
       'come in',
       'come in where you sat before',
+      'read how it ended',
       'wait for more people',
       'deal',
       'choose',
@@ -164,12 +169,7 @@ export const QUESTIONS = {
     of: yourPart
   },
   'why you only watch': {
-    answers: [
-      'you don’t',
-      'you came during the hand',
-      'you sit out',
-      'you have no chips'
-    ],
+    answers: ['you don’t', 'you came during the hand', 'you have no chips'],
     of: whyYouWatch
   },
   'your chips': {
@@ -189,9 +189,7 @@ export const QUESTIONS = {
       'all there and playing',
       'is out of chips',
       'has a lot',
-      'sits out',
       'came during the hand',
-      'has left',
       'is offline',
       'is offline and holds everybody up',
       'can be left behind'
@@ -204,8 +202,10 @@ export const QUESTIONS = {
   },
   names: {
     answers: ['short', 'long'],
-    of: ({ players }: any) =>
-      players.some(({ name }: any) => name.length > 6) ? 'long' : 'short'
+    of: ({ players, sealed }: any) =>
+      (sealed ?? players).some(({ name }: any) => name.length > 6)
+        ? 'long'
+        : 'short'
   }
 } satisfies Record<string, { answers: string[]; of: (view: any) => string }>
 export type Question = keyof typeof QUESTIONS
@@ -234,6 +234,7 @@ const ALONE: Question[] = ['why you only watch']
 const allBut = (question: Question, ...not: string[]) =>
   QUESTIONS[question].answers.filter(answer => !not.includes(answer))
 const COMING_IN = ['come in', 'come in where you sat before']
+const OUTSIDE = [...COMING_IN, 'read how it ended']
 const HAND = [
   'choosing two',
   'the two are up',
@@ -335,11 +336,11 @@ export const HANDS: Record<string, Hand> = {
   'the menu is open': {
     needs: {
       people: allBut('people', 'nobody'),
-      when: allBut('when', 'at the door')
+      when: allBut('when', 'at the door', 'the room is over')
     },
     because: 'nobody is there to open it',
     seenWith: 'people',
-    steps: () => [['tap', '[data-do=sheet]']]
+    steps: () => [['tap', '.menu']]
   }
 }
 const fits = (some: Some, answers: Partial<Answers>) =>
@@ -391,14 +392,32 @@ export const NEVER: { when: Some; never: Some; because: string }[] = [
     because: 'whoever sits has come in'
   },
   {
-    when: { you: COMING_IN },
+    when: { you: OUTSIDE },
     never: { 'your chips': allBut('your chips', 'not here yet') },
     because: 'chips come with the seat'
   },
   {
-    when: { you: allBut('you', ...COMING_IN) },
+    when: { you: allBut('you', ...OUTSIDE) },
     never: { 'your chips': ['not here yet'] },
     because: 'chips come with the seat'
+  },
+  {
+    when: { when: ['the room is over'] },
+    never: {
+      you: allBut('you', 'read how it ended'),
+      'somebody else': allBut('somebody else', 'nobody else')
+    },
+    because: 'a room that is over only says how it ended'
+  },
+  {
+    when: { when: allBut('when', 'the room is over') },
+    never: { you: ['read how it ended'] },
+    because: 'nothing has ended yet'
+  },
+  {
+    when: { when: ['before the first hand', ...OVER] },
+    never: { you: ['only watch'] },
+    because: 'there’s no hand to watch'
   },
   {
     when: { people: ['nobody'] },
@@ -411,10 +430,10 @@ export const NEVER: { when: Some; never: Some; because: string }[] = [
   {
     when: { people: ['one'] },
     never: {
-      when: [...HAND, ...OVER],
+      when: [...HAND, ...OVER, 'the room is over'],
       deck: ['on your left', 'across', 'on your right']
     },
-    because: 'nobody plays alone'
+    because: 'nobody plays alone, and only a room somebody played in can end'
   },
   {
     when: { people: ['two'] },
@@ -557,7 +576,7 @@ function upset({ players }: E.Table, random: Random) {
   }
   if (from === to) return
   const [blacks, reds, whites] = from.has
-  const kind = random(6)
+  const kind = random(7)
   if (kind === 0) move(from, to, from.has)
   else if (kind === 1)
     for (const person of players.filter(other => other !== to && random(5)))
@@ -566,7 +585,14 @@ function upset({ players }: E.Table, random: Random) {
     const colour = random(2) ? 2 : random(3)
     const chips = from.has.map((n, i) => (i === colour ? n : 0)) as E.Chips
     if (E.worth(chips) < from.chips) move(from, to, chips)
-  } else if (whites) move(from, to, [blacks, reds, whites - 1])
+  } else if (kind < 6) {
+    if (whites) move(from, to, [blacks, reds, whites - 1])
+  } else {
+    // One person has nothing but blacks, and all of them.
+    for (const person of players.filter(other => other !== to))
+      move(person, to, [person.has[0], 0, 0])
+    move(to, from, [0, to.has[1], to.has[2]])
+  }
 }
 
 function bet(table: E.Table, random: Random) {
@@ -602,33 +628,27 @@ function evening(random: Random, see: (view: any) => void) {
   const everybodyMakesReds = !random(3) // of their whites, and then can't pay a small bet
   const sit = (id: string) => {
     E.sit(table, id, names[IDS.indexOf(id)])
-    room.owners[id] = id
+    room.playerOf[id] = id
   }
 
   const look = () => {
     const isLate = !!random(2)
-    if (room.owners.me && !offline.has('me'))
+    if (room.playerOf.me && !offline.has('me'))
       see(view(room, offline, isLate, 'me'))
     if (table.players.length && random(6)) return
     see(view(room, offline, isLate, 'stranger'))
     if (!offline.size) return
-    room.before.stranger = [...offline][0]
+    room.formerPlayerOf.stranger = [...offline][0]
     see(view(room, offline, isLate, 'stranger'))
-    room.before = {}
+    room.formerPlayerOf = {}
   }
   const comeAndGo = () => {
     if (!linesDrop && random(4)) return
     const person = table.players[random(table.players.length)]
-    const isOut = room.out.includes(person.id)
-    if (isOut || !random(5)) {
-      if (!isOut) E.quit(table, person.id)
-      room.out = isOut
-        ? room.out.filter(id => id !== person.id)
-        : [...room.out, person.id]
-    } else if (random(2)) person.away = !!random(2)
-    else if (!offline.delete(person.id)) offline.add(person.id)
+    if (offline.delete(person.id)) return
+    if (!random(4)) E.quit(table, person.id) // "Fold and leave"
+    offline.add(person.id)
   }
-  const isHere = (id: string) => !offline.has(id) && !room.out.includes(id)
   const makeReds = (id: string) => {
     try {
       while (E.player(table, id).has[2] >= 10) E.swap(table, id, 2)
@@ -639,7 +659,7 @@ function evening(random: Random, see: (view: any) => void) {
   const choose = () => {
     const open = table.hand!.seats.filter(seat => !seat.folded && !seat.pick)
     const { id, down } = open[random(open.length)]
-    if (isHere(id) || !random(3)) E.pick(table, id, down.slice(0, 2))
+    if (!offline.has(id) || !random(3)) E.pick(table, id, down.slice(0, 2))
     else if (random(2)) E.skip(table, id)
     else offline.delete(id)
   }
@@ -650,7 +670,7 @@ function evening(random: Random, see: (view: any) => void) {
       if (!E.playing(table)) return
       look()
       const hand = table.hand!
-      const free = IDS.find(id => !room.owners[id])
+      const free = IDS.find(id => !room.playerOf[id])
       if (free && !random(12)) sit(free)
       if (hand.due) E.nextCard(table)
       else if (!hand.street) choose()
@@ -670,16 +690,16 @@ function evening(random: Random, see: (view: any) => void) {
     comeAndGo()
     look()
     const inn = table.players
-      .filter(person => room.here(person))
+      .filter(({ id, chips }) => chips && !offline.has(id))
       .map(({ id }) => id)
-    if (inn.length < 2) return
+    if (inn.length < 2) break
     E.deal(table, random, 0, room.keeper(), inn)
     play()
     look()
-    if (random(6)) continue
-    E.endNight(table, 'me')
-    look()
   }
+  if (!table.hands) return // there's nothing to end
+  room.seal()
+  see(room.view('stranger'))
 }
 
 let found: Map<string, any> | null = null
