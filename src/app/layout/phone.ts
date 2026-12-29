@@ -22,6 +22,7 @@ export function phone({ width, height }: Screen, people: string[]): Layout {
 
   const rowsEnd = STRIP * s + others.length * rowHeight
   const heapY = Math.max(rowsEnd + 12 * s, (rowsEnd + fromBottom(345)) / 2)
+  const heap = { is: 'heap' as const, size: 27 * s, x: width / 2, y: heapY }
   const stacks: StackGround = {
     is: 'stacks',
     size: 46 * s,
@@ -101,9 +102,10 @@ export function phone({ width, height }: Screen, people: string[]): Layout {
     me,
     seats,
     mine,
-    heap: { is: 'heap', size: 27 * s, x: width / 2, y: heapY },
+    heap,
     heapCount: {
-      x: width / 2 + 43 * s,
+      // Leave the whole spread of the heap clear, even when it fills.
+      x: heap.x + 2.6 * heap.size,
       y: heapY - 14 * s,
       width: 70 * s,
       height: 28 * s

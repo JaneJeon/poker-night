@@ -59,7 +59,10 @@ export function laptop({ width, height }: Screen, people: string[]): Layout {
     },
     stacks,
     count: {
-      x: centre(964),
+      x:
+        stacks.x +
+        stacks.size * 1.05 * (HAS.black + HAS.red + HAS.white) +
+        6 * s,
       y: fromBottom(112),
       width: 70 * s,
       height: 28 * s

@@ -27,3 +27,15 @@ test('stack.none-covered: both people can see two rows of chips on a phone', () 
     layout.mine.deck.y - 0.204 * layout.mine.deck.size
   )
 })
+
+test('pile.count: the heap number has space to the right of a full phone heap', () => {
+  const layout = layoutFor({ width: 402, height: 681 }, ['a', 'b', 'c', 'd'])
+  const chips = (['black', 'red', 'white'] as const).flatMap((kind, i) =>
+    Array.from({ length: [16, 32, 80][i] }, (_, spot) =>
+      chipSpot(layout, { place: 'heap', kind, spot }, rest)
+    )
+  )
+  const right = Math.max(...chips.map(c => c.x + c.width))
+  expect(layout.heapCount.x).toBeGreaterThan(right)
+  expect(layout.heapCount.x + layout.heapCount.width).toBeLessThan(layout.width)
+})
