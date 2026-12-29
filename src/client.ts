@@ -481,7 +481,7 @@ export function client() {
   function strip() {
     const open = !solo && S.me && S.players.length < 4 && between() && !lost()
     const link = open ? btn('invite', ui.copied ? T.copied : T.invite, 'send') : ''
-    return `<header class="strip" data-k="strip">${wide.matches ? '' : round()}${link}${btn('sheet', T.sheet, 'menu')}</header>`
+    return `<header class="strip" data-k="strip">${wide.matches ? '' : round()}${link}<button class="menu" data-k="sheet" data-do="sheet" aria-label="${T.sheet}"><svg viewBox="3 3 18 18" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg></button></header>`
   }
   // Everyone else's place, from the one on your left on. Before the first hand of an evening there are four places, taken or not, and
   // nobody moves when somebody sits down. From then on there are only the people who play. Without a place of your own yet, you'd get
@@ -702,8 +702,9 @@ export function client() {
   const calm = matchMedia('(prefers-reduced-motion:reduce)'), air = doc.getElementById('air')!
   let landed = 0
   // With Reduce Motion on, nothing flies: things fade in where they end up, at the same moments and with the same sounds.
-  const move = (e: Any, frames: Any, o: Any) => (calm.matches ? e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, delay: (o.delay ?? 0) + o.duration * 0.4, fill: 'backwards' }) : e.animate(frames, o))
-  const hide = (e: Any, ms: number) => ms > 0 && e.animate([{ opacity: 0 }, { opacity: 0 }], { duration: ms })
+  // The browser may draw one frame before a movement's start. `backwards` keeps that frame from showing the thing where it's going.
+  const move = (e: Any, frames: Any, o: Any) => (calm.matches ? e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, delay: (o.delay ?? 0) + o.duration * 0.4, fill: 'backwards' }) : e.animate(frames, { fill: 'backwards', ...o }))
+  const hide = (e: Any, ms: number) => ms > 0 && e.animate([{ opacity: 0 }, { opacity: 0 }], { duration: ms, fill: 'backwards' })
   // ---- chips
   // Every chip is one thing. It gets a number when it comes out of the case and keeps it. `ledger` says which chip lies in which spot,
   // and that's the only thing that decides what moves: after every change each spot is asked who lies in it. Whoever lay there still
@@ -749,7 +750,7 @@ export function client() {
     return q === 'w' ? 3 : q === 's' ? 5 : 6 // the heap
   }
   // While a chip is on its way, what's drawn at the other end isn't to be seen. Landing is one act: it's there, and gone from the air.
-  const away = (f: Flight, e: Any) => { f.to = e; f.hid.push(e.animate([{ opacity: 0 }, { opacity: 0 }], { duration: 1e5 })) }
+  const away = (f: Flight, e: Any) => { f.to = e; f.hid.push(e.animate([{ opacity: 0 }, { opacity: 0 }], { duration: 1e5, fill: 'backwards' })) }
   const land = (id: number, f = flying.get(id)) => { if (!f) return; for (const h of f.hid) h.cancel(); f.e.remove(); f.a.cancel(); if (flying.get(id) === f) flying.delete(id) }
   function moveChips(was: Map<number, Any>, out0: string[]) {
     const now = lying(), left = new Map(ledger), next = new Map<string, number>(), open: Spot[] = [], t0 = performance.now(), due = new Map<string, number>()
@@ -778,7 +779,7 @@ export function client() {
       l.forEach(({ id, to }, i) => {
         const p = was.get(id) ?? from, end = wait + ms, svg = to.e.closest('svg')
         land(id)
-        if (b === 'h') { const q = seat0(to.e); to.e.animate([{ translate: `${((p.x - q.x) * 100) / q.w}px ${((p.y - q.y) * 100) / q.w}px` }, { translate: '0 0' }], { duration: ms, easing: 'cubic-bezier(.3,.7,.3,1)' }); return }
+        if (b === 'h') { const q = seat0(to.e); to.e.animate([{ translate: `${((p.x - q.x) * 100) / q.w}px ${((p.y - q.y) * 100) / q.w}px` }, { translate: '0 0' }], { duration: ms, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'backwards' }); return }
         if (calm.matches) move(to.e, [], { duration: ms, delay: wait })
         else {
           const q = seat0(to.e)
@@ -1418,7 +1419,7 @@ export function client() {
     const f = l.find(o => o.at === 'fore' && o.ok), spot = root.querySelector('.me .spot') as Any, on = !!(over && f && to === f)
     if (spot && (f || g.shown)) {
       const put = (ui.hand?.front ? NONE : ui.fore) as Mix, want = (over && f ? (ui.asked as Mix).map((n, i) => Math.max(n, g.c[i])) : ui.asked) as Mix, html = laid(put, want, on ? worth(put) + worth(g.c) : Math.max(ui.owe, worth(put)), over ? ' data-aim' : '')
-      const mat = spot.querySelector('.need0')
+      const mat = spot.querySelector('.need0.fore')
       if (mat) mat.innerHTML = html; else if (over) spot.insertAdjacentHTML('beforeend', `<div class="need0 fore brief">${html}</div>`)
       if (!over) spot.querySelector('.brief')?.remove()
       spot.classList.toggle('here', on)
