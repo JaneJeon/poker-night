@@ -1,11 +1,11 @@
 // Two people, two browsers, one evening: a room is made, its link is opened somewhere else, both sit down, a hand is played while the server
 // is replaced, one leaves in the middle of a hand and comes back. Then the same person comes in from another browser, and from one inside a chat
-// app that keeps nothing. Needs a redis-server, or REDIS_URL.   bun build.ts && node test/together.mjs [PICTURES_DIR]
+// app that keeps nothing. Needs a redis-server, or TEST_REDIS_URL.   bun build.ts && node test/together.mjs [PICTURES_DIR]
 import { createRequire } from 'module'; import { spawn } from 'child_process'; import fs from 'fs'
 const pw = createRequire(process.env.PLAYWRIGHT ?? '/opt/npm-tools/')('playwright'), pics = process.argv[2] ?? '', bad = [], t0 = Date.now(), wait = ms => new Promise(go => setTimeout(go, ms))
 const log = (...x) => console.log(((Date.now() - t0) / 1000).toFixed(1), ...x), must = (ok, why) => { if (!ok) { bad.push(why); log('WRONG:', why) } }
-const port = 3190, at = 3191, url = process.env.REDIS_URL ?? `redis://localhost:${at}`, home = `http://localhost:${port}`, dir = new URL('../dist/index.tsx', import.meta.url).pathname
-const redis = process.env.REDIS_URL ? null : spawn('redis-server', ['--port', String(at), '--save', ''], { stdio: 'ignore' })
+const port = 3190, at = 3191, url = process.env.TEST_REDIS_URL ?? `redis://localhost:${at}`, home = `http://localhost:${port}`, dir = new URL('../dist/index.tsx', import.meta.url).pathname
+const redis = process.env.TEST_REDIS_URL ? null : spawn('redis-server', ['--port', String(at), '--save', ''], { stdio: 'ignore' })
 let server; const serve = async () => { server = spawn('bun', [dir], { env: { ...process.env, TABLE_KEY: 'dev', PORT: String(port), REDIS_URL: url }, stdio: ['ignore', 'ignore', 'inherit'] }); for (let i = 0; i < 80; i++) { if (await fetch(home + '/health').then(r => r.ok, () => false)) return; await wait(50) } throw new Error('the server never came up') }
 const [wk, ff] = await Promise.all([pw.webkit.launch(), pw.firefox.launch()])
 const phone = o => wk.newContext({ viewport: { width: 440, height: 728 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, locale: 'ko-KR', ...o })

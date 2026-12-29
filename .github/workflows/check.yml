@@ -10,7 +10,7 @@ jobs:
     timeout-minutes: 5
     services:
       redis: { image: "redis:8-alpine", ports: ["6379:6379"], options: '--health-cmd "redis-cli ping" --health-interval 2s --health-retries 15' }
-    env: { REDIS_URL: "redis://localhost:6379" }
+    env: { TEST_REDIS_URL: "redis://localhost:6379" }
     steps:
       - uses: actions/checkout@v6
       - uses: oven-sh/setup-bun@v2
@@ -58,7 +58,7 @@ jobs:
     timeout-minutes: 4
     services:
       redis: { image: "redis:8-alpine", ports: ["6379:6379"], options: '--health-cmd "redis-cli ping" --health-interval 2s --health-retries 15' }
-    env: { REDIS_URL: "redis://redis:6379", HOME: /root }
+    env: { TEST_REDIS_URL: "redis://redis:6379", HOME: /root }
     steps:
       - uses: actions/checkout@v6
       - run: npm install --global bun@1.4.5

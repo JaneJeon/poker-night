@@ -155,7 +155,10 @@ export class Room {
     else if (m.t === 'night') E.endNight(t, me)
     else if (m.t === 'leave') {
       // They get up. Nobody has to wait for somebody who has gone home, so if they're still needed in this hand, they lay down their cards.
-      if (E.needed(t, me)) this.decided(me, () => E.quit(t, me))
+      if (E.needed(t, me)) {
+        this.decided(me, () => E.quit(t, me))
+        t.v++ // whoever was about to deal pressed for a table that looked different
+      }
       this.say('left', me)
     } else if (m.t === 'notme') {
       // The wrong person took this place, or the name came out wrong. If they've played with these chips the place waits for whoever it
