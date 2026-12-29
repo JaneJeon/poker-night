@@ -12,6 +12,8 @@ This page holds only breaks that were read off the code on `master` and that no 
 
 3. **Somebody can miss another person’s lifted chips or cards.** The old screen drew one player’s unsaid chips at a time and only on that player’s turn. An old player could keep looking at their cards after the new receivers had put the edges down. Breaks `unsaid.others-see-lifted` and `peek.others-see-looking`. The candidate checks both kinds of screen at four seats with simultaneous grips. Live verification remains open.
 
+4. **A stack count can still show what was left behind after the chips have returned.** The chip flights finish on the animation clock, but the number waits on a separate timer. Breaks `number.counts-its-place`. The same counter code serves other players and the heap. The candidate updates the count when each animation finishes. The delayed-timer test passes with flights and reduced motion in both laptop browsers. Live verification remains open.
+
 ## React preview
 
 - `title.case-can-be-touched`: the title shows the original case illustration, which cannot yet be picked up or dragged.
