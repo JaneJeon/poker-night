@@ -22,6 +22,8 @@ This page names observed breaks in the live app and the status of candidate corr
 
 8. **A player who folded while choosing can see a blank place.** `src/client.ts` hides the folded label before the first betting round. A generated still shows the player with no chips, no cards and a Deal button while the dealer is away. Breaks `fold.cards-stay-folded` and `back.still-table-tells`. The standalone recovery candidate showed the squared face-down pile and Folded until the next deal, independently of the dealer's permission to deal. The same generated viewer passed on phone and laptop in both languages. Integrated browser and live verification remain open.
 
+9. **Collecting a won heap can erase who won the finished hand.** Both screens remove the "Won" word with the heap, even though another person may now hold the deck. Breaks `back.still-table-tells` and `end.won-heap-can-be-stacked`. The standalone legacy candidate kept the result at the winner's place after collection, with a four-seat test of two separate pot winners. Integrated browser and live verification remain open.
+
 ## Not looked at on `master`
 
 The expectations were written from stills of 29 December and from the model. Since then the table got fixed places and rooms. Nobody has compared the lines below with `master`:

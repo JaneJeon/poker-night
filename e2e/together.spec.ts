@@ -341,6 +341,7 @@ test.describe('two people', { tag: '@phone' }, () => {
     await expect.poll(() => stackCount(holder, '.purse .n')).toBe(600 - loan)
     await expect.poll(() => theirs(holder)).toBe(loan)
     await expect(holder.locator('.me .won')).toHaveCount(0)
+    await expect(holder.locator('.me .word.result')).toHaveText(/600/)
     await expect(holder.locator('.keys [data-do=reset]')).toHaveCount(0)
     const nextHand = holder.locator('.bar:not(.wait) .keys [data-do=deal]')
     await expect(nextHand).toBeVisible()
