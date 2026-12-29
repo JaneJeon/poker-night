@@ -69,7 +69,7 @@ The engine has no "add 20 to someone's balance". Chips lie in a person's `has` o
 That is why:
 
 - **Paying needs the right chips.** `exact` counts an amount out of what someone has, or says it cannot be done. `pays` and `puts` also allow a chip that is too big if the pile can give change.
-- **An exchange needs another holder.** `swap` trades with a person or the pile at fixed rates (`SWAPS`). `changer` picks who. `needs` says which chip has to be broken first.
+- **An exchange needs another holder.** `swap` trades with a person or the pile at fixed rates (`SWAPS`). `changer` picks who. `needs` says which chip has to be broken first. `exchange.ts` owns what comes back from each swap and works out the drag offer by replaying the swaps against the holder's remaining chips. The caller sends `by` in order and shows the net `get`.
 - **Splitting a pile is counted out of the pile itself** (`count`), with an exchange first if the chips there cannot make the amount.
 - **Won chips have their own place until they are stacked.** `over.gain` and `over.got` keep the result. `over.stacked` records which winners have put their heap away, so every browser sees the same place for those chips. `stacks` tells which chips somebody can give back in an exchange before the next deal.
 - **Lending** moves chips from one person to another and the paper remembers it.
@@ -128,7 +128,7 @@ Every run of the checks starts by looking up whether exactly these files have pa
 
 - **The client is one function sent to the browser as text.** `src/page.ts` turns `client` into a string. It cannot import anything or use anything defined outside itself. interact.js is put into the page separately and is there as a global.
 - **Test what ships, not only the source.** The room tests start the built server from `dist/`.
-- **The client carries a copy of a little chip arithmetic** (`exact`, `worth`, `SWAPS`) because it cannot import the engine. Keep the two the same.
+- **The client carries a copy of a little chip arithmetic** (`exact`, `worth`) because it cannot import the engine. Keep the two the same. `page.ts` also passes the shared exchange rules into the client function.
 - **The stills hide your hand of four.** In `test/moments.mjs` pictures, the four cards you choose from sit mostly below the edge, because they rise when a pointer is near. That is the still, not a bug.
 - **Two engines.** Run the drag test in Firefox and WebKit. Every browser on an iPhone is WebKit, and it has laid things out differently from Chrome more than once.
 - **A mix is `[black, red, white]`**, and black is 50, not 100.

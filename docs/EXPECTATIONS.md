@@ -248,7 +248,7 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 |---|---|---|---|
 | `exchange.always-allowed` | You can exchange at any moment, also when it is not your turn and in the middle of a hand. | both | |
 | `exchange.by-carrying` | Carrying chips onto another person's stacks, or onto the heap when it is not your turn, exchanges them with that holder. | both | |
-| `exchange.both-halves-before` | While your chips are over that stack or the heap, the chips that would come back show there as lifting off it. | both | |
+| `exchange.both-halves-before` | While your chips are over that stack or the heap, the exact colours and counts that would come back show there as lifting off it. | both | |
 | `exchange.both-halves-move` | On letting go, your chips go there and the others come back to your stacks, both seen moving. | both | |
 | `exchange.from-real-chips` | The chips that come back are chips that lay in that stack or the heap. | both | |
 | `exchange.not-possible-goes-back` | If that holder cannot make the amount, nothing shows there and the chips go back to your stack. | both | |

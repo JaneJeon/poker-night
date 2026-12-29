@@ -9,6 +9,7 @@
 import { readFileSync } from 'node:fs'
 import { client } from './client'
 import { readGrip } from './grip'
+import { exchangeRules } from './exchange'
 
 // Single player is a program of its own in the page: the rules, the bots and the room, joined into one script (solo.ts).
 const made = await Bun.build({ entrypoints: [new URL('./solo.ts', import.meta.url).pathname], target: 'browser', format: 'iife', minify: true })
@@ -524,4 +525,4 @@ export const PAGE = `<!doctype html><html lang="ko"><head><meta charset="utf-8">
 <title>포커 한판</title><meta name="description" content="Poker night"><meta name="theme-color" content="#e4e3df"><meta property="og:image" content="https://OGHOST/art/DOOR.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:title" content="포커 한판 (Poker night)"><meta property="og:description" content="여기를 눌러 들어오세요. Tap to take your seat.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-50 -50 100 100'%3E%3Ccircle r='49' fill='%23b3202a'/%3E%3Ccircle r='39' fill='none' stroke='%23eeece2' stroke-width='19' stroke-dasharray='17 23.84'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@400;500;700&display=swap"><link rel="preload" as="image" href="/art/ART.webp"><style>${CSS}</style></head>
-<body>${ART}<div id="air" aria-hidden="true"></div><div id="app"></div><div id="edge" aria-hidden="true"></div><dialog id="box"></dialog><script type="text/plain" id="tape" data-cuts='${CUTS}'>${TAPE}</script><script>${INTERACT}</script><script>${SOLO}</script><script>window.readGrip=${readGrip}</script><script>(${client})()</script></body></html>`
+<body>${ART}<div id="air" aria-hidden="true"></div><div id="app"></div><div id="edge" aria-hidden="true"></div><dialog id="box"></dialog><script type="text/plain" id="tape" data-cuts='${CUTS}'>${TAPE}</script><script>${INTERACT}</script><script>${SOLO}</script><script>window.readGrip=${readGrip}</script><script>(${client})((${exchangeRules})())</script></body></html>`

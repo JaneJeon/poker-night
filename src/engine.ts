@@ -8,6 +8,9 @@
 // A card is 0..51. card >> 2 is the rank (0 = two, 12 = ace). card & 3 is the suit, numbered
 // weakest to strongest in the Korean order: 0 club, 1 heart, 2 diamond, 3 spade.
 
+import { SWAPS, gives } from './exchange'
+export { SWAPS } from './exchange'
+
 export const ANTE = 1
 export const OPEN_CAP = 4 // most you can open with in the first round of betting; raises can be any size
 export const STACK = 300 // one starting stack: see test/stack.ts for where this comes from
@@ -23,8 +26,6 @@ export function exact(has: Chips, n: number, black = true): Chips | null {
   const k = black ? Math.min(has[0], Math.floor(n / 50)) : 0, r = Math.min(has[1], Math.floor((n - k * 50) / 10)), w = n - k * 50 - r * 10
   return w <= has[2] ? [k, r, w] : null
 }
-// What is worth the same. The first two break a chip up, the last two put chips together.
-export const SWAPS: [Chips, Chips][] = [[[1, 0, 0], [0, 5, 0]], [[0, 1, 0], [0, 0, 10]], [[0, 0, 10], [0, 1, 0]], [[0, 5, 0], [1, 0, 0]]]
 
 export interface Player { id: string; name: string; chips: number; has: Chips; lent?: number } // lent: what they've given to others, less what they've been given
 export interface Last { k: 'fold' | 'check' | 'call' | 'bet' | 'raise'; n: number; allin: boolean }
@@ -245,11 +246,6 @@ const theirs = (has: Chips, c: Chips) => Array.isArray(c) && c.length === 3 && c
 // ---- changing
 // Any two people can change, or somebody and the pile. Nobody is worth more or less after it.
 export interface Change { k: number; who: string; give: Chips; get: Chips } // which of SWAPS, with whom ('pot' or a player), what goes over and what comes back
-// What comes out of these chips for swap k. For a black that's five reds, or the reds there are and the rest in whites.
-function gives(from: Chips, k: number): Chips | null {
-  const r = Math.min(5, from[1]), b: Chips = k ? SWAPS[k][1] : [0, r, 50 - r * 10]
-  return theirs(from, b) ? b : null
-}
 // In round 1 no black goes into the pile, so there a person has to change it. Only if nobody at the table can, it may.
 const barred = (t: Table, id: string) => t.hand!.street < 2 && t.players.some(q => q.id !== id && gives(q.has, 0))
 // What lies in the middle and isn't somebody's bet of this round. Bets stand on their owner's side until the next card, and nobody
