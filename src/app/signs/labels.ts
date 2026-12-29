@@ -63,6 +63,7 @@ function ofSeat(
     const nobodyHasBet = hand.high === 0
     return nobodyHasBet ? [{ at: 'name', who, word: { say: 'checked' } }] : []
   }
+  if (!seat.bet) return []
   if (said.allin) {
     return [{ at: 'bet', who, word: { say: 'allIn', n: seat.bet } }]
   }

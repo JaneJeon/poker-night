@@ -173,7 +173,7 @@ for (const seed of [5529, 28824] as const) {
     room.take(token, {
       t: 'exchange',
       from: id,
-      seq: 0,
+      seq: room.said(token)!.exchangeSeq!,
       with: 'pot',
       c: [0, 0, 10],
       back: [0, 1, 0],

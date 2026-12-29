@@ -49,7 +49,9 @@ export function trips(
           ...(isCard
             ? cardTrip(m, act, cards++)
             : chipTrip(m, act, giver ?? null, explicitExchange)),
-          ...(act === 'refused' ? { sound: 'silent' as const } : {})
+          ...(act === 'refused' || act === 'home'
+            ? { sound: 'silent' as const }
+            : {})
         }
       ]
     })

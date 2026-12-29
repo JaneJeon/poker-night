@@ -91,6 +91,14 @@ function pile(h: HandSaid, things: Things): Map<ChipPlace, Chips> {
   return out.set('heap', heap)
 }
 
+/** The paid spots visible in a view, using the same allocation as the old reader.
+ * An incomplete old view cannot establish a historical movement. */
+export function visiblePaid(h: HandSaid) {
+  const places = pile(h, [])
+  const complete = h.seats.every(s => !s.bet || places.has(`bet:${s.id}`))
+  return { places, complete }
+}
+
 /** The bets of this round, as far as the table alone can say. */
 export function betsOf(t: Said): Map<ChipPlace, Chips> {
   const h = t.hand
@@ -110,10 +118,16 @@ export function chipsSaid(
   act: Act
 ): Map<ChipPlace, Chips> {
   const h = t.hand
+  // A complete view establishes the paid allocation used by both playback
+  // and drawing. Only an incomplete old view needs the existing chips as a
+  // fallback when drawing its current state.
+  const visible = h && visiblePaid(h)
   const out = h
-    ? act === 'exchange'
-      ? betsOf(t)
-      : pile(h, things)
+    ? visible?.complete
+      ? visible.places
+      : act === 'exchange'
+        ? betsOf(t)
+        : pile(h, things)
     : new Map<ChipPlace, Chips>([['heap', NONE]])
   for (const p of t.players) {
     // Collection is a room act: every screen agrees on whether the winnings are still in a heap.

@@ -67,7 +67,12 @@ export function happen(
   const me = table.me
   const ownAct =
     (act === 'bet' && table.hand?.did?.id === me) ||
-    ((act === 'exchange' || act === 'lend') && table.news?.who === me)
+    (act === 'exchange' &&
+      table.hand?.closedCall?.id === me &&
+      !table.hand.did?.closing) ||
+    ((act === 'exchange' || act === 'lend') &&
+      table.news?.who === me &&
+      (!was || table.news.n > (was.news?.n ?? 0)))
   if (me && !ownAct && act !== 'look') {
     const unsaid = unsaidChips(things)
     const touched = unsaid.filter(
