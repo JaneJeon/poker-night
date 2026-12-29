@@ -24,6 +24,9 @@ const SCREENS = {
 const LIST = 'e2e/known.txt'
 const known = new Set(fs.readFileSync(LIST, 'utf8').split('\n'))
 
+// The stills show what was wrong, and a trace of every step would take longer than the test itself.
+test.use({ trace: 'off' })
+
 for (const [device, sizes] of Object.entries(SCREENS))
   for (const lang of ['en', 'ko'])
     test.describe(`${device} ${lang}`, { tag: `@${device}` }, () => {
