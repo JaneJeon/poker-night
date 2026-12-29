@@ -134,6 +134,8 @@ Three things are always true in an open room.
 
 A person is **here** or **not here**. The browser's back, closing the page and a dead phone are the same: nothing at their place moves, they get no cards at the next deal and pay no ante, and if the table waits for them during a hand the others can go on without them, as `RULES.md` says. "Away" is a plain label by the name.
 
+If the connection breaks while you are considering an exchange, the chips you are offering go back. When the table is current again, you can choose an exchange again. If you had already let go over the other stack or the heap, or finished pressing Exchange, the table shows the chips as they now lie. If the table cannot confirm the exchange, it shows the chips as they now lie and tells you to check them. You can still play from the current table. An older answer can settle only the exchange it names.
+
 "Fold and leave" in the corner is the one way of going that does something: it lays down your cards if you hold any, unless you are all in: then they stay and can still win. After it you are not here, like anyone else.
 
 ### What each act does

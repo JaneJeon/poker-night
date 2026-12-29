@@ -45,6 +45,8 @@ This page records observed breaks in the live app, changes checked locally or re
 
 7. **The incomplete pile can appear to offer an ordinary exchange.** When some paid spots cannot be allocated, the old remainder can show an exact return that the server refuses. Breaks `act.not-offered-if-impossible` and `exchange.both-halves-before`. The new page only offers ordinary heap change from a complete split. Live verification remains open.
 
+8. **The updated page can lose an exchange on a broken connection.** A held quote can survive a disconnect, and a sent quote can lose its request ID after a timeout or a sequence-less view. Breaks `drag.offer-stays-the-same` and `lost.said-once`. The local correction withdraws the affected held offer and keeps the original request intact for reconciliation. A later refusal can leave the original outcome unknown. If a writer cannot answer the original request, the page keeps its receipt and shows the current chips. Ordinary play continues, and a capable writer can accept a newly chosen exchange. Live verification remains open.
+
 ## Not looked at on `master`
 
 The expectations were written from stills of 29 December and from the model. Since then the table got fixed places and rooms. Nobody has compared the lines below with `master`:

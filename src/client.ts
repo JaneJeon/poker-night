@@ -42,7 +42,7 @@ export function client() {
     en: {
       rounds: ['', 'Round 1', 'Round 2', 'Last round'], first: 'Starts the betting', start: '1st', with: (n: Any) => `Exchange with ${n || 'the pile'}`, left: (n: Any, x: Any) => `${n} only has ${x} left`, ten: '10 whites make a red', title: 'Poker night', pot: 'Pot', opening: 'Opening the table', lost: 'Connection lost. Trying again', me: 'You', bot: (n: Any) => 'Bot ' + n,
       yourTurn: 'Your turn', youDeal: 'You deal', turn: (n: Any) => `${n}’s turn`, choose: 'Pick two', chooseGo: 'Show these two',
-      change: 'Exchange', gives: (x: Any) => `Gives ${x}`, noChange: 'No change', oneKind: 'One colour at a time', lend: (x: Any) => `Lend ${x}`, lendMe: 'Someone can lend you some: they drag chips over to you', short: (x: Any) => `${x} more to call`,
+      change: 'Exchange', gives: (x: Any) => `Gives ${x}`, noChange: 'No change', unconfirmedExchange: 'Couldn’t confirm the exchange. Check your chips.', oneKind: 'One colour at a time', lend: (x: Any) => `Lend ${x}`, lendMe: 'Someone can lend you some: they drag chips over to you', short: (x: Any) => `${x} more to call`,
       backs: (x: Any) => `You get ${x} back`, howBet: 'Take chips to bet', howRaise: 'Take chips to raise', allMine: 'You have every chip',
       wait: (n: Any) => `Waiting for ${n}`, choosing: (n: Any) => `Waiting for ${n}`, 
       fold: 'Fold', check: 'Check', call: 'Call', bet: 'Bet', raise: 'Raise', allin: 'All in', cap: '4 at most to open round 1',
@@ -66,7 +66,7 @@ export function client() {
     ko: {
       rounds: ['', '첫 베팅', '두 번째 베팅', '마지막 베팅'], first: '선', start: '선', with: (n: Any) => `${n || '판돈'}에서 바꾸기`.replace(/^(?!판돈)(.*)에서/, '$1한테서'), left: (n: Any, x: Any) => `${n} 칩이 ${x}밖에 안 남았어요`, ten: '흰 칩 10개가 빨간 칩 1개예요', title: '포커 한판', pot: '판돈', opening: '들어가는 중이에요', lost: '연결이 끊겼어요. 다시 연결하는 중이에요', me: '나', bot: (n: Any) => '컴퓨터 ' + n,
       yourTurn: '내 차례', youDeal: '카드 돌릴 차례', turn: (n: Any) => `${n} 차례예요`, choose: '두 장 고르세요', chooseGo: '이 두 장 오픈',
-      change: '바꾸기', gives: (x: Any) => `${x}로 바꿔요`, noChange: '바꿔 줄 칩이 없어요', oneKind: '한 가지 색만 바꿀 수 있어요', lend: (x: Any) => `${x} 빌려주기`, lendMe: '누가 칩을 끌어다 주면 다시 할 수 있어요', short: (x: Any) => `콜 하려면 ${x} 더`,
+      change: '바꾸기', gives: (x: Any) => `${x}로 바꿔요`, noChange: '바꿔 줄 칩이 없어요', unconfirmedExchange: '교환됐는지 알 수 없어요. 칩을 확인해 주세요.', oneKind: '한 가지 색만 바꿀 수 있어요', lend: (x: Any) => `${x} 빌려주기`, lendMe: '누가 칩을 끌어다 주면 다시 할 수 있어요', short: (x: Any) => `콜 하려면 ${x} 더`,
       backs: (x: Any) => `${x} 거슬러 받아요`, howBet: '칩을 집으면 베팅', howRaise: '칩을 집으면 레이즈', allMine: '칩을 다 땄어요!',
       wait: (n: Any) => `${n}님이 돌아오면 다시 시작해요`, choosing: (n: Any) => `${n} 고르는 중이에요`, 
       fold: '다이', check: '체크', call: '콜', bet: '베팅', raise: '레이즈', allin: '올인', cap: '첫 베팅은 4개까지예요',
@@ -508,7 +508,11 @@ export function client() {
     return `<section data-k="pot" class="patch pot ${live ? '' : 'idle'}">${!live && !dealing() ? deck : ''}${around}<div class="heap" data-k="heap" style="--hw:${live ? spread(low) : 0}em">${live ? heap(low) : ''}</div>
       <div class="words"><p class="status" role="status">${status || (live ? `<b class="sum" aria-label="${T.pot} ${worth(pot)}"><span>${sum}</span></b>` : '')}</p>${wide.matches ? round() : ''}<p class="small">${esc(ui.note)}</p></div></section>`
   }
-  const exchangeActor = () => !exchangeResync && typeof S.me === 'string' && Number.isSafeInteger(S.exchangeSeq) && S.exchangeSeq >= 0 ? { from: S.me as string, seq: S.exchangeSeq as number } : null
+  const quotedActor = (view: Any) => typeof view?.me === 'string' && Number.isSafeInteger(view.exchangeSeq) && view.exchangeSeq >= 0 ? { from: view.me as string, seq: view.exchangeSeq as number } : null
+  const sameQuoteActor = (quote: ExchangeIntent, view: Any) => quote.from === view?.me && quote.seq === quotedActor(view)?.seq
+  // At the original count a quote can still count; one step later its exact receipt can still be answered.
+  const receiptWindow = (quote: ExchangeIntent, view: Any) => { const actor = quotedActor(view); return !!actor && actor.from === quote.from && (actor.seq === quote.seq + 1 || (actor.seq === quote.seq && quote.no === (view.hand?.no ?? null) && (!quote.source || quote.source.generation === view.stackGeneration))) }
+  const exchangeActor = () => online && ws?.readyState === 1 && !exchangeResync && !exchangeUncertain && S?.me === newest?.me && S?.exchangeSeq === newest?.exchangeSeq ? quotedActor(S) : null
   // Short of the right chips? Then one has to be changed first, and the button says what for what. It's with whoever really has them.
   const change = (x: Any) => {
     // A pressed exchange still says what it said when the finger went down.
@@ -538,8 +542,8 @@ export function client() {
     if (h0) {
       const hasChanged=h0.has.join()!==me.has.join(), quoted=h0.request || grip?.locked?.quote
       const sourceChanged=changed(h0.front?ui.out:h0.cols)
-      const accepted=h0.request && (S.got===h0.request || (S.got===undefined && !ui.sent))
-      if (sourceChanged || (hasChanged && ((h0.done && (!quoted || accepted)) || (!S.stackSources && !quoted))) || (h0.done && now>h0.until && (!h0.request || !ui.sent)) || (h0.front && !h0.done && !o)) {
+      const accepted=h0.request && S.got===h0.request
+      if (accepted || sourceChanged || (hasChanged && ((h0.done && (!quoted || accepted)) || (!S.stackSources && !quoted))) || (h0.done && now>h0.until && (!h0.request || !ui.sent)) || (h0.front && !h0.done && !o)) {
         ui.hand=null
         if(grip?.kind==='chip'||grip?.kind==='fore') { if (grip.on) { grip=null;flag('') } else stopPreparedGrip() }
       } else if(hasChanged) h0.has=me.has
@@ -638,7 +642,7 @@ export function client() {
         <div class="lane" data-k="lane"><p class="say ${calling ? '' : 'calm'}" data-k="say">${say || mine0 || first(s, h) ? `<span class="by">${first(s, h) ? starts() : ''}${say ? `<b>${say}</b>` : mine0}</span>` : ''}${hint ? `<small>${hint}</small>` : ''}</p>
           <div class="spot" data-k="spot">${res}${need ? `<div class="need0 fore" data-k="need"${gap ? ' data-do="fill"' : ''}>${need}</div>` : ''}</div></div>
         <div class="hand" data-k="hand">${(choosing ? `<ul class="cards fan" data-k="fan">${s.down.map((c: number, i: number, l: Any) => (ui.sel.includes(c) ? `<li class="hole" data-k="h${i}" style="--f:${i - (l.length - 1) / 2}"></li>` : inHand(c, i - (l.length - 1) / 2, leaves(S.me, true)(i, 3)))).join('')}</ul>` : '') + (open ? `<ul class="cards ${kept.length || choosing ? 'pub' : 'all'} ${end ? 'told' : ''}" data-k="pub"${best ? ` aria-label="${esc(T.hand(best))}"` : ''}>${open}</ul>` : '') + (kept.length ? `<div class="kept" data-k="kept"><ul class="cards sec ${kept.length < 3 ? 'two' : ''} ${faced ? 'faced' : ''} ${end ? 'told' : ''}" data-k="sec">${kept.join('')}</ul>${faced || !down.some((c: Any) => c != null) ? '' : `<button class="touch" data-k="touch" data-do="peek" aria-pressed="${!!ui.up}" aria-label="${ui.up ? down.filter((c: Any) => c != null).map((c: number) => T.card(R[c >> 2], T.suitName[c & 3])).join(', ') : T.peek}"></button>`}</div>` : '')}</div>
-        <div class="purse" data-k="purse"><div class="stock" data-k="stock" style="${shape(me.chips || !between() ? has1 : [4, 8, 20], most,me.chips || !between() ? columns : undefined)}">${me.chips || !between() ? stock(has1, ui.lift, true, NONE, gone1, columns) : EMPTY()}</div>${worth(stays) ? `<i class="cnt n" data-k="n">${worth(stays)}</i>` : !me.chips && between() ? `<i class="cnt" data-k="n0">${T.broke}</i>` : ''}</div>
+        <div class="purse" data-k="purse"><div class="stock" data-k="stock" style="${shape(me.chips || !between() ? has1 : [4, 8, 20], most,me.chips || !between() ? columns : undefined)}">${me.chips || !between() ? stock(has1, ui.lift, true, NONE, gone1, columns) : EMPTY()}</div>${worth(stays) ? `<i class="cnt n" data-k="n">${worth(stays)}</i>` : !me.chips && between() ? `<i class="cnt" data-k="n0">${T.broke}</i>` : ''}${hasUnconfirmedExchange(S.me) ? `<p data-k="exchange-confirmation" class="exchange-confirmation" role="status">${T.unconfirmedExchange}</p>` : ''}</div>
         ${dealing() === S.me ? (S.deal && deckReady() ? deck.replace('<i class="deck"', `<button class="deck soon" data-do="deal" aria-label="${T.deal}"`).replace(/<\/i>$/, '</button>') : deck) : ''}</section>
       <nav data-k="bar" class="bar"><div class="keys" data-k="keys">${keys}</div></nav></main>`
   }
@@ -1027,14 +1031,15 @@ export function client() {
 
   const root = doc.getElementById('app')!, box = doc.getElementById('box') as HTMLDialogElement
   let recovering = false
-  function draw() {
+  function draw(snap = false) {
     const recovered = recovering; recovering = false
     T = W[lang]
     doc.documentElement.lang = lang
     const seated = S?.me && S.players.some((p: Any) => p.id === S.me), t = doc.createElement('div')
     if ((!seated || S.sealed) && grip && !grip.on && (grip.kind === 'won' || grip.source)) { stopPreparedGrip(); drawHand() }
     t.innerHTML = !S ? (key || solo ? `<main class="cloth door"><p class="patch">${ui.slow ? T.opening : ''}</p></main>` : title()) : S.sealed ? ended() : seated ? table() : ui.sent && !S.players.length ? '<main class="cloth door"></main>' : outside()
-    const was = !recovered && ui.lie && Object.assign(ui.lie, { on: lie().on }), at0 = !recovered && seated && ledger.size ? where() : new Map<number, Any>(), here0 = ui.here as string[] | undefined
+    const was = !recovered && !snap && ui.lie && Object.assign(ui.lie, { on: lie().on }), at0 = !recovered && !snap && seated && ledger.size ? where() : new Map<number, Any>(), here0 = ui.here as string[] | undefined
+    if (snap) { for (const id of flying.keys()) land(id); for (const id of fading.keys()) stopFade(id) }
     const own = ui.own
     added = []
     if (recovered) root.replaceChildren(...t.childNodes)
@@ -1048,7 +1053,7 @@ export function client() {
     // Only somebody who really sits down gets chips out of the case. Whoever comes back finds the table as it is.
     const came = !seated ? [] : here0 ? S.players.filter((p: Any) => !here0.includes(p.id)).map((p: Any) => 's:' + p.id) : ui.door ? ['s:' + S.me] : []
     ui.here = seated ? S.players.map((p: Any) => p.id) : undefined; ui.door = !!S && !seated
-    if (seated) { try { moveChips(recovered || doc.hidden ? new Map() : at0, recovered || doc.hidden ? [] : came, S.news?.k === 'swap' && S.news?.to === 'pot' && S.news.n !== was?.news) } catch (e) { console.error(e) } } else { for (const id of flying.keys()) land(id); for (const id of fading.keys()) stopFade(id); counts = []; ledger = new Map() }
+    if (seated) { try { moveChips(recovered || snap || doc.hidden ? new Map() : at0, recovered || snap || doc.hidden ? [] : came, S.news?.k === 'swap' && S.news?.to === 'pot' && S.news.n !== was?.news) } catch (e) { console.error(e) } } else { for (const id of flying.keys()) land(id); for (const id of fading.keys()) stopFade(id); counts = []; ledger = new Map() }
     // If a movement ever goes wrong, the table itself must still be right.
     if (was && lies && !doc.hidden) { try { rest(settle(was, lies).cards, was) } catch (e) { console.error(e) } }
     ui.lie = lies
@@ -1280,6 +1285,16 @@ export function client() {
   // What you said last, until the table has answered. If the line breaks in between, it's said again on the next one. Each has a name of
   // its own, so the table never does it twice.
   let asking: Any = null, sitting = !!key && !!pass('sit'), exchangeResync = false
+  let exchangeUncertain = false, exchangeRetry = false, exchangeAnswered = false, exchangeRefused = false, exchangeRetried = false, exchangeAcceptedOnOldLine = false
+  // The current writer may establish that a retry cannot move chips, without establishing whether the original did.
+  const unresolvedExchanges = new Map<string, Any>()
+  const hasUnconfirmedExchange = (from: string) => (exchangeUncertain && asking?.t === 'exchange' && asking.from === from) || [...unresolvedExchanges.values()].some(quote => quote.from === from)
+  const retainUnresolvedExchange = () => {
+    if (!exchangeAcceptedOnOldLine) unresolvedExchanges.set(asking.i, asking)
+    asking = null
+    exchangeRetry = false
+    exchangeAnswered = true
+  }
   // Lines break all the time and are back at once: a phone changes masts, the server is replaced. That's nobody's business unless it lasts.
   const PATIENCE = 2000, lost = () => !online && performance.now() - ui.gone > PATIENCE
   const LONG = 8000
@@ -1294,14 +1309,27 @@ export function client() {
     answer?.done()
     answer = null
   }
-  // It says "try again", so what was asked is off. Said once more by itself when the line is back, it would be done twice.
+  // Ordinary acts keep their old timeout. A quoted exchange may already have counted.
   const tooLong = () => {
-    if (asking?.t === 'exchange') exchangeResync = true
+    if (asking?.t === 'exchange') {
+      exchangeUncertain = exchangeResync = true
+      // Raw refusals have no request ID. Reconnect before retrying so a late answer on the old
+      // socket cannot be mistaken for a newer action. Give up sending after an unanswered retry.
+      if (exchangeAcceptedOnOldLine || exchangeRetried || (online && !receiptWindow(asking, newest))) retainUnresolvedExchange()
+      else exchangeRetry = true
+      answered()
+      if (online) renewLine()
+      draw()
+      return
+    }
+    const abandoned = !!asking
     asking = null
     ui.sent = going = false
     ui.stacked = undefined
     if (!lost()) ui.err = 'net'
     answered()
+    // The abandoned ordinary act could also send an untagged refusal after the next quote.
+    if (abandoned && online) renewLine()
     draw()
   }
   // To another page. This one stays as it is until that one is there.
@@ -1311,6 +1339,8 @@ export function client() {
     return far()
   }
   const tell = (m: Any) => {
+    if (asking?.t === 'exchange' || (m.t === 'exchange' && (!exchangeActor() || !sameQuoteActor(m, S)))) return
+    exchangeUncertain = exchangeRetry = exchangeAnswered = exchangeRefused = exchangeRetried = exchangeAcceptedOnOldLine = false
     const done = far()
     asking = { ...m, i: Math.random().toString(36).slice(2), at: performance.now() }
     if (m.t === 'exchange' && ui.hand?.done) ui.hand.request = asking.i
@@ -1325,22 +1355,31 @@ export function client() {
     const w: Any = (ws = solo ? playAlone(() => keep.get('solo' + as0), (t: string) => keep.set('solo' + as0, t)) : new WebSocket(`${location.protocol === 'http:' ? 'ws' : 'wss'}://${location.host}/ws/${key}?me=${token}`))
     setTimeout(() => { if (w.readyState === 0) w.close() }, 8000)
     w.onmessage = (e: MessageEvent) => {
-      clearTimeout(dead); dead = 0
       const m = JSON.parse(e.data)
+      if (w !== ws) {
+        // A closed line cannot update the table or refuse the current act. An exact receipt on it still counts.
+        if (asking?.t === 'exchange' && m.got === asking.i) exchangeAcceptedOnOldLine = true
+        else if (unresolvedExchanges.delete(m.got)) draw()
+        return
+      }
+      clearTimeout(dead); dead = 0
       if (m.hi) return
       if (m.held) { const { id, x: held, ...when } = m.held; seeHand(id, { held, ...when }); return }
       if (m.look) { const { id, i: lifts, ...when } = m.look; seeHand(id, { lifts, ...when }); return }
       if (m.go) { ws = null; w.close(); return location.replace(`/t/${m.go}${location.search}`) } // you asked to play again
       if (m.no) {
-        // A stale or unrecognized exchange may already have counted. Wait for the table itself
-        // before returning the carried chips or letting another exchange be offered.
-        if (asking?.t === 'exchange' && m.no !== 'none') {
-          asking = null
+        if (asking?.t === 'exchange') {
+          // A retry's refusal cannot settle the original delivery. Wait for the full view.
           exchangeResync = true
-          ui.why = ''
+          exchangeRefused = true
+          if (!exchangeUncertain && !exchangeAcceptedOnOldLine) {
+            asking = null
+            exchangeAnswered = true
+            if (m.no === 'none') ui.why = T.noChange
+          }
           return
         }
-        if (asking?.t === 'exchange') ui.why = T.noChange
+        if (!asking && exchangeAnswered) return
         ui.err = m.no
         ui.sent = false
         asking = null
@@ -1353,10 +1392,33 @@ export function client() {
       const t = performance.now(), again = !online
       online = true; tries = 0
       if (m.hand?.over?.stacked?.includes(m.me)) ui.stacked = undefined
-      if (again && asking?.t === 'stack' && t - asking.at > 15e3) ui.stacked = undefined
-      if (asking && changedGeneration(newest,m) && (asking.source !== undefined || asking.move?.source !== undefined)) { asking=null; answered() }
-      if (asking && (m.got === undefined || m.got === asking.i || (again && t - asking.at > 15e3))) asking = null
-      else if (asking && again) w.send(JSON.stringify(asking))
+      // Invalidate an exchange whose actor or writer is no longer known. A current count can also age a pressed quote.
+      cancelExchangeOffer(m)
+      unresolvedExchanges.delete(m.got)
+      let retry = false, renew = false
+      if (asking?.t === 'exchange') {
+        if (m.got === asking.i || exchangeAcceptedOnOldLine) {
+          renew = exchangeAcceptedOnOldLine && m.got !== asking.i && !exchangeRetry && !exchangeRefused && !!m.me && !m.sealed
+          exchangeAnswered = true
+          if (exchangeUncertain) exchangeResync = true
+          asking = null
+          exchangeRetry = false
+        } else if (!receiptWindow(asking, m) || (exchangeUncertain && exchangeRefused)) {
+          // This view cannot settle the original outcome. Retire its send eligibility permanently.
+          // If the old send may still answer on this socket, obtain the next view on a new one.
+          renew = !exchangeRetry && !exchangeRefused && !!m.me && !m.sealed
+          exchangeUncertain = exchangeResync = true
+          retainUnresolvedExchange()
+        } else if (exchangeRetry) {
+          exchangeRetry = exchangeRefused = false
+          exchangeRetried = retry = true
+        }
+      } else {
+        if (again && asking?.t === 'stack' && t - asking.at > 15e3) ui.stacked = undefined
+        if (asking && changedGeneration(newest,m) && (asking.source !== undefined || asking.move?.source !== undefined)) { asking=null; answered() }
+        if (asking && (m.got === undefined || m.got === asking.i || (again && t - asking.at > 15e3))) asking = null
+        else if (asking && again) w.send(JSON.stringify(asking))
+      }
       remember(m)
       if (m.me) seat()
       else if (sitting && !m.players.length) { sitting = false; tell({ t: 'sit', name: ui.draft.trim() }) } else sitting = false
@@ -1371,11 +1433,20 @@ export function client() {
       if (exchangeResync) {
         exchangeResync = false
         ui.stacked = undefined
-        if (ui.hand?.done) ui.hand = null
+        if (ui.hand?.done && ui.hand.request) ui.hand = null
         answered()
+        const snap = exchangeUncertain
+        if (!asking) exchangeUncertain = false
         if(changedGeneration(newest,m)) recoverTable(m)
-        else { handsAt(m); clearTimeout(beat); steps=[]; beat=0; newest=S=m; draw() }
+        else { handsAt(m); clearTimeout(beat); steps=[]; beat=0; newest=S=m; draw(snap) }
       } else play(m)
+      if (renew) renewLine()
+      else if (retry) {
+        // Start a fresh answer window after the authoritative first view has been drawn.
+        void far()
+        w.send(JSON.stringify(asking))
+        check(2500)
+      }
       wake()
     }
     w.onclose = (e: CloseEvent) => {
@@ -1396,13 +1467,33 @@ export function client() {
     forgetHands()
     sentHands.clear()
     putDownHands()
+    if (asking?.t === 'exchange') {
+      exchangeUncertain = exchangeResync = true
+      // A refused or interrupted retry may no longer be legal on the next line. Its receipt stays, but its send is retired.
+      if (exchangeRetried || exchangeRefused || exchangeAcceptedOnOldLine) retainUnresolvedExchange()
+      else exchangeRetry = true
+    }
+    const canceled = cancelExchangeOffer(null)
+    if (grip?.shown) grip.S = null
+    if (canceled || grip?.shown) draw()
+  }
+  // A raw refusal is untagged. Do not overlap an abandoned delivery and a new act on one socket.
+  function renewLine() {
+    const w = ws
+    ws = null
+    clearTimeout(dead); dead = 0
+    cut()
+    w?.close()
+    // Wait for the fresh table before enabling any action.
+    ui.sent = true
+    connect()
   }
   // There is no such room, or not any more. So you're at the title screen, and it says so.
   function nowhere() {
     keep.set('rooms' + as0, JSON.stringify(rooms().filter(r => r.key !== key)))
     clearTimeout(beat); steps = []; beat = 0; newest = null
     forgetHands(); sentHands.clear(); lowerEdges()
-    ws = null; key = ''; S = null; online = false; asking = null; exchangeResync = false; Object.assign(ui, { err: 'gone', sent: false, lie: null }); if (box.open) box.close()
+    ws = null; key = ''; S = null; online = false; asking = null; exchangeResync = false; unresolvedExchanges.clear(); Object.assign(ui, { err: 'gone', sent: false, lie: null }); if (box.open) box.close()
     history.replaceState(null, '', '/' + location.search)
     draw()
   }
@@ -1548,7 +1639,7 @@ export function client() {
     // All in, or as much as anyone could still match. It's one thing to say, so it's one press.
     push() { const s = S.hand.seats.find((s: Any) => s.id === S.me); for (let n = S.options.max - s.bet; n > 0; n--) { const c = exact(mine(), n, black()); if (c) return tell({ t: 'act', move: n > S.options.call ? { k: 'raise', to: s.bet + n, c, source: paymentSource(c) } : { k: 'call', c, source: paymentSource(c) }, ...at() }) } },
     raise() { learn('bet'); return tell({ t: 'act', move: { k: 'raise', to: S.hand.seats.find((s: Any) => s.id === S.me).bet + ui.x, c: ui.bag, source: currentSource(myColumns(),staged()) }, ...at() }) },
-    swap(what: string) { const quote = JSON.parse(decodeURIComponent(what)); hold({}); return sendExchange(quote) },
+    swap(what: string) { const quote = JSON.parse(decodeURIComponent(what)); if (!exchangeActor() || !sameQuoteActor(quote, S) || quote.no !== (S.hand?.no ?? null)) return; hold({}); return sendExchange(quote) },
     reset() { box.close(); return tell({ t: 'reset' }) }, deal: () => tell({ t: 'deal', v: S.v }),
     skip: (id: string) => (ui.skip === id ? tell({ t: 'skip', id, ...at() }) : soft('skip', id, 4000)), claim: (id: string) => tell({ t: 'claim', id }), ask(id: string) { ui.err = ''; ui.claim = id; draw() }, remove: (id: string) => tell({ t: 'remove', id }),
     who: (id: string) => soft('who', ui.who === id ? '' : id, 5000), hands() { ui.hands = !ui.hands; draw() }, again: () => tell({ t: 'again' }), other(on: string) { Object.assign(ui, { other: !!on, claim: '', err: '' }); draw() },
@@ -1957,6 +2048,22 @@ export function client() {
     } else g.to = was ? g.offers.find((o: Offer) => o.ok && o.at === was.at && o.say === was.say) ?? null : null
     announce(g)
   }
+  // A held offer belongs to the writer and actor that were known when it appeared.
+  // Leave a grip that has not offered an exchange, and any chips on the cloth, alone.
+  function cancelExchangeOffer(view: Any) {
+    let changed = false
+    if ((grip?.locked?.quote && (!quotedActor(view) || grip.locked.quote.from !== view.me)) || (view && grip?.from && grip.from !== view.me && ['chip', 'fore', 'won'].includes(grip.kind))) {
+      ui.hand = null
+      if (grip.on) { grip = null; flag('') } else stopPreparedGrip()
+      moved = changed = true
+    }
+    if (finger?.taken && finger.on?.dataset.do === 'swap' && !sameQuoteActor(JSON.parse(decodeURIComponent(finger.on.dataset.arg)), view)) {
+      rise(finger.on)
+      finger.taken = false
+      changed = true
+    }
+    return changed
+  }
   function carry(e: PointerEvent) {
     const g = grip, x = e.clientX, y = e.clientY - (e.pointerType === 'mouse' ? 0 : ABOVE)
     if (g.kind === 'fold') { ui.thrown = `${e.clientX - g.x}px ${e.clientY - g.y}px`; for (const c of mineAll()) c.style.translate = ui.thrown; g.far = g.y - e.clientY > g.b.offsetHeight * 0.75; return flag(g.far ? 'fold' : 'cards') }
@@ -2062,7 +2169,7 @@ export function client() {
     const b = e.button || grip ? null : ((e.target as HTMLElement).closest('.slot,.fore button,.me .fore,.me button.won,[data-do=mark],button.deck,.me .pub') as HTMLElement | null)
     const kind = !b ? '' : b.matches('.slot') ? 'chip' : b.matches('.won') ? 'won' : b.closest('.fore') ? 'fore' : b.dataset.do === 'mark' ? 'card' : b.matches('.deck') ? 'deck' : 'fold'
     if (!b || ui.sent || ui.hand || !online || busy() || (kind === 'fold' && !S.options) || (kind === 'fore' && !worth(ui.fore))) return
-    const g: Any = (grip = { b, id: e.pointerId, x: e.clientX, y: e.clientY, k: b.dataset.arg, kind, mouse: e.pointerType === 'mouse', interaction })
+    const g: Any = (grip = { b, id: e.pointerId, x: e.clientX, y: e.clientY, k: b.dataset.arg, kind, from: S.me, mouse: e.pointerType === 'mouse', interaction })
     if (kind === 'fore') { g.w = b.querySelector('.stack')!.getBoundingClientRect().width; rememberGripSource(g, ui.out) }
     if (kind === 'won') { g.k = chipAt0(b, e.clientX, e.clientY); g.fromWon = S.hand.no }
     if (kind !== 'chip') return
@@ -2164,7 +2271,7 @@ export function client() {
     }
     announce(g, false)
     ui.why = (!off && !g.to && (g.not?.why || (g.not?.at === 'pot' && g.not.say))) || ''
-    const h = ui.hand, to = off || g.no !== (S.hand?.no ?? null) ? null : g.to
+    const h = ui.hand, to = off || g.no !== (S.hand?.no ?? null) || (g.to?.quote && (!exchangeActor() || !sameQuoteActor(g.to.quote, S))) ? null : g.to
     if (!h) return
     // Given to somebody or put in the pile: they lie where you let go until everybody's table says so, and go on from there.
     if (to?.act && to.at !== 'fore') { h.done = true; h.until = performance.now() + 2500; setTimeout(() => { if (ui.hand === h) draw() }, 2550); return to.act() }
