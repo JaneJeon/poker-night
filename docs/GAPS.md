@@ -14,6 +14,8 @@ This page holds only breaks that were read off the code on `master` and that no 
 
 4. **A drag can reveal chips that are still on their way to another person.** When the outline of an exchange is drawn anew, the arriving chips can appear in the stacks as well as in the air. With reduced motion, the new drawing can end their fade before they arrive. Breaks `chip.one-place`, `chip.moves-from-where-it-is` and `number.counts-its-place`. The candidate keeps each animation on its chip through preview and table redraws. The three-client test covers both motion modes, partial arrivals, interruption, and release. Live verification remains open.
 
+5. **Chips left in another stack move when you pay with chips from this one.** The old browser counted out every colour anew after a payment. The candidate keeps your own observed stack places when the table accepts the chosen chips. It also keeps the return places for one accepted exchange. Other seats and a page that comes back still lack the saved stack places. The temporary arrangement ends when the browser loses track of a change or comes back to the room. Chips held from an uncertain stack go back, without a new payment. Breaks `drag.is-the-thing` and `chip.moves-from-where-it-is`. Live verification remains open.
+
 ## Not looked at on `master`
 
 The expectations were written from stills of 29 December and from the model. Since then the table got fixed places and rooms. Nobody has compared the lines below with `master`:
