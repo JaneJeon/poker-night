@@ -63,6 +63,17 @@ Nobody has to remember to. A push to `master` runs the checks (`.github/workflow
 
 A change is done when it can be seen live, not before.
 
+## Where it runs
+
+`.railway/railway.ts` describes the host's side: the app, Redis beside it, the disk with the scores, and how a new version takes over. With the [Railway CLI](https://docs.railway.com/cli), logged in and linked to the project:
+
+```sh
+railway config plan     # what would change. Changes nothing
+railway config apply    # shows the same again, asks, and does it
+```
+
+Read the plan before you apply it. Anything there that isn't in the file is deleted, a disk too. No secret is in the file: `preserve()` means that the value stays as it is on the host.
+
 ## Where things come from
 
 - Card figures, numbers and suit shapes: "Vectorized Playing Cards 1.3", copyright 2011 Chris Aguilar, LGPL 3 (`art/COPYING.LESSER.txt`). Inks, court frame and back are matched to photographs of real cards. On phones the deck has large corner letters.
