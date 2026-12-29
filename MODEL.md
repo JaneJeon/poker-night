@@ -1,145 +1,224 @@
 # The table: what lies on it and what people expect of it
 
-Last change folded in: 29 December 2026, rooms: where the table stands, and how people come to it and go.
+This page is the model. Three pages hang on it:
 
-The rules of the game are in `RULES.md`. Where the app still breaks this page: `docs/GAPS.md`. Why that keeps happening: `docs/PROCESS.md`.
+- `docs/EXPECTATIONS.md`: the model walked through a room from arriving to sealing, as named sentences a test can check.
+- `docs/GAPS.md`: which of those sentences the app breaks today and no issue covers yet.
+- `RULES.md`: the game itself.
 
 ## The one idea
 
-The family has played this at a kitchen table for years. They already know what a chip, a card and a deck will do. Everything on screen makes a promise by how it looks. The app is right when what happens is what they expected, and nobody had to be told anything.
+Whoever has played this at a kitchen table already knows what a chip, a card and a deck will do. Everything on screen makes a promise by how it looks. The app is right when what happens is what they expected, and nobody had to be told anything.
 
-Every complaint so far is one case of this. Something looked like it would do one thing and did another. Or something had to be explained.
+## The nine rules
 
-Seven rules follow from it.
+Everything else on this page follows from these. For a case nobody listed, use them in this order.
 
-1. **Thing or not.** If it lies on their kitchen table at home, it is a thing. If it does not, it is not a thing and must not look like one. No exceptions: a dealer button exists in casinos, but not on their table. What is not a thing is drawn flat, as a plain label. Labels may come and go. Things may not.
-2. **A thing is one object.** It is in one place. It never appears, vanishes, changes size or turns into something else. It moves only because a person moved it, along a path you can follow, one move at a time. Its order among its neighbours is part of its place: cards stay left to right as they were dealt. The app never sorts.
-3. **Where it lies is what it means.** Its place, and which side is up, are its whole state. Nothing beside a thing says something its place does not already say.
-4. **A hand does what a hand could do.** Pick up from the top, carry, put down, turn over, lift an edge, push away. What cannot be done is not offered. If you try something the house rules forbid, the thing stays put and you are told why in the words someone at the table would use.
-5. **What comes next is the thing itself, missing.** An outline of exactly that thing, in exactly the place it will lie.
-6. **Words are only what someone would say aloud at a table.** "Call." "Raise to 12." "Pair of nines." Never how the app works. A number counts things you can see and stands right by them. The app does not think for the players: it names no hand and marks no card while a hand is being played. An act is named as the people would name it, whole: an exchange is an exchange, not "gives 10".
-7. **A word is a label on a thing.** Every word and number on the table points at one thing that lies there, and stands by it. If there is no thing for it to point at, either the thing is missing and has to be put there, or the word goes. A word never stands in for a thing.
+1. **Thing or label.** If it lies on their kitchen table at home, it is a thing. Everything else is a label: flat, plain, never dressed as an object. A label stands by the one thing it labels. A number counts the chips of the one place it stands by, and nothing else. If a word has no thing to stand by, either the thing is missing and has to be put there, or the word goes.
+2. **One object, one place.** A thing is in exactly one place at any moment. It never appears, vanishes, doubles, changes size or turns into something else. When it moves, it goes from where it lies to where it will lie, along a path you can follow. Its order among its neighbours is part of its place. The app never sorts.
+3. **The place is the state.** Where a thing lies, and which side is up, say everything that is true of it. Each place means one thing only. Nothing beside a thing says what its place does not.
+4. **Yours until said.** Things you have taken up or laid out in front of you are still yours, and you can put them back. They become someone else's, or the table's, only when you say so: with a button, which is your voice, or by putting them in a place that says it. What is said cannot be taken back. What is unsaid goes back by itself only when it can no longer stay true, and never otherwise.
+5. **A hand does what a hand could do.** One hand: pick up from the top, carry, put down, turn over, lift an edge. Only the owner's hand moves a thing. What cannot be done is not offered. If you try something the house rules forbid, the thing goes back where it was and you are told why in the words someone at the table would use. The app moves things only as the dull half of something a person said: dealing out, pushing the pile over, stacking winnings.
+6. **What is awaited is the thing itself, missing.** An outline of exactly that thing, in exactly the place it will lie.
+7. **Words are what someone would say aloud at the table.** "Call." "Raise to 12." "Pair of nines." Never how the app works. The app does not think for the players: during a hand it names no hand and marks no card. An act is named whole: an exchange is an exchange.
+8. **A finger and a mouse are the same hand.** Same places, same moves, same results. They differ only in how you choose how many. A held thing stays visible the whole time. The place that answers is the place the held thing is over, not the place the fingertip or the arrow is.
+9. **What is dragged is the thing itself.** It leaves its place when you take it and is in your hand the whole way. Never a copy, a ghost, or a mere signal to "move this from here to there". This holds for chips, cards, the top card of the deck when you deal, cards thrown in to fold, and the things in the case on the title.
 
 ## The signs
 
-There are four. Each means one thing, everywhere. A new look for anything must be one of these, or it does not go in.
+Four. Each means one thing, everywhere. A new look for anything must be one of these or it does not go in.
 
 | Sign | Means | Never used for |
 |---|---|---|
-| **Outline** (dashed shape of a thing) | This thing is not here yet, and this is its place. At rest: the table is waiting for it. While you carry something: it could land here. | Counting, decoration, rounds |
+| **Outline** (dashed shape of a thing) | This thing is not here, and this is its place. At rest: the table is waiting for it. While you carry something: it could land here. | Counting, decoration, rounds, an empty spot nothing is awaited in |
 | **Lit name** (for you: the lit line in front of you) | The table is waiting for this person. | Someone who just did something |
-| **Lifted** | During a hand: it is in someone's hand, taken up, not yet put down. At the very end, when nobody holds anything: the cards that make up each shown hand. | "Newest". Anything at all during play except being held. |
-| **Dimmed** (in shade) | At the end: these cards are not part of that person's hand. | Hints, names, being out of chips |
+| **Lifted** | During a hand: taken up by its owner and not yet said. At the very end: the cards that make up each shown hand. | "Newest". Anything else during play. |
+| **Shade** | At the end: these cards are not part of that person's hand. | Hints, names, being out of chips, being away |
 
-The deck has one more state of its own: top card loose means it can be dealt now.
+The deck has one state of its own: top card loose means its holder can deal now.
 
-## The things
+## Chips
 
-**Chip.** Black is 50, red is 10, white is 1.
-- Lies in a person's stacks, in their hand, on the cloth just in front of them, or in the pile. Nowhere else.
-- Only its owner moves it. From the top of a stack down. Take hold lower and everything above comes too.
-- Touch your own: it comes up. Touch anyone else's: nothing.
-- Never: made or destroyed. Taken from the middle of a stack. Changed without someone else's chips coming back the other way.
+Black is 50, red is 10, white is 1. A colour stands in stacks of ten at most, each stack in its own fixed spot.
 
-**Stack.** Chips of one colour, piled. Each colour keeps its place in front of its owner. The number beside the stacks is a count, not a thing. It counts only what stands there.
+| Place | What it means | Whose |
+|---|---|---|
+| The case | Not on the table | Nobody's |
+| A person's **stacks** | Theirs, at rest | That person's |
+| Their **fingers** | Taken up, being carried | Still theirs, unsaid |
+| The **cloth** in front of them | Laid out for a bet, not said | Still theirs, unsaid |
+| Their **bet spot** | What they bet this round, whichever way they said it. On a laptop: their side of the heap. On a phone: one fixed column in their row, by their chips. | The pile's, said |
+| The **heap** in the middle | Everything bet in earlier rounds, and the antes. Its number counts the heap alone | The pile's |
+| A **won heap** beside someone's stacks | What they just won, until the next deal | That person's |
 
-**Pile.** Every bet of this hand, in the middle, lying as it fell.
-- On your turn it takes bets and nothing else.
-- It goes to the winner whole: the very chips.
-- Never: moves before everyone can see who won. Shares the middle with anything else.
+The other people see less of your unsaid chips than you do: for them, what is in your fingers or on your cloth shows as lifted on your own stacks. So your stacks' number and theirs for you can differ, and each is right for the screen it is on.
 
-**Card.**
-- Lies in the deck, in a hand, or on the cloth in front of a person.
-- Face up: everyone knows it. Face down: only its owner, by lifting the near edge.
-- The dealer moves it until it lands. Then only its owner.
-- Never: shows its face before it has landed. Turns over by itself, except when all hands are turned up together at the end. Changes its order. Sits higher than its neighbours during play for any reason but being in a hand.
+These are all the moves there are. Anything else is a fault.
 
-**Deck.** Lies with whoever deals, for the whole hand. Then it goes to the winner. The dealer deals each card with their own press or pull. Never: lies with nobody. Changes size. Leaves the screen.
+| Move | When, and whose hand |
+|---|---|
+| Case to stacks | Someone sits down: 300, once in a room. Or someone whose place was freed comes back: what they got up with |
+| Stacks to fingers | The owner touches their own stack, any time |
+| Fingers to the stack they came from | Let go where nothing takes them, or over your own stacks |
+| Fingers to cloth, cloth to fingers | Only on your turn, only chips that may be bet now |
+| Cloth, fingers or stacks to bet spot | You say a bet: the button, or putting the chips on your bet spot or the heap. Only on your turn, only an amount the rules allow |
+| Fingers to another person's stacks, and equal worth back from there | An exchange. Any time. Both halves at once |
+| Fingers to the heap, and equal worth back from it | An exchange, when it is not your turn. On your turn chips put on the heap are a bet and go to your bet spot |
+| Fingers to the outline of someone who is out of chips | Lending |
+| Stacks to heap | The ante, when the dealer says "Next hand" |
+| Bet spot to heap | When the next card is dealt, or the last bet is answered |
+| Bet spot to its owner's stacks | Chips nobody matched, as soon as that round of betting is over |
+| Heap to won heap | At the end, after the hands can be read |
+| Won heap to its owner's stacks | The winner touches it, or the next deal |
+| Stacks to case | A place is freed, or the room is sealed |
 
-**The case.** The family's own case, open, on the title screen. What lies in it are the same chips and cards. Lift one and it comes. Let go and it drops back.
+Never: taken from the middle of a stack. Moved by anyone but the owner. Left lying in the heap as this round's bet. Exchanged with a bet spot while the heap or another person could make the change. A stack moving over because its neighbour emptied.
 
-## The room
+## Cards
 
-The table stands in a room. A room is not a thing on the table, so nothing about it lies there.
+| Place | What it means |
+|---|---|
+| The **deck** | Not dealt. It lies with whoever deals |
+| Your **hand** of four | Dealt, faces to you, backs to everyone else |
+| The **two spots** | Chosen, not said. They are the first two places of your open row |
+| **Open** in front of a person | Everyone knows it |
+| **Hidden** in front of a person | Only its owner knows it, by lifting the near edge |
+| **Folded** in front of a person | Face down, squared, out of this hand |
 
-- **A room is a link.** Whoever has the link is in. There are four places and no accounts.
-- **The link belongs to the room.** It stands in the corner with the room's menu, never on the table and never at a place. It is there while somebody could still come in and no hand is being played. In the menu it is always there.
-- **A free place** is where somebody's chips will stand and do not stand yet, so it is the outline of exactly those chips. Before the first hand of an evening all four places show. Whoever comes takes the next one and nobody else moves. With the first hand the free ones go, because then the table is only for those who play.
-- **Before you sit down** you stand at your own side of the table. You see who is there and what is free, and your side asks for your name. Sitting down changes only your side.
-- **Your place is yours.** Close the page, lose the phone, come back through the link: same place, same chips. From another browser you say who you are.
-- **Leaving** is getting up. Your place and your chips stay. If you still have cards in a hand you lay them down, because nobody can wait for someone who has gone home. That is the only time leaving costs something, so it is the only time you are asked. If you are all in there is nothing left to ask you, so your cards stay and can still win.
-- **Left** and **Offline** are different words. The first got up. The second may be back in a second.
-- **Alone in a room** there is one thing to do, and it is the only thing there: send the link.
-- **Single player** is not a room. It is the same table in your own browser, with three bots, no link and nobody to wait for.
+| Move | When, and whose hand |
+|---|---|
+| Deck to hand | The deal: four each, by the dealer's press, or by pulling the top card off the deck. Faces show only after landing |
+| Hand to spot, spot to its own place in the hand | The owner, in their own time |
+| The two in the spots become open, the other two become hidden | "Show these two". The two stay where they lie. The other two turn once |
+| Deck to open, deck to hidden | One card each per round, by the dealer's press |
+| Hidden to open | Everyone at once at the end, or when nobody can bet any more |
+| Anything of yours to folded | You say "Fold", or throw your cards in |
+| Everything to the deck | The next deal |
+
+Never: turned twice for one act. Reordered. Lifted during play for any reason but being held. Shown to others before it is said.
+
+The deck lies with the dealer for the whole hand, then goes to the winner. It is one size and always wholly on the cloth.
+
+## The room and its paper
+
+At home there is a case, a table and a piece of paper. The app has the same three, and does the dull parts by itself: counting, writing, and putting chips away.
+
+| Thing | What it is |
+|---|---|
+| **Room** | One session of play: a link, four places and one paper. It is open, and then it is sealed. No room touches another |
+| **Paper** | One line per person: took 300, lent or borrowed, has now, or "got up with 420" if their chips were put back. Up or down is has, plus lent, less 300 |
+| **Person** | A name on the room's paper. A device only remembers which name is you |
+| **Place** | One of four sides of the table. It holds one person's chips and cards, and is theirs until it is freed or the room is sealed |
+
+Three things are always true in an open room.
+
+- The chips on the table are 300 for each line on the paper, less what was put back in the case for people whose place was freed.
+- Between hands, the lines add up to zero.
+- A person has one line and one place, and takes 300 from the case once.
+
+### Here and not here
+
+A person is **here** or **not here**. The browser's back, closing the page and a dead phone are the same: nothing at their place moves, they get no cards at the next deal and pay no ante, and if the table waits for them during a hand the others can go on without them, as `RULES.md` says. "Away" is a plain label by the name.
+
+"Fold and leave" in the corner is the one way of going that does something: it lays down your cards if you hold any, unless you are all in: then they stay and can still win. After it you are not here, like anyone else.
+
+### What each act does
+
+| Act | Place | Chips | Paper |
+|---|---|---|---|
+| Make a room | Yours | 300 from the case | Your line: took 300 |
+| Sit down, also late | A free one becomes yours. Cards from the next deal | 300 from the case | A new line: took 300 |
+| Go back, close the page, lose the connection | Stays yours | Stay | Nothing |
+| "Fold and leave" | Stays yours. Your cards are folded, unless you are all in | Stay | Nothing |
+| Come back, on any device ("That's me") | Your own | As they lie | Nothing |
+| Lend, to someone with no chips | | From your stacks to their outline. Never handed back during play | Both lines: lent, borrowed |
+| Lose everything | Stays yours, with the outline of a stack | | Your line shows it |
+| Free the place of someone not here (anyone at the table, while that person holds no cards) | Free | Small ones exchanged first, then all to the case | Their line: got up with 420 |
+| Come back after your place was freed | A free one | 420 from the case | The same line goes on |
+| Someone else sits where a person sat before | Theirs | 300 from the case | A new line. Never the old one |
+| The last person leaves | All stay | Stay | Nothing |
+| The room is sealed | Nobody's any more | An unfinished hand is given back first. Then every chip is counted and goes to the case | Borrowing is settled, each line gets its final up or down, the lines add up to zero, and nothing on it can change again |
+
+Never: a second 300 in one room. Chips or a line passed on to another person. Anything carried from one room into another. A paper that does not add up. A sealed room that changes.
+
+- Single player is not a room. It is the same table in your own browser, with three bots, no link, no paper, and nobody else can come to it.
+- A free place shows as the outline of the chips that will stand there, until the first hand is dealt.
+- Nobody owes anybody outside their line: a loan is part of up or down, and is settled when the room is sealed.
+
+### Sealing
+
+A room is sealed in one of two ways, and no other: six hours with nobody there, or "Start over", which anyone here can press while one person has every chip.
+
+The link of a sealed room shows how it ended: the paper, as it was sealed. From there one way leads on, to one new room. Everyone who follows the old link lands in that same new room, which has its own paper and 300 for each person who sits down.
+
+## The table's corner
+
+**An action belongs to the thing it acts on.** What acts on a chip, a card or a place is done there. The corner holds only what belongs to the table as a whole: the paper, "Send the link", the order of hands, the language, and, set apart, "Fold and leave". There is no sitting out and no ending the room for everyone.
+
+## The screens, and every way between them
+
+| From | By | To |
+|---|---|---|
+| Title | "Make a room" | That room's table, at your place |
+| Title | A room listed there, because this device has a place in it | Your place at that table |
+| Title | Single player | The single player table |
+| A link, with no place there | | That room's door |
+| A link, with a place there | | Your place at that table |
+| A link to a sealed room | | How it ended |
+| How it ended | The one way on | The next room: your place if you have one, else its door |
+| Door | Sitting down, or taking back your place | The table |
+| Door | Back | Title |
+| Table | Back | Title. You are not here; nothing at your place moves |
+| Table | "Fold and leave" | Title. Your cards are folded; you are not here |
+| Table | Reload | The same table |
+| Table | Closing the page | Nothing on screen. You are not here |
+| Table | Opening or closing the corner | The same table, with or without the corner over part of it |
+| Table | The room is sealed while you are there | How it ended |
 
 ## Not things, and how each shows
 
-- **Turn.** The table waiting for one person to bet. Shows as the lit name. For you: the lit line, and the buttons, which are your voice. "Turn" is only ever about betting. Dealing is not a turn: the deck is loose and the button says "Deal". Choosing is not a turn: two outlines wait.
-- **First.** Who starts the betting. At home the dealer says it, so it is a word: a small flat label, "1st" / "선", by that person's name. It says who, never why: the open cards are there for all to read, and reading them is the players' job. Nothing is put on a card. It comes when the new card has landed, as the name lights, and stays until the next card is dealt, also if that person folds. For you it stands where your name would be, at the start of your line. Its edge is a plain line, not the dashed outline.
-- **Round.** Shows in the cards. Three face up is the first, four is the second, a third hidden card is the last. Cards still to come can show as outlines in your own row. No counter.
-- **Bet.** Chips that went from a person into the pile. They are in the pile at once and are counted in its number. They stand on their owner's side of it, as a small stack touching the heap, the way chips pushed to the middle lie at home. When the dealer deals the next card they fall into the heap where they stand. Nobody sweeps and nobody waits. The word for it ("Bet 4", "Called") stands by those chips, not by the person. On the phone the others sit in rows and the pile has no sides. That layout is not settled: see `docs/GAPS.md`.
-- **What it costs you.** The outline of the missing chips, standing on your side of the pile, on top of what you already put in this round. That is exactly where they will lie. The same number is on the Call button.
-- **Exchange.** One act with two halves: two holders swap equal worth. Both halves show at once, before and while it happens, on a real stack or the pile. By hand: carry chips onto another person's stack. The Space button offers it only when you cannot pay exactly. It says what for what, and from whom. The word is "Exchange".
-- **Winner.** Where the pile went. At the end every card stays where it lay. In every hand that was shown, the cards that count move up and the rest are in shade, so what each person had can be read at once. Who won is told by where the pile goes, and it goes after that. It stays a heap beside the winner's stacks until the next deal.
-- **Staging.** The cloth just in front of you. It is ground of its own: no words share it, every colour and each card has a fixed spot there, and nothing in it moves unless you move it. While you carry something, its outline stands on the spot where it would lie. What lies there is still yours and not yet said. Laying two cards there shows nobody anything. "Show these two" does, and then there is no taking back. Chips there are seen by all, as lifted. One press says it.
-- **Ante.** With "Next hand", one white leaves every stack for the pile, then the cards come.
-- **Out of chips.** No stacks. An outline of a stack stands where they stood. Anyone can carry chips onto it. That is lending.
-- **Folded.** No cards. The word stays until the next deal.
+- **Turn.** The table waiting for one person to bet. The lit name. For you: the lit line and the buttons. Dealing is not a turn: the deck is loose and the button says "Deal". Choosing two is not a turn: two outlines wait.
+- **First.** A small flat label by the name of who starts the betting, with a plain edge. From the card landing until the next deal.
+- **Round.** The cards show it: three open, four open, a third hidden card. The word for it ("Round 1", "Last round") is something the dealer would say, and stands by the heap. No counter, no squares.
+- **What it costs you.** The outline of the very chips "Call" would pay, colour by colour, on your bet spot.
+- **Exchange.** One act, two halves, both shown before and while it happens, on a real stack or the heap. The word is "Exchange", with whom.
+- **Winner.** Where the pile went. First the counting cards of every shown hand are lifted and the rest shaded. Then the pile goes.
+- **Out of chips.** No stacks. An outline of a stack stands where they stood.
 
 ## Every word on the table, and the thing it labels
 
-| Word | Labels | Note |
-|---|---|---|
-| A name | That person's stacks and cards: their side of the table | |
-| A count | The stacks it stands by. At the pile: the pile | Counts only what lies there |
-| Bet 4, Raised to 12, Called, All in 295 | The chips that person put at the pile's edge this round | Stands by the chips |
-| Checked | Nothing. No chip moved | It is only something said. It stands by the name and goes with the next bet or card |
-| Folded | Nothing: the cards are gone | **Thing missing.** Folded cards should lie face down, squared, where they were, until the next deal. Then the word labels them, or is not needed |
-| 1st / 선 | The name | A label on a label. Fine while flat and by the name |
-| Round 1, Round 2, Last round | Nothing | **The word goes**, with the squares. The cards show it |
-| Your turn | Your side of the table. It is your lit name | You have no name on your own screen, so this stands where it would |
-| Pick two | The two outlines | |
-| Show these two | The two cards lying in the outlines | Belongs by them |
-| Fold, Check, Call 4, Raise to 12, All in | What you would say. Call 4 labels the outline of 4 | Buttons are your voice, not things |
-| Deal, Next hand | The deck | |
-| Exchange, With the pile, With Dad | The chips that would come back, on that stack or the pile | |
-| Pair of nines | The raised cards of that hand | Only at the end |
-| Won 455 | The heap that went to them | **Needs the heap to stay a heap** beside their stacks. If it melts into the stacks, the word labels nothing you can see |
-| Out of chips | Nothing: the stacks are gone | **Thing missing.** The outline of a stack stands there. Then the word is not needed |
-| "Dad deals", "Take chips to bet" | Nothing | **The words go.** The lit name and the loose deck say the first. The second explains the app |
+| Word | Labels |
+|---|---|
+| A name | That person's place |
+| A count | The one place it stands by |
+| Bet 4, Raised to 12, Called, All in 295 | The chips on that person's bet spot |
+| Checked | Nothing: no chip moved. It stands by the name until the next bet or card |
+| Folded | The folded cards |
+| 1st, Away | The name |
+| Round 1, Round 2, Last round | The heap |
+| Your turn | Your place: it is your lit name |
+| Pick two, Show these two | The two spots and the cards in them |
+| Fold, Check, Call 4, Raise to 12, All in | What you would say. Buttons are your voice, not things |
+| Deal, Next hand | The deck |
+| Exchange, with the pile, with a person | The chips that would come back, on that stack or the heap |
+| Pair of nines | The lifted cards of that hand, at the end only |
+| Won 455 | The won heap |
 
-What follows: three things are missing (folded cards, the winner's heap, the outline for someone out of chips) and three words go (the round, "X deals", the chip hint).
-
-## An evening, moment by moment
-
-| Moment | The question in a person's head | What answers it |
-|---|---|---|
-| The title screen | Is this ours? How do I get in? | The open case. The room you were in last comes first. |
-| A link, before you sit | Who is there? Is there room for me? | Names with stacks, outlines where nobody sits yet. One name field. |
-| Alone in a room | What now? | Three free places and "Send the link". Nothing else. |
-| Waiting to start | Who is here? Who starts it off? | Names with stacks. The deck lies with someone. |
-| Before a hand | Do I do something? | Only if the deck is yours: it is loose, and one button. |
-| The deal | Did everyone pay? What did I get? | A white leaves each stack. Four cards, facing you. |
-| Choosing two | Which two? Who are we waiting for? | Two outlines. Others who have not shown still hold four backs. |
-| A card is dealt | Who starts? | The "1st" label is by their name. Their name lights. |
-| Someone else bets | What did they do? What will it cost me? | Their chips at the pile's edge, with the word by them. An outline on your side of the pile. |
-| Your bet | What can I say? | The buttons. Each is one thing you could say now. |
-| Betting done | Why has it stopped? | The dealer's name is lit and the deck is loose. |
-| Last card | What is it? | It lies face down, a little askew. Lift the edge. |
-| The end | Who won, with what? | In each shown hand the counting cards are up. Then the pile goes to the winner. |
-| Between hands | Is it over? What now? | Old cards still lie there. The deck is with the winner. |
-| Someone is out | How do they get back in? | The outline where their stacks were. |
-| Back from the kitchen | What happened? | The same table. Nothing has to be remembered. |
+Words that go: a sentence saying who deals, any hint on how to take chips, "out of chips", anything explaining that others cannot see something yet.
 
 ## Keep these, they work
 
 - The outline of a stack where chips are expected, with the right chips in it, not a shadow.
-- The dot or silhouette showing where carried chips can go.
+- The outline showing where carried chips can go, on the place itself.
 - The deck lying next to the dealer.
-- Exchanging chips offered on the Space button.
+- Exchanging chips offered on the main button.
 - Taking chips from the top down.
 - The page where one part can be tried on its own.
 
-## How to use this
+## Is the model wrong, or the app?
 
-Before anything new goes on the table, answer three questions. Is it a thing? If not, which thing already shows it? If words, who at the table would say them?
+When something looks wrong, find its sentence in `docs/EXPECTATIONS.md`.
+
+- There is one and the app breaks it: the app is wrong. It goes in `docs/GAPS.md` under that name.
+- There is none: derive it. Which thing is it? Which place is it in, and which moves lead out of that place? Whose hand? Said or unsaid? If it were missing, what outline would stand there? Would someone at the table say that word? Add the sentence, marked as derived.
+- There is one, the app follows it, and it still feels wrong at a real table: the model is wrong. Change this page first, then the sentence, then the app.
