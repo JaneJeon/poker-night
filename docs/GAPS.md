@@ -16,6 +16,10 @@ This page holds only breaks that were read off the code on `master` and that no 
 
 5. **A drag can reveal chips that are still on their way to another person.** When the outline of an exchange is drawn anew, the arriving chips can appear in the stacks as well as in the air. With reduced motion, the new drawing can end their fade before they arrive. Breaks `chip.one-place`, `chip.moves-from-where-it-is` and `number.counts-its-place`. The candidate keeps each animation on its chip through preview and table redraws. The three-client test covers both motion modes, partial arrivals, interruption, and release. Released through #85 after the hosted checks passed; no family-room test was performed.
 
+6. **An exchange with the loose heap can change a paid bet.** A red exchanged for ten whites can leave the loose heap looking the same while another player's paid bet loses a red and gains ten whites. Breaks `exchange.bet-spot-only-as-last-resort` and `exchange.from-real-chips`. The local correction preserves each actual paid mix before exchanging with the loose heap. Both the old swap and new quote left every paid spot intact in the two reproduced games, including after a reload. Live verification remains open.
+
+7. **A player can be unable to make a legal raise when change is still available.** When a paid allocation is incomplete, its unassigned chips are not all loose. The server checks the last-resort change rule if the loose heap cannot supply the exchange. A new quote cannot take those chips as ordinary heap change. Breaks `owe.short-of-a-colour` and `exchange.bet-spot-only-as-last-resort`. The local correction is checked against the 20,000-hand sequence that exposed the failure. Live verification remains open.
+
 ## React preview
 
 - `drag.is-the-thing` and `exchange.both-halves-move`: if a reconnect misses the accepted exchange view entirely and receives a newer view after another move, the table can recover the holdings but lose the carried chip’s path. The request counts once. Its original chip may appear back in the owner’s stack. A received exchange view keeps the carried chip through skipped playback.
@@ -24,8 +28,6 @@ This page holds only breaks that were read off the code on `master` and that no 
 - `title.case-can-be-touched`: the candidate fixes the title case's missing drag. The built preview was checked with a phone-sized finger gesture and a laptop mouse. Live verification remains open.
 - `word.never-overlaps`, `stack.none-covered`, `deck.lies-with-dealer`: the four-seat phone candidate gives the four starting stocks room in two rows and separates the deck from the hidden cards. The right edge of the largest won heap still lies under the deck. Richer rooms with freed and replaced places and larger paid bets need further checks. Live verification remains open.
 - `table.phone-right-edge`: the candidate brings the complete opponent card rows to the existing local deck and button margin. The legacy buttons share the inset of the cloth and strip. Live verification remains open.
-
-3. **An exchange with the loose heap can change a paid bet.** A red exchanged for ten whites can leave the loose heap looking the same while another player's paid bet loses a red and gains ten whites. Breaks `exchange.bet-spot-only-as-last-resort` and `exchange.from-real-chips`. The local correction preserves each actual paid mix before exchanging with the loose heap. Both the old swap and new quote left every paid spot intact in the two reproduced games, including after a reload. Live verification remains open.
 
 ## Not looked at on `master`
 
