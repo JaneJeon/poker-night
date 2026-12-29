@@ -161,6 +161,7 @@ h2{font-weight:600}.n{font-size:var(--num);font-weight:600;color:var(--soft)}.pu
 .line .long,.rival:not(.short) .line .word{font-size:calc(var(--f)*.88)}
 .line .cost{margin:0!important}
 .rival .lane{grid-area:2/2;align-self:end}
+.rival .put{flex:1;min-width:0}
 .rival .hand{grid-area:1/3/3/4;align-self:center;justify-self:end}
 /* a very big heap is no wider than its place either */
 .won.big{--w:calc(var(--wr)*.42)}
@@ -184,7 +185,7 @@ h2{font-weight:600}.n{font-size:var(--num);font-weight:600;color:var(--soft)}.pu
 .need0.bets>*+*{margin-left:calc(var(--w)*var(--over,0)*-1 + 1px)!important}
 .bets .lot>.one+.one{margin-left:calc(var(--w)*var(--over,0)*-1 + 1px)}
 /* what somebody has just won, as it lay in the middle */
-.won{--w:calc(var(--wr)*.6);display:flex;flex-direction:column-reverse;align-items:flex-end;gap:1px;width:var(--bets);margin-bottom:-4px}.won .heap{width:calc(var(--w)*3);height:calc(var(--w)*1.7)}.won .heap .stack{top:68%}.won .word.top1{line-height:var(--f);font-size:calc(var(--f)*.9)}
+.won{--w:calc(var(--wr)*.6);display:flex;flex-direction:column-reverse;align-items:flex-end;gap:1px;width:100%;margin-bottom:-4px}.won .heap{width:calc(var(--w)*3);height:calc(var(--w)*1.7)}.won .heap .stack{top:68%}.won .word.top1{line-height:var(--f);font-size:calc(var(--f)*.9)}
 .word{font-size:var(--f);font-weight:600;color:var(--ink);line-height:20px;white-space:nowrap}.word.top1{font-weight:700;color:var(--ink);font-size:calc(var(--f)*1.18)}.cnt.sum1{font-size:var(--f);font-weight:700;line-height:20px;white-space:nowrap}
 
 .rival .hand{position:relative}.rival .cards:empty{width:0}
