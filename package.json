@@ -11,6 +11,7 @@
     "check": "run-p --aggregate-output lint test:coverage",
     "gallery": "storybook dev --port 6006",
     "gallery:build": "storybook build --output-dir dist-gallery",
+    "gallery:compare": "node scripts/gallery-compare.mjs",
     "test": "vitest run --project rules",
     "test:coverage": "vitest run --project rules --coverage",
     "test:gallery": "vitest run --project gallery --update",

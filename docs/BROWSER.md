@@ -52,7 +52,7 @@ A transition also starts from wherever the chip is at that moment, so an interru
 
 **Buttons, sheets and fields come from React Aria Components.** They bring what is easy to get wrong: a press that ends when the finger slides off, the keyboard, screen readers. A button stays down while what it said is on its way (`isPending`). The button alone adds 12 kB, with popover, dialog, field and radio buttons it is 33 kB. Its `useMove` is not enough for chips: it tells how far a pointer has moved, but not where it is.
 
-**The gallery is Storybook.** Every piece in every state, both languages, and the whole table in the moments from `situations/`, on a phone and a laptop. Every push and every pull request takes its pictures twice, from the version before and from the new one, and the run's summary shows those that differ side by side.
+**The gallery is Storybook.** Its component and table stories run and take their pictures on a push or pull request. The Gallery workflow also builds nine whole-table comparisons from two actual revisions, using the earlier version's synthetic table states and the same screen sizes for both. Download the before-and-after artifact from the run summary, unzip it and open `index.html`. Component-only stories still have their gallery measurements and pictures; they are not part of the paired table comparison yet. Run the same comparison locally with `npm run gallery:compare -- BEFORE AFTER DIRECTORY`, using Git refs for revisions that have the React table.
 
 **Landing is part of the state.** A thing on its way is marked as such until it lands. Numbers count what has landed, a card shows its face only then, no name is lit before then, and the sound comes from the same mark.
 

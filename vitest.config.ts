@@ -14,6 +14,7 @@ export default defineConfig({
       {
         test: {
           name: 'rules',
+          globalSetup: 'test/build.ts',
           include: ['test/**/*.test.ts'],
           testTimeout: 60_000 // some of the rules are tried on every hand there is
         }
