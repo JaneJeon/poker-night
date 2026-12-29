@@ -2,7 +2,7 @@ import { definePreview } from '@storybook/react-vite'
 import '../src/app/base.css'
 import { Symbols } from '../src/app/draw/Symbols.tsx'
 import '../src/fonts.css'
-import { comparePicture } from './picture.ts'
+import { takePicture } from './picture.ts'
 
 export default definePreview({
   addons: [],
@@ -11,12 +11,12 @@ export default definePreview({
       options: {
         phone: {
           name: 'Phone',
-          styles: { width: '440px', height: '728px' },
+          styles: { width: '402px', height: '681px' },
           type: 'mobile'
         },
         laptop: {
           name: 'Laptop',
-          styles: { width: '1040px', height: '728px' },
+          styles: { width: '1470px', height: '800px' },
           type: 'desktop'
         }
       }
@@ -30,5 +30,5 @@ export default definePreview({
       </>
     )
   ],
-  afterEach: comparePicture
+  afterEach: takePicture
 })

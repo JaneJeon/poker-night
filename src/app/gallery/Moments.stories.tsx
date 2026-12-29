@@ -17,8 +17,9 @@ function Still({ moment, screen }: { moment: MomentName; screen: Screen }) {
   return <Table table={table} screen={screen} />
 }
 
-const PHONE = { width: 440, height: 728 }
-const LAPTOP = { width: 1040, height: 728 }
+// An iPhone 17 and a MacBook Air, without what the browser takes for itself.
+const PHONE = { width: 402, height: 681 }
+const LAPTOP = { width: 1470, height: 800 }
 
 const meta = preview.meta({
   component: Still,

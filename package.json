@@ -13,7 +13,7 @@
     "gallery:build": "storybook build --output-dir dist-gallery",
     "test": "vitest run --project rules",
     "test:coverage": "vitest run --project rules --coverage",
-    "test:gallery": "vitest run --project gallery",
+    "test:gallery": "vitest run --project gallery --update",
     "test:browser": "npm run build && playwright test",
     "test:known": "npm run build && : > e2e/known.txt && KNOWN=write playwright test moments; sort --version-sort --output e2e/known.txt e2e/known.txt",
     "test:bots": "node test/bots.ts",

@@ -1,0 +1,107 @@
+name: Gallery
+
+# Every piece of the table, and the whole table at the moments worth looking at, in a real browser. A piece that measures wrong is a
+# fault. A piece that looks different isn't: the run's summary shows it before and after, and somebody has to look.
+on:
+  push:
+    branches: [react]
+  pull_request:
+    branches: [react]
+
+concurrency:
+  group: gallery-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  pictures:
+    name: Measure every piece and take its picture
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    # The same version as @playwright/test in package.json.
+    container:
+      image: mcr.microsoft.com/playwright:v1.63.0-noble
+      options: --ipc=host
+    defaults:
+      run:
+        shell: bash
+    env:
+      HUSKY: '0'
+      # A pull request is looked at as merged, so the commit before is the branch it goes into.
+      BEFORE: ${{ github.event_name == 'push' && github.event.before || 'HEAD^2' }}
+    outputs:
+      changed: ${{ steps.compare.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --prefer-offline
+      - run: npm run gallery:build
+      - uses: actions/upload-artifact@v7
+        with:
+          name: gallery
+          path: dist-gallery
+      - name: Take the pictures of the version before
+        run: |
+          git config --global --add safe.directory "$PWD"
+          git worktree add ../before "$BEFORE"
+          cd ../before
+          npm ci --prefer-offline
+          npm run test:gallery || echo "Something was already wrong in the version before."
+      - run: npm run test:gallery
+      - id: compare
+        name: Keep what looks different
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir --parents changed/before changed/after ../before/shots/gallery
+          for picture in $(ls ../before/shots/gallery shots/gallery | grep '\.png$' | sort --unique); do
+            if ! cmp --silent "../before/shots/gallery/$picture" "shots/gallery/$picture"; then
+              cp "../before/shots/gallery/$picture" changed/before/ || echo "$picture is new"
+              cp "shots/gallery/$picture" changed/after/ || echo "$picture is gone"
+              echo "changed=true" >> "$GITHUB_OUTPUT"
+            fi
+          done
+          ls changed/*
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() && steps.compare.outputs.changed }}
+        with:
+          name: before-and-after
+          path: changed
+
+  show:
+    name: Show what looks different
+    needs: pictures
+    if: ${{ !cancelled() && needs.pictures.outputs.changed }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: before-and-after
+      # A summary can only show pictures that have an address. So they go into a commit of their own that no branch and no clone gets.
+      - name: Put the pictures where the summary can show them
+        run: |
+          mkdir --parents before after
+          git init --quiet
+          git add .
+          git -c user.name=gallery -c user.email=noreply@github.com commit --quiet --message "Before and after, for run $GITHUB_RUN_ID"
+          git push --quiet --force "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" "HEAD:refs/gallery/${{ github.event.number || github.ref_name }}"
+          address="https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$(git rev-parse HEAD)"
+          show() {
+            if [ -e "$1" ]; then echo "<img src=\"$address/$1\">"; else echo "$2"; fi
+          }
+          {
+            echo "| | Before | After |"
+            echo "|---|---|---|"
+            for picture in $(ls before after | grep '\.png$' | sort --unique); do
+              echo "| ${picture%.png} | $(show "before/$picture" new) | $(show "after/$picture" gone) |"
+            done
+          } | tee --append "$GITHUB_STEP_SUMMARY"
