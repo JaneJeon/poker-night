@@ -1,5 +1,6 @@
 // The browser's side of the connection, against a real socket.io server that can be stopped and started again.
 import { setTimeout as sleep } from 'node:timers/promises'
+import { once } from 'node:events'
 import { Server } from 'socket.io'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import {
@@ -35,10 +36,11 @@ const atTable = {
 }
 
 /** `setUp` says what this server does. Later ones listen on the same port. */
-function serve(setUp: (server: Table) => void) {
+async function serve(setUp: (server: Table) => void) {
   server = new Server({ transports: ['websocket'] })
   setUp(server)
   server.listen(port)
+  if (!server.httpServer.address()) await once(server.httpServer, 'listening')
   port = (server.httpServer.address() as { port: number }).port
 }
 const enter = () => {
@@ -58,7 +60,7 @@ afterEach(async () => {
 
 test('at the door you are told what there is, and why you can’t sit down', async () => {
   const door: RoomNow = { is: 'door', people: [], full: true, was: null }
-  serve(s =>
+  await serve(s =>
     s.on('connection', socket => {
       socket.emit('room', door)
       socket.on('say', (_, answer) => answer('full'))
@@ -70,7 +72,7 @@ test('at the door you are told what there is, and why you can’t sit down', asy
 })
 
 test('whoever comes to the table late hears how it is, and is told what doesn’t count', async () => {
-  serve(s =>
+  await serve(s =>
     s.on('connection', socket => {
       socket.emit('said', table(1))
       socket.on('say', (say, answer) =>
@@ -89,7 +91,7 @@ test('whoever comes to the table late hears how it is, and is told what doesn’
 })
 
 test('play again leads to the room the server names', async () => {
-  serve(s =>
+  await serve(s =>
     s.on('connection', socket => socket.on('next', found => found('next-link')))
   )
   expect(await enter().playAgain()).toBe('next-link')
@@ -98,7 +100,7 @@ test('play again leads to the room the server names', async () => {
 test('the link and the secret aren’t part of any address', async () => {
   const addresses: string[] = []
   const tickets: unknown[] = []
-  serve(s =>
+  await serve(s =>
     s.on('connection', ({ request, handshake }) => {
       addresses.push(request.url!)
       tickets.push(handshake.auth)
@@ -111,7 +113,7 @@ test('the link and the secret aren’t part of any address', async () => {
 
 test('a room that isn’t there is closed, and nobody keeps knocking', async () => {
   const knocks = vi.fn()
-  serve(s =>
+  await serve(s =>
     s.use((_, next) => {
       knocks()
       next(new Error('gone'))
@@ -125,7 +127,7 @@ test('a room that isn’t there is closed, and nobody keeps knocking', async () 
 
 test('what was said when the server stopped is said again to the next one, under the same name', async () => {
   const requests: string[] = []
-  serve(s =>
+  await serve(s =>
     s.on('connection', socket =>
       socket.on('say', ({ i }) => {
         requests.push(i)
@@ -135,7 +137,7 @@ test('what was said when the server stopped is said again to the next one, under
   )
   const answer = enter().say({ t: 'notme' })
   await vi.waitFor(() => expect(requests).toHaveLength(1))
-  serve(s =>
+  await serve(s =>
     s.on('connection', socket =>
       socket.on('say', ({ i }, answer) => {
         requests.push(i)
@@ -150,14 +152,14 @@ test('what was said when the server stopped is said again to the next one, under
 })
 
 test('only a gap of more than two seconds is mentioned', async () => {
-  serve(() => {})
+  await serve(() => {})
   enter()
   await vi.waitFor(() => expect(heard.lost).toHaveBeenLastCalledWith(false))
   void server.close()
   await sleep(1500)
   expect(heard.lost).not.toHaveBeenCalledWith(true)
   await vi.waitFor(() => expect(heard.lost).toHaveBeenLastCalledWith(true))
-  serve(() => {})
+  await serve(() => {})
   await vi.waitFor(
     () => expect(heard.lost).toHaveBeenLastCalledWith(false),
     5000
@@ -182,7 +184,7 @@ test('a late answer during a seat change follows the new table view', async () =
   let showNew = () => {}
   let refuse = () => {}
   const sent = vi.fn()
-  serve(s =>
+  await serve(s =>
     s.on('connection', socket => {
       socket.emit('said', seen)
       showDoor = () => {
@@ -226,7 +228,7 @@ test('a late answer during a seat change follows the new table view', async () =
 
 test('an older server without a sequence cannot receive quoted or primitive exchanges', async () => {
   const sent = vi.fn()
-  serve(s =>
+  await serve(s =>
     s.on('connection', socket => {
       socket.emit('said', table(1))
       socket.on('say', (say, answer) => {
