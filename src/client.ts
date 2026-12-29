@@ -1956,8 +1956,14 @@ export function client() {
   held('.touch', lift, (e: Any) => curl(as(peel, e)), (e: Any, off: boolean) => flat(as(peel, e), off))
   // The one thing it can't know: the button was let go where no page hears it. The next time the mouse comes by, what you carried goes back.
   addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && !(e.buttons & 1)) { if (grip?.id === e.pointerId) letGo(e, true); if (peel?.id === e.pointerId) flat(e, true) } }, true)
-  // A tap isn't a drag.
-  addEventListener('pointerup', e => setTimeout(() => { if (grip?.id === e.pointerId) letGo(e); if (peel?.id === e.pointerId) flat(e) }))
+  // Interact has already heard the event by the time it reaches the window. A tap may not have a drag end,
+  // so finish any remaining grip here, before another touch can arrive. Cancellation puts it back.
+  const release = (e: PointerEvent, off = false) => {
+    if (grip?.id === e.pointerId) letGo(e, off)
+    if (peel?.id === e.pointerId) flat(e, off)
+  }
+  addEventListener('pointerup', e => release(e))
+  addEventListener('pointercancel', e => release(e, true))
   // Two raps with the mouse on the bare cloth in front of you are a check, as they are at home. Not with a finger: that happens by itself.
   let rap = 0, knuckle: Any = null
   doc.addEventListener('pointerdown', e => { const t = e.target as HTMLElement; knuckle = e.button || e.pointerType !== 'mouse' || t.closest('button,.cards,.stock') || !t.closest('.me') ? null : { id: e.pointerId, x: e.clientX, y: e.clientY } })
