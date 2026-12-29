@@ -38,6 +38,31 @@ const measure = () => {
     for (const hand of q('.rival .cards')) least('cards show', apart([...hand.querySelectorAll('.card:not(.back)')]), .034)
   }
   for (const e of q('.purse .stack')) if (e.getBoundingClientRect().width < 34) { out.push('your chips are too small to touch'); break }
+  // What begins on the left begins on one line and what ends on the right ends on one line. On a laptop everybody else's things share
+  // a middle instead.
+  const strip = document.querySelector('.strip')
+  const box = e => e.getBoundingClientRect()
+  if (strip && W < 700 && H > W) {
+    const pad = parseFloat(getComputedStyle(strip).paddingLeft)
+    const first = selector => q(selector).filter(vis).slice(0, 1)
+    const last = selector => q(selector).filter(vis).slice(-1)
+    const ofEach = (row, selector, which) => q(row).flatMap(e => [...e.querySelectorAll(selector)].filter(vis).slice(...which))
+    const begins = [
+      ...[...q('.round,.rival h2,.say b,.mine>*')].filter(vis).map(e => [e, range(e)]),
+      ...[...ofEach('.rival', '.own .stack', [0, 1]), ...first('.me .pub li>:is(.card:not(.back),.gap)'), ...first('.me .all li>.card'), ...first('.purse .stack'), ...first('.keys button')].map(e => [e, box(e)]),
+    ]
+    const ends = [...last('.menu svg'), ...ofEach('.rival', '.cards li:last-child>.card', [-1]), ...last('.me :is(.sec,.all) li:last-child>.card'), ...last('.me>.deck path'), ...last('.keys button')].map(e => [e, box(e)])
+    for (const [e, r] of begins) if (Math.abs(r.left - pad) > 1) out.push(`${e.tagName.toLowerCase()} "${name(e)}" begins beside the left line by ${Math.round(r.left - pad)}`)
+    for (const [e, r] of ends) if (Math.abs(W - pad - r.right) > 1) out.push(`${e.tagName.toLowerCase()} "${name(e)}" ends beside the right line by ${Math.round(r.right - W + pad)}`)
+  }
+  if (strip && W >= 900) {
+    const middle = r => (r.left + r.right) / 2
+    for (const person of q('.rivals .rival')) {
+      const things = [range(person.querySelector('h2') ?? person), box(person.querySelector('.own')), ...[...person.querySelectorAll('.cards')].map(box).filter(cards => cards.width > 1 && cards.top > box(person.querySelector('.own')).top + 20)]
+      const apart = Math.max(...things.map(middle)) - Math.min(...things.map(middle))
+      if (person.querySelector('h2') && apart > 1) out.push(`"${name(person.querySelector('h2'))}", the stacks and the cards don't share a middle by ${Math.round(apart)}`)
+    }
+  }
   const over = (a, b) => Math.min(Math.min(a.right, b.right) - Math.max(a.left, b.left), Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top))
   words.forEach(([, e, r], i) => {
     for (const [, f, s] of words.slice(i + 1)) if (!e.contains(f) && !f.contains(e) && !f.closest('.langs') && !e.closest('#box') === !f.closest('#box') && over(r, s) > 2.5) out.push(`"${name(e)}" and "${name(f)}" lie on each other`)

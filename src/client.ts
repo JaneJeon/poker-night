@@ -460,7 +460,7 @@ export function client() {
     // On a phone the number stands by the name, right above the stacks it counts. On a laptop it stands beside them.
     const count = worth(has) ? `<b class="cnt n" data-k="n">${worth(has)}</b>` : ''
     return `<article data-k="${p.id}" data-id="${p.id}" class="patch rival ${letters(nm(p)) <= 8 ? 'short' : ''} ${waiting().includes(p.id) ? 'on' : ''} ${gone ? 'out' : ''} ${!p.on || broke ? 'absent' : ''}">
-      <div class="who"><div class="id" data-k="id"><span class="nm" data-k="nm"><h2>${idle(p) ? `<button data-do="who" data-arg="${p.id}" aria-expanded="${ui.who === p.id}">${esc(nm(p))}</button>` : esc(nm(p))}</h2>${wide.matches ? '' : count}<span class="by" data-k="by">${first(s, h) ? starts() : ''}${!wide.matches ? '' : state || (s && !over ? aside(s, h, p.chips) : '')}</span></span>${wide.matches || !line ? '' : `<span class="line" data-k="line">${line}</span>`}</div>${dealing() === p.id ? (deckReady() ? deck.replace('class="deck"', 'class="deck soon"') : deck) : ''}<p class="own" data-k="own"><span class="stock ${heaped(has) ? 'deep' : ''}" data-k="stock" style="${rows(p.chips || !between() ? has : [4, 8, 20], wide.matches ? 5 : 4)}">${p.chips || !between() ? stock(has, lifts(has, lifting(p.id))) : EMPTY()}</span>${wide.matches ? count : ''}</p></div>
+      <div class="who"><div class="id" data-k="id"><span class="nm" data-k="nm"><h2>${idle(p) ? `<button data-do="who" data-arg="${p.id}" aria-expanded="${ui.who === p.id}">${esc(nm(p))}</button>` : esc(nm(p))}</h2>${wide.matches ? '' : count}<span class="by" data-k="by">${first(s, h) ? starts() : ''}${!wide.matches ? '' : state || (s && !over ? aside(s, h, p.chips) : '')}</span></span>${wide.matches || !line ? '' : `<span class="line" data-k="line">${line}</span>`}</div>${dealing() === p.id ? (deckReady() ? deck.replace('class="deck"', 'class="deck soon"') : deck) : ''}<p class="own" data-k="own"><span class="stock ${heaped(has) ? 'deep' : ''}" data-k="stock" style="${rows(p.chips || !between() ? has : [4, 8, 20], 4)}">${p.chips || !between() ? stock(has, lifts(has, lifting(p.id))) : EMPTY()}</span>${wide.matches ? count : ''}</p></div>
       <div class="lane"><div class="put" data-k="put">${!s ? '' : over ? (wide.matches ? said(s, h, p.chips) : '') + won(p.id) : on}</div></div>
       <div class="hand"><ul class="cards ${open ? 'open' : ''} ${end ? 'told' : ''}"${best && open ? ` aria-label="${esc(T.hand(best))}"` : ''} style="--us:${s ? Math.max(0, s.up.length + (open ? s.down.length : 0) - 1) : 0};--bs:${s && !open ? s.hidden - (s.up.length ? 0 : 1) : 0}">${cards}</ul></div></article>`
   }
@@ -493,7 +493,7 @@ export function client() {
     return Array.from({ length: n - 1 }, (_, i) => S.players[(from + 1 + i) % n] ?? null)
   }
   // A free place: the chips that will stand there are missing.
-  const free = (i: number) => `<article data-k="free${i}" class="patch rival free"><div class="who"><div class="id"><span class="nobody">${T.free}</span></div><p class="own"><span class="stock" style="${rows([4, 8, 20], wide.matches ? 5 : 4)}">${EMPTY()}</span></p></div><div class="lane"></div><div class="hand"></div></article>`
+  const free = (i: number) => `<article data-k="free${i}" class="patch rival free"><div class="who"><div class="id"><span class="nobody">${T.free}</span></div><p class="own"><span class="stock" style="${rows([4, 8, 20], 4)}">${EMPTY()}</span></p></div><div class="lane"></div><div class="hand"></div></article>`
   const round0 = (l: Any[]) => `<div class="rivals" data-k="rivals">${l.map((p, i) => (p ? rival(p) : free(i))).join('')}</div>`
   // The middle: the pile. After a hand it goes to whoever won.
   const pile = (): Mix => (between() ? NONE : S.hand.pot)
@@ -607,7 +607,7 @@ export function client() {
     // On a laptop everything about you in words stands over your cards. On a phone what you're asked to do stands beside the pile,
     // whether you start stands with your number, and only what your hand is stands over your cards.
     const lead = first(s, h) ? starts() : '', small = hint ? `<small>${hint}</small>` : ''
-    const line = wide.matches ? lead + (say ? `<b>${say}</b>` : mine0) : say ? `<b>${say}</b>` : ''
+    const line = wide.matches ? (say ? `<b>${say}</b>` : mine0) + lead : say ? `<b>${say}</b>` : ''
     const words = `<p class="say ${calling ? '' : 'calm'}" data-k="say">${line ? `<span class="by">${line}</span>` : ''}${small}</p>`
     return `<main class="cloth n${around.length} ${dead ? 'dead' : ''} ${choosing ? 'choosing' : over ? 'done' : ''}">${strip()}${rivals}${middle(status, wide.matches ? '' : words)}
       <section data-k="me" class="patch me">

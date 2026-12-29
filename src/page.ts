@@ -59,11 +59,12 @@ ul,ol{list-style:none}a{color:inherit;text-underline-offset:4px}
 /* the measures everything on a phone is made of */
 .cloth{
   --pad:min(14px,3.2vw);
-  /* somebody else's row: the deck, four stacks, their bet */
+  /* Somebody else's row: four stacks, the deck, their bet. Whatever begins on the left begins on the same line, at --pad, and whatever
+     ends on the right ends at --pad from the other side. */
   --dk:min(31px,7.2vw);
   --rw:min(30px,7vw);
-  --in:calc(var(--dk) + 6px);
-  --bx:calc(var(--in) + var(--rw)*4.6 + 3px);
+  --stacks:calc(var(--rw)*4 + 3px);
+  --bx:calc(var(--stacks) + var(--dk) + 13px);
   --bets:calc(var(--rw)*2.1);
   --wr:var(--rw);
   --nl:24px;
@@ -102,7 +103,7 @@ h2{font-weight:600}.n{font-size:var(--num);font-weight:600;color:var(--soft)}.pu
 .lead{flex:none;align-self:center;font-style:normal;font-size:14px;font-weight:700;line-height:1;padding:3px 6px 2px;border-radius:4px;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink);white-space:nowrap}.by{display:flex;align-items:center;gap:8px}.by:empty{display:none}.cards li{transition:translate .35s cubic-bezier(.3,.7,.3,1)}
 .did{font-size:15.5px;line-height:20px;font-weight:500;font-style:normal;color:var(--soft);white-space:nowrap}.hand>.did{align-self:center;padding-right:6px}
 /* whoever we're waiting for */
-.say .by>b{line-height:1.24}.say .by>.lead+b{margin-left:0}.rival h2,.say .by>b{padding:.09em .34em 0;margin-left:-.34em;border-radius:.2em;transition:background-color .25s,color .25s}.on h2,.say:not(.calm) .by>b{background:var(--navy);color:#fff;justify-self:start}
+.say .by>b{line-height:1.24}.rival h2,.say .by>b{padding:.09em .34em 0;margin-left:-.34em;border-radius:.2em;transition:background-color .25s,color .25s}.on h2,.say:not(.calm) .by>b{background:var(--navy);color:#fff;justify-self:start}
 
 .card{position:relative;display:block;width:100%;aspect-ratio:5/7;border-radius:calc(var(--cw)*.055);overflow:hidden;background:#fff;color:var(--ink);box-shadow:0 0 0 .5px #17181c42,0 1px 3px #0000003d}
 .card.k{color:#101114}.card.r{color:var(--pip)}
@@ -153,8 +154,8 @@ h2{font-weight:600}.n{font-size:var(--num);font-weight:600;color:var(--soft)}.pu
 }
 .short .nm{min-width:max-content}
 .nm .n,.nm .by,.short h2{flex:none}
-.who .deck{grid-area:2/1;align-self:end;width:var(--dk)}
-.rival .own{grid-area:2/1;padding-left:var(--in)}
+.who .deck{grid-area:2/1;align-self:end;width:var(--dk);margin-left:calc(var(--stacks) + 7px)}
+.rival .own{grid-area:2/1}
 .line{flex:1 1 auto;min-width:0;min-height:var(--nl);display:flex;align-items:flex-end}
 .line>:is(.word,.did){flex:1 1 auto;white-space:normal;line-height:1.1;padding-bottom:3px}
 .line .word:not(.top1){font-weight:600}
@@ -179,8 +180,8 @@ h2{font-weight:600}.n{font-size:var(--num);font-weight:600;color:var(--soft)}.pu
 }
 :is(.n1,.n2) .id{display:contents}
 :is(.n1,.n2) .nm{grid-area:1/1}
-:is(.n1,.n2) .line{grid-area:3/1;min-height:0;padding-left:var(--in)}
-:is(.n1,.n2) .rival .lane{grid-area:4/1;padding-left:var(--in)}
+:is(.n1,.n2) .line{grid-area:3/1;min-height:0}
+:is(.n1,.n2) .rival .lane{grid-area:4/1}
 :is(.n1,.n2) .won{flex-direction:row-reverse;align-items:center;justify-content:flex-end;gap:6px;width:auto;margin:0}
 :is(.n1,.n2) .rival .hand{grid-area:1/2/5/3}
 }
@@ -275,7 +276,7 @@ h2{font-weight:600}.n{font-size:var(--num);font-weight:600;color:var(--soft)}.pu
 /* under a mouse the edge comes up a little: this is where you take hold */
 @media (hover:hover){.kept:has(.touch:hover) :is(li:not(.up,.fresh),.sec:not(:has(.up,.fresh))){--p:.09}}
 
-.sec .back{rotate:calc((var(--i) - 1)*1.5deg);box-shadow:0 0 0 1.5px #fdfdfb,1px 1px 5px 1px #000000b8;z-index:calc(5 - var(--i));clip-path:inset(-12px -12px calc(var(--l)*100% - 12px*max(0,1 - var(--p)*25)) -12px);transition:rotate .25s,translate .25s}
+.sec .back{rotate:calc((var(--i) - 2)*1.5deg);box-shadow:0 0 0 1.5px #fdfdfb,1px 1px 5px 1px #000000b8;z-index:calc(5 - var(--i));clip-path:inset(-12px -12px calc(var(--l)*100% - 12px*max(0,1 - var(--p)*25)) -12px);transition:rotate .25s,translate .25s}
 /* flat, the edge is folded away below the card, where your chips and the deck are: it must never be in the way */
 .sec .card{pointer-events:none}.sec .edge{position:absolute;inset:0;z-index:calc(10 + var(--i));overflow:visible;background:none;box-shadow:none;opacity:calc(var(--p)*30);transform-origin:50% calc(var(--l)*100%);transform:translateY(calc((1 - 2*var(--l))*100%)) perspective(calc(var(--cw)*5)) rotateX(var(--bend,-47deg))}
 .sec .edge>svg{--r:calc(var(--cw)*.055);background:#fff;clip-path:inset(0 0 var(--y) round var(--r) var(--r) 0 0)}
@@ -294,15 +295,17 @@ h2{font-weight:600}.n{font-size:var(--num);font-weight:600;color:var(--soft)}.pu
 .me .fan li{rotate:calc(var(--f)*3deg);transform-origin:50% 170%}
 .fan li>.card{width:var(--fw)}
 @media not all and (min-width:900px) and (min-height:560px) and (min-aspect-ratio:1/1){
-.keys>.go:only-child{grid-column:1/-1;justify-self:center;min-width:44%;padding-inline:26px}
+/* the first button begins on the left line and the last one ends on the right one */
+.keys>.go:last-child{grid-column-end:-1}
+.keys>.go:only-child{grid-column:1/-1}
 /* The two outlines are the first two places of your open row, and the four lie where the rest of your cards will be. The row is as
    wide as four cards from the start: an empty place adds no width of its own. */
 .choosing .me .pub{width:calc(var(--cw) + var(--st))}
 .fan{
   --fw:var(--cw);
-  --step:min(var(--fw)*.92,(100cqw - var(--cw)*2.44 - 20px)/3);
+  --step:min(var(--fw)*.92,(100cqw - var(--cw)*2.61 - 14px)/3);
   width:calc(var(--fw) + 3*var(--step));
-  margin-right:7px;
+  margin-right:calc(var(--cw)*.17);
 }
 .me .fan li{flex-basis:var(--step)}
 /* the second outline lies over the first, as the second card will */
@@ -311,7 +314,7 @@ h2{font-weight:600}.n{font-size:var(--num);font-weight:600;color:var(--soft)}.pu
 :is(.fan,.pub) li:has(>[data-do=mark]){z-index:1}li:has(>[data-do=mark])>.back{position:absolute;inset:0;opacity:0}button.card{cursor:pointer;touch-action:none;box-shadow:0 0 0 .5px #17181c55,0 14px 20px -6px #000a,0 2px 5px #0005}
 .sel{translate:0 -7px}@media (hover:hover){.fan li:hover{translate:0 -12px}}.fan li{transition:translate .2s,rotate .3s}.me .pub .ready{translate:0 -10px}
 .sec [data-do=mark],.slot{touch-action:none}
-.purse{grid-area:3/1;align-self:end;height:var(--ph);display:flex;align-items:flex-end;gap:9px}.purse .n{font-size:22px;font-weight:700;padding-bottom:2px}.purse .cnt:not(.n){font-size:var(--f);color:var(--soft);padding-bottom:4px;white-space:normal;max-width:3.6em;line-height:1.15}.purse .lead{align-self:flex-end;margin-bottom:5px}.me>.deck{position:absolute;right:14px;bottom:11px;width:40px}
+.purse{grid-area:3/1;align-self:end;height:var(--ph);display:flex;align-items:flex-end;gap:9px}.purse .n{font-size:22px;font-weight:700;padding-bottom:2px}.purse .cnt:not(.n){font-size:var(--f);color:var(--soft);padding-bottom:4px;white-space:normal;max-width:3.6em;line-height:1.15}.purse .lead{align-self:flex-end;margin-bottom:5px}.me>.deck{position:absolute;right:calc(var(--pad) - 1px);bottom:11px;width:40px}
 @property --w{syntax:"<length>";inherits:true;initial-value:28px}
 .purse .stock{--w:var(--w1);gap:7px}
 .slot{position:relative;min-width:var(--w);isolation:isolate;cursor:grab}.spare0{width:var(--w)}button.deck{cursor:grab;position:relative}button.deck::after{content:"";position:absolute;inset:-9px -11px}.me .pub{touch-action:none}.slot::before{content:"";position:absolute;inset:auto -3px -9px;height:calc(var(--w)*(.74 + .084*9) + 14px)}.slot.open{z-index:8}.slot.open::before{height:calc(var(--w)*(.74 + .084*9) + 34px)}
@@ -332,7 +335,7 @@ html[data-drag],html[data-drag] *{cursor:grabbing!important}html[data-drag=deck]
 .kept:has(>.touch){z-index:3}
 
 /* What you could say or do right now. Nothing to say, nothing there. */
-.bar{position:relative;z-index:7;padding:8px 12px calc(12px + env(safe-area-inset-bottom));transition:opacity .2s}.bar{pointer-events:none}.bar button{pointer-events:auto}.bar.wait{opacity:0;transition:none}.bar.wait button{pointer-events:none}
+.bar{position:relative;z-index:7;padding:8px var(--pad) calc(12px + env(safe-area-inset-bottom));transition:opacity .2s}.bar{pointer-events:none}.bar button{pointer-events:auto}.bar.wait{opacity:0;transition:none}.bar.wait button{pointer-events:none}
 .keys{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr) minmax(0,1.1fr);gap:9px;min-width:0;height:60px}.keys>*{grid-row:1;grid-column:2}.keys>[data-do=invite]{grid-column:1/4;justify-self:center;padding-inline:26px}.keys .left{grid-column:1}.keys .push{grid-column:3}
 /* a button is a slab: a cream one that goes on, and at most a dark one beside it. No slab, nothing to press. */
 .go,.no{
@@ -537,8 +540,8 @@ dialog[open]{display:flex}
 @media (min-width:600px) and (max-aspect-ratio:1/1){.cloth{--pad:24px;--dk:56px;--rw:50px;--w1:80px;--wb:60px;--lh:112px;--ph:122px;--nl:36px;--f:25px;--num:31px;--say:34px;--strip:44px;--band:80px;--bar:112px}
 .who h2{font-size:24px;line-height:31px}.did,.say small{font-size:22px}.word{line-height:30px}.say .word,.me .won .word,.round{font-size:29px}
 .pot .heap{height:72px}.status{font-size:33px}.small{font-size:21px}.strip{font-size:24px}
-.purse{gap:16px}.purse .n{font-size:32px}.purse .stock{gap:12px}.me>.deck{width:66px;right:24px}
-.keys{height:78px}.bar{padding:12px 24px 22px}.go,.no{font-size:30px}}
+.purse{gap:16px}.purse .n{font-size:32px}.purse .stock{gap:12px}.me>.deck{width:66px}
+.keys{height:78px}.bar{padding-block:12px 22px}.go,.no{font-size:30px}}
 
 /* Laptop: four sides of a table. The next player sits on your left, then across, then on your right. The pot, the person
    across from you, your bet, your cards and your buttons all stand on the same middle line. */
@@ -546,14 +549,14 @@ dialog[open]{display:flex}
 .cloth{--num:var(--f);--lh:clamp(96px,13vh,124px);--rw:clamp(30px,2.6vw,42px);--w1:clamp(46px,3.9vw,62px);--wr:clamp(34px,2.9vw,46px);--wb:clamp(44px,3.7vw,58px);--f:clamp(19px,1.5vw,24px);--say:clamp(26px,2.2vw,36px);--side:calc(4*var(--w1) + 96px);--free:calc(100vw - 2*var(--side) - 132px)}
 .cloth:not(.door){grid-template:minmax(0,1.06fr) minmax(0,.94fr) auto auto/minmax(0,1fr) minmax(0,1.2fr) minmax(0,1fr)}
 .rival .id{display:flex;position:relative;width:max-content;margin-inline:auto}.nm{display:contents}.who{grid-area:1/1}.rival .by{position:absolute;left:calc(100% + 10px);white-space:nowrap}:is(.n2 .rival:nth-child(2),.n3 .rival:nth-child(3)) .by:has(.send){left:auto;right:calc(100% + 10px)}.seat>.rival{height:100px}.rivals{display:contents}.patch{padding:12px 24px}.id{height:32px;gap:10px}.who h2{font-size:calc(var(--f)*1.02);line-height:31px;max-width:12em}.did{font-size:var(--f)}.word,.cnt.sum1{line-height:1.2}
-.rival{grid-area:1/1/3/2;grid-template:auto auto 62px/auto;row-gap:10px;align-content:end;justify-content:center;justify-items:center;padding-bottom:4px;--cw:min((100cqh - 196px)*.71,25cqw,7.6vw,126px);--bk:calc(var(--cw)*.13);--gap:0px}.id{justify-content:center}.who .deck{position:absolute;right:calc(100% + 18px);bottom:0;width:calc(var(--cw)*.62)}:is(.n2,.n3) .rival:nth-child(1) .deck{right:auto;left:calc(100% + 18px)}
-.n2 .rival:nth-child(2),.n3 .rival:nth-child(3){grid-area:1/3/3/4}.own{gap:9px;width:calc(var(--rw)*5.7);margin-top:4px}.own>*{flex:none}.rival .n{font-weight:500}
+.rival{grid-area:1/1/3/2;grid-template:auto auto 62px/auto;row-gap:10px;align-content:end;justify-content:center;justify-items:center;padding-bottom:4px;--cw:min((100cqh - 196px)*.71,25cqw,7.6vw,126px);--bk:calc(var(--cw)*.13);--gap:0px}.id{justify-content:center}.who .deck{position:absolute;right:calc(100% + 18px);bottom:0;width:clamp(52px,5.2vw,78px)}:is(.n2,.n3) .rival:nth-child(1) .deck{right:auto;left:calc(100% + 64px)}
+.n2 .rival:nth-child(2),.n3 .rival:nth-child(3){grid-area:1/3/3/4}.rival h2{margin-inline:-.34em}.own{gap:9px;position:relative;width:calc(var(--rw)*4 + 3px);margin:4px auto 0}.own>*{flex:none}.rival .n{position:absolute;left:calc(100% + 9px);bottom:0;font-weight:500}
 .rival .hand{grid-area:2/1;min-height:calc(var(--cw)*1.4)}.rival .hand .cards{--st:min(var(--cw)*.55,(100cqw - var(--cw)*1.45)/3)}.rival .hand .open{--st:min(var(--cw)*.55,(100cqw - var(--cw))/6)}
 .won,.me .won{--w:calc(var(--rw)*.86);flex-direction:row-reverse;gap:8px;width:auto}.won .heap,.me .won .heap{grid-area:auto;width:calc(var(--w)*2.9);height:calc(var(--w)*1.7)}.won .word{line-height:1.2}.rival .hand{align-self:auto}.rival .lane{grid-area:3/1;align-self:start;justify-content:center;align-items:center;height:56px;gap:12px}.rival .put{flex-direction:row;align-items:center;justify-content:center;gap:12px}.by .word{font-size:var(--f)}
 /* across from you: their cards on the middle line with their bet under them, on its way to the pot, and their chips beside them */
 .cloth:is(.n1,.n3){grid-template-rows:minmax(0,1.26fr) minmax(0,.74fr) auto auto}
 :is(.n1 .rival,.n3 .rival:nth-child(2)){grid-area:1/1/2/4;grid-template:auto 52px/minmax(0,1fr) auto minmax(0,1fr);gap:8px 26px;align-content:start;padding-block:12px 0;--cw:min((100cqh - 100px)*.71,8.4vw,126px)}
-:is(.n1 .rival,.n3 .rival:nth-child(2)) .who{grid-area:1/1;justify-self:end;align-self:start}:is(.n1 .rival,.n3 .rival:nth-child(2)) .hand{grid-area:1/2;align-self:start;width:calc(var(--cw)*3.3);display:flex;justify-content:center}:is(.n1 .rival,.n3 .rival:nth-child(2)) .hand .cards{--st:calc(var(--cw)*.55)}:is(.n1 .rival,.n3 .rival:nth-child(2)) .hand .open{--st:calc(var(--cw)*2.3/6)}:is(.n1 .rival,.n3 .rival:nth-child(2)) .lane{grid-area:2/2;justify-self:center;align-self:start;height:52px}
+:is(.n1 .rival,.n3 .rival:nth-child(2)) .who{grid-area:1/1;justify-self:end;align-self:start;margin-right:44px}:is(.n1 .rival,.n3 .rival:nth-child(2)) .hand{grid-area:1/2;align-self:start;width:calc(var(--cw)*3.3);display:flex;justify-content:center}:is(.n1 .rival,.n3 .rival:nth-child(2)) .hand .cards{--st:calc(var(--cw)*.55)}:is(.n1 .rival,.n3 .rival:nth-child(2)) .hand .open{--st:calc(var(--cw)*2.3/6)}:is(.n1 .rival,.n3 .rival:nth-child(2)) .lane{grid-area:2/2;justify-self:center;align-self:start;height:52px}
 .pot{--w:38px;grid-area:1/2/3/3;align-self:end;display:grid;grid-template:calc(var(--w)*1.5) calc(var(--w)*2) calc(var(--w)*1.5) auto/minmax(0,1fr) auto minmax(0,1fr);gap:4px 10px;align-items:center;justify-items:center;text-align:center;padding:0 0 calc(10px + var(--up,0px));height:auto;min-height:0;pointer-events:none}.pot>*{pointer-events:auto}.words{grid-area:4/1/5/4;display:flex;align-items:baseline;gap:14px;padding:0}.pot>:is(.heap,.deck){grid-area:2/2}.round{font-size:21px;font-weight:600}.pot .heap{--w:inherit;width:max(var(--hw),3em);height:calc(var(--w)*2)}
 /* each person's side of the pile */
 .side{display:flex;align-items:flex-end;gap:8px;white-space:nowrap}.side .bets{display:flex;align-items:flex-end;gap:2px;--w:inherit}.side .cost,.side .word{align-self:center}.side.t{grid-area:1/1/2/4;align-self:end}.side.b{grid-area:3/1/4/4;align-self:start}.side.l{grid-area:2/1;justify-self:end}.side.r{grid-area:2/3;justify-self:start}.side:is(.l,.r){flex-direction:column;align-items:center;gap:2px}.side .word{font-size:calc(var(--f)*1.02);line-height:1.15}.status{font-size:32px}.small{font-size:19px}
@@ -577,12 +580,12 @@ dialog[open]{display:flex}
 .pot{padding-block:1px}.pot .heap{height:34px}.status{font-size:19px}.small{font-size:14px}
 .me{padding-block:1px 4px}.say small{font-size:13.5px}.say .word,.me .won .word{font-size:17px}
 .purse{gap:7px}.purse .n{font-size:18px}.purse .stock{gap:5px}.me>.deck{width:30px;bottom:5px}
-.keys{height:44px}.bar{padding:3px 12px calc(9px + env(safe-area-inset-bottom))}.go,.no{font-size:18px}}
+.keys{height:44px}.bar{padding-block:3px calc(9px + env(safe-area-inset-bottom))}.go,.no{font-size:18px}}
 
 /* the smallest phones */
 @media (max-height:600px) and (max-aspect-ratio:1/1),(max-width:350px){.cloth{--pad:11px;--nl:20px;--f:15px;--num:18px;--say:20px;--strip:26px;--band:42px;--bar:68px}.who h2{font-size:15px;line-height:18px}.did{font-size:13.5px}.word{line-height:18px}
-.strip{font-size:16px}.pot .heap{height:30px}.status{font-size:20px}.small{font-size:14px}.me{padding-block:2px 6px}.say small{font-size:13.5px}.say .word,.me .won .word{font-size:18px}.me>.deck{width:32px;right:11px}
-.purse{gap:7px}.purse .n{font-size:20px}.purse .stock{gap:5px}.keys{height:52px}.bar{padding:6px 10px calc(10px + env(safe-area-inset-bottom))}.go,.no{font-size:19px}h1{font-size:40px}.case{padding-top:12px}.case svg.open{margin-top:6px}}
+.strip{font-size:16px}.pot .heap{height:30px}.status{font-size:20px}.small{font-size:14px}.me{padding-block:2px 6px}.say small{font-size:13.5px}.say .word,.me .won .word{font-size:18px}.me>.deck{width:32px}
+.purse{gap:7px}.purse .n{font-size:20px}.purse .stock{gap:5px}.keys{height:52px}.bar{padding-block:6px calc(10px + env(safe-area-inset-bottom))}.go,.no{font-size:19px}h1{font-size:40px}.case{padding-top:12px}.case svg.open{margin-top:6px}}
 /* The keyboard is up, and in some browsers the page itself gets smaller then. Nothing matters but what you're typing. */
 @media (max-height:480px) and (max-width:560px){.outside:not(.door){display:flex;flex-direction:column;justify-content:center;overflow:auto}.outside :is(.rivals,.pot,.bar),.outside>.strip{display:none}.seat{gap:6px;padding-block:8px}.seat form{grid-template-columns:minmax(0,1fr) auto}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
