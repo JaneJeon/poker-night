@@ -20,7 +20,9 @@ The room's link and the secret that owns your place travel in the first message 
 
 ## Who does what
 
-**socket.io** opens the connection again, notices a dead one, and says again what wasn't answered. It says things one after the other, so nothing overtakes. It does **not** make sure that something said twice counts once. That stays with the room: every request has its own name, `i`, and the room remembers the last one of each browser.
+**socket.io** opens the connection again, notices a dead one, and says again what wasn't answered. It says things one after the other, so nothing overtakes. It does **not** make sure that something said twice counts once. That stays with the room. Every request has its own name, `i`. For ordinary requests the room remembers the last one of each browser.
+
+A quoted exchange also carries the player who offered it (`from`) and that player’s accepted exchange count (`seq`) from the view that offered it. The server checks both during the conditional save and stores the new count and receipt with the chips that moved. A repeat of the most recent exchange gets an acknowledgement without moving chips or publishing news. An older exchange is refused as stale and the current table is returned. That refusal cannot say whether the old attempt was accepted. Another player can act in between without advancing this count. Each player sees only their own count. The separate legacy acknowledgement remains intact for old single swaps.
 
 **The room's version** makes sure that nobody keeps looking at an old table. After a change the server tells the others through the Redis adapter. Such a message can get lost while Redis is away. So every four seconds each server compares the versions of the rooms it has people in with the ones in Redis, and tells its people what they missed. Browsers no longer have to ask.
 

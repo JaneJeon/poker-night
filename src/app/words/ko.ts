@@ -138,6 +138,7 @@ export const ko: Words = {
     'ten whites make a red': () => '흰 칩 10개가 빨간 칩 1개예요',
     'one colour at a time': () => '한 가지 색만 바꿀 수 있어요',
     'nobody can change it': () => '바꿔 줄 칩이 없어요',
+    'table changed': () => '칩을 확인해 주세요',
     'keep some for yourself': () => '다 빌려줄 수는 없어요'
   }
 }

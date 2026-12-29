@@ -1,5 +1,6 @@
 // Everything one table knows at one moment. All of what's on the screen follows from it.
-import type { Glimpse } from '../../wire.ts'
+import type { Point } from '../layout/spot.ts'
+import type { Glimpse, QuotedExchange } from '../../wire.ts'
 import type { Trip } from '../pace/trips.ts'
 import type { Reason } from '../things/limits.ts'
 import type { ChipPlace } from '../things/place.ts'
@@ -11,6 +12,16 @@ import type { Hand } from './grip.ts'
 export interface DropTarget {
   place: ChipPlace
   offer: Offer
+}
+
+/** A released offer waits for the room's answer at the point where it was let go. */
+export interface PendingExchange {
+  quote: QuotedExchange
+  news: number
+  at: Point | null
+  ids: ReadonlySet<string>
+  sent: boolean
+  answered: boolean
 }
 
 export interface TableState {
@@ -34,6 +45,7 @@ export interface TableState {
   why: Reason | null
   /** You said something, and the table hasn't answered yet. */
   said: boolean
+  pendingExchange: PendingExchange | null
 }
 export interface Pointed {
   kind: Kind
@@ -54,5 +66,6 @@ export const EMPTY: TableState = {
   target: null,
   pointed: null,
   why: null,
-  said: false
+  said: false,
+  pendingExchange: null
 }

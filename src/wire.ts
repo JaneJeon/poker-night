@@ -1,11 +1,15 @@
 // What goes over the connection between a browser and a server. Both sides are checked against this.
 import type { Chips, Move } from './engine.ts'
+import type { ExchangeIntent } from './exchange.ts'
 
 /** The hand and how many decisions it had seen when you said it, so that a late word can't count for something else. */
 export interface When {
   no: number
   n: number
 }
+/** The owner and accepted exchange count belong to the exact offered mix. */
+export type QuotedExchange = { t: 'exchange' } & ExchangeIntent
+
 /** What can be said at any table. */
 export type AtTable =
   /** `v` is the table's version you saw, so that pressing twice doesn't deal twice. */
@@ -14,6 +18,7 @@ export type AtTable =
   | ({ t: 'act'; move: Move } & When)
   /** Collect the completed hand's won heap. A drag from it can collect and transfer together. */
   | { t: 'stack'; no: number }
+  | QuotedExchange
   | { t: 'swap'; k: number; with: string; fromWon?: number }
   | { t: 'lend'; to: string; c: Chips; fromWon?: number }
   | { t: 'reset' }

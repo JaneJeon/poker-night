@@ -3,6 +3,7 @@ import { carry, choose, decide, STYLES } from '../../bot.ts'
 import * as E from '../../engine.ts'
 import type { Said } from '../things/said.ts'
 import type { Hears, Say, Talk } from './talk.ts'
+import { localExchange } from './local-exchange.ts'
 
 const YOU = 'you'
 const BOTS = ['1', '2', '3']
@@ -143,7 +144,17 @@ export function practice(hears: Hears): Talk {
 
   timer = setTimeout(tell)
   return {
-    say: say => attempt(() => take(table, say), hears.refused),
+    say: say => {
+      let accepted = true
+      attempt(
+        () => take(table, say),
+        why => {
+          accepted = false
+          hears.refused(why, say)
+        }
+      )
+      if (active() && accepted) hears.accepted?.(say)
+    },
     show: () => {}, // nobody else is looking
     leave() {
       left = true
@@ -163,6 +174,8 @@ function take(table: E.Table, say: Say) {
     case 'stack':
       if (say.no !== table.hand?.no) throw new E.Nope('late')
       return E.stackWinnings(table, YOU)
+    case 'exchange':
+      return localExchange(table, YOU, say)
     case 'swap':
       if (say.fromWon !== undefined && say.fromWon !== table.hand?.no)
         throw new E.Nope('late')
@@ -185,6 +198,7 @@ function seen(table: E.Table): Said {
     ...E.view(table, YOU, () => true),
     dealer: keeper(table),
     me: YOU,
+    exchangeSeq: table.exchanges?.[YOU]?.seq ?? 0,
     deal: deals,
     skipIn: {}
   })

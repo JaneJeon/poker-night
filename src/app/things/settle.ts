@@ -28,9 +28,14 @@ export interface Settled {
   faults: Moved[]
 }
 
-export function settle(things: Things, table: Said, act: Act): Settled {
+export function settle(
+  things: Things,
+  table: Said,
+  act: Act,
+  carried?: ReadonlySet<string>
+): Settled {
   const next = new Map<string, Thing>([
-    ...settleChips(things, table, act),
+    ...settleChips(things, table, act, carried),
     ...settleCards(things, table)
   ])
   const moved = movedBetween(things, next)
@@ -44,14 +49,19 @@ export function settle(things: Things, table: Said, act: Act): Settled {
 
 /** What happens when the table changes: usually one thing. But if it needs chips that somebody holds or hasn't stacked yet, those go onto
  * their stacks first. And when your turn is over, what still lies on your cloth goes back. */
-export function happen(things: Things, table: Said, act: Act): Settled[] {
-  let done = settle(things, table, act)
+export function happen(
+  things: Things,
+  table: Said,
+  act: Act,
+  carried?: ReadonlySet<string>
+): Settled[] {
+  let done = settle(things, table, act, carried)
   const before: Settled[] = []
   const needed = done.faults.map(f => f.from).filter(isBeside)
   if (needed.length) {
     const home = goHome(things, beside(things, new Set(needed)), table)
     before.push(home)
-    done = settle(home.things, table, act)
+    done = settle(home.things, table, act, carried)
   }
   const left = isYourTurn(table) ? [] : chipsIn(done.things, 'cloth')
   const after = left.length ? [goHome(done.things, left, table)] : []
@@ -75,13 +85,18 @@ export const movedBetween = (
       : []
   })
 
-function settleChips(things: Things, table: Said, act: Act) {
+function settleChips(
+  things: Things,
+  table: Said,
+  act: Act,
+  carried?: ReadonlySet<string>
+) {
   const next = new Map<string, Chip>()
   const said = chipsSaid(table, things, act)
   KINDS.forEach((kind, colour) => {
     const chips = things.filter(isChip).filter(c => c.kind === kind)
     const want = new Map([...said].map(([p, c]) => [p, c[colour]]))
-    for (const c of flow(chips, want, act, table.me)) next.set(c.id, c)
+    for (const c of flow(chips, want, act, table.me, carried)) next.set(c.id, c)
     if (act === 'tidy') level(chips, next)
   })
   return next

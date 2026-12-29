@@ -7,7 +7,6 @@ import type { TableState } from '../state/state.ts'
 import type { PlayedTable } from '../state/play.ts'
 import {
   bet,
-  bringBack,
   freeSpots,
   handOver,
   layOut,
@@ -19,13 +18,12 @@ import { seatOf } from '../things/said.ts'
 import { isCard, type Card } from '../things/thing.ts'
 import { fromWon, heldAt } from '../state/grip.ts'
 import { offeredAt } from '../state/target.ts'
-import type { Offer } from '../things/offers.ts'
+import { exchangeRequest, type Offer } from '../things/offers.ts'
 import type { Hands } from './touch.ts'
 
 const SETTLES = 130 // onto its spot, right under your hand
 const GOES_OVER = 240 // after a tap
 const GOES_BACK = 260
-const COMES_BACK = 420
 
 /** Nothing is in your hand any more. */
 const LET_GO = { hand: null, target: null }
@@ -56,12 +54,9 @@ export function dropChips(hands: Hands, place = placeOf(hands)) {
     say(act(said!, offer.move))
   }
   if (offer.does === 'exchange') {
-    const given = handOver(things, offer.place)
-    table.move(given, SETTLES, { ...LET_GO, said: true })
-    const back = bringBack(given, offer.place, offer.gets, me)
-    table.move(back, COMES_BACK)
-    for (const k of offer.swaps)
-      say({ t: 'swap', k, with: offer.with, ...source })
+    const quote = exchangeRequest(offer, won !== undefined)
+    table.releaseExchange(quote)
+    say(quote)
   }
   if (offer.does === 'lend') {
     const given = handOver(things, `stacks:${offer.to}`)

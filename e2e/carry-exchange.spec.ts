@@ -2,7 +2,14 @@ import { expect, test } from '@playwright/test'
 import * as E from '../src/engine.ts'
 import { Room } from '../src/room.ts'
 
-type Message = { t: string; k?: number; fromWon?: number; with?: string }
+type Message = {
+  t: string
+  c?: E.Chips
+  back?: E.Chips
+  no?: number
+  fromWon?: true
+  with?: string
+}
 import { middle } from './hand.ts'
 
 // The holder folds, the other two bet a black each, and the winner still has eight reds.
@@ -127,15 +134,19 @@ for (const reds of [4, 5]) {
         /Exchange 1\s*→\s*4\s+10/
       )
       await page.mouse.up()
-      const by = reds === 4 ? [0] : [0, 1]
       await expect
-        .poll(() => messages.filter(m => m.t === 'swap').map(m => m.k))
-        .toEqual(by)
-      expect(
-        messages
-          .filter(m => m.t === 'swap')
-          .every(m => m.fromWon === no && m.with === '1')
-      ).toBe(true)
+        .poll(() => messages.filter(m => m.t === 'exchange'))
+        .toEqual([
+          expect.objectContaining({
+            no,
+            fromWon: true,
+            from: id,
+            seq: 0,
+            with: '1',
+            c: [1, 0, 0],
+            back: [0, 4, 10]
+          })
+        ])
       expect(refusals).toEqual([])
       const returned: E.Chips = [0, 4, 10]
       const given: E.Chips = [1, 0, 0]
@@ -182,7 +193,7 @@ test(
       ws.onMessage(raw => {
         const message = JSON.parse(String(raw)) as Message
         if (message.t === 'hi') return ws.send('{"hi":1}')
-        if (message.t === 'swap') room.take('0', message)
+        if (message.t === 'exchange') room.take('0', message)
         ws.send(JSON.stringify(room.view('0')))
       })
       ws.send(JSON.stringify(room.view('0')))

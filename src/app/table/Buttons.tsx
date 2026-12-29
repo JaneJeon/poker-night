@@ -1,6 +1,8 @@
+import { useRef } from 'react'
 import {
   buttons,
   dropButton,
+  exchangeButton,
   type Button as ShownButton
 } from '../signs/buttons.ts'
 import { ChipPicture } from '../draw/ChipPicture.tsx'
@@ -20,11 +22,18 @@ export function Buttons({ say }: { say: (say: Say) => Promise<void> }) {
   const { buttons: box } = useLayout()
   const words = useWords()
   const now = useTable(s => s)
+  const pressed = useRef<Say | null>(null)
   const name = (id: string) =>
     displayName(words, now.table?.players.find(p => p.id === id)?.name ?? '')
   const { x, y, width, height } = box
   const preview = dropButton(now)
-  const displayed = now.hand?.moved ? (preview ? [preview] : []) : buttons(now)
+  const displayed = now.pendingExchange
+    ? [exchangeButton(now.pendingExchange.quote)]
+    : now.hand?.moved
+      ? preview
+        ? [preview]
+        : []
+      : buttons(now)
   return (
     <div
       className="buttons"
@@ -35,8 +44,15 @@ export function Buttons({ say }: { say: (say: Say) => Promise<void> }) {
         <div key={`${b.is} ${b.n}`} data-side={b.side}>
           <Button
             look={LOOKS[b.side]}
-            isDisabled={!!now.hand}
-            onPress={() => say(b.says)}
+            isDisabled={!!now.hand || !!now.pendingExchange}
+            onPressStart={() => {
+              pressed.current = b.says.t === 'exchange' ? b.says : null
+            }}
+            onPress={() => {
+              const action = pressed.current ?? b.says
+              pressed.current = null
+              return say(action)
+            }}
           >
             {b.exchange ? (
               <ExchangeWords button={b} label={onButton(words, b, name)} />

@@ -1,5 +1,4 @@
 // What your own hand does with things. This and settle.ts are the only two that can move anything.
-import type { Chips } from '../../engine.ts'
 import type { CardPlace } from './place.ts'
 import { homeward } from './home.ts'
 import {
@@ -74,20 +73,6 @@ export const bet = (things: Things, me: string) =>
 /** What you hold goes to somebody, or on the heap. */
 export const handOver = (things: Things, to: 'heap' | `stacks:${string}`) =>
   put(things, chipsIn(things, 'fingers'), to, () => null)
-/** The other half of an exchange: chips off the top of a place come onto your stacks. */
-export function bringBack(
-  things: Things,
-  place: 'heap' | `stacks:${string}`,
-  gets: Chips,
-  me: string
-): Things {
-  const coming = KINDS.flatMap((kind, i) =>
-    chipsIn(things, place, kind)
-      .sort((a, b) => b.spot - a.spot)
-      .slice(0, gets[i])
-  )
-  return put(things, coming, `stacks:${me}`, () => null)
-}
 /** Back onto your stacks: the top chip of one colour on the cloth. */
 export function takeBack(things: Things, me: string, kind: Kind): Things {
   const top = chipsIn(things, 'cloth', kind).sort((a, b) => b.spot - a.spot)[0]

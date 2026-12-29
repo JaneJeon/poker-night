@@ -11,7 +11,7 @@ import {
   type Said
 } from '../things/said.ts'
 import { cardsIn, chipsIn, count } from '../things/thing.ts'
-import { bet, type Offer } from '../things/offers.ts'
+import { bet, exchangeRequest, type Offer } from '../things/offers.ts'
 import { callRemainder } from '../things/call.ts'
 import { offeredAt } from '../state/target.ts'
 
@@ -76,9 +76,19 @@ function main(s: Now): Button | null {
   if (o.check) return { is: 'check', says: act(table, { k: 'check' }), side }
   const { pay } = table
   if (pay?.change) {
-    const { k, who, give, get } = pay.change
-    const says: Say = { t: 'swap', k, with: who }
-    return { is: 'exchange', exchange: { with: who, give, get }, says, side }
+    const { who, give, get, fromBets, canQuote } = pay.change
+    if (canQuote === false) return null
+    const says: Say = {
+      t: 'exchange',
+      from: table.me!,
+      seq: table.exchangeSeq ?? 0,
+      with: who,
+      c: give,
+      back: get,
+      no: table.hand?.no ?? null,
+      ...(fromBets ? { fromBets } : {})
+    }
+    return exchangeButton(says)
   }
   const everything = o.call === personOf(table, table.me!)!.chips
   const says = act(table, { k: 'call' })
@@ -116,17 +126,18 @@ export function dropButton(s: TableState): Button | null {
       side: 'middle'
     }
   if (offer.does === 'exchange')
-    return {
-      is: 'exchange',
-      exchange: {
-        with: offer.with,
-        give: count(chipsIn(s.things, 'fingers')),
-        get: offer.gets
-      },
-      says: { t: 'swap', k: offer.swaps[0], with: offer.with, ...source },
-      side: 'middle'
-    }
+    return exchangeButton(exchangeRequest(offer, won !== undefined))
   return null
+}
+
+/** Display the exact request, whether it is an offer or has been released. */
+export function exchangeButton(says: Extract<Say, { t: 'exchange' }>): Button {
+  return {
+    is: 'exchange',
+    exchange: { with: says.with, give: says.c, get: says.back },
+    says,
+    side: 'middle'
+  }
 }
 
 /** Too little lies there for a call, so the button brings what's missing. */

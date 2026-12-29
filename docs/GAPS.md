@@ -8,13 +8,15 @@ This page holds only breaks that were read off the code on `master` and that no 
 
 1. **A wrong name can't be put right after the first hand.** "Not me" in the menu gives the place up (`giveBack` in `src/room.ts`). Somebody who has played keeps the name they typed. Breaks `name.can-be-put-right`.
 
-2. **The exchange can return different chips from the ones shown.** A black offered to a holder with four reds and twenty whites shows four reds and ten whites coming back. The two swaps sent return three reds and twenty whites. Breaks `exchange.both-halves-before` and `exchange.from-real-chips`. The candidate fixes this and checks the main exchange button and the heap's round 1 restriction. Live verification remains open.
+2. **The exchange can return different chips from the ones shown.** A black offered to a holder with five reds and twenty whites shows four reds and ten whites coming back. If another seat takes a red before the exchange, the two requests return three reds and twenty whites. Breaks `exchange.both-halves-before`, `exchange.both-halves-move`, and `exchange.from-real-chips`. An exchange must deliver the chips shown together, or the carried chips go home. Both candidate clients send one request for the shown mix and wait for the table to accept it. Live verification remains open. If only paid bets can make change and the quoted mix cannot leave every bet worth the same, the new clients do not offer that exchange. A safe alternative for that case is still open.
 
 3. **Somebody can miss another person’s lifted chips or cards.** The old screen drew one player’s unsaid chips at a time and only on that player’s turn. An old player could keep looking at their cards after the new receivers had put the edges down. Breaks `unsaid.others-see-lifted` and `peek.others-see-looking`. The candidate checks both kinds of screen at four seats with simultaneous grips. Live verification remains open.
 
 4. **A stack count can still show what was left behind after the chips have returned.** The chip flights finish on the animation clock, but the number waits on a separate timer. Breaks `number.counts-its-place`. The same counter code serves other players and the heap. The candidate updates the count when each animation finishes. The delayed-timer test passes with flights and reduced motion in both laptop browsers. Live verification remains open.
 
 ## React preview
+
+- `drag.is-the-thing` and `exchange.both-halves-move`: if a reconnect misses the accepted exchange view entirely and receives a newer view after another move, the table can recover the holdings but lose the carried chip’s path. The request counts once. Its original chip may appear back in the owner’s stack. A received exchange view keeps the carried chip through skipped playback.
 
 - `free.chips-to-case`: the React table shows the exchanges before the chips return to the case when the remaining paid bets and won heaps keep their chips. If the server changes a paid bet or an uncollected won heap when freeing a place, that sequence still needs work.
 - `title.case-can-be-touched`: the candidate fixes the title case's missing drag. The built preview was checked with a phone-sized finger gesture and a laptop mouse. Live verification remains open.

@@ -1,10 +1,11 @@
 // While you carry chips: which places would take them, and what would happen there.
 import { plus, worth, type Chips, type Move } from '../../engine.ts'
 import { gives } from '../../exchange.ts'
+import type { QuotedExchange } from '../../wire.ts'
 import { exchangeFor } from './exchange.ts'
 import { limitFor, type Reason } from './limits.ts'
 import type { ChipPlace } from './place.ts'
-import { personOf, seatOf, type Said } from './said.ts'
+import { betsOf, personOf, seatOf, type Said } from './said.ts'
 import { chipsIn, count, type Things } from './thing.ts'
 
 export type Offer =
@@ -16,19 +17,44 @@ export type Offer =
       with: string
       place: 'heap' | `stacks:${string}`
       gets: Chips
-      swaps: number[]
+      give: Chips
+      no: number | null
+      from: string
+      seq: number
     }
   | { does: 'lend'; to: string; chips: Chips }
   | { does: 'nothing'; why: Reason | null }
+
+/** Both the preview and release say the same exact quote. */
+export function exchangeRequest(
+  offer: Extract<Offer, { does: 'exchange' }>,
+  fromWon: boolean
+): QuotedExchange {
+  return {
+    t: 'exchange',
+    from: offer.from,
+    seq: offer.seq,
+    with: offer.with,
+    c: offer.give,
+    back: offer.gets,
+    no: offer.no,
+    ...(fromWon ? { fromWon: true } : {})
+  }
+}
 
 /** What letting go over this place would do. */
 export function offerAt(
   place: ChipPlace,
   table: Said,
   things: Things,
-  keepExchange = false
+  promised?: Extract<Offer, { does: 'exchange' }>
 ): Offer {
   const me = table.me!
+  if (
+    promised &&
+    (promised.from !== me || promised.seq !== (table.exchangeSeq ?? 0))
+  )
+    return { does: 'nothing', why: { why: 'table changed' } }
   if (place === `stacks:${me}`) return { does: 'home' }
   const held = count(chipsIn(things, 'fingers'))
   if (place === 'cloth') return layOut(table, held, onCloth(things))
@@ -37,7 +63,7 @@ export function offerAt(
       ? bet(table, plus(held, onCloth(things)))
       : { does: 'nothing', why: null }
   if (place === 'heap') {
-    if (table.options && !keepExchange)
+    if (table.options && !promised)
       return bet(table, plus(held, onCloth(things)))
     if (
       held[0] &&
@@ -47,13 +73,13 @@ export function offerAt(
     )
       return { does: 'nothing', why: null }
     return table.hand && !table.hand.over
-      ? exchange('heap', 'pot', things, held, me)
+      ? exchange('heap', 'pot', things, held, table, promised)
       : { does: 'nothing', why: null }
   }
   const [kind, other] = place.split(':')
   if (kind !== 'stacks') return { does: 'nothing', why: null }
   return personOf(table, other)?.chips
-    ? exchange(`stacks:${other}`, other, things, held, me)
+    ? exchange(`stacks:${other}`, other, things, held, table, promised)
     : lend(table, other, held)
 }
 const onCloth = (things: Things) => count(chipsIn(things, 'cloth'))
@@ -89,13 +115,37 @@ function exchange(
   other: string,
   things: Things,
   held: Chips,
-  me: string
+  table: Said,
+  promised?: Extract<Offer, { does: 'exchange' }>
 ): Offer {
+  const me = table.me!
+  const no = table.hand?.no ?? null
+  const seq = table.exchangeSeq ?? 0
+  if (
+    promised &&
+    (promised.no !== no ||
+      promised.with !== other ||
+      promised.give.join() !== held.join())
+  )
+    return { does: 'nothing', why: whyNoExchange(held) }
   const mine = count(chipsIn(things, `stacks:${me}`))
-  const theirs = count(chipsIn(things, place))
-  const found = exchangeFor(held, mine, theirs)
+  const displayed = count(chipsIn(things, place))
+  const theirs =
+    place === 'heap' ? (betsOf(table).get('heap') ?? displayed) : displayed
+  const found = exchangeFor(held, mine, theirs, promised?.gets)
+  if (found && !found.gets.every((n, i) => n <= displayed[i]))
+    return { does: 'nothing', why: whyNoExchange(held) }
   return found
-    ? { does: 'exchange', with: other, place, ...found }
+    ? (promised ?? {
+        does: 'exchange',
+        with: other,
+        place,
+        give: held,
+        gets: found.gets,
+        no,
+        from: me,
+        seq
+      })
     : { does: 'nothing', why: whyNoExchange(held) }
 }
 function whyNoExchange(held: Chips): Reason {

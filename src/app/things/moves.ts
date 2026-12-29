@@ -52,6 +52,11 @@ export const CHIP_MOVES: Move<ChipPlace>[] = [
   { from: 'fingers', to: 'heap', acts: ['exchange'] },
   { from: 'stacks', to: 'heap', acts: ['ante', 'exchange'] },
   { from: 'heap', to: 'stacks', acts: ['exchange'] },
+  // Last-resort change can replace paid chips with equal-value chips.
+  { from: 'bet', to: 'stacks', acts: ['exchange'] },
+  { from: 'stacks', to: 'bet', acts: ['exchange'] },
+  { from: 'heap', to: 'bet', acts: ['exchange'] },
+  { from: 'bet', to: 'heap', acts: ['exchange'] },
   { from: 'bet', to: 'heap', acts: ['gather'] },
   {
     from: 'bet',

@@ -9,7 +9,12 @@ import {
 } from '../../src/app/talk/room.ts'
 import type { Hears } from '../../src/app/talk/talk.ts'
 import type { Said } from '../../src/app/things/said.ts'
-import type { RoomNow, ToBrowser, ToServer } from '../../src/wire.ts'
+import type {
+  QuotedExchange,
+  RoomNow,
+  ToBrowser,
+  ToServer
+} from '../../src/wire.ts'
 
 type Table = Server<ToServer, ToBrowser<unknown>>
 const TICKET = { room: 'link', me: 'secret' }
@@ -80,7 +85,7 @@ test('whoever comes to the table late hears how it is, and is told what doesn’
   talk.say(SWAP)
   talk.say({ t: 'deal', v: 1 })
   await vi.waitFor(() => expect(atTable.refused).toHaveBeenCalled())
-  expect(atTable.refused.mock.calls).toEqual([['late']])
+  expect(atTable.refused.mock.calls).toEqual([['late', { t: 'deal', v: 1 }]])
 })
 
 test('play again leads to the room the server names', async () => {
@@ -157,4 +162,82 @@ test('only a gap of more than two seconds is mentioned', async () => {
     () => expect(heard.lost).toHaveBeenLastCalledWith(false),
     5000
   )
+})
+
+const QUOTE: QuotedExchange = {
+  t: 'exchange',
+  from: '0',
+  seq: 0,
+  with: '1',
+  c: [0, 1, 0],
+  back: [0, 0, 10],
+  no: null
+}
+
+test('a late answer during a seat change follows the new table view', async () => {
+  const door: RoomNow = { is: 'door', people: [], full: false, was: null }
+  const seen = { ...table(1), exchangeSeq: 0 }
+  const replaced = { ...table(2), exchangeSeq: 0 }
+  let showDoor = () => {}
+  let showNew = () => {}
+  let refuse = () => {}
+  const sent = vi.fn()
+  serve(s =>
+    s.on('connection', socket => {
+      socket.emit('said', seen)
+      showDoor = () => {
+        socket.emit('room', door)
+      }
+      showNew = () => {
+        socket.emit('said', replaced)
+      }
+      socket.on('say', (say, answer) => {
+        sent(say)
+        refuse = () => answer('late')
+      })
+    })
+  )
+  const client = enter()
+  const old = client.table(atTable)
+  await vi.waitFor(() => expect(atTable.said).toHaveBeenCalledWith(seen))
+  old.say(QUOTE)
+  await vi.waitFor(() => expect(sent).toHaveBeenCalled())
+  showDoor()
+  await vi.waitFor(() => expect(heard.now).toHaveBeenCalledWith(door))
+  old.leave()
+  refuse()
+  await sleep(40)
+  const next = {
+    said: vi.fn<Hears['said']>(),
+    refused: vi.fn<Hears['refused']>(),
+    glimpse: vi.fn<Hears['glimpse']>()
+  }
+  client.table(next)
+  expect(next.refused).not.toHaveBeenCalled()
+  showNew()
+  await vi.waitFor(() =>
+    expect(next.refused).toHaveBeenCalledWith('late', QUOTE)
+  )
+  expect(next.said).toHaveBeenCalledWith(replaced)
+  expect(next.said.mock.invocationCallOrder[0]).toBeLessThan(
+    next.refused.mock.invocationCallOrder[0]
+  )
+})
+
+test('an older server without a sequence cannot receive quoted or primitive exchanges', async () => {
+  const sent = vi.fn()
+  serve(s =>
+    s.on('connection', socket => {
+      socket.emit('said', table(1))
+      socket.on('say', (say, answer) => {
+        sent(say)
+        answer('bad')
+      })
+    })
+  )
+  const talk = enter().table(atTable)
+  await vi.waitFor(() => expect(atTable.said).toHaveBeenCalledWith(table(1)))
+  talk.say(QUOTE)
+  expect(atTable.refused).toHaveBeenCalledWith('bad', QUOTE)
+  expect(sent).not.toHaveBeenCalled()
 })

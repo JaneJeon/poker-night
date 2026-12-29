@@ -8,7 +8,7 @@ import recordings from '../art/tape.mp3'
 import { exact, NONE, plus, worth, type Chips as Mix } from './engine.ts'
 import type { Glimpse } from './wire.ts'
 import { AGAIN, LEASE, holdingKey, lookingKey, keyOf, moment, isCurrent, isEmpty } from './glimpse.ts'
-import { gives, planExchange } from './exchange.ts'
+import { gives, planExchange, exchangeChoices, type ExchangeIntent } from './exchange.ts'
 import { open as playAlone } from './solo.ts'
 import { readGrip } from './grip.ts'
 
@@ -280,10 +280,10 @@ export function client() {
   // The pot: everyone's chips pushed together, lying as they fell. The highest ones are in the middle.
   // The pile. Every chip in it has its own place that never changes, so when more come in, nothing that lies there moves.
   // `tight`: how closely they lie, for a heap that has to stand beside somebody's stacks.
-  function heap(c: Mix, soon: Mix = NONE, tight = 1) {
+  function heap(c: Mix, soon: Mix = NONE, tight = 1, lift: Mix = NONE) {
     const at = plus(c, soon).flatMap((m, j) => Array.from({ length: Math.min(m, 84) }, (_, i) => {
       const n = i % 28, up = Math.floor(i / 28), a = n * 2.39996 + [2.6, 1.1, 0.4][j], far = 0.3 * Math.sqrt(n + [0.5, 1.4, 0.15][j])
-      return { k: KINDS[j], i, not: i >= c[j], x: far * 1.15 * tight * Math.cos(a), y: far * 0.52 * tight * (tight < 1 ? 0.8 : 1) * Math.sin(a), up: (up * 0.2 + Math.max(0, 1.1 - far) * 0.16 + (j < 2 ? 0.3 : 0)) * (tight < 1 ? 0.6 : 1) }
+      return { k: KINDS[j], i, not: i >= c[j], x: far * 1.15 * tight * Math.cos(a), y: far * 0.52 * tight * (tight < 1 ? 0.8 : 1) * Math.sin(a), up: (up * 0.2 + Math.max(0, 1.1 - far) * 0.16 + (j < 2 ? 0.3 : 0)) * (tight < 1 ? 0.6 : 1) + (i < c[j] && i >= c[j] - lift[j] ? 0.25 : 0) }
     }))
     return at.sort((a, b) => a.up - b.up || a.y - b.y).map(c => `<svg class="stack ${c.not ? 'shell' : ''}" data-k="${c.k}${c.i}" viewBox="0 0 100 69" aria-hidden="true" style="transform:translate(${c.x.toFixed(2)}em,${(c.y - c.up).toFixed(2)}em)">${c.not ? partly(c.k, 0, 1, c.i + 20, ' data-aim').replace(/^<svg[^>]*>|<\/svg>$/g, '') : `<ellipse data-k="s" cx="53" cy="43" rx="57" ry="34" fill="url(#shade)"/>${coin(c.k, 0, c.i + 20, true)}`}</svg>`).join('')
   }
@@ -297,8 +297,8 @@ export function client() {
   // Next to a small row of cards there's only room for the kind of hand.
   const tag = (b: Any) => (b.cat < 4 || b.cat === 7 || lang === 'ko' ? T.hand(b) : T.list[b.cat === 8 && b.run === 'top' ? 0 : 9 - b.cat])
   const who = (id: string) => { const p = S.players.find((p: Any) => p.id === id); return p ? nm(p) : '' }
-  const btn = (act: string, label: string, cls = '', arg = '', off = false) =>
-    `<button data-k="${act}${arg}" class="${cls}" data-do="${act}" data-arg="${esc(arg)}"${off || (S && lost() && !ANYTIME.test(act)) ? ' aria-disabled="true"' : ''}>${label}</button>`
+  const btn = (act: string, label: string, cls = '', arg = '', off = false, identity = act + arg) =>
+    `<button data-k="${identity}" class="${cls}" data-do="${act}" data-arg="${esc(arg)}"${off || (S && lost() && !ANYTIME.test(act)) ? ' aria-disabled="true"' : ''}>${label}</button>`
 
   // Once hands are compared, the five that count lie together and the other two are pushed aside.
   // They're laid out the way people do it: pairs and threes first, then from high to low.
@@ -485,8 +485,15 @@ export function client() {
     return `<section data-k="pot" class="patch pot ${live ? '' : 'idle'}">${!live && !dealing() ? deck : ''}${around}<div class="heap" data-k="heap" style="--hw:${live ? spread(low) : 0}em">${live ? heap(low) : ''}</div>
       <div class="words"><p class="status" role="status">${status || (live ? `<b class="sum" aria-label="${T.pot} ${worth(pot)}"><span>${sum}</span></b>` : '')}</p>${wide.matches ? round() : ''}<p class="small">${esc(ui.note)}</p></div></section>`
   }
+  const exchangeActor = () => !exchangeResync && typeof S.me === 'string' && Number.isSafeInteger(S.exchangeSeq) && S.exchangeSeq >= 0 ? { from: S.me as string, seq: S.exchangeSeq as number } : null
   // Short of the right chips? Then one has to be changed first, and the button says what for what. It's with whoever really has them.
-  const change = (x: Any) => { const pic = (c: Mix) => c.map((n, i) => n ? `${n > 1 ? n : ''}${stack(KINDS[i], 1, 4)}` : '').filter(Boolean).join(' '); return btn('swap', `<span>${T.with(who(x.who) ? esc(who(x.who)) : '')}</span><span>${pic(x.give)}<i>→</i>${pic(x.get)}</span>`, 'go ante', `${x.k} ${x.who}`) }
+  const change = (x: Any) => {
+    // A pressed exchange still says what it said when the finger went down.
+    const pressed = finger?.taken && finger.on?.dataset.do === 'swap' ? finger.on : [...down].find(b => b.isConnected && b.dataset.do === 'swap')
+    if (pressed) return pressed.outerHTML
+    const pic = (c: Mix) => c.map((n, i) => n ? `${n > 1 ? n : ''}${stack(KINDS[i], 1, 4)}` : '').filter(Boolean).join(' ')
+    return btn('swap', `<span>${T.with(who(x.who) ? esc(who(x.who)) : '')}</span><span>${pic(x.give)}<i>→</i>${pic(x.get)}</span>`, 'go ante', encodeURIComponent(JSON.stringify({ ...exchangeActor(), with: x.who, c: x.give, back: x.get, no: S.hand?.no ?? null, fromBets: x.fromBets })), false, 'swap')
+  }
 
   // Everyone here knows the game, so nothing explains its rules. MODEL.md says what there is on the table and what can happen
   // to it. Every chip moves because someone moved it, every card because the dealer dealt it, and the only buttons are the
@@ -503,7 +510,18 @@ export function client() {
     // What you let go of over somebody or over the pile is on its way. It's theirs as soon as your chips say so.
     // And what you still hold goes home first when your own chips change under you, or when it was a bet and your turn is over.
     const h0 = ui.hand
-    if (h0 && (h0.has.join() !== me.has.join() || (h0.done && now > h0.until) || (h0.front && !h0.done && !o))) { ui.hand = null; if (grip?.kind === 'chip' || grip?.kind === 'fore') { grip = null; flag('') } }
+    if (h0) {
+      const changed = h0.has.join() !== me.has.join(), quoted = h0.request || grip?.locked?.quote
+      const visible = plus(me.has, wonBy(S.me), -1)
+      const count = (mix: Mix, col: string) => Math.max(0, Math.min(HIGH10, mix[KINDS.indexOf(col[0])] - +col.slice(1) * HIGH10))
+      // A third player may change other stacks without taking the chips in your hand.
+      const sourceChanged = Object.keys(h0.cols).some(col => count(h0.visible, col) !== count(visible, col))
+      const accepted = h0.request && (S.got === h0.request || (S.got === undefined && !ui.sent))
+      if ((changed && (!quoted || accepted || sourceChanged)) || (h0.done && now > h0.until && (!h0.request || !ui.sent)) || (h0.front && !h0.done && !o)) {
+        ui.hand = null
+        if (grip?.kind === 'chip' || grip?.kind === 'fore') { grip = null; flag('') }
+      } else if (changed) h0.has = me.has
+    }
     if (o && ui.had !== me.has.join() && Object.keys(both(ui.out, ui.lift)).some(k => both(ui.out, ui.lift)[k] > Math.min(HIGH10, me.has[KINDS.indexOf(k[0])] - +k.slice(1) * HIGH10))) Object.assign(ui, { bag: NONE, lift: {}, out: {}, fore: NONE, x: 0 })
     ui.had = me.has.join()
     if (!picking && ui.card) ui.card = null
@@ -551,11 +569,12 @@ export function client() {
     } else if (o) {
       // Only what you could say right now, and each always in the same place: fold on the left, what goes on in the middle, all in
       // on the right. You can fold even when it costs nothing to stay: then nobody ever sees your cards.
-      const raise = ui.x > o.call, sum = s.bet + ui.x, first1 = S.changes?.[me.has[1] ? 1 : 0] ?? S.changes?.[1] ?? S.changes?.[0]
+      const usable = (c: Any) => c?.canQuote === false || !exchangeActor() ? null : c, changes = S.changes?.map(usable)
+      const raise = ui.x > o.call, sum = s.bet + ui.x, first1 = usable(S.pay?.change) ?? changes?.[me.has[1] ? 1 : 0] ?? changes?.[1] ?? changes?.[0]
       if (o.call > worth(ui.fore)) gap = true
       keys = btn('fold', T.fold, 'no left')
         // Call says what it costs you, which is what the empty spots show. A raise says what it's raised to, as people do.
-        + (raise ? btn('raise', me.chips === ui.x ? `${T.allin} ${ui.x}${U}` : h.high ? T.raiseTo(sum + U, h.high + U, sum - h.high + U) : T.betGo(sum + U), 'go') : o.check && !ui.x ? btn('check', T.check, 'go') : o.call && !exact(me.has, o.call, black()) && first1 ? change(first1) : btn('call', `${o.call === me.chips ? T.allin : T.call} ${o.call}${U}`, 'go'))
+        + (raise ? btn('raise', me.chips === ui.x ? `${T.allin} ${ui.x}${U}` : h.high ? T.raiseTo(sum + U, h.high + U, sum - h.high + U) : T.betGo(sum + U), 'go') : o.check && !ui.x ? btn('check', T.check, 'go') : o.call && !exact(me.has, o.call, black()) && first1 ? change(first1) : o.call && !exact(me.has, o.call, black()) && !S.pay?.c ? '' : btn('call', `${o.call === me.chips ? T.allin : T.call} ${o.call}${U}`, 'go'))
         + (me.chips !== ui.x && h.street > 1 && o.max && ui.x < o.max - s.bet && o.call < me.chips ? btn('push', `${T.allin} ${o.max - s.bet}${U}`, 'no push') : '')
       if (o.max && !/data-do="swap"/.test(keys) && !ui.x && !knows('bet')) hint = o.check ? T.howBet : T.howRaise
     } else {
@@ -699,7 +718,7 @@ export function client() {
       const box = root.querySelector(`[data-k="${p.id === S.me ? 'me' : p.id}"]`)
       on[p.id] = { box, side: new Map(cardsOf(p.id, box).map((l: Any) => [l.dataset.k, !l.firstElementChild.matches('.back') || !!l.querySelector('button')])), cards: new Map(cardsOf(p.id, box).map((l: Any) => [l.dataset.k, { ...spot(l.firstElementChild)!, w: l.firstElementChild.offsetWidth }])) }
     }
-    return { no: h?.no ?? null, just: h?.just, paid: !!h?.over && !h.over.still, on, folded: Object.fromEntries((h?.seats ?? []).map((s: Any) => [s.id, s.folded])) }
+    return { no: h?.no ?? null, news: S.news?.n, just: h?.just, paid: !!h?.over && !h.over.still, on, folded: Object.fromEntries((h?.seats ?? []).map((s: Any) => [s.id, s.folded])) }
   }
   const calm = matchMedia('(prefers-reduced-motion:reduce)'), air = doc.getElementById('air')!
   let landed = 0
@@ -799,7 +818,7 @@ export function client() {
     for (const count of counts) count.incoming = now.filter(s => s.g === count.g && (flying.has(s.id!) || fading.has(s.id!)))
     countLandings()
   }
-  function moveChips(was: Map<number, Any>, out0: string[]) {
+  function moveChips(was: Map<number, Any>, out0: string[], exchange = false) {
     const now = lying(), left = new Map(ledger), next = new Map<string, number>(), open: Spot[] = []
     for (const s of now) { const id = ledger.get(s.key); if (id != null && colour.get(id) === s.k) { s.id = id; next.set(s.key, id); left.delete(s.key) } else open.push(s) }
     const lost = [...left].map(([key, id]) => ({ id, k: colour.get(id)!, g: key.split('/')[0], to: null as Spot | null })), kinds = (l: { g: string }[]) => [...new Set(l.map(x => x.g))]
@@ -822,8 +841,8 @@ export function client() {
       const paths = l.map(({ id, to }) => ({ id, to, p: was.get(id) ?? from, q: seat0(to.e) }))
       const z = paths[0].q, same = a.slice(2) === b.slice(2), give = trips.some(t => t.a === b)
       const far = Math.max(...paths.map(({ p, q }) => Math.hypot(q.x - p.x, q.y - p.y)))
-      // Change comes back after what you put in.
-      const wait = (a === 'heap' || a[0] === 'b') && b[0] === 's' && give ? 240 : 0
+      // A payment's change comes back after what goes in. Both halves of an exchange move together.
+      const wait = !exchange && (a === 'heap' || a[0] === 'b') && b[0] === 's' && give ? 240 : 0
       const pace = b === 'h' ? 110 : a === 'h' ? Math.round(Math.min(600, 130 + far * 0.65)) : a === b ? 220 : a === 'f' || b === 'f' ? 240 : b[0] === 'w' ? 900 : a[0] === 'b' ? 320 : same ? 320 : Math.round(Math.min(820, Math.max(400, 340 + far * 0.6)))
       // Even the winner's own heap can be far from their stacks. Keep the pace for a short move, and let a whole flight take as long as its farthest chip needs.
       const ms = b === 'h' ? pace : Math.max(pace, Math.ceil(far * 0.65))
@@ -980,12 +999,12 @@ export function client() {
     // Only somebody who really sits down gets chips out of the case. Whoever comes back finds the table as it is.
     const came = !seated ? [] : here0 ? S.players.filter((p: Any) => !here0.includes(p.id)).map((p: Any) => 's:' + p.id) : ui.door ? ['s:' + S.me] : []
     ui.here = seated ? S.players.map((p: Any) => p.id) : undefined; ui.door = !!S && !seated
-    if (seated) { try { moveChips(doc.hidden ? new Map() : at0, doc.hidden ? [] : came) } catch (e) { console.error(e) } } else { for (const id of flying.keys()) land(id); for (const id of fading.keys()) stopFade(id); counts = []; ledger = new Map() }
+    if (seated) { try { moveChips(doc.hidden ? new Map() : at0, doc.hidden ? [] : came, S.news?.k === 'swap' && S.news?.to === 'pot' && S.news.n !== was?.news) } catch (e) { console.error(e) } } else { for (const id of flying.keys()) land(id); for (const id of fading.keys()) stopFade(id); counts = []; ledger = new Map() }
     // If a movement ever goes wrong, the table itself must still be right.
     if (was && lies && !doc.hidden) { try { rest(settle(was, lies).cards, was) } catch (e) { console.error(e) } }
     ui.lie = lies
     if (peel) bend(peel.p)
-    restoreWonOffer()
+    restoreOffer()
     if (seated) settled()
     if (S?.sealed) box.close()
     if (box.open && S) { const d = doc.createElement('dialog'); d.id = 'box'; d.style.maxHeight = aboveMe(); d.innerHTML = sheet(); morph(box, d) }
@@ -1166,7 +1185,7 @@ export function client() {
   let ws: Any = null, tries = 0, dead: Any = 0, deadAt = 0
   // What you said last, until the table has answered. If the line breaks in between, it's said again on the next one. Each has a name of
   // its own, so the table never does it twice.
-  let asking: Any = null, sitting = !!key && !!pass('sit')
+  let asking: Any = null, sitting = !!key && !!pass('sit'), exchangeResync = false
   // Lines break all the time and are back at once: a phone changes masts, the server is replaced. That's nobody's business unless it lasts.
   const PATIENCE = 2000, lost = () => !online && performance.now() - ui.gone > PATIENCE
   const LONG = 8000
@@ -1183,6 +1202,7 @@ export function client() {
   }
   // It says "try again", so what was asked is off. Said once more by itself when the line is back, it would be done twice.
   const tooLong = () => {
+    if (asking?.t === 'exchange') exchangeResync = true
     asking = null
     ui.sent = going = false
     ui.stacked = undefined
@@ -1199,6 +1219,7 @@ export function client() {
   const tell = (m: Any) => {
     const done = far()
     asking = { ...m, i: Math.random().toString(36).slice(2), at: performance.now() }
+    if (m.t === 'exchange' && ui.hand?.done) ui.hand.request = asking.i
     ui.sent = true
     if (ws?.readyState === 1) ws.send(JSON.stringify(asking))
     draw()
@@ -1217,6 +1238,15 @@ export function client() {
       if (m.look) { const { id, i: lifts, ...when } = m.look; seeHand(id, { lifts, ...when }); return }
       if (m.go) { ws = null; w.close(); return location.replace(`/t/${m.go}${location.search}`) } // you asked to play again
       if (m.no) {
+        // A stale or unrecognized exchange may already have counted. Wait for the table itself
+        // before returning the carried chips or letting another exchange be offered.
+        if (asking?.t === 'exchange' && m.no !== 'none') {
+          asking = null
+          exchangeResync = true
+          ui.why = ''
+          return
+        }
+        if (asking?.t === 'exchange') ui.why = T.noChange
         ui.err = m.no
         ui.sent = false
         asking = null
@@ -1243,7 +1273,14 @@ export function client() {
         seenNews = m.news.n
         if (say) { const p = m.players.find((p: Any) => p.id === m.news.who); ui.note = say(p ? nm(p) : ''); setTimeout(() => { ui.note = ''; draw() }, 4500) }
       }
-      play(m)
+      if (exchangeResync) {
+        exchangeResync = false
+        ui.stacked = undefined
+        if (ui.hand?.done) ui.hand = null
+        clearTimeout(beat); steps = []; beat = 0; newest = S = m
+        answered()
+        draw()
+      } else play(m)
       wake()
     }
     w.onclose = (e: CloseEvent) => {
@@ -1270,7 +1307,7 @@ export function client() {
     keep.set('rooms' + as0, JSON.stringify(rooms().filter(r => r.key !== key)))
     clearTimeout(beat); steps = []; beat = 0; newest = null
     forgetHands(); sentHands.clear(); lowerEdges()
-    ws = null; key = ''; S = null; online = false; asking = null; Object.assign(ui, { err: 'gone', sent: false, lie: null }); if (box.open) box.close()
+    ws = null; key = ''; S = null; online = false; asking = null; exchangeResync = false; Object.assign(ui, { err: 'gone', sent: false, lie: null }); if (box.open) box.close()
     history.replaceState(null, '', '/' + location.search)
     draw()
   }
@@ -1408,7 +1445,7 @@ export function client() {
     // All in, or as much as anyone could still match. It's one thing to say, so it's one press.
     push() { const s = S.hand.seats.find((s: Any) => s.id === S.me); for (let n = S.options.max - s.bet; n > 0; n--) { const c = exact(mine(), n, black()); if (c) return tell({ t: 'act', move: n > S.options.call ? { k: 'raise', to: s.bet + n, c } : { k: 'call', c }, ...at() }) } },
     raise() { learn('bet'); return tell({ t: 'act', move: { k: 'raise', to: S.hand.seats.find((s: Any) => s.id === S.me).bet + ui.x, c: ui.bag }, ...at() }) },
-    swap(what: string) { const [k, who] = what.split(' '); hold({}); return tell({ t: 'swap', k: +k, with: who }) },
+    swap(what: string) { const quote = JSON.parse(decodeURIComponent(what)); hold({}); return tell({ t: 'exchange', ...quote }) },
     reset() { box.close(); return tell({ t: 'reset' }) }, deal: () => tell({ t: 'deal', v: S.v }),
     skip: (id: string) => (ui.skip === id ? tell({ t: 'skip', id, ...at() }) : soft('skip', id, 4000)), claim: (id: string) => tell({ t: 'claim', id }), ask(id: string) { ui.err = ''; ui.claim = id; draw() }, remove: (id: string) => tell({ t: 'remove', id }),
     who: (id: string) => soft('who', ui.who === id ? '' : id, 5000), hands() { ui.hands = !ui.hands; draw() }, again: () => tell({ t: 'again' }), other(on: string) { Object.assign(ui, { other: !!on, claim: '', err: '' }); draw() },
@@ -1503,13 +1540,15 @@ export function client() {
     return !b.closest('.keys') || ui.mine || performance.now() - ui.fresh > 350
   }
   const letUp = () => {
+    const exchange = finger?.taken && finger.on?.dataset.do === 'swap'
     if (finger?.taken) rise(finger.on)
     finger = null
+    if (exchange) draw()
   }
   // What it does is done now. It comes up when that's there to see: at once, or when whoever was asked has answered.
   async function carryOut(b: Any) {
     sink(b)
-    try { await go[b.dataset.do](b.dataset.arg, b) } finally { rise(b) }
+    try { await go[b.dataset.do](b.dataset.arg, b) } finally { rise(b); if (b.dataset.do === 'swap') draw() }
   }
   addEventListener('pointerdown', e => {
     moved = false
@@ -1645,16 +1684,29 @@ export function client() {
   doc.addEventListener('pointerleave', leave)
 
   // What these chips could do in a place, in the few words that stand there while you carry them.
-  type Offer = { at: string; ok: boolean; say: string; act?: () => void; why?: string; get?: Mix }
+  type Offer = { at: string; ok: boolean; say: string; act?: () => void; why?: string; get?: Mix; quote?: ExchangeIntent }
   // Somebody else gets what you carry. The pile gets that and what you'd already taken.
+  const exchangeOwn = () => plus(plus(mine(), wonBy(S.me), -1), ui.fore, -1)
+  const exchangeAllowed = (quote: ExchangeIntent) => {
+    if (quote.from !== S.me || quote.seq !== S.exchangeSeq || !exchangeActor()) return false
+    if (quote.no !== (S.hand?.no ?? null)) return false
+    const h = S.hand, holder = S.players.find((p: Any) => p.id === quote.with)
+    if (quote.with === 'pot' && (!h || h.over || (quote.c[0] && h.street < 2 && S.players.some((p: Any) => p.id !== S.me && gives(p.has, 0))))) return false
+    const has = quote.with === 'pot' ? sides(h).heap : holder && plus(holder.has, wonBy(holder.id), -1)
+    return !!has && exchangeChoices(quote.c, has, exchangeOwn()).some(p => p.get.every((n, i) => n === quote.back[i]))
+  }
   function offers(c: Mix, whole: Mix, fromWon?: number): Offer[] {
     const o = S.options, h = S.hand, sum = worth(c), s = h?.seats.find((s: Any) => s.id === S.me), me = S.players.find((p: Any) => p.id === S.me), pic = (c: Mix) => KINDS.map((k, i) => (c[i] ? `${c[i]} ${stack(k, 1, 4)}` : '')).filter(Boolean).join(' ')
     const swap = (at: string, has: Mix, by: string): Offer | null => {
       if (by === 'pot' && c[0] && h.street < 2 && S.players.some((p: Any) => p.id !== S.me && gives(p.has, 0))) return null
-      const t = planExchange(c, has, mine())
-      return t ? { at, ok: true, get: t.get, say: `${T.change} ${pic(c)}<i>→</i>${pic(t.get)}`, act() { for (const k of t.by.slice(0, -1)) shout({ t: 'swap', k, with: by, fromWon }); tell({ t: 'swap', k: t.by.at(-1), with: by, fromWon }) } } : null
+      const actor = exchangeActor()
+      if (!actor || ui.hand?.front) return null
+      const t = planExchange(c, has, exchangeOwn())
+      if (!t) return null
+      const quote: ExchangeIntent = { ...actor, with: by, c, back: t.get, no: S.hand?.no ?? null, ...(fromWon === undefined ? {} : { fromWon: true }) }
+      return { at, ok: true, get: t.get, quote, say: `${T.change} ${pic(c)}<i>→</i>${pic(t.get)}`, act() { tell({ t: 'exchange', ...quote }) } }
     }
-    const why = c.filter(n => n).length > 1 ? T.oneKind : c[2] % 10 ? T.ten : T.noChange
+    const why = !exchangeActor() ? '' : c.filter(n => n).length > 1 ? T.oneKind : c[2] % 10 ? T.ten : T.noChange
     const out: Offer[] = S.players.filter((p: Any) => p.id !== S.me).map((p: Any) => {
       if (p.chips < 1 && (between() || !h.seats.some((x: Any) => x.id === p.id && !x.folded))) return sum < me.chips ? { at: p.id, ok: true, say: T.lend(sum + U), act: () => tell({ t: 'lend', to: p.id, c, fromWon }) } : { at: p.id, ok: false, say: '' }
       return swap(p.id, plus(p.has, wonBy(p.id), -1), p.id) ?? { at: p.id, ok: false, say: '', why }
@@ -1705,9 +1757,9 @@ export function client() {
         box.classList.toggle('here', !!on)
       }
     }
-    const pot = l.find(o => o.at === 'pot' && o.ok), h = root.querySelector('.pot .heap') as Any, mine = S.options && root.querySelector(`[data-k="side${S.me}"]`) as Any
+    const pot = l.find(o => o.at === 'pot' && o.ok), h = root.querySelector('.pot .heap') as Any, mine = S.options && !pot?.quote && root.querySelector(`[data-k="side${S.me}"]`) as Any
     if (mine) { const s = S.hand.seats.find((s: Any) => s.id === S.me), at = ui.bag, x = ui.x; if (over && pot) { ui.bag = g.all; ui.x = worth(g.all) } mine.innerHTML = staked(s, S.hand, 1e9).replaceAll('class="ghost"', over ? 'class="ghost" data-aim' : 'class="ghost"'); ui.bag = at; ui.x = x; mine.classList.toggle('here', !!(over && to && to === pot)) }
-    else if (h && S.hand && (pot || g.shown)) { h.innerHTML = heap(sides(S.hand).heap, over && pot ? g.c : NONE); h.classList.toggle('here', !!(over && to && to === pot)) }
+    else if (h && S.hand && (pot || g.shown)) { h.innerHTML = heap(sides(S.hand).heap, over && pot ? g.c : NONE, 1, over && to === pot ? pot?.get ?? NONE : NONE); h.classList.toggle('here', !!(over && to && to === pot)) }
     // In front of you it shows on the very spot, on top of what's there, and the number says what would lie there then.
     const f = l.find(o => o.at === 'fore' && o.ok), spot = root.querySelector('.me .spot') as Any, on = !!(over && f && to === f)
     if (spot && (f || g.shown)) {
@@ -1740,21 +1792,35 @@ export function client() {
   // Chips come up into your fingers: so many off each stack, or everything you'd laid in front of you.
   function pick0(g: Any, cols: Lift | null, x: number, y: number) {
     const c = cols ? amount(cols) : (ui.fore as Mix)
-    ui.hand = { cols: cols ?? {}, front: !cols, c, x, y, w: g.w, has: mine() }
+    ui.hand = { cols: cols ?? {}, front: !cols, c, x, y, w: g.w, has: mine(), visible: plus(mine(), wonBy(S.me), -1) }
     if (cols) { ui.lift = {}; ui.bag = ui.fore; ui.x = worth(ui.bag) }
+    if (g.no === undefined) g.no = S.hand?.no ?? null
     g.c = c; g.all = S.options ? (cols ? plus(ui.fore, c) : c) : null
     ui.own = true; draw()
   }
   // Others go on while you carry something. What it could do is asked again whenever the table has changed.
-  function refresh(g: Any) { if (g.S === S && g.offers) return; g.S = S; g.all = S.options ? (ui.hand.front ? g.c : plus(ui.fore, g.c)) : null; g.offers = g.fromWon != null && g.fromWon !== S.hand?.no ? [] : offers(g.c, g.all ?? g.c, g.fromWon) }
-  // The acknowledgement that the heap has been put away must not erase the outline under a hand that's still holding a chip.
-  // If what that place would do has actually changed, wait for the hand to move before offering a different act there.
-  function restoreWonOffer() {
+  function refresh(g: Any) {
+    if (g.S === S && g.offers) return
+    g.S = S
+    g.all = S.options ? (ui.hand.front ? g.c : plus(ui.fore, g.c)) : null
+    g.offers = g.no !== (S.hand?.no ?? null) ? [] : offers(g.c, g.all ?? g.c, g.fromWon)
+    // While over the same place, hold on to the quote originally shown.
+    if (g.locked) {
+      const locked = g.locked as Offer, quote = locked.quote!, keep = exchangeAllowed(quote) ? locked : { at: locked.at, ok: false, say: '', why: quote.from === S.me && quote.seq === S.exchangeSeq ? T.noChange : '' }
+      g.offers = [...g.offers.filter((o: Offer) => o.at !== locked.at), keep]
+    }
+  }
+  // A new table may change what is available, even while the pointer is still.
+  function restoreOffer() {
     const g = grip
-    if (!g?.shown || g.fromWon == null || !ui.hand || ui.hand.done) return
+    if (!g?.shown || !ui.hand || ui.hand.done) return
     const was = g.to as Offer | null
     refresh(g)
-    g.to = was ? g.offers.find((o: Offer) => o.ok && o.at === was.at && o.say === was.say) ?? null : null
+    if (g.locked) {
+      const current = g.offers.find((o: Offer) => o.at === g.locked.at)
+      g.to = current?.ok ? current : null
+      g.not = current?.ok ? null : current
+    } else g.to = was ? g.offers.find((o: Offer) => o.ok && o.at === was.at && o.say === was.say) ?? null : null
     announce(g)
   }
   function carry(e: PointerEvent) {
@@ -1772,8 +1838,11 @@ export function client() {
     let tip: Offer | null = null // under the fingertip: that counts when the chips themselves aren't over anything that takes them
     for (const o of g.offers as Offer[]) {
       const el = placeOf(o.at), boxes = (o.at === 'pot' ? (wide.matches ? [...root.querySelectorAll('.pot .heap,.pot .side.b,.pot .words')] : [el]) : o.at === 'fore' ? [...root.querySelectorAll('.me .lane,.me .hand')] : [...(el?.querySelectorAll('.who,.cards,.lane') ?? [])]).filter(Boolean).map((e: Any) => e.getBoundingClientRect()), pad = o.at === 'pot' ? (wide.matches ? 14 : 2) : 10, over = (y: number) => !g.home && boxes.some((r: Any) => x > r.left - pad && x < r.right + pad && y > r.top - pad && y < r.bottom + pad)
+      if (over(y) && g.locked?.at === o.at) { g.to = o.ok ? o : null; g.not = o.ok ? null : o; break }
       if (over(y)) { if (o.ok) { if (!g.to || g.to === tip) g.to = o } else g.not ??= o } else if (!g.mouse && o.ok && !g.to && over(e.clientY)) g.to = tip = o
     }
+    if (g.locked && g.locked.at !== (g.to ?? g.not)?.at) { g.locked = null; g.S = null }
+    if (g.to?.quote && !g.locked) g.locked = g.to
     if (g.to === tip && g.not?.at === 'pot') g.to = null // the pile has said why not, so that's the answer
     if (g.to?.at !== had || !root.querySelector('[data-aim]')) announce(g) // also when the table was drawn anew meanwhile
     flag('chip')
@@ -1927,7 +1996,7 @@ export function client() {
     }
     announce(g, false)
     ui.why = (!off && !g.to && (g.not?.why || (g.not?.at === 'pot' && g.not.say))) || ''
-    const h = ui.hand, to = off || (g.fromWon != null && g.fromWon !== S.hand?.no) ? null : g.to
+    const h = ui.hand, to = off || g.no !== (S.hand?.no ?? null) ? null : g.to
     if (!h) return
     // Given to somebody or put in the pile: they lie where you let go until everybody's table says so, and go on from there.
     if (to?.act && to.at !== 'fore') { h.done = true; h.until = performance.now() + 2500; setTimeout(() => { if (ui.hand === h) draw() }, 2550); return to.act() }

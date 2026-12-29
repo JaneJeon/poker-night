@@ -3,6 +3,14 @@
 import { createStore, type StoreApi } from 'zustand/vanilla'
 import { steps, type Step } from '../pace/steps.ts'
 import { lands, trips, type Trip } from '../pace/trips.ts'
+import type { QuotedExchange } from '../../wire.ts'
+import {
+  exchangeStep,
+  matchingExchange,
+  releasedExchange,
+  resynced
+} from './exchange.ts'
+import { letGo } from '../things/hand.ts'
 import type { Said } from '../things/said.ts'
 import { happen, movedBetween, settle, type Settled } from '../things/settle.ts'
 import type { Things } from '../things/thing.ts'
@@ -13,7 +21,10 @@ export interface PlayedTable {
   /** The table says how it is now. While nobody looks at the page, nothing is played back. */
   hear: (said: Said, looking?: boolean) => void
   /** What you said doesn't count, so everything goes back to where the table says it lies. */
-  refuse: () => void
+  refuse: (exchange?: boolean, why?: string, request?: QuotedExchange) => void
+  releaseExchange: (quote: QuotedExchange) => void
+  sendExchange: (quote: QuotedExchange) => boolean
+  confirmExchange: (quote?: QuotedExchange) => void
   /** Your hand moved things. They take so many milliseconds to get there, and so do those it lets go of without having moved them. */
   move: (
     things: Things,
@@ -69,42 +80,171 @@ export function createTable(): PlayedTable {
   }
 
   function next() {
-    const step = waiting.shift()
+    const step = waiting[0]
+    const { things, table, pendingExchange } = store.getState()
+    const matching = !!(
+      step &&
+      pendingExchange &&
+      exchangeStep(pendingExchange, step)
+    )
+    // The view can reach us before the request's own answer. Keep the matching transfer queued until that answer.
+    if (matching && !pendingExchange.answered) {
+      playing = false
+      return
+    }
+    waiting.shift()
     playing = !!step
-    if (step) begin(step, happen(store.getState().things, step.table, step.act))
+    if (step) {
+      const instant = step.act === 'look'
+      const play =
+        matching && instant ? { ...step, act: 'exchange' as const } : step
+      begin(
+        play,
+        happen(
+          things,
+          step.table,
+          play.act,
+          matching ? pendingExchange.ids : undefined
+        ),
+        matching,
+        instant
+      )
+    } else if (pendingExchange?.answered && table) {
+      // A reconnect can skip the exact news. The latest view owns the counts.
+      resync(newest ?? table)
+    }
   }
-  function begin(step: Step, [now, ...later]: Settled[]) {
-    const rest = send(now.things, trips(now.moved, now.act), {
-      table: step.table,
-      quiet: step.quiet || later.length > 0
-    })
-    if (later.length) after(rest, () => begin(step, later))
+  function begin(
+    step: Step,
+    [now, ...later]: Settled[],
+    accepted = false,
+    instant = false
+  ) {
+    const rest = send(
+      now.things,
+      trips(now.moved, instant ? 'look' : now.act, step.explicitExchange),
+      {
+        ...(accepted && now.act === step.act
+          ? { pendingExchange: null, said: false }
+          : {}),
+        table: step.table,
+        quiet: step.quiet || later.length > 0
+      }
+    )
+    if (later.length) after(rest, () => begin(step, later, accepted, instant))
     else if (rest || step.read || waiting.length) after(rest + step.read, next)
-    else playing = false
+    else next()
   }
 
   return {
     store,
     stop,
     hear(said, looking = true) {
-      if (!looking) stop()
+      const { pendingExchange } = store.getState()
+      if (newest && newest.me !== said.me) return resync(said)
+      if (!looking) {
+        // Keep the matching accepted view through a catch-up even if its animation has not started yet.
+        const accepted =
+          pendingExchange && waiting.find(s => exchangeStep(pendingExchange, s))
+        stop()
+        if (accepted && !matchingExchange(pendingExchange, said))
+          waiting.push({
+            act: 'look',
+            table: accepted.table,
+            quiet: false,
+            read: 0
+          })
+      }
       waiting.push(...steps(looking ? newest : null, said))
       newest = said
-      store.setState({ said: false })
+      if (!pendingExchange) store.setState({ said: false })
       if (!playing) next()
     },
-    refuse() {
-      const { things, table } = store.getState()
+    releaseExchange,
+    sendExchange(quote) {
+      if (store.getState().pendingExchange?.sent) return false
+      releaseExchange(quote)
+      const pending = store.getState().pendingExchange
+      if (!pending) return false
+      store.setState({ pendingExchange: { ...pending, sent: true } })
+      return true
+    },
+    confirmExchange(quote) {
+      const { pendingExchange } = store.getState()
+      if (!pendingExchange || (quote && pendingExchange.quote !== quote)) return
+      store.setState({
+        pendingExchange: { ...pendingExchange, answered: true }
+      })
+      if (!playing) next()
+    },
+    refuse(exchange = false, why = 'none', request) {
+      const { things, table, pendingExchange } = store.getState()
       if (!table) return
+      if (
+        exchange &&
+        (!pendingExchange || (request && pendingExchange.quote !== request))
+      ) {
+        if (why !== 'none') store.setState({ why: { why: 'table changed' } })
+        return
+      }
+      if (exchange && why !== 'none' && newest) return resync(newest)
+      if (pendingExchange) {
+        if (!exchange) return
+        const back = letGo(things, table.me!)
+        move(back, 260, {
+          pendingExchange: null,
+          said: false,
+          why: { why: 'nobody can change it' }
+        })
+        if (!playing) next()
+        return
+      }
       const back = settle(things, table, 'refused')
       send(back.things, trips(back.moved, 'refused'), { said: false })
     },
-    move(things, ms, more = {}, released = []) {
-      const next = new Map(things.map(t => [t.id, t]))
-      const moved = movedBetween(store.getState().things, next).map(m => m.id)
-      const trip: Trip = { delay: 0, ms }
-      const going = new Map([...moved, ...released].map(id => [id, trip]))
-      send(things, going, more)
-    }
+    move
+  }
+
+  function resync(said: Said) {
+    const state = store.getState()
+    const pending = state.pendingExchange
+    const observed = pending && waiting.find(s => exchangeStep(pending, s))
+    stop()
+    newest = said
+    store.setState({
+      table: said,
+      things: resynced(state, said, observed?.table),
+      quiet: false,
+      pendingExchange: null,
+      hand: null,
+      target: null,
+      pointed: null,
+      peek: 0,
+      said: false,
+      why: { why: 'table changed' }
+    })
+  }
+  function releaseExchange(quote: QuotedExchange) {
+    const state = store.getState()
+    if (!state.table || state.pendingExchange) return
+    store.setState({
+      pendingExchange: releasedExchange(state, quote, newest?.news?.n ?? 0),
+      hand: null,
+      target: null,
+      pointed: null,
+      said: true
+    })
+  }
+  function move(
+    things: Things,
+    ms: number,
+    more: Partial<TableState> = {},
+    released: string[] = []
+  ) {
+    const next = new Map(things.map(t => [t.id, t]))
+    const moved = movedBetween(store.getState().things, next).map(m => m.id)
+    const trip: Trip = { delay: 0, ms }
+    const going = new Map([...moved, ...released].map(id => [id, trip]))
+    send(things, going, more)
   }
 }

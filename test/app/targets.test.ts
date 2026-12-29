@@ -11,7 +11,8 @@ import { comingBack } from '../../src/app/signs/landings.ts'
 import { seatedAround } from '../../src/app/table/Table.tsx'
 import { chipsIn } from '../../src/app/things/thing.ts'
 import type { Say } from '../../src/app/talk/talk.ts'
-import { act, swap } from '../../src/engine.ts'
+import { act } from '../../src/engine.ts'
+import { localExchange } from '../../src/app/talk/local-exchange.ts'
 import { exchangeBeforeTurn, ME } from './betting.ts'
 
 for (const moved of [false, true]) {
@@ -63,12 +64,36 @@ for (const moved of [false, true]) {
       expect(dropButton(state())).toMatchObject({
         is: 'exchange',
         exchange: { get: [0, 0, 10] },
-        says: { t: 'swap', k: 1, with: 'pot' }
+        says: {
+          t: 'exchange',
+          from: ME,
+          seq: 0,
+          c: [0, 1, 0],
+          back: [0, 0, 10],
+          with: 'pot',
+          no: scenario.table.hand!.no
+        }
       })
       expect(comingBack(state(), 'heap')).toHaveLength(10)
       touch.up(over)
-      expect(asked).toEqual([{ t: 'swap', k: 1, with: 'pot' }])
-      swap(scenario.table, ME, 1, 'pot')
+      expect(asked).toEqual([
+        {
+          t: 'exchange',
+          from: ME,
+          seq: 0,
+          c: [0, 1, 0],
+          back: [0, 0, 10],
+          with: 'pot',
+          no: scenario.table.hand!.no
+        }
+      ])
+      expect(chipsIn(state().things, 'fingers')).toHaveLength(1)
+      const quote = asked[0]
+      if (quote.t !== 'exchange') throw Error('missing exchange')
+      localExchange(scenario.table, ME, quote)
+      table.hear(scenario.view())
+      table.confirmExchange()
+      vi.runAllTimers()
       expect(scenario.view().hand!.seats.find(s => s.id === ME)!.bet).toBe(0)
       expect(chipsIn(state().things, 'fingers')).toHaveLength(0)
       expect(chipsIn(state().things, `bet:${ME}`)).toHaveLength(0)

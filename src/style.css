@@ -203,6 +203,7 @@ html[data-drag],html[data-drag] *{cursor:grabbing!important}html[data-drag=deck]
 
 /* What you could say or do right now. Nothing to say, nothing there. */
 .bar{position:relative;z-index:7;padding:8px 12px calc(12px + env(safe-area-inset-bottom));transition:opacity .2s}.bar{pointer-events:none}.bar button{pointer-events:auto}.bar.wait{opacity:0;transition:none}.bar.wait button{pointer-events:none}
+.bar.wait:has([data-do=swap].pressed){opacity:1}.bar.wait:has([data-do=swap].pressed) button:not(.pressed){visibility:hidden}.bar.wait [data-do=swap].pressed{pointer-events:auto}
 .keys{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr) minmax(0,1.1fr);gap:9px;min-width:0;height:60px}.keys>*{grid-row:1;grid-column:2}.keys>[data-do=invite]{grid-column:1/4;justify-self:center;padding-inline:26px}.keys .left{grid-column:1}.keys .push{grid-column:3}
 /* a button is a slab: a cream one that goes on, and at most a dark one beside it. No slab, nothing to press. */
 .go,.no{

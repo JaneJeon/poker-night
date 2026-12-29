@@ -9,13 +9,18 @@ import type { DropTarget, TableState } from './state.ts'
 export type Carrying = Pick<TableState, 'table' | 'things' | 'hand' | 'target'>
 const NOTHING: Offer = { does: 'nothing', why: null }
 
-function quote(state: Carrying, place: ChipPlace, keepExchange = false): Offer {
+function quote(
+  state: Carrying,
+  place: ChipPlace,
+  promised?: Extract<Offer, { does: 'exchange' }>
+): Offer {
   const { table, things, hand } = state
-  if (!table?.me || !chipsIn(things, 'fingers').length) return NOTHING
+  if (!table?.me || (!promised && !chipsIn(things, 'fingers').length))
+    return NOTHING
   const won = fromWon(hand)
   if (won !== undefined && (won !== table.hand?.no || !table.hand.over))
     return NOTHING
-  const offer = offerAt(place, table, things, keepExchange)
+  const offer = offerAt(place, table, things, promised)
   if (
     hand?.grip.is === 'cloth' &&
     (offer.does === 'exchange' || offer.does === 'lend')
@@ -37,9 +42,17 @@ export function targetAtPlace(
 /** What can be shown and done now. An exchange does not become a bet when the turn passes. */
 export function offeredAt(state: Carrying, place: ChipPlace): Offer {
   const promised = state.target?.place === place ? state.target.offer : null
-  const now = quote(state, place, promised?.does === 'exchange')
+  const now = quote(
+    state,
+    place,
+    promised?.does === 'exchange' ? promised : undefined
+  )
   if (!promised || sameOffer(promised, now)) return now
-  return now.does === 'nothing' ? now : NOTHING
+  return now.does === 'nothing' && now.why
+    ? now
+    : promised.does === 'exchange'
+      ? { does: 'nothing', why: { why: 'nobody can change it' } }
+      : NOTHING
 }
 
 const equalChips = (a: Chips | undefined, b: Chips | undefined) =>
@@ -58,7 +71,10 @@ function sameOffer(a: Offer, b: Offer): boolean {
   if (a.does === 'exchange' && b.does === 'exchange')
     return (
       a.with === b.with &&
-      a.swaps.join() === b.swaps.join() &&
+      a.from === b.from &&
+      a.seq === b.seq &&
+      a.no === b.no &&
+      equalChips(a.give, b.give) &&
       equalChips(a.gets, b.gets)
     )
   if (a.does === 'lend' && b.does === 'lend')

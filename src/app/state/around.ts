@@ -17,13 +17,16 @@ export function aroundOf(
     !s.quiet &&
     (t.hand?.due ||
       (between(t) && t.players.filter(p => p.on && p.chips > 0).length > 1))
+  const fingers = s.hand ? heldAt(s.hand) : s.pendingExchange?.at
   return {
     dealer: s.table?.dealer ?? null,
     looseDeck: dealReady ? cardsIn(s.things, 'deck').at(-1)?.spot : undefined,
-    fingers: s.hand && {
-      ...heldAt(s.hand),
-      chips: count(chipsIn(s.things, 'fingers'))
-    },
+    fingers: fingers
+      ? {
+          ...fingers,
+          chips: count(chipsIn(s.things, 'fingers'))
+        }
+      : null,
     carried: carries ? carried(s.hand!) : null,
     parted: s.pointed,
     raised
