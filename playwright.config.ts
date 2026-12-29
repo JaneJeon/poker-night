@@ -54,9 +54,9 @@ export default defineConfig({
       url: `http://localhost:${port}/`,
       env: { TABLE_KEY: 'dev', PORT: String(port) }
     },
-    // The parts page isn't in a build (e2e/things.spec.ts).
+    // The parts page isn't in a build (e2e/things.spec.ts). A dev server that runs already doesn't get in the way.
     {
-      command: 'npm run dev:client -- --port 3201 --strictPort',
+      command: 'npm run dev:client -- --port 3201 --strictPort --bypass-lock',
       url: 'http://localhost:3201/part'
     }
   ]

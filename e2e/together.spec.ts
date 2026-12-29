@@ -31,7 +31,14 @@ const test = base.extend<{ laptop: Page }, { otherBrowser: Browser }>({
     { scope: 'worker' }
   ],
   laptop: async ({ otherBrowser, baseURL }, use) => {
-    const context = await otherBrowser.newContext({ baseURL, locale: 'en-US' })
+    // What isn't said here it would take over from the phone.
+    const context = await otherBrowser.newContext({
+      baseURL,
+      viewport: { width: 1040, height: 728 },
+      hasTouch: false,
+      isMobile: false,
+      locale: 'en-US'
+    })
     await use(await context.newPage())
     await context.close()
   }
