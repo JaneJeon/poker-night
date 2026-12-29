@@ -1,0 +1,202 @@
+// A laptop or anything wider: the others sit round the table, the heap is in the middle, and you're at the bottom.
+import type { CardGround, Layout, Screen, Seat, StackGround } from './layout.ts'
+
+const DESIGNED = { width: 1040, height: 728 }
+const HAS = { black: 1, red: 2, white: 3 }
+const BETS = { black: 1, red: 1, white: 2 }
+
+export function laptop({ width, height }: Screen, people: string[]): Layout {
+  const s = Math.min(width / DESIGNED.width, height / DESIGNED.height)
+  const [me, ...others] = people
+  const middle = width / 2
+  const centre = (x: number) => middle + (x - DESIGNED.width / 2) * s
+  const fromBottom = (y: number) => height - y * s
+  const seats: Record<string, Seat> = {}
+  const sideTop = height * 0.27
+  const around = {
+    left: () => side(30 * s, 236 * s, sideTop, s),
+    top: () => across(centre(300), 10 * s, s),
+    right: () => side(width - 216 * s, width - 346 * s, sideTop, s)
+  }
+  const places = {
+    1: [around.top],
+    2: [around.left, around.right],
+    3: [around.left, around.top, around.right]
+  }[others.length]
+  others.forEach((id, i) => {
+    seats[id] = places![i]()
+  })
+
+  const stacks: StackGround = {
+    is: 'stacks',
+    size: 44 * s,
+    x: centre(680),
+    floor: fromBottom(84),
+    columns: HAS
+  }
+  const card = 88 * s
+  const cards = (x: number, step: number): CardGround => {
+    return { is: 'cards', size: card, x, y: fromBottom(207), step: card * step }
+  }
+  const betX = centre(330)
+  const betFloor = fromBottom(228)
+  const clothFloor = fromBottom(224)
+  const mine = {
+    name: { x: centre(230), y: fromBottom(252), width: 96 * s, height: 30 * s },
+    stacks,
+    count: {
+      x: centre(964),
+      y: fromBottom(112),
+      width: 70 * s,
+      height: 28 * s
+    },
+    bet: {
+      is: 'stacks',
+      size: 28 * s,
+      x: betX,
+      floor: betFloor,
+      columns: BETS
+    },
+    word: {
+      x: betX + 120 * s,
+      y: betFloor - 24 * s,
+      width: 150 * s,
+      height: 24 * s
+    },
+    won: { is: 'heap', size: 30 * s, x: centre(610), y: betFloor - 40 * s },
+    deck: {
+      is: 'cards',
+      size: 60 * s,
+      x: centre(140),
+      y: fromBottom(170),
+      step: 0
+    },
+    hand: cards(centre(650) - card * 2.5, 0.5),
+    open: cards(centre(230), 0.5),
+    hidden: cards(centre(650) - card * 1.72, 0.36),
+    cloth: {
+      is: 'stacks',
+      size: 36 * s,
+      x: centre(690),
+      floor: clothFloor,
+      columns: BETS
+    },
+    clothCount: {
+      x: centre(690) + 152 * s,
+      y: clothFloor - 26 * s,
+      width: 60 * s,
+      height: 24 * s
+    }
+  } as const
+  seats[me] = mine
+  const heapY = height * 0.41
+  return {
+    width,
+    height,
+    me,
+    seats,
+    mine,
+    heap: { is: 'heap', size: 34 * s, x: middle, y: heapY },
+    heapCount: {
+      x: middle - 50 * s,
+      y: heapY + 34 * s,
+      width: 100 * s,
+      height: 30 * s
+    },
+    round: {
+      x: middle - 80 * s,
+      y: heapY + 62 * s,
+      width: 160 * s,
+      height: 24 * s
+    },
+    buttons: {
+      x: centre(230),
+      y: fromBottom(68),
+      width: 420 * s,
+      height: 50 * s
+    },
+    corner: { x: width - 58 * s, y: 10 * s, width: 48 * s, height: 48 * s },
+    bigLetters: false
+  }
+}
+
+const CARD = 66
+const STEP = 20
+
+/** Somebody at the left or the right: name and stacks, their cards under them, and their bet towards the middle. */
+function side(x: number, betX: number, top: number, s: number): Seat {
+  const floor = top + 100 * s
+  const cards = (steps: number): CardGround => {
+    return {
+      is: 'cards',
+      size: CARD * s,
+      x: x + steps * STEP * s,
+      y: floor + 10 * s,
+      step: STEP * s
+    }
+  }
+  return {
+    name: { x, y: top, width: 110 * s, height: 24 * s },
+    count: { x: x + 112 * s, y: top, width: 50 * s, height: 24 * s },
+    stacks: { is: 'stacks', size: 26 * s, x, floor, columns: HAS },
+    bet: { is: 'stacks', size: 26 * s, x: betX, floor, columns: BETS },
+    word: { x: betX, y: floor + 6 * s, width: 130 * s, height: 22 * s },
+    won: { is: 'heap', size: 24 * s, x: betX + 56 * s, y: floor - 26 * s },
+    deck: {
+      is: 'cards',
+      size: 40 * s,
+      x: x + 166 * s,
+      y: floor - 58 * s,
+      step: 0
+    },
+    hand: cards(3),
+    open: cards(3),
+    hidden: cards(0)
+  }
+}
+
+/** Somebody across the table: name and stacks, their cards beside them, and their bet under those. */
+function across(x: number, top: number, s: number): Seat {
+  const floor = top + 100 * s
+  const cardsX = x + 224 * s
+  const betX = x + 214 * s
+  const betFloor = floor + 88 * s
+  const cards = (steps: number): CardGround => {
+    return {
+      is: 'cards',
+      size: CARD * s,
+      x: cardsX + steps * STEP * s,
+      y: top,
+      step: STEP * s
+    }
+  }
+  return {
+    name: { x, y: top, width: 110 * s, height: 24 * s },
+    count: { x: x + 168 * s, y: floor - 24 * s, width: 50 * s, height: 24 * s },
+    stacks: { is: 'stacks', size: 26 * s, x, floor, columns: HAS },
+    bet: {
+      is: 'stacks',
+      size: 26 * s,
+      x: betX,
+      floor: betFloor,
+      columns: BETS
+    },
+    word: {
+      x: betX + 112 * s,
+      y: betFloor - 24 * s,
+      width: 130 * s,
+      height: 22 * s
+    },
+    won: { is: 'heap', size: 24 * s, x: betX + 56 * s, y: betFloor - 34 * s },
+    deck: {
+      is: 'cards',
+      size: 44 * s,
+      x: x - 56 * s,
+      y: floor - 66 * s,
+      step: 0
+    },
+    hand: cards(3),
+    open: cards(3),
+    hidden: cards(0)
+  }
+}

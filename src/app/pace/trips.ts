@@ -1,0 +1,47 @@
+// How long each thing travels, and when it sets off. A thing is on its way until then, and what depends on it waits: numbers, faces, lit
+// names, sounds.
+import type { Act } from '../things/moves.ts'
+import { at } from '../things/place.ts'
+import type { Moved } from '../things/settle.ts'
+
+/** In milliseconds, from the moment the step begins. */
+export interface Trip {
+  delay: number
+  ms: number
+}
+export const lands = (t: Trip) => t.delay + t.ms
+
+/** One card at a time, clockwise, as at a table. */
+const BETWEEN_CARDS: Partial<Record<Act, number>> = { deal: 125, card: 340 }
+const CARD_FLIES = 420
+const CHIP_FLIES = 420
+const SHORT = 260
+/** The second half of an exchange comes after the first. */
+const OTHER_HALF = 240
+const PILE_SLIDES = 900
+
+export function trips(moved: Moved[], act: Act): Map<string, Trip> {
+  if (act === 'look') return new Map()
+  let cards = 0
+  const giver = moved.find(m => at(m.from) === 'stacks')?.from
+  return new Map(
+    moved.map(m => {
+      const isCard = m.id.startsWith('card')
+      return [
+        m.id,
+        isCard ? cardTrip(act, cards++) : chipTrip(m, act, giver ?? null)
+      ]
+    })
+  )
+}
+
+const cardTrip = (act: Act, nth: number): Trip => {
+  return { delay: nth * (BETWEEN_CARDS[act] ?? 0), ms: CARD_FLIES }
+}
+function chipTrip(m: Moved, act: Act, giver: string | null): Trip {
+  if (act === 'win') return { delay: 0, ms: PILE_SLIDES }
+  if (act === 'exchange' && m.from !== giver)
+    return { delay: OTHER_HALF, ms: CHIP_FLIES }
+  const near = act === 'home' || act === 'bet' || act === 'gather'
+  return { delay: 0, ms: near ? SHORT : CHIP_FLIES }
+}

@@ -1,0 +1,58 @@
+.things {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.thing {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  transition-property: transform;
+  transition-timing-function: cubic-bezier(0.4, 0.05, 0.2, 1);
+}
+.thing svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+/* A card has two sides, and turning it over is one movement. */
+.card {
+  position: relative;
+  aspect-ratio: 5 / 7;
+  transform-style: preserve-3d;
+  transition: transform 0.4s cubic-bezier(0.4, 0.1, 0.3, 1);
+}
+.card[data-side='back'] {
+  transform: perspective(800px) rotateY(180deg);
+}
+.card[data-side='face'] {
+  transform: perspective(800px) rotateY(0deg);
+}
+.card > * {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 5.5% / 3.9%;
+  background: #fff;
+  backface-visibility: hidden;
+}
+.card > .back {
+  transform: rotateY(180deg);
+  box-shadow:
+    0 0 0 1px #fdfdfb,
+    -1px 1px 3px #0009;
+}
+.card > .face {
+  box-shadow:
+    0 0 0 0.5px #17181c42,
+    0 1px 3px #0000003d;
+  fill: currentColor;
+}
+.card > .black {
+  color: #101114;
+}
+.card > .red {
+  color: #b20f2a;
+}

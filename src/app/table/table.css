@@ -1,0 +1,37 @@
+.cloth {
+  position: relative;
+  overflow: hidden;
+  color: var(--ink);
+  background:
+    url('../../../art/weave.webp') 0 0 / 108px,
+    url('../../../art/folds.webp') 50% 50% / cover,
+    #fff;
+  background-blend-mode: multiply;
+}
+@media (min-aspect-ratio: 1) {
+  .cloth {
+    background-image:
+      url('../../../art/weave.webp'), url('../../../art/folds-wide.webp');
+    background-size: 150px, cover;
+  }
+}
+.label {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.name {
+  font-weight: 600;
+}
+.count {
+  font-weight: 500;
+}
+.lit {
+  padding-inline: 0.34em;
+  margin-left: -0.34em;
+  border-radius: 0.2em;
+  background: var(--navy);
+  color: #fff;
+}
