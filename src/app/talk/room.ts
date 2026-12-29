@@ -70,7 +70,10 @@ export function enterRoom(
 
   wait()
   socket.on('connect', isBack)
-  socket.on('disconnect', wait)
+  socket.on('disconnect', () => {
+    atTable?.forgetGlimpses?.()
+    wait()
+  })
   socket.on('connect_error', e => {
     if (!socket.active) hears.closed(e.message as Closed)
   })

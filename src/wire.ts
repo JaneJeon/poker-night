@@ -27,7 +27,11 @@ export type InRoom =
 /** Why something that was said doesn't count. Null if it does. */
 export type Refusal = string | null
 /** What somebody does with their hands without saying anything: chips they hold, or hidden cards they lift. */
-export type Glimpse = ({ held: Chips } & When) | ({ lifts: number[] } & When)
+export type Glimpse = ({ held: Chips } | { lifts: number[] }) &
+  When & {
+    /** A card can be dealt without incrementing n. Modern clients also send the table version. */
+    v?: number
+  }
 
 /** `room` is the room's link, `me` the secret that owns your place. */
 export interface Ticket {

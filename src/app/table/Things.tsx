@@ -7,6 +7,7 @@ import { isRed } from '../draw/rank.ts'
 import { spotOf } from '../layout/spot.ts'
 import { shown } from '../signs/end.ts'
 import { comingBack } from '../signs/landings.ts'
+import { liftedChips } from '../state/glimpses.ts'
 import { carriesCard } from '../state/grip.ts'
 import type { TableState } from '../state/state.ts'
 import { at } from '../things/place.ts'
@@ -20,6 +21,7 @@ export function Things() {
   const things = useTable(s => s.things)
   const table = useTable(s => s.table)
   const back = useTable(useShallow(s => comingBack(s, s.target?.place ?? null)))
+  const unsaid = useTable(useShallow(liftedChips))
   const ends = table ? Object.values(shown(table)) : []
   const lifted = new Set(ends.flatMap(hand => hand.lifted))
   const shaded = new Set(ends.flatMap(hand => hand.shaded))
@@ -31,7 +33,11 @@ export function Things() {
           <OneThing
             key={t.id}
             thing={t}
-            raised={face === null ? back.includes(t.id) : lifted.has(face)}
+            raised={
+              face === null
+                ? back.includes(t.id) || unsaid.includes(t.id)
+                : lifted.has(face)
+            }
             shaded={face !== null && shaded.has(face)}
           />
         )

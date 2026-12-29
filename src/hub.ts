@@ -149,12 +149,12 @@ export class Hub {
         else if (here.latest?.playerOf[c.token] && !here.latest.sealed) {
           const glance = news.say as ReturnType<Room['glance']>
           if (glance?.held) {
-            const { id, x: held, no, n } = glance.held
-            c.glimpse(id, { held, no, n })
+            const { id, x: held, ...when } = glance.held
+            c.glimpse(id, { held, ...when })
           }
           if (glance?.look) {
-            const { id, i: lifts, no, n } = glance.look
-            c.glimpse(id, { lifts, no, n })
+            const { id, i: lifts, ...when } = glance.look
+            c.glimpse(id, { lifts, ...when })
           }
         }
       }
@@ -259,15 +259,18 @@ export class Hub {
 
   private async onGlance(connection: Connected, message: Message) {
     const room = await this.look(connection.room)
+    if (!room) return
     // A glimpse says what happened at one moment. Never attach a late message to a new hand or turn.
-    const current = room?.t.hand
+    const current = room.t.hand
     if (
       'said' in connection &&
-      (!current || message.no !== current.no || message.n !== current.n)
+      (message.no !== (current?.no ?? 0) ||
+        message.n !== (current?.n ?? 0) ||
+        (message.v !== undefined && message.v !== room.t.v))
     )
       return
-    const seen = room?.glance(connection.token, message)
-    if (seen) this.pass(connection.room, room!.playerOf[connection.token], seen)
+    const seen = room.glance(connection.token, message)
+    if (seen) this.pass(connection.room, room.playerOf[connection.token], seen)
   }
 
   // The event protocol answers only once the resulting table has been sent, even when the request was refused or repeated.
@@ -313,8 +316,20 @@ export class Hub {
     if (!glimpse || typeof glimpse !== 'object') return
     const message =
       'held' in glimpse
-        ? { t: 'hold', x: glimpse.held, no: glimpse.no, n: glimpse.n }
-        : { t: 'look', i: glimpse.lifts, no: glimpse.no, n: glimpse.n }
+        ? {
+            t: 'hold',
+            x: glimpse.held,
+            no: glimpse.no,
+            n: glimpse.n,
+            v: glimpse.v
+          }
+        : {
+            t: 'look',
+            i: glimpse.lifts,
+            no: glimpse.no,
+            n: glimpse.n,
+            v: glimpse.v
+          }
     return this.inTurn(connection, () => this.onGlance(connection, message))
   }
 

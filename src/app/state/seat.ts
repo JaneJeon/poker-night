@@ -1,5 +1,6 @@
 // Your seat at a table: you hear what's said there, and what you say goes back.
 import type { Hears, Say, Talk } from '../talk/talk.ts'
+import { gestures } from './glimpses.ts'
 import { createTable, type PlayedTable } from './play.ts'
 
 export interface Seat {
@@ -18,13 +19,21 @@ export function takeSeat(join: (hears: Hears) => Talk): Seat {
   return {
     table,
     arrive() {
+      const seen = gestures(store)
       const joined = join({
-        said: said => table.hear(said, !document.hidden),
+        said: said => {
+          seen.hear(said)
+          table.hear(said, !document.hidden)
+        },
         refused: table.refuse,
-        glimpse: () => {}
+        glimpse: seen.glimpse,
+        forgetGlimpses: seen.clear
       })
+      const stop = seen.publish(joined)
       talk = joined
       return () => {
+        stop()
+        seen.clear()
         joined.leave()
         table.stop()
         talk = null

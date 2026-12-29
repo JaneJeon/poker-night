@@ -8,7 +8,7 @@
 | --- | --- |
 | `room` | On entering, and whenever it changes: you are at the door, at the table, or the room is over. With it comes what the screens around the table show |
 | `said` | On entering, and after every change: the whole table as you may see it. Only while you have a place |
-| `glimpse` | Somebody holds chips or lifts their cards. It may get lost |
+| `glimpse` | Somebody holds chips or lifts their cards. It contains counts or card positions, never faces. Ongoing gestures are refreshed and expire if the refresh stops |
 
 | From the browser | Answer |
 | --- | --- |
@@ -23,6 +23,8 @@ The room's link and the secret that owns your place travel in the first message 
 **socket.io** opens the connection again, notices a dead one, and says again what wasn't answered. It says things one after the other, so nothing overtakes. It does **not** make sure that something said twice counts once. That stays with the room: every request has its own name, `i`, and the room remembers the last one of each browser.
 
 **The room's version** makes sure that nobody keeps looking at an old table. After a change the server tells the others through the Redis adapter. Such a message can get lost while Redis is away. So every four seconds each server compares the versions of the rooms it has people in with the ones in Redis, and tells its people what they missed. Browsers no longer have to ask.
+
+**A glimpse** is tied to the hand and its current decision. New clients also include the table version, so a new round without a new decision cannot revive a previous gesture. The receiving screen clears obsolete or expired signals; this affects only what it draws, not the rules or the order of play.
 
 **Who is here** stays in Redis, because every server needs it. A server writes down who it is connected to when they come and go, and again every four seconds. If the server dies, its entries are ten seconds old soon enough, and count as gone. A phone that falls silent is noticed by socket.io's own heartbeat, set to the same ten seconds.
 

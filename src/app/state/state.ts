@@ -1,4 +1,5 @@
 // Everything one table knows at one moment. All of what's on the screen follows from it.
+import type { Glimpse } from '../../wire.ts'
 import type { Trip } from '../pace/trips.ts'
 import type { Reason } from '../things/limits.ts'
 import type { ChipPlace } from '../things/place.ts'
@@ -21,6 +22,8 @@ export interface TableState {
   /** What's still on its way. */
   trips: ReadonlyMap<string, Trip>
   hand: Hand | null
+  /** Brief, unsaid actions seen at somebody else’s place. */
+  glimpses: ReadonlyMap<string, Glimpse>
   /** The place the chips you carry are over and the offer made when they arrived there. */
   target: DropTarget | null
   /** Where a mouse points into one of your stacks. */
@@ -44,6 +47,7 @@ export const EMPTY: TableState = {
   things: unpacked(),
   trips: new Map(),
   hand: null,
+  glimpses: new Map(),
   target: null,
   pointed: null,
   why: null,

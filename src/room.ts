@@ -255,20 +255,23 @@ export class Room {
   glance(token: string, message: Message) {
     const me = this.playerOf[token]
     const hand = this.t.hand
-    if (!me || !hand) return null
-    const { no, n } = hand
+    if (!me || (message.v === undefined && !hand)) return null
+    if (message.v !== undefined && message.v !== this.t.v) return null
+    const no = hand?.no ?? 0
+    const n = hand?.n ?? 0
+    const when = { no, n, ...(message.v === undefined ? {} : { v: this.t.v }) }
     if (message.t === 'hold') {
       const { x } = message
       if (!isChips(x)) return null
       const has = E.player(this.t, me).has
       return x.every((count, i) => count <= has[i])
-        ? { held: { id: me, x, no, n } }
+        ? { held: { id: me, x, ...when } }
         : null
     }
     const inHand =
-      E.playing(this.t) && hand.seats.some(s => s.id === me && !s.folded)
+      E.playing(this.t) && hand?.seats.some(s => s.id === me && !s.folded)
     return inHand && isCardPlaces(message.i)
-      ? { look: { id: me, i: message.i, no, n } }
+      ? { look: { id: me, i: message.i, ...when } }
       : null
   }
 

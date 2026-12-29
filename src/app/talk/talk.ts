@@ -16,6 +16,8 @@ export interface Hears {
   refused: (why: string) => void
   /** What somebody else does with their hands. */
   glimpse: (who: string, glimpse: Glimpse) => void
+  /** The connection was lost: nothing unsaid should linger. */
+  forgetGlimpses?: () => void
 }
 export interface Talk {
   say: (say: Say) => void
