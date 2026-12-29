@@ -37,8 +37,7 @@ jobs:
         run: |
           yq --output-format=json .github/workflows/check.yml | jq --exit-status '
             (.jobs | keys - ["remember"]) == (.jobs.remember.needs | sort) and
-            ([.jobs[].steps[] | select(.uses // "" | startswith("actions/checkout"))] | unique | length == 1)' ||
-            { echo "::error::Add every job to 'needs' of 'remember', and let it check out with '- *files'."; exit 1; }
+            ([.jobs[].steps[] | select(.uses // "" | startswith("actions/checkout"))] | unique | length == 1)'
       - id: look
         name: Look for a run in which every check passed on them
         shell: bash # it stops when any part of a line fails, so a failed lookup is never taken for an answer
@@ -94,14 +93,14 @@ jobs:
         env: { KNOWN: "${{ matrix.known }}" }
         run: bun test/moments.ts > moments.json && node test/fit.mjs dist/page.html moments.json ${{ matrix.size }}
   press:
-    name: press ${{ matrix.size }}
     needs: lookup
     if: ${{ !needs.lookup.outputs.passed && !github.event.pull_request.draft }}
+    name: press ${{ matrix.size }}
     runs-on: ubuntu-latest
     container: # the browsers and everything they need are in it, so no job depends on a download on its way
       image: mcr.microsoft.com/playwright:v1.63.0-noble
     timeout-minutes: 4
-    strategy: { fail-fast: false, matrix: { size: ["440x728", "1040x728"] } }
+    strategy: { fail-fast: false, matrix: { size: ["402x681", "1470x800"] } }
     env: { HOME: /root }
     steps:
       - *files
