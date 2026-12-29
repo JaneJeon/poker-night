@@ -8,6 +8,7 @@
 // white stays in, red puts more in. Chips, cards and buttons are matte, because the real ones are.
 import { readFileSync } from 'node:fs'
 import { client } from './client'
+import { readGrip } from './grip'
 
 // Single player is a program of its own in the page: the rules, the bots and the room, joined into one script (solo.ts).
 const made = await Bun.build({ entrypoints: [new URL('./solo.ts', import.meta.url).pathname], target: 'browser', format: 'iife', minify: true })
@@ -176,7 +177,7 @@ h2{font-weight:600}.n{font-size:var(--f);font-weight:500;color:var(--soft)}.purs
 /* only pointed at, not taken yet */
 .maybe .c:not(.up1) .dim{opacity:.26}.maybe .tag{background:#fff;color:var(--navy);box-shadow:inset 0 0 0 2px var(--navy)}
 /* put forward, not in the pile yet */
-.fore{display:flex;align-items:flex-end;gap:3px;--w:var(--w1)}.one{display:flex;align-items:flex-end;height:calc(var(--w)*(.69 + (var(--n0) - 1)*.084))}.fore button{position:relative;cursor:grab;touch-action:none}.fore .stack,.slot .stack,button.card>svg{pointer-events:none}.fore .cost{align-self:center}
+.fore{display:flex;align-items:flex-end;gap:3px;--w:var(--w1)}.one{display:flex;align-items:flex-end;height:calc(var(--w)*(.69 + (var(--n0) - 1)*.084))}.me .fore{touch-action:none}.fore button{position:relative;cursor:grab}.fore .stack,.slot .stack,button.card>svg{pointer-events:none}.fore .cost{align-self:center}
 .tag small{font-size:14px;font-weight:500;margin-left:6px}
 /* While you carry chips: where they could go they already lie, as a silhouette, with what would happen beside them. */
 .hold{position:absolute;left:0;top:0;--w:1em}.hold>span{position:absolute;top:-.35em}.hold .stack{--w:1em}#air .hold .stack{position:static}.hold .tag{bottom:auto;top:calc(-.9em - 38px);translate:-50% 0}.hold.low .tag{top:calc(.4em + 12px)}#air .stack,.soon{pointer-events:none}
@@ -322,4 +323,4 @@ export const PAGE = `<!doctype html><html lang="ko"><head><meta charset="utf-8">
 <title>포커 한판</title><meta name="description" content="Poker night"><meta name="theme-color" content="#e4e3df"><meta property="og:image" content="https://OGHOST/art/DOOR.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:title" content="포커 한판 (Poker night)"><meta property="og:description" content="여기를 눌러 들어오세요. Tap to take your seat.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-50 -50 100 100'%3E%3Ccircle r='49' fill='%23b3202a'/%3E%3Ccircle r='39' fill='none' stroke='%23eeece2' stroke-width='19' stroke-dasharray='17 23.84'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@400;500;700&display=swap"><link rel="preload" as="image" href="/art/ART.webp"><style>${CSS}</style></head>
-<body>${ART}<div id="air" aria-hidden="true"></div><div id="app"></div><div id="edge" aria-hidden="true"></div><dialog id="box"></dialog><script type="text/plain" id="tape" data-cuts='${CUTS}'>${TAPE}</script><script>${INTERACT}</script><script>${SOLO}</script><script>(${client})()</script></body></html>`
+<body>${ART}<div id="air" aria-hidden="true"></div><div id="app"></div><div id="edge" aria-hidden="true"></div><dialog id="box"></dialog><script type="text/plain" id="tape" data-cuts='${CUTS}'>${TAPE}</script><script>${INTERACT}</script><script>${SOLO}</script><script>window.readGrip=${readGrip}</script><script>(${client})()</script></body></html>`
