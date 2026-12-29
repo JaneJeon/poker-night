@@ -5,7 +5,7 @@ import fs from 'node:fs'
 import { expect, test } from '@playwright/test'
 import { measure } from './measure.ts'
 import { moments } from './moments.ts'
-import { open, settle } from './table.ts'
+import { open } from './table.ts'
 
 const SCREENS = {
   phone: [
@@ -33,17 +33,14 @@ for (const [device, sizes] of Object.entries(SCREENS))
         test(`${i + 1}. ${moment.name}`, async ({ page }, info) => {
           const errors: string[] = []
           page.on('pageerror', e => errors.push(e.message))
-          const again = await open(page, moment, lang)
+          const table = await open(page, moment, lang)
           const path = `shots/${device}-${lang}/${String(i + 1).padStart(2, '0')}.png`
           await page.screenshot({ path })
           await info.attach(moment.name, { path, contentType: 'image/png' })
 
           const wrong: string[] = []
           for (const size of sizes) {
-            const [width, height] = size.split('x').map(Number)
-            await page.setViewportSize({ width, height })
-            again() // some things are fitted to the screen when they're drawn
-            await settle(page)
+            await table.resize(size)
             for (const fault of await page.evaluate(measure))
               wrong.push(
                 `${i + 1}. ${moment.name} | ${device} ${lang} ${size} | ${fault}`

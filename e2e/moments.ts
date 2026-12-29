@@ -12,7 +12,10 @@ export interface Moment {
   path?: string // where it is, if not in a room
   keep?: Record<string, string> // what the browser has written down
   gone?: boolean // a room that isn't there
+  doing?: Step[] // what your own hand is doing, which nobody else at the table knows of
 }
+// `which` counts from the left, and from the right if it's negative.
+export type Step = [what: 'tap' | 'carry', selector: string, which: number]
 const out: Moment[] = []
 const names: Record<string, string> = {
   me: 'Me',
@@ -365,4 +368,43 @@ out.push({
   gone: true,
   view: null
 })
+const doing = (name: string, ask: string, moment: string, steps: Step[]) =>
+  out.push({
+    ...out.find(m => m.name === moment)!,
+    name,
+    ask,
+    doing: steps
+  })
+const card = '.fan [data-do=mark]'
+const whites = '.purse .slot[data-arg=w]'
+doing('One of your four is picked', 'Pick one more.', 'Choose two to show', [
+  ['tap', card, 1]
+])
+doing(
+  'Two of your four are picked',
+  'Show them, or put one back.',
+  'Choose two to show',
+  [
+    ['tap', card, 0],
+    ['tap', card, 0]
+  ]
+)
+doing(
+  'A card is in your fingers',
+  'Let go over an empty place.',
+  'Choose two to show',
+  [['carry', card, 2]]
+)
+doing(
+  'Chips are in your fingers',
+  'Let go over the pile, or in front of you.',
+  'Your turn, 4 to call',
+  [['carry', whites, -1]]
+)
+doing(
+  'Chips are laid out in front of you',
+  'Raise, or take them back.',
+  'Your turn, 4 to call',
+  [['tap', whites, -1]]
+)
 export { out as moments }

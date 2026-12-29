@@ -36,7 +36,7 @@ export function measure() {
       .map(e => ({ kind: 'chips', e, r: e.getBoundingClientRect() }))
   ]
   const words = all(
-    'h1,h2,.cnt,.word,.cost,.say b,.say small,.sum,.round,.did,.lead,.keys button,.send,.small,.seat :is(p,label,input,button),.door :is(p.err,button)'
+    'h1,h2,.cnt,.word,.cost,.say b,.say small,.sum,.round,.did,.lead,.keys button,.send,.menu,.small,.seat :is(p,label,input,button),.door :is(p.err,button)'
   )
     .filter(seen)
     .map(e => ({

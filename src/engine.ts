@@ -88,12 +88,19 @@ export interface Pot {
   who: string[]
   win: string
 }
+// Chips nobody matched, back to whoever put them in. swaps: what had to be changed with the middle to count them out.
+export interface Back {
+  id: string
+  n: number
+  c: Chips
+  swaps: Over['swaps']
+}
 export interface Over {
   win: string // who won the main pot. They deal next
   pots: Pot[]
   gain: Record<string, number>
   got: Record<string, Chips> // what each winner got out of the middle, as an amount and in chips
-  back: { id: string; n: number; c: Chips } | null // chips nobody matched, back to whoever put them in
+  back: { id: string; n: number; c: Chips } | null // chips nobody matched in the last round of betting, back to whoever put them in
   swaps: { who: string; give: Chips; get: Chips }[] // changed with the middle so that it could be counted out: what they gave, what they got for it
   best: Record<string, Best>
   shown: string[]
@@ -117,6 +124,7 @@ export interface Hand {
   by?: string | null // whose bet it is that the others have to match
   changed: { id: string; change: Change }[] // who had no white for this hand, and what was changed for them
   did?: Last & { id: string; bet: number; c: Chips; back: Chips } // the latest decision, which a new round would otherwise wipe away
+  back?: Back | null // chips nobody matched, given back when this round's betting ended
 }
 // The latest thing somebody did apart from the betting. swap: `who` gave c to `to` and got back. lend: `who` gave c to `to`.
 export interface News {
@@ -684,6 +692,7 @@ function nextStreet(t: Table, h: Hand) {
   h.street++
   h.high = 0
   h.by = null
+  h.back = null
   for (let i = 0; i < h.seats.length; i++) {
     const s = h.seats[(first + i) % h.seats.length]
     s.bet = 0
@@ -703,8 +712,29 @@ function nextStreet(t: Table, h: Hand) {
 // cards turn over at once. And if nobody can bet any more before that, they do so then, and the rest come face up.
 const spent = (t: Table, h: Hand) =>
   live(h).filter(s => chipsOf(t, s) > 0).length <= 1
+// Chips nobody matched go back as soon as the betting is over, straight from where they stand, as at a real table: nobody can win
+// them, so they never join the pile. They are the very chips of that bet if those make the amount, else they're counted out.
+function giveBack(t: Table, h: Hand): Back | null {
+  const byPaid = [...h.seats].sort((a, b) => b.paid - a.paid)
+  const top = byPaid[0]
+  const n = top.paid - byPaid[1].paid
+  if (n <= 0 || top.folded) return null
+  const swaps: Over['swaps'] = []
+  const own = exact(top.put ?? NONE, n)
+  let c: Chips
+  if (own && theirs(h.pot, own)) {
+    h.pot = plus(h.pot, own, -1)
+    give(player(t, top.id), own)
+    c = own
+  } else c = count(t, top.id, n, swaps)
+  top.paid -= n
+  top.bet -= n
+  top.put = own ? plus(top.put!, own, -1) : (exact(h.pot, top.bet) ?? NONE)
+  return { id: top.id, n, c, swaps }
+}
 function done(t: Table, h: Hand) {
   h.turn = -1
+  h.back = giveBack(t, h)
   if (spent(t, h)) h.faceUp = true
   if (h.street < 3) return waitForCard(h)
   finish(t, h, true)
@@ -905,15 +935,13 @@ export function split(
 // The hand is over the moment nothing is left to decide. Whoever won has the chips at once. The cards stay where they are.
 function finish(t: Table, h: Hand, showdown: boolean) {
   h.turn = -1
-  // Chips nobody matched go straight back.
-  const byPaid = [...h.seats].sort((a, b) => b.paid - a.paid)
-  const swaps: Over['swaps'] = []
-  let back: Over['back'] = null
-  if (byPaid[0].paid > byPaid[1].paid && !byPaid[0].folded) {
-    const { id } = byPaid[0]
-    const n = byPaid[0].paid - byPaid[1].paid
-    byPaid[0].paid -= n
-    back = { id, n, c: count(t, id, n, swaps) }
+  // If everybody else folded, the betting ends here, and what nobody matched goes back now.
+  h.back ??= giveBack(t, h)
+  const swaps: Over['swaps'] = [...(h.back?.swaps ?? [])]
+  const back: Over['back'] = h.back && {
+    id: h.back.id,
+    n: h.back.n,
+    c: h.back.c
   }
   const cards = (id: string) => {
     const s = h.seats.find(s => s.id === id)!
@@ -981,6 +1009,7 @@ export function view(
       high: h.high,
       over: h.over,
       did: h.did ?? null,
+      back: h.back ?? null,
       due: !!h.due,
       faceUp: !!h.faceUp,
       by: h.by ?? null,

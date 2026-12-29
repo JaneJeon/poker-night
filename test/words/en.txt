@@ -2,14 +2,12 @@
    Mom · 300
    Dad · 300
    Sis · 300
-   [Menu]
    [Black 50, ×4] · [Red 10, ×8] · [White 1, ×10] · [White 1, ×10] · 300
 
 2. Before the first hand, you have the deck
    Mom · 300
    Dad · 300
    Sis · 300
-   [Menu]
    [Black 50, ×4] · [Red 10, ×8] · [White 1, ×10] · [White 1, ×10] · 300 · [Deal]
    [Deal]
 
@@ -17,42 +15,42 @@
    Mom · 299
    Dad · 299
    Sis · 299
-   Pot 4 · [Menu]
+   Pot 4
    Pick two · [5 of diamonds] · [2 of diamonds] · [9 of hearts] · [A of diamonds] · [Black 50, ×4] · [Red 10, ×8] · [White 1, ×10] · [White 1, ×9] · 299
 
 4. You have chosen, Mom hasn’t
    Mom · 299
    Dad · 299 · 4 of hearts · J of hearts
    Sis · 299 · 7 of hearts · 5 of clubs
-   Pot 4 · [Menu]
+   Pot 4
    5 of diamonds · 2 of diamonds · [Look at your card] · [Black 50, ×4] · [Red 10, ×8] · [White 1, ×10] · [White 1, ×9] · 299
 
 5. Everyone’s two are up
    Mom · 299 · 3 of spades · Q of diamonds
    Dad · 299 · 4 of hearts · J of hearts
    Sis · 299 · 7 of hearts · 5 of clubs
-   Pot 4 · [Menu]
+   Pot 4
    5 of diamonds · 2 of diamonds · [Look at your card] · [Black 50, ×4] · [Red 10, ×8] · [White 1, ×10] · [White 1, ×9] · 299
 
 6. Round 1, Mom starts
    Mom · 1st · 299 · 3 of spades · Q of diamonds · K of clubs
    Dad · 299 · 4 of hearts · J of hearts · 9 of clubs
    Sis · 299 · 7 of hearts · 5 of clubs · Q of hearts
-   Round 1 · Pot 4 · [Menu]
+   Pot 4
    5 of diamonds · 2 of diamonds · K of hearts · [Look at your card] · [Black 50, ×4] · [Red 10, ×8] · [White 1, ×10] · [White 1, ×9] · 299
 
 7. Mom has bet 4
    Mom · 1st · Bet 4 · 295 · 3 of spades · Q of diamonds · K of clubs
    Dad · 4 · 299 · 4 of hearts · J of hearts · 9 of clubs
    Sis · 4 · 299 · 7 of hearts · 5 of clubs · Q of hearts
-   Round 1 · Pot 8 · [Menu]
+   Pot 8
    4 · 5 of diamonds · 2 of diamonds · K of hearts · [Look at your card] · [Black 50, ×4] · [Red 10, ×8] · [White 1, ×10] · [White 1, ×9] · 299
 
 8. Your turn, 4 to call
    Mom · 1st · Bet 4 · 295 · 3 of spades · Q of diamonds · K of clubs
    Dad · Called · 295 · 4 of hearts · J of hearts · 9 of clubs
    Sis · Called · 295 · 7 of hearts · 5 of clubs · Q of hearts
-   Round 1 · Pot 16 · [Menu]
+   Pot 16
    Your turn · Take chips to raise · 4 · 5 of diamonds · 2 of diamonds · K of hearts · [Look at your card] · [Black 50, ×4] · [Red 10, ×8] · [White 1, ×10] · [White 1, ×9] · 299
    [Fold] · [Call 4]
 
@@ -60,28 +58,28 @@
    Mom · 1st · 8 · 295 · 3 of spades · Q of diamonds · K of clubs
    Dad · 8 · 295 · 4 of hearts · J of hearts · 9 of clubs
    Sis · 8 · 295 · 7 of hearts · 5 of clubs · Q of hearts
-   Round 1 · Pot 28 · [Menu]
+   Pot 28
    Raised to 12 · 5 of diamonds · 2 of diamonds · K of hearts · [Look at your card] · [Black 50, ×4] · [Red 10, ×7] · [White 1, ×10] · [White 1, ×7] · 287
 
 10. Two have called, Sis hasn’t
    Mom · 1st · Called · 287 · 3 of spades · Q of diamonds · K of clubs
    Dad · Called · 287 · 4 of hearts · J of hearts · 9 of clubs
    Sis · 8 · 295 · 7 of hearts · 5 of clubs · Q of hearts
-   Round 1 · Pot 44 · [Menu]
+   Pot 44
    Raised to 12 · 5 of diamonds · 2 of diamonds · K of hearts · [Look at your card] · [Black 50, ×4] · [Red 10, ×7] · [White 1, ×10] · [White 1, ×7] · 287
 
 11. Round 1 is over
    Mom · 1st · Called · 287 · 3 of spades · Q of diamonds · K of clubs
    Dad · Called · 287 · 4 of hearts · J of hearts · 9 of clubs
    Sis · Folded · 295
-   Round 1 · Pot 44 · [Menu]
+   Pot 44
    Raised to 12 · 5 of diamonds · 2 of diamonds · K of hearts · [Look at your card] · [Black 50, ×4] · [Red 10, ×7] · [White 1, ×10] · [White 1, ×7] · 287
 
 12. Round 2, your turn, nobody has bet
    Mom · 287 · 3 of spades · Q of diamonds · K of clubs · J of spades
    Dad · 287 · 4 of hearts · J of hearts · 9 of clubs · 2 of hearts
    Sis · Folded · 295
-   Round 2 · Pot 44 · [Menu]
+   Pot 44
    1st · Your turn · Take chips to bet · 5 of diamonds · 2 of diamonds · K of hearts · A of clubs · [Look at your card] · [Black 50, ×4] · [Red 10, ×7] · [White 1, ×10] · [White 1, ×7] · 287
    [Fold] · [Check] · [All in 287]
 
@@ -89,7 +87,7 @@
    Mom · Bet 137 · 150 · 3 of spades · Q of diamonds · K of clubs · J of spades
    Dad · Called · 150 · 4 of hearts · J of hearts · 9 of clubs · 2 of hearts
    Sis · Folded · 295
-   Round 2 · Pot 318 · [Menu]
+   Pot 318
    1st · Your turn · Take chips to raise · 137 · 5 of diamonds · 2 of diamonds · K of hearts · A of clubs · [Look at your card] · [Black 50, ×4] · [Red 10, ×7] · [White 1, ×10] · [White 1, ×7] · 287
    [Fold] · [Call 137] · [All in 287]
 
@@ -97,7 +95,6 @@
    Mom · Pair of threes · 150 · Pair of threes
    Dad · Pair of nines · 150 · Pair of nines
    Sis · Folded · 295
-   [Menu]
    Aces and twos · Won 455 · Aces and twos · 2 of spades · 9 of hearts · A of diamonds · [Black 50, ×2] · [Red 10, ×4] · [White 1, ×10] · 150 · [Deal]
    [Next hand]
 
@@ -105,14 +102,13 @@
    Mom · 299 · Won 4 · 3 of spades · Q of diamonds · K of clubs
    Dad · Folded · 299
    Sis · Folded · 299
-   [Menu]
    Folded · [Black 50, ×4] · [Red 10, ×8] · [White 1, ×10] · [White 1, ×9] · 299
 
 16. You deal and it’s your turn
    Mom · 299 · 7 of hearts · 5 of clubs · Q of hearts
    Dad · 299 · 5 of diamonds · 2 of diamonds · K of hearts
    Sis · 1st · Checked · 299 · 3 of spades · Q of diamonds · K of clubs
-   Round 1 · Pot 4 · [Menu]
+   Pot 4
    Your turn · Take chips to bet · 4 of hearts · J of hearts · 9 of clubs · [Look at your card] · [Black 50, ×4] · [Red 10, ×8] · [White 1, ×10] · [White 1, ×9] · 299
    [Fold] · [Check]
 
@@ -120,7 +116,7 @@
    Mom · 1st · Bet 4 · 295 · 3 of spades · Q of diamonds · K of clubs
    Dad · Called · 295 · 4 of hearts · J of hearts · 9 of clubs
    Sis · Called · 304 · 7 of hearts · 5 of clubs · Q of hearts
-   Round 1 · Pot 16 · [Menu]
+   Pot 16
    Your turn · 4 · 5 of diamonds · 2 of diamonds · K of hearts · [Look at your card] · [Black 50, ×4] · [Red 10, ×9] · 290
    [Fold] · [Exchange with Sis→10]
 
@@ -128,26 +124,25 @@
    Mom · All in 295 · 10 of hearts · 3 of diamonds · 3 of spades · Q of diamonds · K of clubs · J of spades
    Dad · All in 295 · 9 of spades · 5 of spades · 4 of hearts · J of hearts · 9 of clubs · 2 of hearts
    Sis · All in 295 · 7 of spades · 6 of clubs · 7 of hearts · 5 of clubs · Q of hearts · A of clubs
-   Round 2 · Pot 1200 · [Menu]
+   Pot 1200
    All in 295 · 5 of diamonds · 2 of diamonds · K of hearts · 2 of spades · 9 of hearts · A of diamonds
 
 19. Three are out of chips
    Mom · Pair of threes · Pair of threes
    Dad · Pair of nines · Won 1200 · Pair of nines
    Sis · Pair of sevens · Pair of sevens
-   [Menu]
    Pair of twos · Pair of twos · 4 of clubs · 9 of hearts · A of diamonds · Out of chips
 
 20. Sis is out of chips
    Mom · 1st · 299 · 5 of diamonds · 5 of clubs · A of diamonds
    Dad · 599 · 4 of hearts · 3 of spades · 5 of spades
    Sis · Out of chips
-   Round 1 · Pot 3 · [Menu]
+   Pot 3
    7 of hearts · J of hearts · 6 of clubs · [Look at your card] · [Black 50, ×4] · [Red 10, ×8] · [White 1, ×10] · [White 1, ×9] · 299
 
 21. Only two of you
    Mom · 299 · J of diamonds · 10 of diamonds · 8 of hearts
-   Round 1 · Pot 2 · [Menu]
+   Pot 2
    1st · Your turn · Take chips to bet · A of clubs · 2 of hearts · A of hearts · [Look at your card] · [Black 50, ×4] · [Red 10, ×8] · [White 1, ×10] · [White 1, ×9] · 299
    [Fold] · [Check]
 
@@ -155,7 +150,7 @@
    Mom · Bet 6 · 293 · 3 of spades · Q of diamonds · K of clubs · J of spades
    Dad · Called · 293 · 4 of hearts · J of hearts · 9 of clubs · 2 of hearts
    Sis · Called · 309 · 7 of hearts · 5 of clubs · Q of hearts · A of clubs
-   Round 2 · Pot 22 · [Menu]
+   Pot 22
    1st · Your turn · 6 · 5 of diamonds · 2 of diamonds · K of hearts · 2 of spades · [Look at your card] · [Black 50, ×4] · [Red 10, ×8] · [White 1, ×3] · 283
    [Fold] · [Exchange with Sis→10] · [All in 283]
 
@@ -163,7 +158,7 @@
    할아버지할머니 · 1st · Bet 3 · 68 · 3 of spades · Q of diamonds · K of clubs
    Grandma Soonja · Called · 524 · 4 of hearts · J of hearts · 9 of clubs
    Maximiliana · Called · 296 · 7 of hearts · 5 of clubs · Q of hearts
-   Round 1 · Pot 13 · [Menu]
+   Pot 13
    Your turn · Take chips to raise · 3 · 5 of diamonds · 2 of diamonds · K of hearts · [Look at your card] · [Black 50, ×4] · [Red 10, ×8] · [White 1, ×10] · [White 1, ×9] · 299
    [Fold] · [Call 3]
 
@@ -171,47 +166,40 @@
    할아버지할머니 · Pair of threes · 38 · Pair of threes
    Grandma Soonja · Pair of nines · 494 · Won 136 · Pair of nines
    Maximiliana · Pair of sevens · 266 · Pair of sevens
-   [Menu]
    Pair of twos · Pair of twos · 4 of clubs · 9 of hearts · A of diamonds · [Black 50, ×4] · [Red 10, ×5] · [White 1, ×10] · [White 1, ×6] · 266
 
 25. The last round, 28 to call
    Mom · 299 · 3 of spades · Q of diamonds · K of clubs · J of spades
    Dad · 299 · 4 of hearts · J of hearts · 9 of clubs · 2 of hearts
    Sis · 299 · 7 of hearts · 5 of clubs · Q of hearts · A of clubs
-   Last round · Pot 4 · [Menu]
+   Pot 4
    1st · Your turn · Take chips to bet · 5 of diamonds · 2 of diamonds · K of hearts · 2 of spades · [Look at your card] · [Black 50, ×4] · [Red 10, ×8] · [White 1, ×10] · [White 1, ×9] · 299
    [Fold] · [Check] · [All in 299]
 
 26. Alone in a new room
-   [Send the link] · [Menu]
    [Black 50, ×4] · [Red 10, ×8] · [White 1, ×10] · [White 1, ×10] · 300
 
 27. Two of four there, you have the deck
    Mom · 300
-   [Send the link] · [Menu]
    [Black 50, ×4] · [Red 10, ×8] · [White 1, ×10] · [White 1, ×10] · 300 · [Deal]
    [Deal]
 
 28. Three of four there, Mom has the deck
    Dad · 300
    Mom · 300
-   [Send the link] · [Menu]
    [Black 50, ×4] · [Red 10, ×8] · [White 1, ×10] · [White 1, ×10] · 300
 
 29. A new room before you sit down
-   [Menu]
    Your name · [] · [Sit down]
 
 30. A link before you sit down
    Mom · 300
    Dad · 300
-   [Menu]
    Your name · [] · [Sit down]
 
 31. The same link, and Dad was here before but isn’t now
    Mom · 300
    Dad · Offline · 300
-   [Menu]
    Your name · [] · [Sit down] · Were you here before? · [Dad]
 
 32. A full room, seen from outside
@@ -219,20 +207,17 @@
    Mom · 300
    Dad · 300
    Sis · 300
-   [Menu]
    All four places are taken. · [Leave]
 
 33. A link in the middle of a hand
    Me · 299
    Mom · 299
    Dad · 299
-   [Menu]
    Your name · [] · [Sit down]
 
 34. Between hands with a free place, and Dad has left
    Mom · Pair of fives · 299 · Pair of fives
    Dad · King high · 299 · King high
-   [Send the link] · [Menu]
    Queens and jacks · Won 3 · Queens and jacks · J of spades · Q of diamonds · 9 of hearts · [Black 50, ×4] · [Red 10, ×8] · [White 1, ×10] · [White 1, ×9] · 299 · [Deal]
    [Next hand]
 

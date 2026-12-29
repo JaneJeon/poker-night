@@ -26,7 +26,12 @@ export default defineConfig(
   },
   {
     // Longer than one file should be.
-    files: ['src/engine.ts', 'test/engine.test.ts', 'test/rooms.test.ts'],
+    files: [
+      'src/engine.ts',
+      'test/engine.test.ts',
+      'test/rooms.test.ts',
+      'e2e/moments.ts'
+    ],
     rules: { 'max-lines': 'off' }
   },
   {
