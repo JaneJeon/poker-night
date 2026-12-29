@@ -46,7 +46,7 @@ function others({ view, keep }) {
   window.WebSocket = class {
     readyState = 1
     constructor() {
-      window.hangUp = () => this.onclose({ code: 1006 })
+      window.hangUp = () => this.close(1006)
       setTimeout(() => this.say(view), 20)
     }
     say(message) {
@@ -59,8 +59,10 @@ function others({ view, keep }) {
       window.asked.push(t)
       reply = () => { this.say({ no: 'late' }); this.say(view) }
     }
-    close() {
-      setTimeout(() => this.onclose?.({ code: 1000 }), 20)
+    close(code = 1000) {
+      if (this.readyState > 1) return
+      this.readyState = 3
+      setTimeout(() => this.onclose?.({ code }), 20)
     }
   }
   window.fetch = (url, { signal }) => {
@@ -119,7 +121,8 @@ async function open(browser, n) {
   await page.addInitScript(others, moments[n - 1])
   await page.addInitScript(look)
   await page.goto(`http://table.test${moments[n - 1].path ?? '/t/x'}?lang=en`)
-  await sleep(600)
+  await page.waitForSelector('#app section')
+  await sleep(600) // a button takes no presses when it has only just appeared
   for (const field of await page.locator('input').all()) await field.fill('Kim')
 
   const send = (type, ...points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points })
