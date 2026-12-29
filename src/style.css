@@ -193,7 +193,7 @@ h2{font-weight:600}.n{font-size:var(--f);font-weight:500;color:var(--soft)}.purs
 /* only pointed at, not taken yet */
 .maybe .c:not(.up1) .dim{opacity:.26}.maybe .tag{background:#fff;color:var(--navy);box-shadow:inset 0 0 0 2px var(--navy)}
 /* put forward, not in the pile yet */
-.fore{display:flex;align-items:flex-end;gap:3px;--w:var(--w1)}.one{display:flex;align-items:flex-end;height:calc(var(--w)*(.69 + (var(--n0) - 1)*.084))}.fore button{position:relative;cursor:grab;touch-action:none}.fore .stack,.slot .stack,button.card>svg{pointer-events:none}.fore .cost{align-self:center}
+.fore{display:flex;align-items:flex-end;gap:3px;--w:var(--w1)}.one{display:flex;align-items:flex-end;height:calc(var(--w)*(.69 + (var(--n0) - 1)*.084))}.fore button{position:relative;cursor:grab;touch-action:none}.me button.won{cursor:grab;touch-action:none;pointer-events:auto}.me button.won svg{pointer-events:none}.fore .stack,.slot .stack,button.card>svg{pointer-events:none}.fore .cost{align-self:center}
 .tag small{font-size:14px;font-weight:500;margin-left:6px}
 /* While you carry chips: where they could go they already lie, as a silhouette, with what would happen beside them. */
 .hold{position:absolute;left:0;top:0;--w:1em}.hold>span{position:absolute;top:-.35em}.hold .stack{--w:1em}#air .hold .stack{position:static}.hold .tag{bottom:auto;top:calc(-.9em - 38px);translate:-50% 0}.hold.low .tag{top:calc(.4em + 12px)}#air .stack,.soon{pointer-events:none}

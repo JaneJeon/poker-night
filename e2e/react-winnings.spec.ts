@@ -1,4 +1,10 @@
-import { expect, test, type Page, type TestInfo } from '@playwright/test'
+import {
+  expect,
+  test,
+  type Browser,
+  type Page,
+  type TestInfo
+} from '@playwright/test'
 
 const button = (page: Page, name: string) =>
   page.getByRole('button', { name, exact: true })
@@ -82,10 +88,33 @@ async function point(page: Page, selector: string, near: boolean) {
   )
 }
 
-test('end.won-heap-can-be-stacked and out.lend-by-carrying: collect 600, lend 50, play again @phone', async ({
-  page,
-  browser
-}, info) => {
+async function middle(locator: ReturnType<Page['locator']>) {
+  const box = (await locator.boundingBox())!
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+}
+async function legacyBlack(page: Page) {
+  const slot = page.locator('.me .purse .slot[data-arg="k"]').first()
+  const top = (await slot.locator('g.c').last().boundingBox())!
+  const x = top.x + top.width / 2
+  const y = top.y + top.height * 0.32
+  await page.mouse.move(x, y)
+  await expect
+    .poll(() =>
+      slot.evaluate(e =>
+        Number((e as HTMLElement).style.getPropertyValue('--u'))
+      )
+    )
+    .toBe(1)
+  return { x, y }
+}
+
+type LegacyRole = 'none' | 'winner' | 'recipient'
+async function playWinnings(
+  page: Page,
+  browser: Browser,
+  info: TestInfo,
+  legacyRole: LegacyRole
+) {
   test.setTimeout(90_000)
   const context = await browser.newContext({
     viewport: { width: 1470, height: 800 },
@@ -93,6 +122,24 @@ test('end.won-heap-can-be-stacked and out.lend-by-carrying: collect 600, lend 50
   })
   const laptop = await context.newPage()
   const pages = [page, laptop]
+  let legacyDeals = 0
+  let legacyHandNo = 0
+  for (const p of pages)
+    p.on('websocket', ws => {
+      if (!new URL(ws.url()).pathname.startsWith('/ws/')) return
+      ws.on('framesent', ({ payload }) => {
+        if (
+          typeof payload === 'string' &&
+          (JSON.parse(payload) as { t?: string }).t === 'deal'
+        )
+          legacyDeals++
+      })
+      ws.on('framereceived', ({ payload }) => {
+        if (typeof payload !== 'string') return
+        const frame = JSON.parse(payload) as { hand?: { no?: number } }
+        if (frame.hand?.no) legacyHandNo = frame.hand.no
+      })
+    })
   try {
     await page.goto('/new')
     await button(page, 'New room').click()
@@ -155,28 +202,62 @@ test('end.won-heap-can-be-stacked and out.lend-by-carrying: collect 600, lend 50
     const other = winner === page ? laptop : page
     const winnerName = winner === page ? 'Player One' : 'Player Two'
     const otherName = winner === page ? 'Player Two' : 'Player One'
-    await winner.screenshot({ path: info.outputPath('winner-heap-600.png') })
-    await other.screenshot({ path: info.outputPath('other-sees-heap-600.png') })
+    const legacy =
+      legacyRole === 'winner'
+        ? winner
+        : legacyRole === 'recipient'
+          ? other
+          : null
+    if (legacy) {
+      await legacy.goto(legacy.url().replace('/new/t/', '/t/') + '?lang=en')
+      await expect(legacy.locator('.me .purse')).toBeVisible()
+      await expect(
+        legacy.locator('.won').filter({ hasText: 'Won 600' })
+      ).toBeVisible()
+    }
+    const heapAt = (p: Page) => p.locator(p === legacy ? '.won' : won)
+    const balance = (p: Page, n: number) =>
+      p === legacy
+        ? p
+            .locator('.me .purse .n,.rival .own .n')
+            .getByText(String(n), { exact: true })
+        : amount(p, n)
+    await winner.screenshot({
+      path: info.outputPath('winner-heap-600.png')
+    })
+    await other.screenshot({
+      path: info.outputPath('other-sees-heap-600.png')
+    })
 
     // Only the owner can put away the actual heap.
-    const heap = await point(winner, won, true)
+    const heap =
+      winner === legacy
+        ? await middle(winner.locator('.me button.won .heap'))
+        : await point(winner, won, true)
     await winner.mouse.click(heap.x, heap.y)
     for (const p of pages) {
-      await expect(p.locator(won)).toHaveCount(0)
+      await expect(heapAt(p)).toHaveCount(0)
       await expect(p.getByText('Won 600', { exact: true })).not.toBeVisible()
-      await expect(amount(p, 600)).toBeVisible()
+      await expect(balance(p, 600)).toBeVisible()
     }
-    await winner.screenshot({ path: info.outputPath('winner-stacks-600.png') })
+    await winner.screenshot({
+      path: info.outputPath('winner-stacks-600.png')
+    })
     await other.screenshot({
       path: info.outputPath('other-sees-stacks-600.png')
     })
 
-    const black = await point(
-      winner,
-      '.thing[data-at="stacks"][data-id^="black"]',
-      true
+    const black =
+      winner === legacy
+        ? await legacyBlack(winner)
+        : await point(
+            winner,
+            '.thing[data-at="stacks"][data-id^="black"]',
+            true
+          )
+    const outline = winner.locator(
+      winner === legacy ? '.rival .own' : '.chip-outline'
     )
-    const outline = winner.locator('.chip-outline')
     await expect(outline).toHaveCount(1)
     const to = (await outline.boundingBox())!
     await winner.mouse.move(black.x, black.y)
@@ -184,55 +265,104 @@ test('end.won-heap-can-be-stacked and out.lend-by-carrying: collect 600, lend 50
     await winner.mouse.move(to.x + to.width / 2, to.y + to.height / 2, {
       steps: 12
     })
-    await expect(
-      winner.locator('.thing[data-at="fingers"][data-id^="black"]')
-    ).toHaveCount(1)
-    await expect(button(winner, 'Lend 50')).toBeVisible()
-    await winner.screenshot({ path: info.outputPath('winner-offers-50.png') })
-    await other.screenshot({ path: info.outputPath('other-sees-offer-50.png') })
+    if (winner === legacy) {
+      await expect(winner.locator('.hold > span g.c[data-c="k"]')).toHaveCount(
+        1
+      )
+      await expect(winner.locator('.hold .tag')).toContainText('Lend 50')
+    } else {
+      await expect(
+        winner.locator('.thing[data-at="fingers"][data-id^="black"]')
+      ).toHaveCount(1)
+      await expect(button(winner, 'Lend 50')).toBeVisible()
+    }
+    await winner.screenshot({
+      path: info.outputPath('winner-offers-50.png')
+    })
+    await other.screenshot({
+      path: info.outputPath('other-sees-offer-50.png')
+    })
     await winner.mouse.up()
     for (const p of pages) {
-      await expect(amount(p, 550)).toBeVisible()
-      await expect(amount(p, 50)).toBeVisible()
-      await expect(p.locator(won)).toHaveCount(0)
+      await expect(balance(p, 550)).toBeVisible()
+      await expect(balance(p, 50)).toBeVisible()
+      await expect(heapAt(p)).toHaveCount(0)
     }
-    await winner.screenshot({ path: info.outputPath('winner-after-lend.png') })
+    await winner.screenshot({
+      path: info.outputPath('winner-after-lend.png')
+    })
     await other.screenshot({
       path: info.outputPath('recipient-after-lend.png')
     })
-    await paper(
-      winner,
-      'winner',
-      [
-        ['You', 550, '+300'],
-        [otherName, 50, '−300']
-      ],
-      info
-    )
-    await paper(
-      other,
-      'recipient',
-      [
-        ['You', 50, '−300'],
-        [winnerName, 550, '+300']
-      ],
-      info
-    )
+    if (winner !== legacy)
+      await paper(
+        winner,
+        'winner',
+        [
+          ['You', 550, '+300'],
+          [otherName, 50, '−300']
+        ],
+        info
+      )
+    if (other !== legacy)
+      await paper(
+        other,
+        'recipient',
+        [
+          ['You', 50, '−300'],
+          [winnerName, 550, '+300']
+        ],
+        info
+      )
+    if (legacy) {
+      await legacy.locator('[data-do="sheet"]').click()
+      const oldPaper = legacy.locator('#box')
+      await expect(oldPaper.locator('.scores')).toContainText('+300')
+      await expect(oldPaper.locator('.scores')).toContainText('−300')
+      await expect(oldPaper.locator('.loan')).toContainText('borrowed 50')
+      await legacy.screenshot({ path: info.outputPath('legacy-paper.png') })
+      await oldPaper.locator('[data-do="sheet"]').click()
+    }
     for (const p of pages) {
       await p.reload()
-      await expect(amount(p, 550)).toBeVisible()
-      await expect(amount(p, 50)).toBeVisible()
-      await expect(p.locator(won)).toHaveCount(0)
+      await expect(balance(p, 550)).toBeVisible()
+      await expect(balance(p, 50)).toBeVisible()
+      await expect(heapAt(p)).toHaveCount(0)
     }
+    if (winner === legacy) {
+      await expect(button(winner, 'Next hand')).toBeVisible()
+      // The old client's existing press guard waits 350ms after drawing a new action.
+      await winner.waitForTimeout(400)
+    }
+    const oldDeals = legacyDeals
     await button(winner, 'Next hand').click()
-    for (const p of pages) {
-      await expect(p.locator('.thing[data-at="hand"]')).toHaveCount(8)
-      await expect(amount(p, 549)).toBeVisible()
-      await expect(amount(p, 49)).toBeVisible()
+    if (winner === legacy) {
+      await expect.poll(() => legacyDeals).toBe(oldDeals + 1)
+      await expect.poll(() => legacyHandNo).toBe(2)
     }
-    await winner.screenshot({ path: info.outputPath('winner-next-hand.png') })
-    await other.screenshot({ path: info.outputPath('recipient-next-hand.png') })
+    for (const p of pages) {
+      if (p === legacy)
+        await expect(p.locator('.me .fan [data-do="mark"]')).toHaveCount(4)
+      else await expect(p.locator('.thing[data-at="hand"]')).toHaveCount(8)
+      await expect(balance(p, 549)).toBeVisible()
+      await expect(balance(p, 49)).toBeVisible()
+    }
+    await winner.screenshot({
+      path: info.outputPath('winner-next-hand.png')
+    })
+    await other.screenshot({
+      path: info.outputPath('recipient-next-hand.png')
+    })
   } finally {
     await context.close()
   }
-})
+}
+
+for (const role of ['none', 'winner', 'recipient'] as const) {
+  test(
+    role === 'none'
+      ? 'end.won-heap-can-be-stacked and out.lend-by-carrying: collect 600, lend 50, play again @phone'
+      : `mixed room: the ${role} uses the old client when 600 becomes 550 and 50 @phone`,
+    ({ page, browser }, info) => playWinnings(page, browser, info, role)
+  )
+}
