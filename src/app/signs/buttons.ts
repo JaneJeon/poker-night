@@ -1,5 +1,6 @@
 // What you could say right now. A button is there only while what it says can be said.
 import { exact, plus, worth, type Chips, type Move } from '../../engine.ts'
+import { fromWon } from '../state/grip.ts'
 import type { TableState } from '../state/state.ts'
 import { act, type Say } from '../talk/talk.ts'
 import {
@@ -26,6 +27,7 @@ export interface Button {
     | 'raise'
     | 'all in'
     | 'exchange'
+    | 'lend'
   /** The worth it names: what a call costs, what a raise goes to. */
   n?: number
   /** For an exchange: with whom ('pot' is the heap), and what for what. */
@@ -104,6 +106,15 @@ export function dropButton(s: TableState): Button | null {
   if (!table || !hand?.moved || !target) return null
   const offer = offeredAt(s, target.place)
   if (offer.does === 'bet') return betButton(table, offer)
+  const won = fromWon(hand)
+  const source = won !== undefined ? { fromWon: won } : {}
+  if (offer.does === 'lend')
+    return {
+      is: 'lend',
+      n: worth(offer.chips),
+      says: { t: 'lend', to: offer.to, c: offer.chips, ...source },
+      side: 'middle'
+    }
   if (offer.does === 'exchange')
     return {
       is: 'exchange',
@@ -112,7 +123,7 @@ export function dropButton(s: TableState): Button | null {
         give: count(chipsIn(s.things, 'fingers')),
         get: offer.gets
       },
-      says: { t: 'swap', k: offer.swaps[0], with: offer.with },
+      says: { t: 'swap', k: offer.swaps[0], with: offer.with, ...source },
       side: 'middle'
     }
   return null

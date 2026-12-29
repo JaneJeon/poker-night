@@ -3,6 +3,7 @@ import type { Chips, Move } from '../../engine.ts'
 import { offerAt, type Offer } from '../things/offers.ts'
 import type { ChipPlace } from '../things/place.ts'
 import { chipsIn } from '../things/thing.ts'
+import { fromWon } from './grip.ts'
 import type { DropTarget, TableState } from './state.ts'
 
 export type Carrying = Pick<TableState, 'table' | 'things' | 'hand' | 'target'>
@@ -11,6 +12,9 @@ const NOTHING: Offer = { does: 'nothing', why: null }
 function quote(state: Carrying, place: ChipPlace, keepExchange = false): Offer {
   const { table, things, hand } = state
   if (!table?.me || !chipsIn(things, 'fingers').length) return NOTHING
+  const won = fromWon(hand)
+  if (won !== undefined && (won !== table.hand?.no || !table.hand.over))
+    return NOTHING
   const offer = offerAt(place, table, things, keepExchange)
   if (
     hand?.grip.is === 'cloth' &&

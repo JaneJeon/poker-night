@@ -22,7 +22,12 @@ export function steps(was: Said | null, now: Said): Step[] {
     return b && !b.street && b.seats.every(s => !s.ready && !s.folded)
       ? [...newHand(was, now), rest()]
       : [rest('look')]
-  if (!a || !b || same(was, now)) return [rest(aside(was, now))]
+  if (!a || !b || same(was, now)) {
+    const collected = stack(was, now)
+    return collected
+      ? [collected, rest(aside(collected.table, now))]
+      : [rest(aside(was, now))]
+  }
   // More than one thing at once: something was missed, and what was missed isn't played back.
   if (b.n > a.n + 1 || b.street > a.street + 1) return [rest('look')]
 
@@ -38,6 +43,20 @@ export function steps(was: Said | null, now: Said): Step[] {
   if (b.over) add(theEnd(last, now))
   else if (b.faceUp && !a.faceUp) add([step('turn', now, 900)])
   return [...out, rest()]
+}
+
+/** A transfer from a won heap may collect and lend or exchange in one request.
+ * Show the heap going into its owner's stacks before another person's chips change. */
+function stack(was: Said, now: Said): Step | null {
+  const hand = was.hand
+  const before = hand?.over
+  const after = now.hand?.over?.stacked
+  if (!before || !after?.some(id => !before.stacked?.includes(id))) return null
+  return step(
+    'stack',
+    { ...was, hand: { ...hand, over: { ...before, stacked: after } } },
+    0
+  )
 }
 
 /** Nobody decided anything. */

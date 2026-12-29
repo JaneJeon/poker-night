@@ -149,12 +149,14 @@ export function gestures(store: StoreApi<TableState>) {
       const s = store.getState()
       const t = s.table
       if (!t?.me || !newest || t.v !== newest.v || document.hidden) return
-      const held: Chips = s.said
-        ? NONE
-        : count([
-            ...chipsIn(s.things, 'fingers'),
-            ...chipsIn(s.things, 'cloth')
-          ])
+      const stackingWhileHeld = s.hand?.grip.is === 'won' && s.hand.moved
+      const held: Chips =
+        s.said && !stackingWhileHeld
+          ? NONE
+          : count([
+              ...chipsIn(s.things, 'fingers'),
+              ...chipsIn(s.things, 'cloth')
+            ])
       const lifts = !s.said && s.peek > 0 ? peekCards(s).map(c => c.spot) : []
       for (const glimpse of [
         { ...moment(t), held },

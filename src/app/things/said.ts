@@ -38,8 +38,18 @@ export const between = (t: Said) => !t.hand || !!t.hand.over
 export const isYourTurn = (t: Said) =>
   !between(t) && t.hand!.street > 0 && t.hand!.turn === t.me
 
-const least = (a: Chips, b: Chips) =>
-  a.map((n, i) => Math.max(0, Math.min(n, b[i]))) as Chips
+/** What is still in one person's won heap. Older room records may already have moved some of those chips. */
+export function wonBy(t: Said, who: string): Chips {
+  const over = t.hand?.over
+  const got = over?.got[who]
+  const has = personOf(t, who)?.has
+  return got &&
+    has &&
+    !over?.stacked?.includes(who) &&
+    got.every((n, i) => n <= has[i])
+    ? got
+    : NONE
+}
 
 /** The chips on each bet spot, and what's left of the pile: the heap. */
 function pile(h: HandSaid, things: Things): Map<ChipPlace, Chips> {
@@ -74,12 +84,8 @@ export function chipsSaid(
   const h = t.hand
   const out = h ? pile(h, things) : new Map<ChipPlace, Chips>([['heap', NONE]])
   for (const p of t.players) {
-    // What somebody won lies beside their stacks until they stack it, and only their own screen knows when they do.
-    const comes = act === 'win' || act === 'look'
-    const won = comes
-      ? (h?.over?.got[p.id] ?? NONE)
-      : count(chipsIn(things, `won:${p.id}`))
-    const heap = act === 'tidy' ? NONE : least(won, p.has)
+    // Collection is a room act: every screen agrees on whether the winnings are still in a heap.
+    const heap = act === 'tidy' ? NONE : wonBy(t, p.id)
     out.set(`won:${p.id}`, heap)
     out.set(`stacks:${p.id}`, plus(p.has, heap, -1))
   }

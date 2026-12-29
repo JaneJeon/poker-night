@@ -15,12 +15,18 @@ export function targetAt(s: TableState, l: Layout, p: Point): Grip | null {
   if (!s.table) return null
   const thing = thingUnder(l, s.things, p, aroundOf(s, null))
   if (!thing) return null
-  return thing.is === 'chip'
-    ? ofChip(thing, s.table)
-    : ofCard(thing, s.table, s)
+  return thing.is === 'chip' ? ofChip(thing, s) : ofCard(thing, s.table, s)
 }
-function ofChip(chip: Chip, table: Said): Grip | null {
+function ofChip(chip: Chip, s: TableState): Grip | null {
+  const table = s.table!
   const { kind } = chip
+  if (
+    chip.place === `won:${table.me}` &&
+    table.hand?.over &&
+    !s.quiet &&
+    !s.trips.has(chip.id)
+  )
+    return { is: 'won', id: chip.id, no: table.hand.no }
   if (chip.place === `stacks:${table.me}`)
     return { is: 'chips', kind, stack: stackOf(chip) }
   return chip.place === 'cloth' ? { is: 'cloth', kind } : null

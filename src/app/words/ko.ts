@@ -58,6 +58,7 @@ export const ko: Words = {
     bet: ({ n }) => `베팅 ${n}`,
     raise: ({ n }) => `레이즈 ${n}`,
     'all in': ({ n }) => `올인 ${n}`,
+    lend: ({ n }) => `${n} 빌려주기`,
     exchange: ({ exchange }, name) => {
       const withPile = !exchange || exchange.with === 'pot'
       return withPile

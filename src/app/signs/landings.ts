@@ -13,7 +13,12 @@ export interface Landing {
 export function landings(state: Carrying): Landing[] {
   const { table, things, hand } = state
   if (!table?.me || !hand?.moved) return []
-  if (hand.grip.is !== 'chips' && hand.grip.is !== 'cloth') return []
+  if (
+    hand.grip.is !== 'chips' &&
+    hand.grip.is !== 'cloth' &&
+    hand.grip.is !== 'won'
+  )
+    return []
   const me = table.me
   const chips = count(chipsIn(things, 'fingers'))
   const others = table.players.filter(p => p.id !== me)

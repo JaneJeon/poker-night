@@ -200,13 +200,25 @@ describe('the end of a hand', () => {
       expect(says(t, 'hand')).toEqual([])
     }
   })
-  it('end.won-stays-a-heap: "Won" stands by the won heap of everybody who took part of the pile, with what they took', () => {
-    for (const t of over)
+  it('end.won-stays-a-heap: "Won" stands by the heap until its owner collects it', () => {
+    for (const t of over) {
+      const result = t.hand!.over!
+      const stillThere = Object.entries(result.gain).filter(([who]) => {
+        const got = result.got[who]
+        const has = t.players.find(p => p.id === who)?.has
+        return (
+          !result.stacked?.includes(who) &&
+          got &&
+          has &&
+          got.every((n, i) => n <= has[i])
+        )
+      })
       expect(says(t, 'won')).toEqual(
-        Object.entries(t.hand!.over!.gain).map(([who, n]) => {
+        stillThere.map(([who, n]) => {
           return { at: 'won', who, word: { say: 'won', n } }
         })
       )
+    }
   })
 })
 

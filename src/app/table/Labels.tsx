@@ -25,7 +25,11 @@ export function Labels() {
   const waitedFor = lit(table, quiet)
   const byName = (who: string) =>
     all.filter(l => l.at === 'name' && l.who === who)
-  const elsewhere = all.filter(l => l.at !== 'name')
+  const elsewhere = all.filter(
+    l =>
+      l.at !== 'name' &&
+      (l.at !== 'won' || chipsIn(things, `won:${l.who}`).length)
+  )
   return (
     <>
       {table.players.map(p => {

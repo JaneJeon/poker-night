@@ -16,6 +16,7 @@ export type Act =
   | 'back' // chips nobody matched
   | 'turn' // every hidden card turns over
   | 'win'
+  | 'stack' // the owner puts their winnings into their own stacks
   | 'exchange'
   | 'lend'
   | 'free' // a place is freed
@@ -62,7 +63,8 @@ export const CHIP_MOVES: Move<ChipPlace>[] = [
   // earlier round has joined the heap.
   { from: 'heap', to: 'stacks', acts: ['back'] },
   { from: 'heap', to: 'won', acts: ['win'] },
-  { from: 'won', to: 'stacks', acts: ['tidy', 'home'], who: 'same' },
+  { from: 'won', to: 'stacks', acts: ['tidy', 'home', 'stack'], who: 'same' },
+  { from: 'stacks', to: 'won', acts: ['refused'], who: 'same' },
   { from: 'stacks', to: 'stacks', acts: ['tidy'], who: 'same' }, // levelled
   { from: 'stacks', to: 'case', acts: ['free'] }
 ]

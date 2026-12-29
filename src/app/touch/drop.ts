@@ -17,7 +17,7 @@ import {
 import type { ChipPlace } from '../things/place.ts'
 import { seatOf } from '../things/said.ts'
 import { isCard, type Card } from '../things/thing.ts'
-import { heldAt } from '../state/grip.ts'
+import { fromWon, heldAt } from '../state/grip.ts'
 import { offeredAt } from '../state/target.ts'
 import type { Offer } from '../things/offers.ts'
 import type { Hands } from './touch.ts'
@@ -35,6 +35,8 @@ export function dropChips(hands: Hands, place = placeOf(hands)) {
   const state = table.store.getState()
   const { things, table: said, hand, target } = state
   const me = said!.me!
+  const won = fromWon(hand)
+  const source = won !== undefined ? { fromWon: won } : {}
   const settles = hand?.moved ? SETTLES : GOES_OVER
   // A drag needs an offer it actually reached; a tap has a single explicit reversible destination.
   const offered = place && (!hand?.moved || target?.place === place)
@@ -58,12 +60,13 @@ export function dropChips(hands: Hands, place = placeOf(hands)) {
     table.move(given, SETTLES, { ...LET_GO, said: true })
     const back = bringBack(given, offer.place, offer.gets, me)
     table.move(back, COMES_BACK)
-    for (const k of offer.swaps) say({ t: 'swap', k, with: offer.with })
+    for (const k of offer.swaps)
+      say({ t: 'swap', k, with: offer.with, ...source })
   }
   if (offer.does === 'lend') {
     const given = handOver(things, `stacks:${offer.to}`)
     table.move(given, SETTLES, { ...LET_GO, said: true })
-    say({ t: 'lend', to: offer.to, c: offer.chips })
+    say({ t: 'lend', to: offer.to, c: offer.chips, ...source })
   }
 }
 

@@ -13,6 +13,7 @@ import { targetAtPlace } from '../state/target.ts'
 import { chipsPointedAt } from './pointed.ts'
 import { readGrip } from './read-grip.ts'
 import { targetAt } from './target.ts'
+import { collect } from './winnings.ts'
 
 export interface Pointer extends Point {
   id: number
@@ -122,12 +123,15 @@ export function createTouch({ table, layout, say }: Hands): Touch {
     store.setState({ target: targetAtPlace(store.getState(), over(hand)) })
   }
   const over = (hand: Hand) =>
-    hand.grip.is === 'chips' || hand.grip.is === 'cloth'
+    hand.grip.is === 'chips' ||
+    hand.grip.is === 'cloth' ||
+    hand.grip.is === 'won'
       ? placeUnder(layout(), heldAt(hand))
       : null
   /** What a mouse takes, and what lies on the cloth, leaves its place when it's first moved. */
   function lift({ grip }: Hand) {
     const { things, table: said, pointed } = store.getState()
+    if (grip.is === 'won') return collect(here, grip, true)
     if (grip.is === 'cloth')
       table.move(take(things, chipsIn(things, 'cloth')), 0)
     if (grip.is !== 'chips') return
@@ -181,6 +185,7 @@ export function createTouch({ table, layout, say }: Hands): Touch {
       ])
     }
     if (hand.moved) return dropChips(here)
+    if (grip.is === 'won') return collect(here, grip)
     tapChips(hand)
   }
   /** Let go without having moved: what you hold goes onto the cloth, and a chip on the cloth comes back. */
@@ -208,6 +213,8 @@ export function createTouch({ table, layout, say }: Hands): Touch {
     if (hand?.pointer !== id) return
     const { grip } = hand
     if (grip.is === 'peek') return lowerPeek(store)
+    if (grip.is === 'won' && !hand.moved)
+      return store.setState({ hand: null, target: null })
     const cards = grip.is === 'hand' ? grip.ids : 'id' in grip ? [grip.id] : []
     table.move(
       letGo(things, said!.me!),

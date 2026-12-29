@@ -32,8 +32,11 @@ export function Outlines() {
   let awaited = quiet ? [] : outlines(table, things)
   const carrying = { table, things, hand, target }
   const carried = landings(carrying)
-  if (carried.some(landing => landing.place === 'cloth'))
-    awaited = awaited.filter(outline => outline.place !== 'cloth')
+  awaited = awaited.filter(
+    outline =>
+      !(outline.place === 'cloth' || outline.of === 'stack') ||
+      !carried.some(landing => landing.place === outline.place)
+  )
   // One outline for each place: as much as is awaited there, or as you carry if that's more.
   const stacks = new Map<ChipPlace, Chips>()
   for (const { place, chips } of [...awaited.flatMap(asChips), ...carried]) {

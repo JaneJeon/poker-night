@@ -62,6 +62,7 @@ export const en: Words = {
     bet: ({ n }) => `Bet ${n}`,
     raise: ({ n }) => `Raise to ${n}`,
     'all in': ({ n }) => `All in ${n}`,
+    lend: ({ n }) => `Lend ${n}`,
     exchange: ({ exchange }, name) => {
       const withPile = !exchange || exchange.with === 'pot'
       return `Exchange with ${withPile ? 'the pile' : name(exchange.with)}`
