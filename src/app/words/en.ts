@@ -84,6 +84,7 @@ export const en: Words = {
     connectionLost: 'Connection lost. Trying again',
     noConnection: 'No connection. Try again.',
     tooManyRooms: 'No more rooms can be made right now.',
+    roomRateLimit: 'That’s a lot of new rooms. Try again in an hour.',
     yourName: 'Your name',
     typeAName: 'Type a name first.',
     nameIsTaken: 'Someone here already has that name.',

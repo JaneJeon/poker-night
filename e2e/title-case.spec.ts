@@ -1,4 +1,6 @@
-import { expect, test } from '@playwright/test'
+import { expect } from '@playwright/test'
+import { houseAddress, pressNewRoom, test } from './room-creation.ts'
+import { ROOMS_PER_HOUR } from '../src/store.ts'
 import { hand, middle } from './hand.ts'
 
 test(
@@ -97,8 +99,44 @@ test(
     await page.goBack()
     await page.waitForURL('**/new')
     await expect(page.locator('[data-case-item]')).toHaveCount(7)
-    await page.getByRole('button', { name: 'New room', exact: true }).click()
+    await pressNewRoom(
+      page,
+      page.getByRole('button', { name: 'New room', exact: true })
+    )
     await page.waitForURL('**/new/t/*')
     await expect(page.getByRole('textbox', { name: 'Your name' })).toBeVisible()
   }
 )
+
+test('the title explains a house’s room limit and a new room remains available to another house @laptop', async ({
+  page,
+  extraHTTPHeaders
+}) => {
+  const first = extraHTTPHeaders?.['x-real-ip']
+  expect(first).toBeTruthy()
+  for (let i = 0; i < ROOMS_PER_HOUR; i++) {
+    const made = await page.request.post('/rooms', {
+      headers: { 'x-real-ip': first! }
+    })
+    expect(made.status()).toBe(201)
+  }
+
+  await page.goto('/new')
+  const newRoom = page.getByRole('button', { name: 'New room', exact: true })
+  const reply = page.waitForResponse(
+    r => r.url().endsWith('/rooms') && r.request().method() === 'POST'
+  )
+  await newRoom.click()
+  const refused = await reply
+  expect(refused.status()).toBe(429)
+  expect(await refused.json()).toEqual({ no: 'many' })
+  await expect(page.getByRole('alert')).toHaveText(
+    'That’s a lot of new rooms. Try again in an hour.'
+  )
+  await expect(newRoom).toBeEnabled()
+  await expect(page).toHaveURL(/\/new$/)
+
+  await page.context().setExtraHTTPHeaders({ 'x-real-ip': houseAddress() })
+  await pressNewRoom(page, newRoom)
+  await expect(page).toHaveURL(/\/new\/t\//)
+})

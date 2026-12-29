@@ -111,7 +111,16 @@ export const roomPath = (key: string) => `/new/t/${encodeURIComponent(key)}`
 export const go = (path: string) => location.assign(path)
 export async function makeRoom() {
   const answer = await fetch('/rooms', { method: 'POST' })
-  if (!answer.ok) throw Error(answer.status === 429 ? 'full' : 'lost')
+  if (!answer.ok) {
+    if (answer.status === 429) {
+      const refusal = (await answer.json().catch(() => null)) as {
+        no?: string
+      } | null
+      if (refusal?.no === 'many' || refusal?.no === 'full')
+        throw Error(refusal.no)
+    }
+    throw Error('lost')
+  }
   const { key } = (await answer.json()) as { key: string }
   if (!key) throw Error('lost')
   return key

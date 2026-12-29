@@ -2,7 +2,7 @@
 // something is pressed is tried in the stories. Each test carries the name of its line in docs/EXPECTATIONS.md.
 import { createElement, type ComponentProps } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
   Corner,
   CornerContents,
@@ -12,6 +12,7 @@ import { Door, NAME_LENGTH } from '../../src/app/room/Door.tsx'
 import { Paper, type PaperLine } from '../../src/app/room/Paper.tsx'
 import { Sealed } from '../../src/app/room/Sealed.tsx'
 import { Title } from '../../src/app/room/Title.tsx'
+import { makeRoom } from '../../src/app/room/navigation.ts'
 import { en } from '../../src/app/words/en.ts'
 import { ko } from '../../src/app/words/ko.ts'
 import { Room } from '../../src/room.ts'
@@ -270,4 +271,21 @@ it('paper.line-says: the room sends the real chip amount even after a place is f
     { name: 'Ann', chips: 300, putAway: false, net: 0 },
     { name: 'Ben', chips: 300, putAway: true, net: 0 }
   ])
+})
+
+it('new room keeps the server’s reason for refusing a room', async () => {
+  for (const [body, reason] of [
+    [{ no: 'many' }, 'many'],
+    [{ no: 'full' }, 'full'],
+    [{ no: 'unknown' }, 'lost']
+  ] as const) {
+    vi.stubGlobal('fetch', () =>
+      Promise.resolve(Response.json(body, { status: 429 }))
+    )
+    try {
+      await expect(makeRoom()).rejects.toThrow(reason)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  }
 })

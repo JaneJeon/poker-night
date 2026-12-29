@@ -1,10 +1,10 @@
 import {
   expect,
-  test,
   type Browser,
   type Page,
   type TestInfo
 } from '@playwright/test'
+import { pressNewRoom, test } from './room-creation.ts'
 import { still } from './stills.ts'
 
 const button = (page: Page, name: string) =>
@@ -143,7 +143,7 @@ async function playWinnings(
     })
   try {
     await page.goto('/new')
-    await button(page, 'New room').click()
+    await pressNewRoom(page, button(page, 'New room'))
     await sit(page, 'Player One')
     await laptop.goto(page.url())
     await sit(laptop, 'Player Two')
