@@ -30,11 +30,11 @@ The model is `MODEL.md`. Each break names the line of `docs/EXPECTATIONS.md` it 
 - **Where:** `src/engine.ts`: `hand.pot` holds this round's bets too, and `seat.put` is only an amount. An exchange "with the pile", and change for a chip that is too big, can be paid out of chips the screen shows on someone's bet spot. P17 offers ten whites from a pile that shows four.
 - **Should be:** an exchange with the pile reaches only the heap: the pot less what stands on bet spots. If the heap cannot make it, the exchange is with a person.
 
-## 4. The pile means "bet" on your turn and "exchange" otherwise (plan)
+## 4. The pile means "bet" on your turn and "exchange" otherwise (decided, with a risk)
 
-- **Breaks:** `exchange.heap-takes-no-bet`, `cloth.apart-from-bet-spot`
-- **Where:** the old model said the pile takes bets on your turn and nothing else. The plan keeps the pile as a drop target and adds a bet spot.
-- **Should be:** your bet spot takes bets. The heap takes exchanges. Neither ever does the other.
+- **Names:** `pile.on-turn-is-a-bet`, `pile.off-turn-is-an-exchange`, `pile.outline-says-which`
+- **Decided on 29 December:** on your turn chips put on the pile are a bet. So the same gesture means two things, by whose turn it is.
+- **What keeps it honest:** while the chips are over the heap, the place shows which it will be. On your turn there is no way to exchange with the heap by carrying; the main button and other people's stacks remain.
 
 ## 5. What somebody won melts into their stacks (app). The plan's heap locks it away (plan)
 
@@ -93,13 +93,13 @@ The model is `MODEL.md`. Each break names the line of `docs/EXPECTATIONS.md` it 
 
 ## 15. Where chips go when they leave the table (plan)
 
-- **Breaks:** `chip.only-listed-moves`, `chip.count-is-constant`, `place.no-second-helping`, `leave.back-with-what-you-left-with`
+- **Breaks:** `chip.only-listed-moves`, `chip.count-is-constant`, `place.no-second-helping`, `gone.back-with-what-they-left-with`
 - **Where:** the plan says a chip leaves the case only when somebody sits down. It does not say chips go back when somebody leaves or a new evening starts, nor that coming back is not sitting down.
 
 ## 16. Small things
 
 - **A button under the finger** (plan): "Call" and then "Deal" can stand in the same spot. Breaks `button.must-have-stood`.
-- **Two raps for a check** (app): on a phone two quick taps on bare cloth say "Check" for good. Keep it only if a tap that misses a stack cannot count as a rap. Breaks nothing yet; watch `check.two-raps` with `finger.fast-taps-all-count`.
+- **Two raps for a check** (app): on a phone two quick taps on bare cloth say "Check" for good. Keep it only if a tap that misses a stack cannot count as a rap. Decided: raps count only with a mouse (`check.two-raps`).
 - **The unit sign** (app): buttons still carry a small ring after the number (P8, P25) and the table no longer does.
 - **Unsaid chips of someone who dropped off** (app, not checked): do the others still see them lifted? Breaks `lost.others-see-away` if so.
 
@@ -110,7 +110,7 @@ The model is `MODEL.md`. Each break names the line of `docs/EXPECTATIONS.md` it 
 These were found on 29 December from laptop stills and the code. Nobody has re-checked them against the new model.
 
 - A name is lit right after its owner acts (`sign.lit-only-waited-for`).
-- The door is a picture and nothing in the case can be lifted (`door.case-can-be-touched`). The case shows colours the table does not have.
+- The door is a picture and nothing in the case can be lifted (`title.case-can-be-touched`). The case shows colours the table does not have.
 - The deck is cut off at the left edge when the left place deals, and changes size (`deck.lies-with-dealer`).
 - Your hidden cards are reordered when the last one comes (`card.order-kept`).
 - Korean: one word for a bet and for a round; the word after an act is not the word that was pressed (`other.word-is-what-was-said`); dealing is called a turn (`deal.is-not-a-turn`); a line with a name and no particle that reads as its opposite. All Korean needs one native reader.
@@ -124,3 +124,16 @@ Each needs two frames, before and after one act.
 - Do both halves of an exchange travel from real chips? (`exchange.both-halves-move`)
 - While carrying, is the sign on the place itself? (`chip.outline-where-it-can-go`)
 - Does a card dragged to a spot leave the others still? (`pick.others-hold-still`)
+
+## The room side, against the plan for it
+
+Not ranked against the list above. Each is a hole in the plan of 29 December for rooms, with the line that fills it.
+
+- **Back as Leave cannot be final.** A swipe from the edge is an accident, and from a chat app "back" often just closes the view. `leave.is-soft`, `close.is-away`.
+- **Coming back on "another device" is the usual case on a phone**, because chat apps open links in a browser of their own. `place.take-back-when-not-here`, `name.one-of-each`.
+- **The title has to list your rooms**, or an accidental Leave cannot be undone. `title.lists-your-rooms`.
+- **Language is needed before the corner exists.** `language.before-sitting`.
+- **Alone in a new room there is nothing to do.** `room.alone-shows-send`.
+- **The corner can hide your turn.** `corner.never-covers-you`.
+- **"Start over" while a gone person still has chips.** `evening.start-over-not-otherwise`.
+- **Today's app** still has "Finish for everyone" and leaving that takes your chips at once (`RULES.md` says so too). `corner.no-finish-for-all`, `leave.is-soft`. `RULES.md` needs the same change when the engine has it.

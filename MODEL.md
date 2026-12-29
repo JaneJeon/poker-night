@@ -1,6 +1,6 @@
 # The table: what lies on it and what people expect of it
 
-Last change folded in: 29 December 2026. Chips and cards have places and a list of moves, said and unsaid are told apart, a finger and a mouse are one hand, rooms and people are in.
+Last change folded in: 29 December 2026. Chips and cards have places and a list of moves, said and unsaid are told apart, a finger and a mouse are one hand, rooms, people and the screens are in.
 
 This page is the model. Three pages hang on it:
 
@@ -48,8 +48,8 @@ Black is 50, red is 10, white is 1. A colour stands in stacks of ten at most, ea
 | A person's **stacks** | Theirs, at rest | That person's |
 | Their **fingers** | Taken up, being carried | Still theirs, unsaid |
 | The **cloth** in front of them | Laid out for a bet, not said | Still theirs, unsaid |
-| Their **bet spot** | What they bet this round. On a laptop: their side of the heap. On a phone: one fixed column in their row, by their chips. | The pile's, said |
-| The **heap** in the middle | Everything bet in earlier rounds, and the antes | The pile's |
+| Their **bet spot** | What they bet this round, whichever way they said it. On a laptop: their side of the heap. On a phone: one fixed column in their row, by their chips. | The pile's, said |
+| The **heap** in the middle | Everything bet in earlier rounds, and the antes. Its number counts the heap alone | The pile's |
 | A **won heap** beside someone's stacks | What they just won, until the next deal | That person's |
 
 The other people see less of your unsaid chips than you do: for them, what is in your fingers or on your cloth shows as lifted on your own stacks. So your stacks' number and theirs for you can differ, and each is right for the screen it is on.
@@ -62,17 +62,18 @@ These are all the moves there are. Anything else is a fault.
 | Stacks to fingers | The owner touches their own stack, any time |
 | Fingers to the stack they came from | Let go where nothing takes them, or over your own stacks |
 | Fingers to cloth, cloth to fingers | Only on your turn, only chips that may be bet now |
-| Cloth, fingers or stacks to bet spot | You say a bet: the button, or putting the chips on your bet spot. Only on your turn, only an amount the rules allow |
-| Fingers to another person's stacks or the heap, and equal worth back from there | An exchange. Any time. Both halves at once |
+| Cloth, fingers or stacks to bet spot | You say a bet: the button, or putting the chips on your bet spot or the heap. Only on your turn, only an amount the rules allow |
+| Fingers to another person's stacks, and equal worth back from there | An exchange. Any time. Both halves at once |
+| Fingers to the heap, and equal worth back from it | An exchange, when it is not your turn. On your turn chips put on the heap are a bet and go to your bet spot |
 | Fingers to the outline of someone who is out of chips | Lending |
 | Stacks to heap | The ante, when the dealer says "Next hand" |
 | Bet spot to heap | When the next card is dealt, or the last bet is answered |
 | Bet spot to its owner's stacks | Chips nobody matched, before the hands are read |
 | Heap to won heap | At the end, after the hands can be read |
 | Won heap to its owner's stacks | The winner touches it, or the next deal |
-| Stacks to case | Someone leaves for good, or a new evening starts |
+| Stacks to case | A gone person's place is freed, or a new evening starts |
 
-Never: taken from the middle of a stack. Moved by anyone but the owner. Bet onto the heap directly. Exchanged with a bet spot. A stack moving over because its neighbour emptied.
+Never: taken from the middle of a stack. Moved by anyone but the owner. Left lying in the heap as this round's bet. Exchanged with a bet spot. A stack moving over because its neighbour emptied.
 
 ## Cards
 
@@ -103,14 +104,35 @@ The deck lies with the dealer for the whole hand, then goes to the winner. It is
 
 | Thing | What it is |
 |---|---|
-| **Room** | One table. A link is the room: whoever has the link can come to its door. It lasts for the evening |
-| **Place** | One side of the table: a name, stacks, cards. A room has four |
-| **Person** | Someone at a place. **Here**: the table can reach them. **Away**: it cannot, and their place, stacks and cards stay exactly as they are. **Gone**: they said they are leaving, their chips went with them, and the place is free |
+| **Room** | One table. Its link is the room: whoever has the link can come to its door |
+| **Place** | One side of the table: a name, stacks, cards. A room has four. A place is free, or it is somebody's |
+| **Person** | Whoever a place belongs to. **Here**: the table can reach them. **Away**: it cannot (the page closed, the connection dropped). **Gone**: they said "Leave" |
+| **Evening** | From the first hand until six quiet hours have passed, or "Start over" |
 
-- Sitting down in a free place brings 300 from the case, once. Coming back is not sitting down: you get your own place and what lies there.
-- "Away" is a plain label by the name. Nothing of an away person is dimmed, moved or taken.
-- When the table waits for someone away, the others can go on without them, as `RULES.md` says.
+Being away or gone changes nothing that lies at a place. For play the two are the same: no cards at the next deal, no ante, and if the table waits for them during a hand the others can go on without them, as `RULES.md` says. The one difference: a gone person's place can be freed. Freeing is the only step that moves anything: their chips go to the case and the place is free. It is done at that place, by someone who is here.
+
+- Sitting down in a free place brings 300 from the case, once an evening. Coming back is not sitting down: you get your place and what lies there, and cards from the next deal.
+- A place whose person is not here can be taken back at the door under its name, from any device. That is how someone returns whose phone forgot them.
+- "Away" and the word for gone are plain labels by the name.
 - The practice table is not a room. It has no link and nobody else can come to it.
+
+**An action belongs to the thing it acts on.** What acts on a chip, a card or a place is done there. The table's corner holds only what belongs to the table as a whole: its people and how each stands this evening, "Send the link", the order of hands, the language, and, set apart, "Leave". There is no sitting out and no ending the evening for everyone.
+
+The screens, and every way between them:
+
+| From | By | To |
+|---|---|---|
+| Title | "Make a room" | That room's table, at your place |
+| Title | A room listed there, because this device has a place in it | Your place at that table |
+| Title | The practice table | The practice table |
+| A link, with no place there | | That room's door |
+| A link, with a place there | | Your place at that table |
+| Door | Sitting down, or taking back your place | The table |
+| Door | Back | Title |
+| Table | "Leave", or back | Title. You are gone, softly |
+| Table | Reload | The same table |
+| Table | Closing the page | Nothing on screen. You are away |
+| Table | Opening or closing the corner | The same table, with or without the corner over part of it |
 
 ## Not things, and how each shows
 
@@ -131,7 +153,7 @@ The deck lies with the dealer for the whole hand, then goes to the winner. It is
 | Bet 4, Raised to 12, Called, All in 295 | The chips on that person's bet spot |
 | Checked | Nothing: no chip moved. It stands by the name until the next bet or card |
 | Folded | The folded cards |
-| 1st, Away | The name |
+| 1st, Away, the word for gone | The name |
 | Round 1, Round 2, Last round | The heap |
 | Your turn | Your place: it is your lit name |
 | Pick two, Show these two | The two spots and the cards in them |
@@ -162,4 +184,4 @@ When something looks wrong, find its sentence in `docs/EXPECTATIONS.md`.
 
 ## Why this page grew
 
-It was shorter. It grew by the two lists of moves and the section on people and rooms, because "which moves exist" and "what does away mean" were being decided in code. The walk through an evening moved out to `docs/EXPECTATIONS.md`.
+It was shorter. It grew by the two lists of moves, the section on people and rooms and the table of screens, because "which moves exist", "what does away mean" and "where does Leave take you" were being decided in code. The walk through an evening moved out to `docs/EXPECTATIONS.md`.
