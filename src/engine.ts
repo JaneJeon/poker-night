@@ -257,6 +257,8 @@ export function options(t: Table, id: string): Options | null {
   // Nothing to gain from betting more than anyone still in could match.
   const rival = Math.max(0, ...live(h).filter(o => o !== s).map(o => o.bet + chipsOf(t, o)))
   max = Math.min(max, rival)
+  // Nobody goes all in in round 1: not by raising, and not because someone's bet was too big for them to call.
+  if (h.street === 1) max = Math.min(max, ...live(h).filter(o => chipsOf(t, o) > 0).map(o => o.bet + chipsOf(t, o) - 1))
   const min = h.high + 1
   return { call: Math.min(h.high - s.bet, chips), check: h.high === s.bet, min, max: max >= min ? max : 0 }
 }

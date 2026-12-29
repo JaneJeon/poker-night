@@ -2,6 +2,7 @@
 import { CSS, ART } from '../src/page.ts'
 const src = await Bun.file('src/client.ts').text(), a = src.indexOf('  const FIG: Any'), b = src.indexOf('  // Chips seen from the side')
 const js = new Bun.Transpiler({ loader: 'ts' }).transformSync(`const R = ['2','3','4','5','6','7','8','9','10','J','Q','K','A'];\n${src.slice(a, b)}\nreturn face`.replace('return face', 'globalThis.face = face'))
+;(globalThis as any).matchMedia = () => ({ matches: process.env.BIG === '1' })
 new Function(js)()
 const face = (globalThis as any).face as (c: number) => string
 const card = (c: number) => `<span class="card ${(c & 3) === 1 || (c & 3) === 2 ? 'r' : 'k'}">${face(c)}</span>`

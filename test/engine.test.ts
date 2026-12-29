@@ -167,6 +167,37 @@ describe('betting', () => {
       expect(t.hand!.street as number).toBe(street)
     }
   })
+  test('nobody goes all in in round 1, by raising or by calling', () => {
+    const t = table([30, 200, 200]), h = t.hand!
+    chooseAll(t)
+    to(t, 1)
+    E.act(t, turn(t), { k: 'raise', to: 4 })
+    nope(() => E.act(t, turn(t), { k: 'raise', to: 29 }), 'size') // p0 has 29 after the ante, so 29 would take all of it
+    E.act(t, turn(t), { k: 'raise', to: 28 })
+    while (h.street === 1) E.act(t, turn(t), { k: 'call' })
+    expect(t.players[0].chips).toBe(1)
+    // The limit belongs to round 1. In round 2 the last chip can go in.
+    while (turn(t) !== 'p0') E.act(t, turn(t), { k: 'check' })
+    E.act(t, 'p0', { k: 'raise', to: 1 })
+    expect(t.players[0].chips).toBe(0)
+  })
+  test('in round 1, the limit goes up again once the person it protected folds', () => {
+    const t = table([10, 200, 100])
+    chooseAll(t)
+    to(t, 1)
+    E.act(t, turn(t), { k: 'raise', to: 4 })
+    while (turn(t) !== 'p0') E.act(t, turn(t), { k: 'call' })
+    expect(E.options(t, 'p0')!.max).toBe(8)
+    E.act(t, 'p0', { k: 'fold' })
+    const o = t.hand!.street === 1 ? E.options(t, turn(t))! : null
+    if (o) expect(o.max).toBe(98)
+  })
+  test('with one chip left after the ante, round 1 is only checks', () => {
+    const t = table([2, 200, 200])
+    chooseAll(t)
+    to(t, 1)
+    expect(E.options(t, turn(t))!.max).toBe(0)
+  })
   test('the last round has no limit', () => {
     const t = table([200, 200, 200])
     chooseAll(t)
@@ -247,8 +278,8 @@ describe('all in', () => {
   test('nobody is asked to act when there is no one left to bet against', () => {
     const t = table([10, 200, 200]), h = t.hand!
     chooseAll(t)
-    to(t, 1)
-    while (h.street === 1) { const id = turn(t); E.act(t, id, h.high === 0 ? { k: 'raise', to: 4 } : id !== 'p0' && h.high < 50 ? { k: 'raise', to: 50 } : { k: 'call' }) }
+    to(t, 2)
+    while (h.street === 2) { const id = turn(t); E.act(t, id, h.high === 0 ? { k: 'raise', to: 4 } : id !== 'p0' && h.high < 50 ? { k: 'raise', to: 50 } : { k: 'call' }) }
     expect(t.players[0].chips).toBe(0)
     E.act(t, turn(t), { k: 'fold' })
     expect(h.over?.showdown).toBe(true) // the other two turn their cards over; no free win for the short stack
@@ -317,9 +348,11 @@ test('60,000 random hands: chips never appear or vanish, hands always end, hidde
         } else {
           const id = turn(t), o = E.options(t, id)!, roll = rng(10)
           if (h.high === 0 && h.street < 3) expect(o.max).toBeLessThanOrEqual(4)
+          const had = h.street === 1 ? t.players.filter(p => p.chips > 0).map(p => p.id) : []
           if (roll < 3 && o.max) E.act(t, id, { k: 'raise', to: o.min + rng(rng(3) ? Math.min(6, o.max - o.min + 1) : o.max - o.min + 1) })
           else if (o.check) E.act(t, id, { k: 'check' })
           else E.act(t, id, { k: roll < 8 ? 'call' : 'fold' })
+          for (const p of had) expect(t.players.find(q => q.id === p)!.chips).toBeGreaterThan(0) // round 1 never takes a last chip
         }
         const inPot = h.over ? 0 : h.seats.reduce((a, s) => a + s.paid, 0)
         expect(t.players.reduce((a, p) => a + p.chips, 0) + inPot).toBe(total)

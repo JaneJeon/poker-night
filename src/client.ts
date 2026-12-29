@@ -22,7 +22,7 @@ export function client() {
       yourTurn: 'Your turn', turn: (n: Any) => `${n}’s turn`, choose: 'Pick two to show', chosen: 'Tap a card to change your mind', chooseGo: 'Show these two',
       wait: (n: Any) => `Waiting for ${n}`, choosing: (n: Any) => `Waiting for ${n}`, rounds: ['Choosing', 'Round 1', 'Round 2', 'Last round'], sees: 'Everyone sees', only: 'Only you',
       fold: 'Fold', sure: 'Fold anyway?', free: 'Checking is free', check: 'Check', call: 'Call', bet: 'Bet', raise: 'Raise', allin: 'All in', most: 'Max', cap: 'Opening bet: 4 at most',
-      raiseTo: (n: Any, all: Any) => `Raise\u00a0to\u00a0${all}`, betGo: (n: Any) => `Bet\u00a0${n}`, clear: 'Take all back', undo: 'Tap a chip to take it back', one: (n: Any) => `Take back ${n}`, howBet: 'Tap your chips to bet', howRaise: 'Tap your chips to raise', shown: 'Show', noBlack: 'No black chips in round 1', chip: { k: 'Black', r: 'Red', w: 'White' },
+      raiseTo: (n: Any, all: Any) => `Raise\u00a0to\u00a0${all}`, betGo: (n: Any) => `Bet\u00a0${n}`, clear: 'Take all back', undo: 'Tap a chip to take it back', one: (n: Any) => `Take back ${n}`, howBet: 'Tap your chips to bet', howRaise: 'Tap your chips to raise', shown: 'Show', noBlack: 'No black chips in round 1', noAllin: (n: Any, x: Any) => (n ? `${n} has ${x} left. ` : '') + 'No all-ins in round 1', chip: { k: 'Black', r: 'Red', w: 'White' },
       did: { fold: 'Folded', check: 'Checked', call: 'Called', bet: 'Bet', raise: 'Raised to' }, dealer: 'Dealer', ready: 'Ready', picking: 'Choosing',
       deal: 'Deal', next: (n: Any) => `${n} deals next`, won: (n: Any, k: Any) => `${n} won ${k}`, iWon: (k: Any) => `You won ${k}`, allFold: 'Everyone else folded',
       suit: 'Same hand, so the suit decides', main: 'Main pot', side: 'Side pot', show: 'Show cards',
@@ -48,7 +48,7 @@ export function client() {
       yourTurn: '내 차례', turn: (n: Any) => `${n} 차례`, choose: '공개할 두\u00a0장을 고르세요', chosen: '바꾸려면 카드를 누르세요', chooseGo: '이 두 장 공개',
       wait: (n: Any) => `${n} 오면 시작해요`, choosing: (n: Any) => `${n}만 고르면 돼요`, rounds: ['카드 고르기', '첫 번째 베팅', '두 번째 베팅', '마지막 베팅'], sees: '모두에게 보여요', only: '나에게만 보여요',
       fold: '다이', sure: '그래도 다이', free: '체크하면 칩을 안 내도 돼요', check: '체크', call: '콜', bet: '베팅', raise: '레이즈', allin: '올인', most: '최대', cap: '먼저 걸 때는 흰 칩 4개까지',
-      raiseTo: (n: Any) => `레이즈 +${n}`, betGo: (n: Any) => `베팅 ${n}`, clear: '모두 빼기', undo: '이 칩을 누르면 하나씩 빠져요', one: (n: Any) => `${n} 빼기`, howBet: '베팅하려면 칩을 누르세요', howRaise: '더 올리려면 칩을 누르세요', shown: '공개', noBlack: '첫 번째 베팅에는 검은 칩을 안 써요', chip: { k: '검은 칩', r: '빨간 칩', w: '흰 칩' },
+      raiseTo: (n: Any) => `레이즈 +${n}`, betGo: (n: Any) => `베팅 ${n}`, clear: '모두 빼기', undo: '이 칩을 누르면 하나씩 빠져요', one: (n: Any) => `${n} 빼기`, howBet: '베팅하려면 칩을 누르세요', howRaise: '더 올리려면 칩을 누르세요', shown: '공개', noBlack: '첫 번째 베팅에는 검은 칩을 안 써요', noAllin: (n: Any, x: Any) => (n ? `${n} 칩이 ${x}개 남았어요. ` : '') + '첫 번째 베팅에서는 올인을 안 해요', chip: { k: '검은 칩', r: '빨간 칩', w: '흰 칩' },
       did: { fold: '다이', check: '체크', call: '콜', bet: '베팅', raise: '레이즈, 총' }, dealer: '선', ready: '골랐어요', picking: '고르는 중',
       deal: '카드 돌리기', next: (n: Any) => `다음 선: ${n}`, won: (n: Any, k: Any) => `${n} 승리 +${k}`, iWon: (k: Any) => `이겼어요! +${k}`, allFold: '나머지 모두 다이',
       suit: '같은 패라서 무늬로 결정', main: '판돈', side: '추가 판돈', show: '내 카드 보여주기',
@@ -96,11 +96,37 @@ export function client() {
     K: 'M68 131l0 26l25-1l0 227l-27 0l0 27l76 0l0-27l-20 0l0-65l33-43l44 108l-28 0l0 27l84 0l0-27l-23 0l-59-139l60-88l18 0l0-25l-80 0l0 25l26 0l-75 108l0-108l20 0l0-25z',
     A: 'M69 415l0-24l24 0l50-261l29 0l56 261l19 0l0 24l-65 0l0-24l17 0l-7-40l-66 0l-5 40l18 0l0 24zM187 322l-29-139l-27 139z',
   }
+  // Bee's jumbo-index deck (No. 77), for phones: the same cards with letters you can read at arm's length, and the
+  // picture small inside its blue frame. Every letter is one even line, so these are the lines, traced from photos.
+  const BIG: Any = {
+    2: 'M-6.4 7.1C-6.2 3.4-3.6 1.3.2 1.3C4.2 1.3 6.7 3.6 6.7 6.8C6.7 10.4 4 11.5.4 12.8C-3.6 14.2-6 16-6.1 20.7H6.1V15.4',
+    3: 'M-6.4 6.5V1.3H7M6.2 1.9L-5.5 10.1M-2.6 8.6C-1.2 8.1 0 8.1.9 8.2C4.6 8.6 6.7 11.1 6.7 14.4C6.7 18.2 3.9 20.7 0 20.7C-3.9 20.7-6.6 18.2-6.8 13.9',
+    4: 'M3.6 0V20.8M3 1.1L-7.1 13.6V14.7H8.4M-.9 20.8H8.2',
+    5: 'M7.2 1.3H-4.7L-5.5 11.2M-5.2 10.3C-3.9 9-2 8.3.2 8.3C4.2 8.3 6.6 11 6.6 14.5C6.6 18.3 3.9 20.7 0 20.7C-3.8 20.7-6.2 18.6-6.5 14.7',
+    6: 'M-6.5 14.7C-6.5 11-3.7 8.6.3 8.6S6.9 11 6.9 14.7S4.2 20.7.3 20.7S-6.5 18.4-6.5 14.7C-7.6 7-5.8 1.3-.2 1.3C3.6 1.3 6.2 3.2 6.9 7',
+    7: 'M-6.5 6.8V1.3H7.7M6.7 1.3C3.3 6 1 13 .9 22',
+    8: 'M-.1 11.2C-4 11.2-6.3 9.3-6.3 6.3S-3.8 1.3-.1 1.3S6.1 3.3 6.1 6.3S3.8 11.2-.1 11.2C-4.4 11.2-7 13-7 16S-4.3 20.7 0 20.7S7 19 7 16S4.2 11.2-.1 11.2',
+    9: 'M6.5 7.3C6.5 11 3.7 13.4-.3 13.4S-6.9 11-6.9 7.3S-4.2 1.3-.3 1.3S6.5 3.6 6.5 7.3C7.6 15 5.8 20.7.2 20.7C-3.6 20.7-6.2 18.8-6.9 15',
+    10: 'M-8 0V22M-3 7.2C-3 3.3-.8 1.3 2.5 1.3S8 3.3 8 7.2V14.8C8 18.7 5.8 20.7 2.5 20.7S-3 18.7-3 14.8Z',
+    J: 'M3.2 1.2V14.8C3.2 18.6.9 20.7-2 20.7S-6.7 18.7-6.7 15.2V14.2M-1.6 1.2H7.9',
+    Q: 'M-6.9 7.3C-6.9 3.4-4.7 1.3-.8 1.3S5.5 3.4 5.5 7.3V14.2C5.5 18.1 3.2 20.2-.8 20.2S-6.9 18.1-6.9 14.2ZM-9.6 17C-8 14.7-5.5 13.9-3 14.3C1.5 15 3.1 18.9 6 20.5C7.3 21.2 8.6 21.3 10 21.2',
+    K: 'M-5.9 1.2V20.8M-10.3 1.2H-1.4M-10.3 20.8H-1.4M1.6 1.2H10.4M1.6 20.8H10.5M6 1.2L-5.9 14.4M-1.4 9.2L6.2 20.8',
+    A: 'M-5.9 20.8L-.4 1M.5 1L5.9 20.8M-1.8.7H1.9M-4.2 14H4.2M-9.9 20.8H-2M1.9 20.8H9.9',
+  }
   // Where the pips sit differs a little by suit: clubs are wider, so their columns stand closer in.
   const SUIT: Any = [[27.6, .407, .417, 28.4], [25, .41, .443, 28.4], [25, .41, .41, 28.4], [25, .352, .44, 28.4]]
   const TWO = [[0, 25.5], [0, 114.5]], FOUR = [[1, 25.5], [1, 114.5]], SIX = [...FOUR, [1, 70]], TEN = [...FOUR, [1, 54.9], [1, 85.1]]
   const SPOTS: Any = { 2: TWO, 3: [...TWO, [0, 70]], 4: FOUR, 5: [...FOUR, [0, 70]], 6: SIX, 7: [...SIX, [0, 47.7]], 8: [...SIX, [0, 47.7], [0, 92.3]], 9: [...TEN, [0, 70]], 10: [...TEN, [0, 40.2], [0, 99.8]], A: [[0, 70]] }
-  const face = (c: number) => `<svg viewBox="0 0 100 140" aria-hidden="true">${full(c)}</svg>`
+  // Big letters wherever the screen is small: a phone either way up.
+  const small = matchMedia('(max-width:899px),(max-height:519px)')
+  const face = (c: number) => `<svg viewBox="0 0 100 140" aria-hidden="true">${small.matches ? jumbo(c) : full(c)}</svg>`
+  const court = (s: number, j: number, x: number, y: number, w: number, h: number) => `<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="${s * 280} ${j * 455} 280 455" preserveAspectRatio="none"><image href="/art/ART.webp" width="1120" height="1365"/></svg>`
+  function jumbo(c: number) {
+    const r = R[c >> 2], s = c & 3, pip = (x: number, y: number, z = 12.6) => `<use href="#s${s}" width="${z}" height="${z}" transform="${y > 70 ? `rotate(180 ${x} ${y}) ` : ''}translate(${x - z / 2} ${y - z / 2})"/>`
+    const corner = `<path d="${BIG[r]}" transform="translate(13.2 7.4)" fill="none" stroke="currentColor" stroke-width="${'JQKA'.includes(r) ? 2.8 : 2.6}"/>${pip(12.9, 47.5, 21.5)}`
+    const middle = c === 51 ? '<use href="#ace" width="100" height="140" transform="translate(27.5 38.5) scale(.45)"/>' : SPOTS[r]?.flatMap(([side, y]: number[]) => { const v = 70 + (y - 70) * 0.66; return side ? [pip(36.5, v), pip(63.5, v)] : [pip(50, v)] }).join('') ?? court(s, (c >> 2) - 9, 25.4, 28.6, 49.2, 82.8)
+    return `${corner}<g transform="rotate(180 50 70)">${corner}</g>${middle}<rect x="25.4" y="28.6" width="49.2" height="82.8" rx=".8" fill="none" stroke="#1d4693" stroke-width=".9"/>`
+  }
   function full(c: number) {
     const r = R[c >> 2], s = c & 3, court = (c >> 2) - 9, [col, w, h, y0] = SUIT[s] // J Q K are 0 1 2
     const big = s > 2 ? 28.1 : 27, pip = (x: number, y: number) => `<use href="#s${s}" width="${big}" height="${big}" transform="${y > 70 ? `rotate(180 ${x} ${y}) ` : ''}translate(${x - big / 2} ${y - big / 2})"/>`
@@ -609,16 +635,34 @@ export function client() {
     if (next < Infinity) soon = setTimeout(draw, next - now + 60)
   }
 
-  let audio: Any = null
-  addEventListener('pointerdown', () => { if (!audio) { try { (navigator as Any).audioSession.type = 'ambient' } catch {} audio = new AudioContext(); load().catch(() => {}) } audio.resume() }, { passive: true })
+  // iPhones let a page make sound only from the moment a finger lifts, not when it lands. And after a trip to
+  // another app, Safari can leave the old sound engine stuck for good, so if asking once didn't help, start a new one.
+  let audio: Any = null, asked = 0
+  function listen() {
+    if (audio?.state === 'running') return
+    const now = performance.now()
+    if (audio && now - asked < 350) return
+    if (audio && asked) { audio.close().catch(() => {}); audio = null }
+    if (!audio) { try { (navigator as Any).audioSession.type = 'ambient' } catch {} audio = new AudioContext() }
+    asked = now
+    audio.resume().catch(() => {})
+    if (!tape) load().catch(() => {})
+  }
+  for (const e of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(e, listen, { capture: true, passive: true })
+  // The very first tap is still waking the engine up when its own sound is due, so that one waits a moment.
+  function when(play: () => void) {
+    if (doc.hidden || !audio) return
+    if (audio.state === 'running' && tape) return play()
+    const mine = audio, until = performance.now() + 400, again = () => { if (mine !== audio || performance.now() > until) return; mine.state === 'running' && tape ? play() : setTimeout(again, 25) }
+    again()
+  }
   function chime(notes: number[]) {
-    if (audio?.state !== 'running') return
-    notes.forEach((f, i) => {
+    when(() => notes.forEach((f, i) => {
       const o = audio.createOscillator(), g = audio.createGain(), at = audio.currentTime + i * 0.13
       o.type = 'triangle'; o.frequency.value = f
       g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(0.16, at + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, at + 0.4)
       o.connect(g).connect(audio.destination); o.start(at); o.stop(at + 0.42)
-    })
+    }))
   }
 
   // Real recordings of chips and cards (Kenney's Casino Audio, public domain), one after another on one short
@@ -633,11 +677,12 @@ export function client() {
     zero = i / tape.sampleRate - 0.05
   }
   function sound(i: number, ms: number, loud: number, long = 0.24) {
-    if (audio?.state !== 'running' || !tape || doc.hidden) return
-    const src = audio.createBufferSource(), g = audio.createGain()
-    src.buffer = tape; src.playbackRate.value = 0.95 + Math.random() * 0.1; g.gain.value = loud
-    src.connect(g).connect(audio.destination)
-    src.start(audio.currentTime + ms / 1000, Math.max(0, zero + 0.25 + i * 0.25), long)
+    when(() => {
+      const src = audio.createBufferSource(), g = audio.createGain()
+      src.buffer = tape; src.playbackRate.value = 0.95 + Math.random() * 0.1; g.gain.value = loud
+      src.connect(g).connect(audio.destination)
+      src.start(audio.currentTime + ms / 1000, Math.max(0, zero + 0.25 + i * 0.25), long)
+    })
   }
   const any = (n: number) => Math.floor(Math.random() * n)
   function clack(ms: number, loud: number) {
@@ -648,11 +693,12 @@ export function client() {
   }
   const flick = (ms: number) => sound(8 + any(4), ms, 0.32), riffle = (ms: number) => sound(12, ms, 0.4, 1)
   function knock(ms: number) {
-    if (audio?.state !== 'running') return
-    const o = audio.createOscillator(), g = audio.createGain(), at = audio.currentTime + ms / 1000
-    o.frequency.setValueAtTime(170, at); o.frequency.exponentialRampToValueAtTime(75, at + 0.06)
-    g.gain.setValueAtTime(0.5, at); g.gain.exponentialRampToValueAtTime(0.001, at + 0.09)
-    o.connect(g).connect(audio.destination); o.start(at); o.stop(at + 0.1)
+    when(() => {
+      const o = audio.createOscillator(), g = audio.createGain(), at = audio.currentTime + ms / 1000
+      o.frequency.setValueAtTime(170, at); o.frequency.exponentialRampToValueAtTime(75, at + 0.06)
+      g.gain.setValueAtTime(0.5, at); g.gain.exponentialRampToValueAtTime(0.001, at + 0.09)
+      o.connect(g).connect(audio.destination); o.start(at); o.stop(at + 0.1)
+    })
   }
 
   // ------------------------------------------------------------------ keeping a human pace
@@ -747,9 +793,9 @@ export function client() {
     lock = { released: false } // stands in while the browser answers
     try { lock = await (navigator as Any).wakeLock.request('screen') } catch { lock = null }
   }
-  doc.addEventListener('visibilitychange', () => { if (doc.visibilityState === 'visible') { tries = 0; connect(); check(2500); wake() } })
+  doc.addEventListener('visibilitychange', () => { if (doc.visibilityState === 'visible') { tries = 0; connect(); check(2500); wake(); if (audio?.state !== 'running') audio?.resume().catch(() => {}) } })
 
-  const at = () => ({ no: S.hand?.no, n: S.hand?.n }), soft = (k: string, v: Any, ms: number) => { ui[k] = v; draw(); setTimeout(() => { ui[k] = ''; draw() }, ms) }
+  const at = () => ({ no: S.hand?.no, n: S.hand?.n }), fades: Any = {}, soft = (k: string, v: Any, ms: number) => { ui[k] = v; draw(); clearTimeout(fades[k]); fades[k] = setTimeout(() => { ui[k] = ''; draw() }, ms) }
   const hold = (x: number) => { ui.x = x; navigator.vibrate?.(8); if (ws?.readyState === 1) ws.send(JSON.stringify({ t: 'hold', x })); draw() }
   const go: Any = {
     mark(c: string) { const n = +c; ui.sel = ui.sel.includes(n) ? ui.sel.filter((x: number) => x !== n) : [...ui.sel, n].slice(-2); draw() },
@@ -767,7 +813,11 @@ export function client() {
       if (o && !black && room >= +n) { ui.sure = false; ui.why = ''; return hold(ui.x + +n) }
       if (o) {
         b.animate([0, -4, 4, -3, 3, 0].map(x => ({ translate: `${x}px 0` })), { duration: 240 })
-        return soft('why', black ? T.noBlack : S.hand.high === 0 && S.hand.street < 3 ? T.cap : '', 2200)
+        // In round 1 the limit is whatever keeps everyone from going all in, so name the person it depends on.
+        const h = S.hand, left = (id: string) => S.players.find((p: Any) => p.id === id).chips
+        const low = h.seats.filter((s: Any) => !s.folded && left(s.id) > 0).sort((a: Any, b: Any) => a.bet + left(a.id) - b.bet - left(b.id))[0]
+        const tight = h.street === 1 && (h.high > 0 || low.bet + left(low.id) <= 4)
+        return soft('why', black ? T.noBlack : tight ? T.noAllin(low.id === S.me ? '' : esc(nm(S.players.find((p: Any) => p.id === low.id))), left(low.id)) : h.high === 0 && h.street < 3 ? T.cap : '', 2600)
       }
       const top = [...b.querySelectorAll('.stack:last-child g.c')].at(-1)
       if (top) { top.animate([{ translate: '0 0' }, { translate: '0 -34px', offset: 0.4, easing: 'ease-in' }, { translate: '0 0' }], { duration: 230, easing: 'ease-out' }); clack(225, 0.6) }

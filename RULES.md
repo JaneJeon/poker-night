@@ -10,13 +10,14 @@ Jane's rules, from her messages on 28 December 2026. "Decided" marks a gap I fil
 | Dealer | Whoever won last time. First hand: picked at random. With side pots, whoever had the best hand, even if someone else took more chips (decided). |
 | Start | Four cards each, face down. You pick two to turn up. Everyone's turn up at once (decided). |
 | Round 1 | One card each, face up, clockwise from the dealer. The best face-up hand bets first. |
-| Round 1 bets | Open with up to 4 white. After that a raise can be any size. No black chips. |
+| Round 1 bets | Open with up to 4 white. After that a raise can be any size, with two limits: no black chips, and nobody goes all in (Jane, 29 December). To keep that true for everyone, nobody can bet more than the person with the fewest chips could call and still have one left (decided). |
+| Swapping chips | Always allowed, also with the table (Jane). The app does it by itself: a stack always has some red and white ready. |
 | Round 2 | One card each, face up, clockwise from the best face-up hand. Same betting, so the opening bet is still 4 at most, and black chips are allowed. In practice black is for raising. |
 | Round 3 | One card each, face down, same order. No limit at all. |
 | Best face-up hand | Four of a kind, three, two pair, pair, high card. Straights and flushes can't count with four cards. Suits break ties. |
 | Winner | Best five of your seven cards. |
-| Same hand twice | The suit decides: spade, diamond, heart, club. Only when both hands are the same all the way down: with two pairs of kings, the next-highest card decides first (decided, worth asking). Then it compares the leading card: the pair, the top of the straight, the highest card. |
-| A-2-3-4-5 | The lowest straight. |
+| Same hand twice | The suit decides: spade, diamond, heart, club. Only when both hands are the same all the way down: with two pairs of kings, the next-highest card decides first (Jane, 29 December). Then it compares the leading card: the pair, the top of the straight, the highest card. |
+| A-2-3-4-5 | The lowest straight, as in standard poker (Jane, 29 December). |
 | Smallest raise | 1 white more (decided). |
 | Out of chips | You're all in, and can only win from each person what you put in yourself (decided: the usual side pots). |
 | Broke | Take another 300. Scores keep track of it (decided). |
