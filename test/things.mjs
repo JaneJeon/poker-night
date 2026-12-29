@@ -40,6 +40,7 @@ const steps = [], note = async s => { steps.push(s); await p.evaluate(s => { con
 const route = async (from, may, others) => { await p.waitForFunction(() => !document.querySelector('[data-fly]'), null, { timeout: 3000 }).catch(() => {}); await p.waitForTimeout(60); const l = await p.evaluate(() => [...window.__w.way.values()].filter(w => w.length > 1)), why = await p.locator('.why').count(); if (why) may += `|${from}>hand(>air)*>${from}` // it can't be done there, and that's said
   for (const w of l) { const ok = w[0] === from ? may : others; if (ok && !new RegExp(`^(${ok})$`).test(w.join('>'))) errs.push(`${steps.at(-1)}: a chip went ${w.join(' > ')}`) } }
 let done = 0
+setTimeout(() => { console.log(`${kind} seed ${seed0}: STUCK after ${done} acts and ${Math.round(process.uptime())} s\n  WRONG it hangs\n  last: ${steps.slice(-4).join(' / ')}`, errs.join(' ')); process.exit(1) }, +(process.env.LIMIT ?? 110) * 1000).unref?.()
 for (let i = 0; i < 400 && done < N; i++) {
   const s = await st()
   if ((await p.evaluate(() => window.__w.bad.length)) || errs.length) break
