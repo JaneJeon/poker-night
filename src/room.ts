@@ -45,8 +45,11 @@ export class Room {
   playerOf: Record<string, string> = {} // by token
   formerPlayerOf: Record<string, string> = {} // by token: they had this place until another browser claimed it
   lastRequestOf: Record<string, string> = {} // by token, so that a repeated request counts once
+  dealtTo: { no: number; tokens: Record<string, string[]> } = {
+    no: 0,
+    tokens: {}
+  } // in hand `no`, by player: the token each hidden card was dealt to
   sealed: { name: string; net: number }[] | null = null // how it ended for everybody
-  next = '' // the key of the room where people play on after this one
   v = 0
   heard: Heard = {}
   now: number
@@ -59,20 +62,21 @@ export class Room {
     this.playerOf = kept.owners
     this.formerPlayerOf = kept.before
     this.lastRequestOf = kept.got
+    this.dealtTo = kept.dealtTo ?? this.dealtTo
     this.sealed = kept.sealed ?? null
-    this.next = kept.next ?? ''
     this.v = stored.v
     this.heard = stored.heard
   }
 
+  // Rooms in the store were first written with these names, so they stay.
   text() {
     return JSON.stringify({
       t: this.t,
       owners: this.playerOf,
       before: this.formerPlayerOf,
       got: this.lastRequestOf,
-      sealed: this.sealed,
-      next: this.next
+      dealtTo: this.dealtTo,
+      sealed: this.sealed
     })
   }
 
@@ -111,10 +115,17 @@ export class Room {
   }
 
   private maySkip(player: string) {
-    const isWaitedFor = this.waitingFor().includes(player)
-    return (
-      isWaitedFor && !this.online(player) && this.untilSkippable(player) === 0
-    )
+    return this.skippableIn()[player] === 0
+  }
+
+  // The people the hand waits for in vain, and in how many milliseconds the others can go on without them.
+  private skippableIn() {
+    const away = this.waitingFor().filter(p => !this.online(p))
+    const cannotChoose = this.waitingFor().filter(p => this.cannotChoose(p))
+    return Object.fromEntries([
+      ...away.map(p => [p, this.untilSkippable(p)]),
+      ...cannotChoose.map(p => [p, 0])
+    ]) as Record<string, number>
   }
 
   private canPlay(p: E.Player) {
@@ -167,17 +178,68 @@ export class Room {
       }
     const me = this.playerOf[token] ?? null
     const table = E.view(this.t, me, p => this.online(p))
-    const gone = this.waitingFor().filter(p => p !== me && !this.online(p))
+    const { [me ?? '']: _, ...skipIn } = this.skippableIn()
     return {
       ...table,
+      hand: this.withoutUnseen(table.hand, token),
       dealer: this.keeper(),
       me,
       was: me ? null : (this.formerPlayerOf[token] ?? null),
       got: this.lastRequestOf[token] ?? null,
-      skipIn: Object.fromEntries(gone.map(p => [p, this.untilSkippable(p)])), // milliseconds from now, so no clock has to be right
+      skipIn, // from now, so no clock has to be right
       deal: !!me && this.mayDeal(me),
       needed: !!me && E.needed(this.t, me)
     }
+  }
+
+  // ---- hidden cards are only for the browser they were dealt to. Anybody with the link can say "that's me" at the place of somebody
+  // who's away, and mustn't get to look at their cards that way.
+
+  private tokenOf(player: string) {
+    const tokens = Object.keys(this.playerOf)
+    return tokens.find(token => this.playerOf[token] === player) ?? ''
+  }
+
+  private rememberWhoWasDealt() {
+    const { hand } = this.t
+    if (!hand) return
+    const isNew = this.dealtTo.no !== hand.no
+    const before = isNew ? {} : this.dealtTo.tokens
+    const tokens = hand.seats.map(({ id, down }) => {
+      const known = (before[id] ?? []).slice(0, down.length) // choosing leaves two of four, which were dealt together
+      const added = down.slice(known.length).map(() => this.tokenOf(id))
+      return [id, [...known, ...added]]
+    })
+    this.dealtTo = { no: hand.no, tokens: Object.fromEntries(tokens) }
+  }
+
+  private isUnseen(player: string, card: number, token: string) {
+    const { hand } = this.t
+    if (!E.playing(this.t) || hand!.faceUp || this.dealtTo.no !== hand!.no)
+      return false
+    const dealtTo = this.dealtTo.tokens[player]?.[card]
+    return dealtTo !== undefined && dealtTo !== token
+  }
+
+  private cannotChoose(player: string) {
+    const isChoosing = this.t.hand?.street === 0
+    return isChoosing && this.isUnseen(player, 0, this.tokenOf(player))
+  }
+
+  private withoutUnseen(
+    hand: ReturnType<typeof E.view>['hand'],
+    token: string
+  ) {
+    const me = this.playerOf[token]
+    if (!hand || !me) return hand
+    const seats = hand.seats.map(seat => {
+      if (seat.id !== me || !seat.down) return seat
+      const down = seat.down.map((card, i) =>
+        this.isUnseen(me, i, token) ? null : card
+      )
+      return { ...seat, down }
+    })
+    return { ...hand, seats }
   }
 
   // Chips somebody has picked up but not bet, and cards they lift to look at. Everyone sees both at a real table.
@@ -216,6 +278,7 @@ export class Room {
 
     if (message.i) this.lastRequestOf[token] = String(message.i).slice(0, 40)
     this.dropTokensWithoutPlace(token)
+    this.rememberWhoWasDealt()
     if (CHANGES_THE_HAND.includes(message.t)) this.t.v++
     return true
   }
@@ -255,6 +318,7 @@ export class Room {
         return this.deal()
       case 'pick':
         this.mustBeCurrent(m, 'no', t.hand?.no)
+        if (this.cannotChoose(me)) throw new E.Nope('wait')
         return E.pick(t, me, m.cards)
       case 'act':
         this.mustBeCurrent(m, 'no', t.hand?.no)
@@ -332,7 +396,7 @@ export class Room {
         delete this.lastRequestOf[token]
   }
 
-  // ---- the end. A room is one session with one paper. Once it is sealed nothing in it changes, except that it learns its next room once
+  // ---- the end. A room is one session with one paper. Once it is sealed nothing in it changes
 
   // Only while one person has every chip.
   startOver() {
@@ -370,8 +434,8 @@ export class Room {
   welcome(token: string, name: string) {
     const { players } = this.t
     const full = players.length === E.MAX_PLAYERS
-    if (this.playerOf[token] || full || players.some(p => p.name === name))
-      return false
+    const taken = players.some(p => p.name === name)
+    if (this.sealed || this.playerOf[token] || full || taken) return false
     this.sit(token, name)
     return true
   }

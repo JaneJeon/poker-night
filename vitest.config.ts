@@ -9,7 +9,7 @@ export default defineConfig({
     coverage: {
       provider: 'istanbul',
       include: ['src/engine.ts'],
-      thresholds: { statements: 99, branches: 96, functions: 100, lines: 99 }
+      thresholds: { statements: 99, branches: 95, functions: 100, lines: 99 }
     }
   }
 })

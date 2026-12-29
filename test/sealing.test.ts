@@ -145,6 +145,7 @@ describe('after a sealed room', () => {
     await leaveAndLetHoursPass(key, ann, ben)
     await ann.open(one)
     await ben.open(two)
+    const before = await textOf(key)
     const [next, nextOfBen] = await Promise.all([
       playAgain(ann),
       playAgain(ben)
@@ -152,6 +153,8 @@ describe('after a sealed room', () => {
     expect(nextOfBen).toBe(next)
     expect(next).not.toBe(key)
     expect(next).toMatch(/^[\w-]{22}$/)
+    expect(await textOf(key)).toBe(before)
+    expect(before).not.toContain(next)
   })
 
   test('whoever had a place has one in the next room, with 300; a stranger is asked who they are', async () => {
@@ -259,6 +262,8 @@ describe('no message changes a sealed room', () => {
       expect(room.sealed!.length).toBe(tokens.length)
 
       const text = room.text()
+      expect(room.welcome('stranger', 'New')).toBe(false)
+      expect(room.text()).toBe(text)
       await store.save(id, 0, text)
       for (const token of [tokens[0], 'stranger']) {
         const refusals: string[] = []

@@ -1,6 +1,5 @@
 // The server: pages, new rooms and connections. It holds nothing that matters. Rooms are in Redis (REDIS_URL), so any number of these can
 // run side by side and any of them can stop at any moment. People need no account: a browser has a secret token, and the token owns a seat.
-import { createHash, randomBytes } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { serve, upgradeWebSocket } from '@hono/node-server'
 import { getConnInfo } from '@hono/node-server/conninfo'
@@ -10,6 +9,7 @@ import { compress } from 'hono/compress'
 import { getCookie, setCookie } from 'hono/cookie'
 import { WebSocketServer } from 'ws'
 import { Hub, type Connection } from './hub.ts'
+import { idOf, keyAfter, newKey } from './links.ts'
 import { openRedis } from './redis.ts'
 import { newId, Room } from './room.ts'
 import { Memory } from './store.ts'
@@ -45,19 +45,14 @@ const HEADERS = {
 const NOT_FOUND = `<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width"><title>Poker night</title>
 <p style="font:500 20px sans-serif;text-align:center;margin-top:40vh"><a href="/" style="color:#17181c">포커 한판 · Poker night</a>`
 
-const newKey = () => randomBytes(16).toString('base64url')
-const newToken = () => randomBytes(16).toString('hex')
-// The store only knows a fingerprint of a room's link, so nobody can read links there.
-const roomId = (key: string) =>
-  createHash('sha256').update(key).digest('hex').slice(0, 40)
-
-const permanent = TABLE_KEY ? { [roomId(TABLE_KEY)]: () => new Room() } : {}
+const newToken = () => crypto.randomUUID().replaceAll('-', '')
+const permanent = TABLE_KEY ? { [idOf(TABLE_KEY)]: () => new Room() } : {}
 const store = process.env.REDIS_URL
   ? await openRedis(process.env.REDIS_URL, Object.keys(permanent))
   : new Memory()
 if (!process.env.REDIS_URL)
   console.log('no REDIS_URL: rooms are only in the memory of this process')
-const hub = new Hub(store, { permanent, links: { newKey, idOf: roomId } })
+const hub = new Hub(store, { permanent, links: { idOf, keyAfter } })
 
 // ---- pages
 
@@ -93,7 +88,7 @@ app.get('/health', async c => {
   // Rooms would be gone with every restart.
   if (!process.env.REDIS_URL)
     return c.text('REDIS_URL is not set', 500, HEADERS)
-  await store.load(roomId(TABLE_KEY))
+  await store.load(idOf(TABLE_KEY))
   return c.text('ok', 200, HEADERS)
 })
 app.use(
@@ -126,7 +121,7 @@ function addressOf(c: Context) {
 app.post('/rooms', async c => {
   if (!isFromOurPage(c)) return c.text('no', 403, HEADERS)
   const key = newKey()
-  const refusal = await store.make(roomId(key), new Room().text(), addressOf(c))
+  const refusal = await store.make(idOf(key), new Room().text(), addressOf(c))
   return refusal
     ? c.json({ no: refusal }, 429, { 'cache-control': 'no-store' })
     : c.json({ key }, 201, { 'cache-control': 'no-store' })
@@ -139,7 +134,7 @@ app.post('/rooms/known', async c => {
   const keys = await c.req.json<unknown>().catch(() => null)
   if (!Array.isArray(keys)) return c.text('no', 400, HEADERS)
   const rooms = await Promise.all(
-    keys.slice(0, MOST_KNOWN_ROOMS).map(key => hub.look(roomId(String(key))))
+    keys.slice(0, MOST_KNOWN_ROOMS).map(key => hub.look(idOf(String(key))))
   )
   const states = rooms.map(room =>
     !room ? 'gone' : room.isOver() ? 'over' : 'open'
@@ -152,7 +147,7 @@ app.get(
   async (c, next) => {
     if (!isFromOurPage(c)) return c.text('no', 403, HEADERS)
     if (!TOKEN.test(c.req.query('me') ?? '')) return c.text('no', 400, HEADERS)
-    if (hub.count(roomId(c.req.param('key'))) >= MOST_CONNECTIONS)
+    if (hub.count(idOf(c.req.param('key'))) >= MOST_CONNECTIONS)
       return c.text('busy', 503, HEADERS)
     await next()
   },
@@ -161,7 +156,8 @@ app.get(
     return {
       onOpen(_, socket) {
         connection = {
-          room: roomId(c.req.param('key')!),
+          room: idOf(c.req.param('key')!),
+          key: c.req.param('key')!,
           token: c.req.query('me')!,
           name: newId(),
           send: text => socket.send(text),
@@ -189,7 +185,7 @@ app.use(compress())
 app.get('/', c => servePage(c))
 app.get('/solo', c => servePage(c))
 app.get('/t/:key', async c => {
-  const room = await hub.look(roomId(c.req.param('key')))
+  const room = await hub.look(idOf(c.req.param('key')))
   return servePage(c, room ? 200 : 404)
 })
 app.get('/t/:key/practice', c => {

@@ -388,6 +388,48 @@ describe('whose place it is', () => {
     await until(() => tablet.me === null)
   })
 
+  // Ann's phone dies, and somebody says "that's me" in another browser.
+  async function takeOver(key: string, ann: Phone, ben: Phone) {
+    ann.close()
+    await until(() => !ben.player('Ann').on)
+    const tablet = await new Phone(key).open(two)
+    expect(await tablet.ask({ t: 'claim', id: ann.me })).toBe('done')
+    return tablet
+  }
+
+  test('hidden cards stay hidden from a browser they weren’t dealt to, until the hand is over', async () => {
+    const { key, ann, ben } = await annAndBen()
+    await playUntil([ann, ben], table => table.hand?.street === 1)
+    const cards = ann.seat.down
+    const tablet = await takeOver(key, ann, ben)
+    expect(tablet.seat.down).toEqual([null, null])
+
+    await playUntil([tablet, ben], table => table.hand?.street === 3)
+    const [first, second, third] = tablet.seat.down
+    expect([first, second]).toEqual([null, null])
+    expect(third).toBeTypeOf('number')
+
+    await ann.open(one)
+    expect(await ann.ask({ t: 'claim', id: tablet.me })).toBe('done')
+    expect(ann.seat.down).toEqual([...cards, null])
+    await playUntil([ann, ben], table => !!table.hand?.over)
+    expect(ann.seat.down).toEqual([...cards, third])
+  })
+
+  test('whoever can’t see their four cards can’t choose, and the others can go on at once', async () => {
+    const { key, ann, ben } = await annAndBen()
+    await playUntil([ann, ben], table => !!table.hand)
+    const cards = ann.seat.down.slice(0, 2)
+    const tablet = await takeOver(key, ann, ben)
+    expect(tablet.seat.down).toEqual([null, null, null, null])
+    const pick = { t: 'pick', cards, ...tablet.moment }
+    expect(await tablet.ask(pick)).toBe('wait')
+    await until(() => ben.table.skipIn[tablet.me] === 0)
+    const skip = { t: 'skip', id: tablet.me, ...ben.moment }
+    expect(await ben.ask(skip)).toBe('done')
+    expect(ben.table.hand.over).toMatchObject({ win: ben.me })
+  })
+
   test('“not me” right after sitting down leaves nothing behind', async () => {
     const { ann } = await annAndBen()
     expect(await ann.ask({ t: 'notme' })).toBe('done')

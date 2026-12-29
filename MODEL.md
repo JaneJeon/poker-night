@@ -130,7 +130,7 @@ A person is **here** or **not here**. The browser's back, closing the page and a
 | Sit down, also late | A free one becomes yours. Cards from the next deal | 300 from the case | A new line: took 300 |
 | Go back, close the page, lose the connection | Stays yours | Stay | Nothing |
 | "Fold and leave" | Stays yours. Your cards are folded, unless you are all in | Stay | Nothing |
-| Come back, on any device ("That's me") | Your own | As they lie | Nothing |
+| Come back, on any device ("That's me") | Your own. During a hand, hidden cards show only in the browser they were dealt to | As they lie | Nothing |
 | Lend, to someone with no chips | | From your stacks to their outline. Never handed back during play | Both lines: lent, borrowed |
 | Lose everything | Stays yours, with the outline of a stack | | Your line shows it |
 | Free the place of someone not here (anyone at the table, while that person holds no cards) | Free | Small ones exchanged first, then all to the case | Their line: got up with 420 |
