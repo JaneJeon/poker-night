@@ -48,5 +48,5 @@ The whole design rests on one idea: **the family already knows what a chip, a ca
 | `art/`                                                                         | cards, sounds, pictures                               |
 | `test/`                                                                        | rule tests (Vitest)                                   |
 | `e2e/`                                                                         | stills, measuring, dragging, whole hands (Playwright) |
-| `dev/`                                                                         | the parts page, and the whole deck on one page        |
+| `dev/`                                                                         | the parts page                                        |
 | `README.md`                                                                    | how to run, test and put live                         |
