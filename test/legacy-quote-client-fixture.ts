@@ -186,6 +186,16 @@ async function offerBlack() {
   expect(held()?.textContent).toContain('Exchange')
 }
 
+// The current core can offer a direct call after the first quoted exchange.
+// A fresh receipt is still available by deliberately exchanging ten whites with the real red holder.
+async function offerWhites() {
+  const source = document.querySelector('.me .slot[data-col="w0"]')!
+  drag.down(pointer(120, 625, source))
+  hoverExchange()
+  await wait()
+  expect(held()?.textContent).toContain('Exchange')
+}
+
 const status = () =>
   document.querySelector('.purse .exchange-confirmation')?.textContent
 
@@ -204,5 +214,6 @@ export {
   hoverExchange,
   dropExchange,
   offerBlack,
+  offerWhites,
   status
 }

@@ -2,6 +2,7 @@
 import { expect, test, vi } from 'vitest'
 import { capturedRoundOne } from './heap-exchange-fixture.ts'
 import { roomWith } from './exchange-fixture.ts'
+import { returnRequest } from './return-proof.ts'
 import {
   drag,
   button,
@@ -17,6 +18,7 @@ import {
   hoverExchange,
   dropExchange,
   offerBlack,
+  offerWhites,
   status
 } from './legacy-quote-client-fixture.ts'
 
@@ -43,8 +45,8 @@ test('lost.said-once: an unsent press must be chosen again, but a sent quote ret
     t: 'exchange',
     from: '2',
     seq: 0,
-    c: [1, 0, 0],
-    back: [0, 5, 0],
+    c: [0, 1, 0],
+    back: [0, 0, 10],
     fromBets: true
   })
   expect(room.take('2', quote)).toBe(true)
@@ -64,16 +66,18 @@ test('lost.said-once: an unsent press must be chosen again, but a sent quote ret
   expect(wire.quotes()).toEqual([])
   await wait()
   expect(room.text()).toBe(accepted)
-  expect(button()?.textContent).toContain('Exchange')
+  expect(button()).toBeNull()
+  expect(document.querySelector('[data-do="call"]')).not.toBeNull()
   expect(status()).toBe(unconfirmed)
-  click()
+  await offerWhites()
+  dropExchange()
   const next = wire.quotes().at(-1)!
   expect(next).toMatchObject({
     from: '2',
     seq: 1,
-    c: [0, 1, 0],
-    back: [0, 0, 10],
-    fromBets: true
+    with: '1',
+    c: [0, 0, 10],
+    back: [0, 1, 0]
   })
   expect(next.i).not.toBe(quote.i)
   expect(room.take('2', next)).toBe(true)
@@ -164,14 +168,15 @@ test('lost.said-once: a timed-out sent exchange can only retry the original rece
   wire.view(room, quote.i)
   await wait()
   expect(room.text()).toBe(saved)
-  expect(button()?.textContent).toContain('Exchange')
+  expect(button()).toBeNull()
+  expect(document.querySelector('[data-do="call"]')).not.toBeNull()
 })
 
 test('a replacement cannot release or receive a retry of another person’s held quote', async () => {
   const room = roomWith([4, 8, 20], [4, 8, 20], [4, 8, 20])
   let wire = await open(room)
   await offerBlack()
-  room.take('2', { t: 'notme', i: 'give-back' })
+  room.take('2', { ...returnRequest(room, '2', 'notme', '2'), i: 'give-back' })
   room.take('2', { t: 'sit', name: 'Replacement', i: 'new-seat' })
   expect(room.view('2').me).not.toBe('2')
   wire.view(room)
@@ -183,7 +188,10 @@ test('a replacement cannot release or receive a retry of another person’s held
   dropExchange()
   const [sent] = wire.quotes()
   expect(sent.from).toBe(room.view('2').me)
-  room.take('2', { t: 'notme', i: 'another-give-back' })
+  room.take('2', {
+    ...returnRequest(room, '2', 'notme', '2'),
+    i: 'another-give-back'
+  })
   room.take('2', { t: 'sit', name: 'New replacement', i: 'another-seat' })
   expect(room.view('2').me).not.toBe(sent.from)
   const saved = room.text()
@@ -322,8 +330,10 @@ test('unanswered exact retry retires its send eligibility and releases ordinary 
   await wait()
   expect(wire.quotes()).toEqual([])
   expect(status()).toBe(unconfirmed)
-  expect(button()).not.toBeNull()
-  click()
+  expect(button()).toBeNull()
+  expect(document.querySelector('[data-do="call"]')).not.toBeNull()
+  await offerWhites()
+  dropExchange()
   const [fresh] = wire.quotes()
   expect(fresh).toMatchObject({ seq: 1, from: '2' })
   expect(fresh.i).not.toBe(quote.i)
@@ -348,7 +358,9 @@ test('an exact retry within the receipt window may be late without establishing 
   expect(room.text()).toBe(saved)
   expect(status()).toBe(unconfirmed)
   expect(document.querySelector('.me .why')).toBeNull()
-  click()
+  expect(document.querySelector('[data-do="call"]')).not.toBeNull()
+  await offerWhites()
+  dropExchange()
   const fresh = wire.quotes().at(-1)!
   expect(fresh).toMatchObject({ from: '2', seq: 1 })
   expect(fresh.i).not.toBe(quote.i)

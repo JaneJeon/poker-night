@@ -521,7 +521,10 @@ export function client() {
     const pressed = finger?.taken && finger.on?.dataset.do === 'swap' ? finger.on : [...down].find(b => b.isConnected && b.dataset.do === 'swap')
     if (pressed) return pressed.outerHTML
     const pic = (c: Mix) => c.map((n, i) => n ? `${n > 1 ? n : ''}${stack(KINDS[i], 1, 4)}` : '').filter(Boolean).join(' ')
-    return btn('swap', `<span>${T.with(who(x.who) ? esc(who(x.who)) : '')}</span><span>${pic(x.give)}<i>→</i>${pic(x.get)}</span>`, 'go ante', encodeURIComponent(JSON.stringify({ ...exchangeActor(), with: x.who, c: x.give, back: x.get, no: S.hand?.no ?? null, fromBets: x.fromBets })), false, 'swap')
+    const reserve = staged(), columns = myColumns(), all = chooseStacks(columns, plus(x.give, amount(reserve)), reserve)
+    if (!all) return ''
+    const source = currentSource(columns, both(all, reserve, -1))
+    return btn('swap', `<span>${T.with(who(x.who) ? esc(who(x.who)) : '')}</span><span>${pic(x.give)}<i>→</i>${pic(x.get)}</span>`, 'go ante', encodeURIComponent(JSON.stringify({ ...exchangeActor(), with: x.who, c: x.give, back: x.get, no: S.hand?.no ?? null, fromBets: x.fromBets, source })), false, 'swap')
   }
 
   // A known, already accepted price can require heap change as part of the final call.
@@ -559,7 +562,10 @@ export function client() {
         if(grip?.kind==='chip'||grip?.kind==='fore') { if (grip.on) { grip=null;flag('') } else stopPreparedGrip() }
       } else if(hasChanged) h0.has=me.has
     }
-    if(o && changed(both(ui.out,ui.lift))) Object.assign(ui,{bag:NONE,lift:{},out:{},fore:NONE,x:0})
+    const receiptHere = matchingStaged(S), keepLaid = receiptHere && sameLift(ui.out, stagedExchange!.out) && sameLift(ui.lift, stagedExchange!.lift)
+    const reserved = both(ui.out, ui.lift)
+    if (o && changed(reserved) && (!keepLaid || Object.keys(reserved).some(k => reserved[k] > countAt(columns, k)))) Object.assign(ui,{bag:NONE,lift:{},out:{},fore:NONE,x:0})
+    if (receiptHere) stagedExchange = null
     ui.had=columns
     if (!picking && ui.card) ui.card = null
     if (!h) Object.assign(ui, { no: 0, sel: [], up: false })
@@ -1381,6 +1387,22 @@ export function client() {
   // What you said last, until the table has answered. If the line breaks in between, it's said again on the next one. Each has a name of
   // its own, so the table never does it twice.
   let asking: Any = null, sitting = !!key && !!pass('sit'), exchangeResync = false
+  // An accepted exchange may remove other chips from a stack that still owns a laid chip. Keep it only when the exact receipt identifies the other source.
+  type StagedTrade = { i: string; me: string; no: number; n: number; news: number; generation: number; out: Lift; lift: Lift; take: Lift; with: string; c: Mix; back: Mix; columns: StackLayout; result?: StackLayout }
+  let stagedExchange: StagedTrade | null = null
+  const sameLift = (a: Lift, b: Lift) => Object.keys(both(a,b)).every(k => (a[k] ?? 0) === (b[k] ?? 0))
+  const stagedActor = (m: Any, p: StagedTrade) => m?.me === p.me && m.hand?.no === p.no && m.hand.n === p.n && m.stackGeneration === p.generation
+  const matchingStaged = (m: Any) => !!stagedExchange?.result && stagedActor(m, stagedExchange) && m.news?.n === stagedExchange.news + 1 && JSON.stringify(m.players.find((p: Any) => p.id === m.me)?.columns) === JSON.stringify(stagedExchange.result)
+  function acknowledgeStaged(m: Any) {
+    const p = stagedExchange
+    if (!p) return
+    if (p.result) { if (!matchingStaged(m)) stagedExchange = null; return }
+    if (!stagedActor(m, p) || (m.news?.n ?? 0) > p.news + 1) { stagedExchange = null; return }
+    if (m.got !== p.i) return
+    const news = m.news, columns = addStacks(removeStacks(p.columns, p.take), p.back)
+    if (news?.n === p.news + 1 && news.k === 'swap' && news.who === p.me && news.to === p.with && news.c?.join() === p.c.join() && news.back?.join() === p.back.join() && news.source && sameLift(news.source, p.take) && JSON.stringify(m.players.find((x: Any) => x.id === p.me)?.columns) === JSON.stringify(columns)) p.result = columns
+    else stagedExchange = null
+  }
   let exchangeUncertain = false, exchangeRetry = false, exchangeAnswered = false, exchangeRefused = false, exchangeRetried = false, exchangeAcceptedOnOldLine = false
   // The current writer may establish that a retry cannot move chips, without establishing whether the original did.
   const unresolvedExchanges = new Map<string, Any>()
@@ -1447,6 +1469,7 @@ export function client() {
     }
     const done = far()
     asking = { ...m, i: Math.random().toString(36).slice(2), at: performance.now() }
+    stagedExchange = m.t === 'exchange' && m.source && S.hand && Object.keys(staged()).length ? { i: asking.i, me: S.me, no: S.hand.no, n: S.hand.n, news: S.news?.n ?? 0, generation: S.stackGeneration, out: { ...ui.out }, lift: { ...ui.lift }, take: m.source.take, with: m.with, c: m.c, back: m.back, columns: myColumns() } : null
     if (m.t === 'exchange' && ui.hand?.done) ui.hand.request = asking.i
     ui.sent = true
     if (ws?.readyState === 1) ws.send(JSON.stringify(asking))
@@ -1503,6 +1526,7 @@ export function client() {
       const t = performance.now(), again = !online
       online = true; tries = 0
       if (m.hand?.over?.stacked?.includes(m.me)) ui.stacked = undefined
+      acknowledgeStaged(m)
       // Invalidate an exchange whose actor or writer is no longer known. A current count can also age a pressed quote.
       cancelExchangeOffer(m)
       unresolvedExchanges.delete(m.got)
@@ -1788,7 +1812,13 @@ export function client() {
     // All in, or as much as anyone could still match. It's one thing to say, so it's one press.
     push() { const c = pushPlan(); if (!c) return; const n = worth(c), s = S.hand.seats.find((s: Any) => s.id === S.me); return tell({ t: 'act', move: n > S.options.call ? { k: 'raise', to: s.bet + n, c, source: paymentSource(c) } : { k: 'call', c, source: paymentSource(c) }, ...at() }) },
     raise() { if (!S.options || ui.x <= S.options.call) return; const why = raiseRefusal(ui.bag); if (why) { ui.why = why; draw(); return } learn('bet'); return tell({ t: 'act', move: { k: 'raise', to: S.hand.seats.find((s: Any) => s.id === S.me).bet + ui.x, c: ui.bag, source: currentSource(myColumns(),staged()) }, ...at() }) },
-    swap(what: string) { const quote = JSON.parse(decodeURIComponent(what)); if (!exchangeActor() || !sameQuoteActor(quote, S) || quote.no !== (S.hand?.no ?? null)) return; hold({}); return sendExchange(quote) },
+    swap(what: string) {
+      const quote = JSON.parse(decodeURIComponent(what)), columns = myColumns(), reserve = staged()
+      if (!exchangeActor() || !sameQuoteActor(quote, S) || quote.no !== (S.hand?.no ?? null)) return
+      const take = quote.source && checkedSource(columns, quote.c, quote.source)
+      if (quote.c.some((n: number, i: number) => n > mine()[i] - ui.bag[i]) || (quote.source && (!take || quote.source.generation !== S.stackGeneration || Object.keys(both(take, reserve)).some(k => ((take[k] ?? 0) + (reserve[k] ?? 0)) > countAt(columns, k))))) { ui.why = T.noChange; draw(); return }
+      return sendExchange(quote)
+    },
     reset() { box.close(); return tell({ t: 'reset' }) }, deal: () => tell({ t: 'deal', v: S.v }),
     skip: (id: string) => (ui.skip === id ? tell({ t: 'skip', id, ...at() }) : soft('skip', id, 4000)), claim: (id: string) => tell({ t: 'claim', id }), ask(id: string) { ui.err = ''; ui.claim = id; draw() }, remove: (id: string) => tell({ t: 'remove', id }),
     who: (id: string) => soft('who', ui.who === id ? '' : id, 5000), hands() { ui.hands = !ui.hands; draw() }, again: () => tell({ t: 'again' }), other(on: string) { Object.assign(ui, { other: !!on, claim: '', err: '' }); draw() },

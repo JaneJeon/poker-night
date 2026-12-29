@@ -32,7 +32,8 @@ test('an exact late acknowledgement from the old line can settle the same reques
   expect(current.quotes()).toEqual([])
   expect(room.text()).toBe(accepted)
   expect(status()).toBeUndefined()
-  expect(button()?.textContent).toContain('Exchange')
+  expect(button()).toBeNull()
+  expect(document.querySelector('[data-do="call"]')).not.toBeNull()
 })
 
 test('an unchanged exchange count in a new hand cannot answer an undelivered old quote', async () => {
