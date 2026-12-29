@@ -112,9 +112,7 @@ function candidates() {
   return [...possible()].flatMap(([text, view]) => {
     const { answers } = JSON.parse(text) as { answers: Answers }
     const hands = Object.keys(HANDS).filter(
-      hand =>
-        fits(HANDS[hand].needs, answers) &&
-        (HANDS[hand].available?.(view) ?? true)
+      hand => fits(HANDS[hand].needs, answers) && HANDS[hand].available(view)
     )
     return [undefined, ...hands].map(hand => ({
       view,

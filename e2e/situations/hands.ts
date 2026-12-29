@@ -11,6 +11,8 @@ import {
 import { ASKED, BETTING } from './words.ts'
 
 const CARD = '.fan [data-do=mark]'
+export const BET_BUTTON =
+  '.keys .go:is([data-do=deal],[data-do=check],[data-do=call],[data-do=raise],[data-do=swap])'
 const stack = (colour: number) => `.purse .slot[data-arg=${'krw'[colour]}]`
 const colours = (view: View) => {
   if (view.sealed || !view.me) return []
@@ -36,13 +38,29 @@ const stageable = (view: View) => {
   )
 }
 
+const mayChoose = (view: View) => {
+  if (view.sealed || !view.me || !view.hand) return false
+  const hand = view.hand
+  const seat = hand.seats.find(seat => seat.id === view.me)
+  return (
+    !hand.street &&
+    !hand.due &&
+    !hand.over &&
+    !!seat &&
+    !seat.folded &&
+    !seat.ready &&
+    !!seat.down?.every(card => card !== null)
+  )
+}
+
 interface Hand {
-  /** Only then can it happen. */
+  /** Declared conditions for the representative picture and excluded answers. */
   needs: Some
   because: string
   /** It looks different with each answer to this. */
   seenWith: Question
-  available?: (view: View) => boolean
+  /** The action offered by this actual view, independent of the exclusions. */
+  available: (view: View) => boolean
   steps: (view: View) => Step[]
 }
 
@@ -51,12 +69,14 @@ export const HANDS: Record<string, Hand> = {
     needs: { you: ['choose'], people: ['two', 'three', 'four'] },
     because: 'two cards are chosen once',
     seenWith: 'people',
+    available: mayChoose,
     steps: () => [['tap', CARD, 1]]
   },
   'two cards are picked': {
     needs: { you: ['choose'], people: ['two', 'three', 'four'] },
     because: 'two cards are chosen once',
     seenWith: 'people',
+    available: mayChoose,
     steps: () => [
       ['tap', CARD, 0],
       ['tap', CARD, 0]
@@ -66,12 +86,14 @@ export const HANDS: Record<string, Hand> = {
     needs: { you: ['choose'] },
     because: 'two cards are chosen once',
     seenWith: 'names',
+    available: mayChoose,
     steps: () => [['carry', CARD, 2]]
   },
   'a picked card is carried back': {
     needs: { you: ['choose'] },
     because: 'two cards are chosen once',
     seenWith: 'names',
+    available: mayChoose,
     steps: () => [
       ['tap', CARD, 0],
       ['carry', '.pub [data-do=mark]', 0]
@@ -117,27 +139,46 @@ export const HANDS: Record<string, Hand> = {
   },
   'your hidden cards are lifted': {
     needs: {
-      you: [...ASKED, 'wait', 'deal'],
-      when: [...BETTING, 'the two are up', 'everybody has bet']
+      when: [
+        'choosing two',
+        'the two are up',
+        ...BETTING,
+        'everybody has bet',
+        'everyone else folded'
+      ]
     },
     because:
-      'nobody has hidden cards before two are up, or after they’re all open',
+      'cards can be lifted once laid face down, while they are still private',
     seenWith: 'when',
+    available: view => {
+      if (view.sealed || !view.me || !view.hand) return false
+      const hand = view.hand
+      const seat = hand.seats.find(seat => seat.id === view.me)
+      return (
+        !!seat &&
+        !seat.folded &&
+        !!seat.down?.some(card => card !== null) &&
+        (hand.street > 0 || seat.ready || hand.due || !!hand.over) &&
+        !(hand.over ? hand.over.shown.includes(view.me) : hand.faceUp)
+      )
+    },
     steps: () => [['lift', '.touch']]
   },
-  'your main button is held down': {
+  'your deal or betting button is held down': {
     needs: { you: [...ASKED, 'deal', 'folded and deal'] },
-    because: 'only whoever has to deal or bet has one',
+    because: 'only whoever has to deal or bet has a deal or betting button',
     seenWith: 'you',
-    steps: () => [['press', '.keys .go']]
+    available: view =>
+      !view.sealed && !!view.me && (!!view.options || view.deal),
+    steps: () => [['press', BET_BUTTON]]
   },
   'the menu is open': {
     needs: {
-      people: allBut('people', 'nobody'),
-      when: allBut('when', 'at the door', 'the room is over')
+      when: allBut('when', 'the room is over')
     },
-    because: 'nobody is there to open it',
+    because: 'the open room has a menu, including before anyone sits',
     seenWith: 'people',
+    available: view => !view.sealed,
     steps: () => [['tap', '.menu']]
   }
 }

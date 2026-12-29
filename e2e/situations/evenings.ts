@@ -337,7 +337,7 @@ export function possible(evenings = 12_000, seed = 11) {
           `Unknown answer to ${question}: ${answers[question as keyof typeof QUESTIONS]}`
         )
     const eligibility = Object.entries(HANDS)
-      .filter(([, hand]) => hand.available?.(view))
+      .filter(([, hand]) => hand.available(view))
       .map(([name]) => name)
     const key = JSON.stringify({ answers, eligibility })
     if (!tables.has(key)) tables.set(key, structuredClone(view))

@@ -2,9 +2,12 @@
 // The stills are in the report (npx playwright show-report) and in shots/.
 // known.txt lists today's faults, and only a new one fails. After a repair: npm run test:known
 import fs from 'node:fs'
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { measure } from './measure.ts'
-import { moments } from './moments.ts'
+import { everyMoment, layoutMoments } from './moments.ts'
+import { about, type View } from './situations/questions.ts'
+import { shown } from './situations/index.ts'
+import { BET_BUTTON } from './situations/hands.ts'
 import { open } from './table.ts'
 
 const LIST = 'e2e/known.txt'
@@ -13,27 +16,95 @@ const known = new Set(fs.readFileSync(LIST, 'utf8').split('\n'))
 // The stills show what was wrong, and a trace of every step would take longer than the test itself.
 test.use({ trace: 'off' })
 
+const moments = everyMoment()
+
+// A picture of a hand action counts only if the action actually took place.
+async function checkHand(page: Page, hand: string) {
+  switch (hand) {
+    case 'one card is picked':
+      return expect(page.locator('.pub li.sel')).toHaveCount(1)
+    case 'two cards are picked':
+      return expect(page.locator('.pub li.sel')).toHaveCount(2)
+    case 'a card is carried':
+      return expect(page.locator('.fan li.drag')).toBeVisible()
+    case 'a picked card is carried back':
+      return expect(page.locator('.pub li.drag')).toBeVisible()
+    case 'chips are carried':
+      return expect(page.locator('.hold g.c').first()).toBeVisible()
+    case 'chips are laid out':
+      return expect(
+        page.locator('.fore button[data-do=unfore]').first()
+      ).toBeVisible()
+    case 'chips of every colour are laid out':
+      for (const colour of ['k', 'r', 'w'])
+        await expect(
+          page.locator(`.fore button[data-arg=${colour}]`)
+        ).toBeVisible()
+      return
+    case 'your hidden cards are lifted':
+      return expect(page.locator('.kept.pull')).toBeVisible()
+    case 'your deal or betting button is held down':
+      return expect(page.locator(`${BET_BUTTON}.pressed`)).toBeVisible()
+    case 'the menu is open':
+      return expect(page.locator('#box[open]')).toBeVisible()
+    default:
+      throw new Error(`No browser check for ${hand}`)
+  }
+}
+
 for (const device of ['phone', 'laptop'])
   for (const lang of ['en', 'ko'])
     test.describe(`${device} ${lang}`, { tag: `@${device}` }, () => {
       test.use({ locale: lang })
 
-      for (const [i, moment] of moments.entries())
-        test(`${i + 1}. ${moment.name}`, async ({ page }, info) => {
+      for (const { index, moment, generated } of layoutMoments(
+        moments,
+        device,
+        lang
+      )) {
+        test(`${index + 1}. ${moment.name}`, async ({ page }, info) => {
           const errors: string[] = []
           page.on('pageerror', e => errors.push(e.message))
           await open(page, moment, lang)
-          const path = `shots/${device}-${lang}/${String(i + 1).padStart(2, '0')}.png`
+          const path = `shots/${device}-${lang}/${String(index + 1).padStart(3, '0')}.png`
           await page.screenshot({ path })
           await info.attach(moment.name, { path, contentType: 'image/png' })
 
           const wrong = (await page.evaluate(measure)).map(
-            fault => `${i + 1}. ${moment.name} | ${device} ${lang} | ${fault}`
+            fault => `${moment.name} | ${device} ${lang} | ${fault}`
           )
           expect(errors).toEqual([])
+
+          if (generated) {
+            const view = moment.view as View
+            await expect(
+              page.locator(
+                view.sealed ? '.sealed' : view.me ? '.me' : '.outside'
+              )
+            ).toBeVisible()
+            const answers = about(view)
+            if (answers.you === 'folded and deal')
+              await expect(page.locator('.keys [data-do=deal]')).toBeVisible()
+            if (moment.situationHand)
+              await checkHand(page, moment.situationHand)
+            await info.attach('Named combinations', {
+              body: shown(answers, moment.situationHand).join('\n'),
+              contentType: 'text/plain'
+            })
+          }
+          if (moment.name === 'Your four cards were dealt to another browser') {
+            await expect(page.locator('.me .fan')).toHaveCount(0)
+            await expect(page.locator('.keys [data-do=choose]')).toHaveCount(0)
+          }
+          if (
+            moment.name ===
+            'Two of your hidden cards were dealt to another browser'
+          )
+            await expect(page.locator('.me .touch')).toBeVisible()
 
           if (process.env.KNOWN === 'write')
             fs.appendFileSync(LIST, wrong.map(w => w + '\n').join(''))
           else expect(wrong.filter(w => !known.has(w))).toEqual([])
         })
+      }
     })

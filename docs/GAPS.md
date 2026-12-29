@@ -18,6 +18,10 @@ This page names observed breaks in the live app and the status of candidate corr
 
 6. **Two cards can disappear while their owner turns them face down.** If another person chooses at the same time, the new drawing removes the visible side while the other side is still hidden. Breaks `pick.show-moves-nothing` and `card.turns-once`. The candidate keeps the visible side until the turn reaches its halfway point. The three-seat test follows the cards through the other person's actual choice in both laptop browsers. Live verification remains open.
 
+7. **Long names can leave too little room for another word.** Generated last-round stills show a Korean "Go on without" button extending past the right edge on a phone, and "Away" lying on a card on a laptop. Breaks `word.never-overlaps`. Both exact faults are recorded in `e2e/known.txt`.
+
+8. **A player who folded while choosing can see a blank place.** `src/client.ts` hides the folded label before the first betting round. A generated still shows the player with no chips, no cards and a Deal button while the dealer is away. Breaks `fold.cards-stay-folded` and `back.still-table-tells`.
+
 ## Not looked at on `master`
 
 The expectations were written from stills of 29 December and from the model. Since then the table got fixed places and rooms. Nobody has compared the lines below with `master`:

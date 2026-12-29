@@ -1,6 +1,8 @@
 // Plays one hand by the rules and keeps what one person would be sent at every moment that matters. The stills (moments.spec.ts) and the words (test/page.test.ts) are made from these.
 // The pictures of all of them together are the quickest way to see whether the table says what it should.
 import * as E from '../src/engine.ts'
+import { Room } from '../src/room.ts'
+import { missing } from './situations/index.ts'
 const rng = (seed: number) => (n: number) => {
   seed = (seed * 48271) % 2147483647
   return seed % n
@@ -477,3 +479,90 @@ doing(
 )
 
 export { out as moments }
+
+// The old browser-only moments from #49: the new browser cannot see cards
+// that were dealt to the old one. Use the room's real claim and view logic.
+function reclaimedMoments(): Moment[] {
+  const room = new Room(undefined, 1e9)
+  for (const id of ['me', 'mom', 'dad', 'sis']) {
+    E.sit(room.t, id, names[id])
+    room.playerOf[id] = id
+    room.heard[`${id} line`] = room.now
+  }
+  E.deal(room.t, rng(11), room.now, 'dad', Object.keys(room.playerOf))
+  const h = room.t.hand!
+  const pick = (id: string) =>
+    room.take(id, {
+      t: 'pick',
+      no: h.no,
+      cards: h.seats.find(seat => seat.id === id)!.down.slice(0, 2)
+    })
+  const claim = (from: string, to: string) => {
+    delete room.heard[`${from} line`]
+    room.take(to, { t: 'claim', id: 'me' })
+    room.heard[`${to} line`] = room.now
+  }
+  pick('mom') // also records the tokens that received the four cards
+  claim('me', 'new')
+  const four = structuredClone(room.view('new'))
+  claim('new', 'me')
+  for (const id of ['me', 'dad', 'sis']) pick(id)
+  for (let round = 1; round <= 2; round++) {
+    room.take('dad', { t: 'deal', v: room.t.v })
+    while (!h.due)
+      room.take(h.seats[h.turn].id, {
+        t: 'act',
+        no: h.no,
+        n: h.n,
+        move: { k: 'check' }
+      })
+  }
+  claim('me', 'new')
+  room.take('dad', { t: 'deal', v: room.t.v })
+  while (h.seats[h.turn]?.id !== 'me')
+    room.take(h.seats[h.turn].id, {
+      t: 'act',
+      no: h.no,
+      n: h.n,
+      move: { k: 'check' }
+    })
+  return [
+    {
+      name: 'Your four cards were dealt to another browser',
+      ask: 'Wait for the next hand.',
+      view: four
+    },
+    {
+      name: 'Two of your hidden cards were dealt to another browser',
+      ask: 'Check or bet, and look at the third.',
+      view: structuredClone(room.view('new'))
+    }
+  ]
+}
+
+// Only the stills and the coverage test need the generated moments. Other
+// browser tests and the word snapshots still use the hand-picked moments.
+export const browserMoments = [...out, ...reclaimedMoments()]
+export function everyMoment() {
+  return [...browserMoments, ...missing(browserMoments)]
+}
+
+export function layoutMoments(all: Moment[], device: string, lang: string) {
+  return all
+    .map((moment, index) => ({
+      moment,
+      index,
+      generated: index >= browserMoments.length
+    }))
+    .filter(({ moment, generated }) => {
+      // Both table layouts see every generated moment, alternating languages.
+      // Authored moments still exercise both languages on both layouts.
+      // Use the name so inserting a moment does not change the other languages.
+      const parity = [...moment.name].reduce(
+        (sum, character) => sum + character.codePointAt(0)!,
+        0
+      )
+      const language = (parity + Number(device === 'laptop')) % 2 ? 'ko' : 'en'
+      return !generated || lang === language
+    })
+}
