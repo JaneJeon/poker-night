@@ -67,6 +67,56 @@ export const en: Words = {
       return `Exchange with ${withPile ? 'the pile' : name(exchange.with)}`
     }
   },
+  room: {
+    title: 'Poker night',
+    makeRoom: 'New room',
+    singlePlayer: 'Single player',
+    backTo: names => {
+      const last = names.at(-1)
+      const before = names.slice(0, -1).join(', ')
+      return `Back to the room with ${before ? `${before} and ` : ''}${last}`
+    },
+    backToYourRoom: 'Back to your room',
+    roomIsGone: 'That room isn’t there any more. Ask for the link again.',
+    yourName: 'Your name',
+    typeAName: 'Type a name first.',
+    nameIsTaken: 'Someone here already has that name.',
+    sitDown: 'Sit down',
+    wasHereBefore: 'I was here before',
+    areYou: name => `Are you ${name}?`,
+    thatsMe: 'Yes, that’s me',
+    notMe: 'No',
+    allPlacesTaken: 'All four places are taken.',
+    away: 'Away',
+    corner: 'Menu',
+    close: 'Close',
+    you: 'You',
+    wonSoFar: 'Won so far',
+    borrowed: (from, to, n) => `${to} borrowed ${n} from ${from}`,
+    sendLink: 'Send the link',
+    linkCopied: 'Link copied',
+    orderOfHands: 'Order of hands',
+    hands: [
+      'Royal flush',
+      'Straight flush',
+      'Four of a kind',
+      'Full house',
+      'Flush',
+      'Straight',
+      'Three of a kind',
+      'Two pair',
+      'One pair',
+      'High card'
+    ],
+    suitsDecide: 'If two hands match, the suit decides',
+    lowestStraight: 'A-2-3-4-5 is the lowest straight',
+    startAfresh: 'Start over',
+    leave: 'Leave',
+    foldAndLeave: 'Fold and leave',
+    itsOver: 'It’s over',
+    won: 'Won',
+    playAgain: 'Play again'
+  },
   reason: {
     'no black in round 1': () => 'No black in round 1',
     'at most this to open': ({ n }) => `${n} at most to open round 1`,

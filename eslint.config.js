@@ -12,9 +12,11 @@ const FOLDERS = [
   'talk',
   'state',
   'signs',
+  'words',
   'touch',
   'ui',
   'table',
+  'room',
   'situations',
   'gallery'
 ]

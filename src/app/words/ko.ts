@@ -1,4 +1,4 @@
-// Taken over from the old client. Two are new here: the word on the raise button, which now matches the word that stands by the
+// Taken over from the old client and from the rooms it has today. Two are new here: the word on the raise button, which now matches the word that stands by the
 // bet afterwards, and the reason for not lending everything. No native speaker has read any of them yet (issue #20).
 import type { Best } from '../../engine.ts'
 import type { Words } from './words.ts'
@@ -42,7 +42,7 @@ export const ko: Words = {
   checked: () => '체크',
   folded: () => '다이',
   first: () => '선',
-  away: () => '연결 끊김',
+  away: () => '자리에 없어요',
   yourTurn: () => '내 차례',
   pickTwo: () => '두 장 고르세요',
   round: ({ round }) => ['첫 베팅', '두 번째 베팅', '마지막 베팅'][round - 1],
@@ -64,6 +64,52 @@ export const ko: Words = {
         ? '판돈에서 바꾸기'
         : `${name(exchange.with)}한테서 바꾸기`
     }
+  },
+  room: {
+    title: '포커 한판',
+    makeRoom: '방 만들기',
+    singlePlayer: '혼자 하기',
+    backTo: names => `${names.join(', ')}랑 하던 방`,
+    backToYourRoom: '만들어 둔 방',
+    roomIsGone: '없어진 방이에요. 링크를 다시 받아 주세요.',
+    yourName: '이름',
+    typeAName: '이름을 적어 주세요.',
+    nameIsTaken: '이미 있는 이름이에요.',
+    sitDown: '들어가기',
+    wasHereBefore: '전에 앉았던 자리',
+    areYou: name => `${name} 맞으세요?`,
+    thatsMe: '네, 맞아요',
+    notMe: '아니요',
+    allPlacesTaken: '자리가 다 찼어요.',
+    away: '자리에 없어요',
+    corner: '메뉴',
+    close: '닫기',
+    you: '나',
+    wonSoFar: '지금까지 딴 칩',
+    borrowed: (from, to, n) => `${to}: ${from}한테 ${n} 빌렸어요`,
+    sendLink: '링크 보내기',
+    linkCopied: '링크 복사했어요',
+    orderOfHands: '족보',
+    hands: [
+      '로열 스트레이트 플러시',
+      '스트레이트 플러시',
+      '포카드',
+      '풀하우스',
+      '플러시',
+      '스트레이트',
+      '트리플',
+      '투페어',
+      '원페어',
+      '탑 (노페어)'
+    ],
+    suitsDecide: '패가 똑같으면 무늬로 따져요',
+    lowestStraight: '백스트레이트(A-2-3-4-5)는 스트레이트 중에 제일 낮아요',
+    startAfresh: '처음부터 다시',
+    leave: '나가기',
+    foldAndLeave: '다이하고 나가기',
+    itsOver: '끝났어요',
+    won: '딴 칩',
+    playAgain: '한 판 더'
   },
   reason: {
     'no black in round 1': () => '첫 베팅 때는 검은 칩 못 써요',

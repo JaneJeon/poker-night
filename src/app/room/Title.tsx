@@ -1,0 +1,75 @@
+import { Button } from '../ui/Button.tsx'
+import type { RoomWords } from '../words/room-words.ts'
+import { LanguageSwitch, type Language } from './Language.tsx'
+import './room.css'
+
+/** A room this device has a place in. */
+export interface YourRoom {
+  key: string
+  /** Who else sits there. */
+  names: string[]
+}
+
+export interface TitleProps {
+  words: RoomWords
+  language: Language
+  onLanguage: (language: Language) => void
+  /** The newest first. */
+  rooms: YourRoom[]
+  /** The link you followed led to a room that isn't there. */
+  roomIsGone?: boolean
+  onOpen: (key: string) => void | Promise<void>
+  onMake: () => void | Promise<void>
+  onSinglePlayer: () => void | Promise<void>
+}
+
+/** Where you start: back to a room you have a place in, a new room, or single player. */
+export function Title(props: TitleProps) {
+  const { words, rooms } = props
+  const [newest, ...older] = rooms
+  return (
+    <main className="room title">
+      <h1>{words.title}</h1>
+      <LanguageSwitch language={props.language} onLanguage={props.onLanguage} />
+      {props.roomIsGone && (
+        <p className="notice" role="alert">
+          {words.roomIsGone}
+        </p>
+      )}
+      <div className="ways">
+        {newest && (
+          <Way look="goes on" onPress={() => props.onOpen(newest.key)}>
+            {nameOf(words, newest)}
+          </Way>
+        )}
+        {older.map(room => (
+          <Way
+            key={room.key}
+            look="dark"
+            onPress={() => props.onOpen(room.key)}
+          >
+            {nameOf(words, room)}
+          </Way>
+        ))}
+        <Way look={newest ? 'dark' : 'goes on'} onPress={props.onMake}>
+          {words.makeRoom}
+        </Way>
+        <Way look="dark" onPress={props.onSinglePlayer}>
+          {words.singlePlayer}
+        </Way>
+      </div>
+    </main>
+  )
+}
+
+const nameOf = (words: RoomWords, room: YourRoom) =>
+  room.names.length ? words.backTo(room.names) : words.backToYourRoom
+
+/** One way on from here, as a button of the usual height. */
+export function Way(props: React.ComponentProps<typeof Button>) {
+  return (
+    <div className="way">
+      <Button {...props} />
+    </div>
+  )
+}
