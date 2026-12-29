@@ -6,6 +6,67 @@ import type { Hears, Say, Talk } from './talk.ts'
 
 const YOU = 'you'
 const BOTS = ['1', '2', '3']
+const STORAGE = 'react-practice-v1'
+
+interface PracticeSave {
+  table: E.Table
+  /** What the bot whose turn it is wants. It doesn't rethink after making change. */
+  wants: { turn: string; move: E.Move } | null
+}
+
+let onlyHere: string | null = null
+let generation = 0
+
+function fresh(): PracticeSave {
+  const table = E.newTable()
+  E.sit(table, YOU, '~me')
+  for (const id of BOTS) E.sit(table, id, `~${id}`)
+  return { table, wants: null }
+}
+
+function load(): PracticeSave {
+  try {
+    const saved = JSON.parse(
+      onlyHere ?? localStorage.getItem(STORAGE) ?? 'null'
+    ) as PracticeSave | null
+    if (
+      saved &&
+      saved.table.players.map(p => p.id).join() === [YOU, ...BOTS].join()
+    ) {
+      // Reject an unreadable table from an incomplete or invalid saved value.
+      seen(saved.table)
+      return saved
+    }
+  } catch {
+    // Storage may be blocked, or its contents may no longer be readable.
+  }
+  return fresh()
+}
+
+function save(session: PracticeSave) {
+  const text = JSON.stringify(session)
+  try {
+    localStorage.setItem(STORAGE, text)
+    onlyHere = null
+  } catch {
+    onlyHere = text
+  }
+}
+
+/** Start over is a new set of chips and cards. Pending acts at the old table cannot write it back. */
+export function resetPractice() {
+  generation++
+  save(fresh())
+}
+
+/** The explicit way out folds your cards when you are still needed, just as in a room. */
+export function leavePractice() {
+  generation++
+  const session = load()
+  E.quit(session.table, YOU)
+  save(session)
+}
+
 /** How long a bot takes, in milliseconds: long enough to see what the last one did. */
 const TAKES = { choose: 4000, change: 1300, act: 1300, deal: 1900 }
 
@@ -18,20 +79,23 @@ const dice: E.Rng = below => {
 }
 
 export function practice(hears: Hears): Talk {
-  const table = E.newTable()
-  E.sit(table, YOU, '~me')
-  for (const id of BOTS) E.sit(table, id, `~${id}`)
+  const session = load()
+  const { table } = session
+  const joined = ++generation
+  let left = false
   let timer: ReturnType<typeof setTimeout>
-  /** What the bot whose turn it is wants. It doesn't think again after changing a chip for it. */
-  let wants: { turn: string; move: E.Move } | null = null
+  const active = () => !left && joined === generation
 
   const tell = () => {
-    hears.said(seen(table))
+    if (!active()) return
     clearTimeout(timer)
     const bot = nextBot()
+    save(session)
+    hears.said(seen(table))
     if (bot) timer = setTimeout(() => attempt(bot.does), bot.takes)
   }
   const attempt = (act: () => void, refused?: (why: string) => void) => {
+    if (!active()) return
     try {
       act()
     } catch (e) {
@@ -63,12 +127,12 @@ export function practice(hears: Hears): Talk {
   }
   function botActs(id: string, hand: E.Hand) {
     const turn = `${hand.no} ${hand.n}`
-    if (wants?.turn !== turn) {
+    if (session.wants?.turn !== turn) {
       const view = E.view(table, id, () => true)
       const style = STYLES[BOTS.indexOf(id)]
-      wants = { turn, move: decide(view, id, style, dice) }
+      session.wants = { turn, move: decide(view, id, style, dice) }
     }
-    const { move, change } = carry(table, id, wants.move)
+    const { move, change } = carry(table, id, session.wants.move)
     return change
       ? {
           takes: TAKES.change,
@@ -81,7 +145,10 @@ export function practice(hears: Hears): Talk {
   return {
     say: say => attempt(() => take(table, say), hears.refused),
     show: () => {}, // nobody else is looking
-    leave: () => clearTimeout(timer)
+    leave() {
+      left = true
+      clearTimeout(timer)
+    }
   }
 }
 

@@ -8,7 +8,7 @@ This page holds only breaks that were read off the code on `master` and that no 
 
 1. **A wrong name can't be put right after the first hand.** "Not me" in the menu gives the place up (`giveBack` in `src/room.ts`). Somebody who has played keeps the name they typed. Breaks `name.can-be-put-right`.
 
-## React entry preview
+## React preview
 
 - `title.case-can-be-touched`: the title shows the original case illustration, which cannot yet be picked up or dragged.
 

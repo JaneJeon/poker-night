@@ -143,7 +143,7 @@ A person is **here** or **not here**. The browser's back, closing the page and a
 
 Never: a second 300 in one room. Chips or a line passed on to another person. Anything carried from one room into another. A paper that does not add up. A sealed room that changes.
 
-- Single player is not a room. It is the same table in your own browser, with three bots, no link, no paper, and nobody else can come to it.
+- Single player is not a room. It is the same table in your own browser, with three bots, no link, no paper, and nobody else can come to it. It keeps everything that has been said when you reload or return from the title. Only Start over in its corner puts fresh chips on the table.
 - A free place shows as the outline of the chips that will stand there, until the first hand is dealt. At the door, the four places are listed in plain words, with the names and whether each person is here.
 - A browser whose place another device took can take its own place back, even if the other device is still here.
 - Nobody owes anybody outside their line: a loan is part of up or down, and is settled when the room is sealed.

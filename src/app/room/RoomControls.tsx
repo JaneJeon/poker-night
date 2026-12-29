@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Button as AriaButton } from 'react-aria-components/Button'
 import type { AtTheTable } from '../../wire.ts'
 import type { Room } from '../talk/room.ts'
+import { leavePractice, resetPractice } from '../talk/practice.ts'
 import { useTable } from '../table/context.ts'
 import { useWords } from '../table/words.ts'
 import { Corner, CornerSign } from './Corner.tsx'
@@ -26,6 +27,14 @@ export function RoomControls({ at, lost, ...language }: Props) {
   const [copied, setCopied] = useState(false)
   const [notice, setNotice] = useState('')
   const me = table?.me ?? null
+  const seat = table?.hand?.seats.find(s => s.id === me)
+  const mine = table?.players.find(p => p.id === me)
+  const needed =
+    !!seat &&
+    !seat.folded &&
+    !table?.hand?.over &&
+    !table?.hand?.faceUp &&
+    (!!mine?.chips || (table?.hand?.street === 0 && !seat.ready))
   const key = at?.key
   const names =
     table?.players
@@ -54,7 +63,10 @@ export function RoomControls({ at, lost, ...language }: Props) {
     }
   }
   async function leave() {
-    if (!at) return go(titlePath)
+    if (!at) {
+      leavePractice()
+      return go(titlePath)
+    }
     if (lost) return go(titlePath)
     const result = await at.room.say({ t: 'leave' })
     if (result) setNotice(words.noConnection)
@@ -84,12 +96,13 @@ export function RoomControls({ at, lost, ...language }: Props) {
         loans={at?.now.loans}
         me={me}
         singlePlayer={!at}
-        holdsCards={
-          !lost && (at?.now.holdsCards ?? (!!table?.hand && !table.hand.over))
-        }
+        holdsCards={!lost && (at?.now.holdsCards ?? needed)}
         linkCopied={copied}
         onSendLink={sendLink}
-        onStartAfresh={() => go(singlePath)}
+        onStartAfresh={() => {
+          resetPractice()
+          go(singlePath)
+        }}
         onLeave={leave}
       />
     </>
