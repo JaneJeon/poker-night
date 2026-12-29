@@ -1,5 +1,5 @@
 // Where rooms are kept. The server keeps nothing itself, so any number of them can share the rooms and any of them can stop.
-import type { Heard, StoredRoom } from './room'
+import type { Heard, StoredRoom } from './room.ts'
 
 export const MOST_ROOMS = 200
 export const ROOMS_PER_HOUR = 10 // from one address
@@ -51,7 +51,7 @@ export class Memory implements Store {
 
   private read(id: string): { v: number; text: string } | null {
     const value = this.shelf.get(id)
-    return value ? JSON.parse(value) : null
+    return value ? (JSON.parse(value) as { v: number; text: string }) : null
   }
 
   async load(id: string) {

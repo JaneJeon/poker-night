@@ -1,13 +1,20 @@
 // Runs in the browser. The server sends the whole visible table after every change, and this
-// draws it. The function is sent to the page as text, so it can't use anything from outside.
-import type { exchangeRules } from './exchange'
+// draws it.
+import interactjs from 'interactjs'
+import courts from '../art/courts.webp'
+import cuts from '../art/cuts.json'
+import recordings from '../art/tape.mp3'
+import { exact, NONE, plus, worth, type Chips as Mix } from './engine.ts'
+import { gives, planExchange } from './exchange.ts'
+import { open as playAlone } from './solo.ts'
+import { readGrip } from './grip.ts'
 
-export function client({ gives, planExchange }: ReturnType<typeof exchangeRules>) {
+export function client() {
   type Any = any
-  const interact = (window as Any).interact // lib/interact.min.js, put in the page before this
+  const interact = interactjs as Any
   const doc = document, query = new URLSearchParams(location.search), [, dir, link = ''] = location.pathname.split('/')
-  // Where you are: in a room, at the table you have to yourself, or at the title screen. The page with one part to try is a file and has only the table.
-  let key = location.protocol === 'file:' ? 'part' : dir === 't' ? link : ''
+  // Where you are: in a room, at the table you have to yourself, or at the title screen.
+  let key = dir === 't' ? link : ''
   const solo = dir === 'solo'
   const keep = {
     get(k: string) { try { return localStorage.getItem(k) } catch { return null } },
@@ -128,7 +135,7 @@ export function client({ gives, planExchange }: ReturnType<typeof exchangeRules>
   // Big letters wherever the screen is small: a phone either way up.
   const small = matchMedia('(max-width:899px),(max-height:519px)'), wide = matchMedia('(min-width:900px) and (min-height:560px) and (min-aspect-ratio:1/1)')
   const face = (c: number) => `<svg viewBox="0 0 100 140" aria-hidden="true">${small.matches ? jumbo(c) : full(c)}</svg>`
-  const court = (s: number, j: number, x: number, y: number, w: number, h: number) => `<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="${s * 280} ${j * 455} 280 455" preserveAspectRatio="none"><image href="/art/ART.webp" width="1120" height="1365"/></svg>`
+  const court = (s: number, j: number, x: number, y: number, w: number, h: number) => `<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="${s * 280} ${j * 455} 280 455" preserveAspectRatio="none"><image href="${courts}" width="1120" height="1365"/></svg>`
   function jumbo(c: number) {
     const r = R[c >> 2], s = c & 3, pip = (x: number, y: number, z = 12.6) => `<use href="#s${s}" width="${z}" height="${z}" transform="${y > 70 ? `rotate(180 ${x} ${y}) ` : ''}translate(${x - z / 2} ${y - z / 2})"/>`
     const corner = `<path d="${BIG[r]}" transform="translate(13.2 7.4)" fill="none" stroke="currentColor" stroke-width="${'JQKA'.includes(r) ? 2.8 : 2.6}"/>${pip(12.9, 47.5, 21.5)}`
@@ -140,7 +147,7 @@ export function client({ gives, planExchange }: ReturnType<typeof exchangeRules>
     const big = s > 2 ? 28.1 : 27, pip = (x: number, y: number) => `<use href="#s${s}" width="${big}" height="${big}" transform="${y > 70 ? `rotate(180 ${x} ${y}) ` : ''}translate(${x - big / 2} ${y - big / 2})"/>`
     const corner = `<path transform="scale(.05)" d="${FIG[r]}"/><use href="#s${[5, 1, 6, 4][s]}" width="27" height="27" transform="translate(${(8.1 - 13.5 * w).toFixed(2)} ${(y0 - 13.5 * h).toFixed(2)}) scale(${w} ${h})"/>`
     const middle: string = c === 51 ? '<use href="#ace" width="100" height="140"/>' : SPOTS[r]?.flatMap(([side, y]: number[]) => (side ? [pip(col, y), pip(100 - col, y)] : [pip(50, y)])).join('')
-      ?? `<svg x="15" y="13.7" width="70" height="112.6" viewBox="${s * 280} ${court * 455} 280 455" preserveAspectRatio="none"><image href="/art/ART.webp" width="1120" height="1365"/></svg><path d="M14.8 13.5H85.2V126.5H14.8z" fill="none" stroke="#0c2668" stroke-width="1"/>`
+      ?? `<svg x="15" y="13.7" width="70" height="112.6" viewBox="${s * 280} ${court * 455} 280 455" preserveAspectRatio="none"><image href="${courts}" width="1120" height="1365"/></svg><path d="M14.8 13.5H85.2V126.5H14.8z" fill="none" stroke="#0c2668" stroke-width="1"/>`
     return `${corner}<g transform="rotate(180 50 70)">${corner}</g>${middle}`
   }
   // Chips seen from the side, as they lie in the case. Each one is turned a little differently, and
@@ -200,16 +207,9 @@ export function client({ gives, planExchange }: ReturnType<typeof exchangeRules>
   }
   const stack = (k: string, n: number, seed = 1, style = '', all = false, up = 0) => `<svg class="stack" data-k="${k}${seed}" viewBox="0 0 100 69" aria-hidden="true"${style ? ` style="${style}"` : ''}><ellipse data-k="s" cx="53" cy="43" rx="57" ry="34" fill="url(#shade)"/>${Array.from({ length: n }, (_, i) => chipAt(k, i, n, seed, all || up > 0 || i > n - 3, up, all)).join('')}</svg>`
   // Blacks, reds and whites. Nothing is worked out from an amount: what you see is what is really there.
-  type Mix = [number, number, number]
-  const KINDS = ['k', 'r', 'w'], VAL: Any = { k: 50, r: 10, w: 1 }, NONE: Mix = [0, 0, 0]
-  const worth = (c: Mix) => c[0] * 50 + c[1] * 10 + c[2], plus = (a: Mix, b: Mix, k = 1) => a.map((n, i) => n + k * b[i]) as Mix
+  const KINDS = ['k', 'r', 'w'], VAL: Any = { k: 50, r: 10, w: 1 }
   const least = (a: Mix, b: Mix) => a.map((n, i) => Math.max(0, Math.min(n, b[i]))) as Mix, more = (a: Mix, b: Mix) => a.map((n, i) => Math.max(0, n - b[i])) as Mix
   const list = (c: Mix) => c.flatMap((n, i) => Array(n).fill(KINDS[i])) as string[], one = (k: string) => KINDS.map(x => +(x === k)) as Mix
-  // Counts out an exact amount from the chips someone has, biggest first, or null when they'd have to change some.
-  function exact(has: Mix, n: number, black = true): Mix | null {
-    const k = black ? Math.min(has[0], Math.floor(n / 50)) : 0, r = Math.min(has[1], Math.floor((n - k * 50) / 10)), w = n - k * 50 - r * 10
-    return w <= has[2] ? [k, r, w] : null
-  }
   // Chips that are expected somewhere, and the ones that are there already. What's missing is the silhouette of the very chips that
   // will lie there: the right colour, as many as it takes, each in its own place. When one comes, it fills its place, and nothing
   // else moves. They stand in stacks by colour, as they'd be put down, and an empty stack fills from the table up.
@@ -324,6 +324,7 @@ export function client({ gives, planExchange }: ReturnType<typeof exchangeRules>
     return at.sort((a, b) => a.up - b.up || a.y - b.y).map(c => `<svg class="stack ${c.not ? 'shell' : ''}" data-k="${c.k}${c.i}" viewBox="0 0 100 69" aria-hidden="true" style="transform:translate(${c.x.toFixed(2)}em,${(c.y - c.up).toFixed(2)}em)">${c.not ? partly(c.k, 0, 1, c.i + 20, ' data-aim').replace(/^<svg[^>]*>|<\/svg>$/g, '') : `<ellipse data-k="s" cx="53" cy="43" rx="57" ry="34" fill="url(#shade)"/>${coin(c.k, 0, c.i + 20, true)}`}</svg>`).join('')
   }
   const spread = (c: Mix) => Math.min(4.4, Math.max(2.2, 0.69 * Math.sqrt(Math.min(28, Math.max(...c)) + 1) + 1)).toFixed(2)
+  // What is worth the same: a black and five reds, a red and ten whites, and back again.
   let S: Any = null, ui: Any = { order: [], sel: [], lie: null, bag: [0, 0, 0], lift: {}, out: {}, fore: [0, 0, 0], hand: null, card: null, why: '', skip: '', no: 0, x: 0, need: 0, looks: {}, sure: false, end: false, sent: false, note: '', draft: keep.get('name' + as0) ?? '' }
   let online = false, seenNews = 0, wasMine = false, soon: Any = 0
   const nm = (p: Any) => (p.name === '~me' ? T.me : p.name[0] === '~' ? T.bot(p.name.slice(1)) : p.name)
@@ -799,19 +800,23 @@ export function client({ gives, planExchange }: ReturnType<typeof exchangeRules>
     if (dealt.length) drop([...new Set(dealt)], 150)
     const seen = new Map<Any, number>()
     for (const { a, b, k, l } of trips) {
-      const from = was.get(l[0].id), z = seat0(l[0].to.e); if (!from) continue
-      const same = a.slice(2) === b.slice(2), far = Math.hypot(z.x - from.x, z.y - from.y), give = trips.some(t => t.a === b)
+      const from = was.get(l[0].id)
+      if (!from) continue
+      const paths = l.map(({ id, to }) => ({ id, to, p: was.get(id) ?? from, q: seat0(to.e) }))
+      const z = paths[0].q, same = a.slice(2) === b.slice(2), give = trips.some(t => t.a === b)
+      const far = Math.max(...paths.map(({ p, q }) => Math.hypot(q.x - p.x, q.y - p.y)))
       // Change comes back after what you put in.
       const wait = (a === 'heap' || a[0] === 'b') && b[0] === 's' && give ? 240 : 0
-      const ms = b === 'h' ? 110 : a === 'h' ? Math.round(Math.min(600, 130 + far * 0.65)) : a === b ? 220 : a === 'f' || b === 'f' ? 240 : b[0] === 'w' ? 900 : a[0] === 'b' ? 320 : same ? 320 : Math.round(Math.min(820, Math.max(400, 340 + far * 0.6)))
+      const pace = b === 'h' ? 110 : a === 'h' ? Math.round(Math.min(600, 130 + far * 0.65)) : a === b ? 220 : a === 'f' || b === 'f' ? 240 : b[0] === 'w' ? 900 : a[0] === 'b' ? 320 : same ? 320 : Math.round(Math.min(820, Math.max(400, 340 + far * 0.6)))
+      // Even the winner's own heap can be far from their stacks. Keep the pace for a short move, and let a whole flight take as long as its farthest chip needs.
+      const ms = b === 'h' ? pace : Math.max(pace, Math.ceil(far * 0.65))
       const first = !now.some(s => s.g === b && s.k === k && !l.some(x => x.to === s))
-      l.forEach(({ id, to }, i) => {
-        const p = was.get(id) ?? from, end = wait + ms, svg = to.e.closest('svg')
+      paths.forEach(({ id, to, p, q }, i) => {
+        const end = wait + ms, svg = to.e.closest('svg')
         land(id)
-        if (b === 'h') { const q = seat0(to.e); to.e.animate([{ translate: `${((p.x - q.x) * 100) / q.w}px ${((p.y - q.y) * 100) / q.w}px` }, { translate: '0 0' }], { duration: ms, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'backwards' }); return }
+        if (b === 'h') { to.e.animate([{ translate: `${((p.x - q.x) * 100) / q.w}px ${((p.y - q.y) * 100) / q.w}px` }, { translate: '0 0' }], { duration: ms, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'backwards' }); return }
         if (calm.matches) move(to.e, [], { duration: ms, delay: wait })
         else {
-          const q = seat0(to.e)
           air.insertAdjacentHTML('beforeend', `<svg class="stack" viewBox="0 0 100 69" aria-hidden="true" data-fly="${id}">${i ? '' : '<ellipse cx="53" cy="43" rx="57" ry="34" fill="url(#shade)"/>'}${to.e.outerHTML.replace(/translate\([^)]*\)/, 'translate(0,0)').replace(/ data-id="\d+"/, '')}</svg>`)
           const e = air.lastElementChild as Any, put = (p: Any) => `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) scale(${(p.w / 40).toFixed(3)})`
           const trip = e.animate([{ transform: put(p) }, { transform: put(q) }], { duration: ms, delay: wait, easing: a === 'h' ? 'cubic-bezier(.3,.7,.3,1)' : 'cubic-bezier(.4,.05,.2,1)', fill: 'both' })
@@ -1010,7 +1015,7 @@ export function client({ gives, planExchange }: ReturnType<typeof exchangeRules>
   // (Kenney's Casino Audio and Impact Sounds, public domain), one after another on one short tape. The blip at the start marks where the tape begins, because browsers add their own silence first.
   let tape: Any = null, zero = 0, lastClack = 0
   async function load() {
-    const raw = atob(doc.getElementById('tape')!.textContent!), buf = Uint8Array.from(raw, c => c.charCodeAt(0)).buffer
+    const buf = await (await fetch(recordings)).arrayBuffer()
     tape = await new Promise((yes, no) => audio.decodeAudioData(buf, yes, no))
     const d = tape.getChannelData(0)
     let i = 0
@@ -1019,7 +1024,7 @@ export function client({ gives, planExchange }: ReturnType<typeof exchangeRules>
   }
   // Nothing at a real table sounds the same twice. There are many recordings of every kind of knock, they come in a new order
   // each time, and each is played a little faster or slower, brighter or duller, louder or softer, from where it happens on the table.
-  const CUTS: Any = JSON.parse(doc.getElementById('tape')!.dataset.cuts!), bags: Any = {}
+  const CUTS: Any = cuts, bags: Any = {}
   const draw1 = (g: string) => { const l = (bags[g] ??= []); if (!l.length) { l.push(...CUTS[g].keys()); for (let i = l.length - 1; i; i--) { const j = Math.floor(Math.random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]] } if (l.at(-1) === bags[g + 0]) l.reverse() } return (bags[g + 0] = l.pop()) }
   let from0 = 0 // where across the table things are happening, from -1 to 1
   const hear = (x?: number) => { from0 = x == null ? 0 : Math.max(-1, Math.min(1, (x / innerWidth) * 2 - 1)) * 0.7 }
@@ -1151,7 +1156,7 @@ export function client({ gives, planExchange }: ReturnType<typeof exchangeRules>
   }
   function connect() {
     if ((!key && !solo) || (ws && ws.readyState < 2)) return
-    const w: Any = (ws = solo ? (window as Any).solo(() => keep.get('solo' + as0), (t: string) => keep.set('solo' + as0, t)) : new WebSocket(`${location.protocol === 'http:' ? 'ws' : 'wss'}://${location.host}/ws/${key}?me=${token}`))
+    const w: Any = (ws = solo ? playAlone(() => keep.get('solo' + as0), (t: string) => keep.set('solo' + as0, t)) : new WebSocket(`${location.protocol === 'http:' ? 'ws' : 'wss'}://${location.host}/ws/${key}?me=${token}`))
     setTimeout(() => { if (w.readyState === 0) w.close() }, 8000)
     w.onmessage = (e: MessageEvent) => {
       clearTimeout(dead); dead = 0
@@ -1193,7 +1198,12 @@ export function client({ gives, planExchange }: ReturnType<typeof exchangeRules>
       if (w !== ws) return
       if (e.code === 4404) return nowhere()
       cut()
-      setTimeout(connect, tries++ ? Math.min(5000, 150 * 2 ** tries) : Math.random() * 120)
+      // A replacement may come up between attempts. Keep trying during the quiet period without spending the longer-outage backoff.
+      let delay
+      if (!tries) { tries = 1; delay = Math.random() * 120 }
+      else if (ui.gone != null && performance.now() - ui.gone < PATIENCE) delay = 250
+      else delay = Math.min(5000, 150 * 2 ** ++tries)
+      setTimeout(connect, delay)
     }
   }
   const cut = () => { if (online) { ui.gone = performance.now(); setTimeout(draw, PATIENCE + 50) } online = false }
@@ -1218,7 +1228,7 @@ export function client({ gives, planExchange }: ReturnType<typeof exchangeRules>
     if (was !== keep.get('rooms' + as0) && !S && !key) draw()
   }
   function remember(m: Any) {
-    if (!key || location.protocol === 'file:') return
+    if (!key) return
     if (m.sealed) return note(key, 'over')
     if (!m.me) { if (rooms().some(r => r.key === key)) keep.set('rooms' + as0, JSON.stringify(rooms().filter(r => r.key !== key))); return } // only rooms you have a place in
     const who = m.players.filter((p: Any) => p.id !== m.me).map((p: Any) => p.name), all = rooms(), old = all.find(r => r.key === key)
@@ -1668,7 +1678,6 @@ export function client({ gives, planExchange }: ReturnType<typeof exchangeRules>
   // A fingertip hides what it touches, so what it holds is above it.
   const ABOVE = 54
   // Moving down the stack, a finger grips deeper. `grip.ts` says how many it has and whether it has lifted them off.
-  const readGrip = (window as Any).readGrip as typeof import('./grip').readGrip
   const EDGE = 34 // where the system's own swipe begins, at the bottom of the screen
   function deepen(g: Any, e: PointerEvent) {
     g.path.push({ x: e.clientX, y: e.clientY })

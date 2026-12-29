@@ -1,19 +1,25 @@
-// What the room tests share: servers the way they run live (the built one, several at once, on one real Redis), and people with phones.
-import { expect } from 'bun:test'
-import { RedisClient } from 'bun'
+// What the room tests share: servers the way they run live (several at once, on one real Redis), and people with phones.
+import { spawn, type ChildProcess } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import { setTimeout as sleep } from 'node:timers/promises'
+import { createClient } from '@redis/client'
+import { expect } from 'vitest'
 
-const ROOT = `${import.meta.dir}/..`
 export const TABLE_KEY = 'link-for-tests'
 
-const servers: Bun.Subprocess[] = []
+// Several test files run at once, each in a worker of its own. So each has its own ports, and its own database in a shared Redis.
+const WORKER = Number(process.env.VITEST_POOL_ID)
+let nextPort = 4200 + WORKER * 100
+
+const servers: ChildProcess[] = []
 const phones: Phone[] = []
-let ownRedis: Bun.Subprocess | null = null
+let ownRedis: ChildProcess | null = null
 let redisUrl = ''
-let nextPort = 4200 + Math.floor(Math.random() * 800)
 let nextHouse = 1
 
+export type Redis = Awaited<ReturnType<typeof openRedis>>['redis']
 export interface Server {
-  process: Bun.Subprocess
+  process: ChildProcess
   port: number
   http: string
 }
@@ -25,38 +31,80 @@ export async function until<T>(
   const end = Date.now() + 6000
   while (Date.now() < end) {
     const seen = await look()
-    if (seen) return seen as NonNullable<T>
-    await Bun.sleep(15)
+    if (seen) return seen
+    await sleep(15)
   }
   throw new Error(otherwise)
 }
 
 // TEST_REDIS_URL says which Redis to use, and every room in it is deleted. Without it a `redis-server` is started here.
 export async function openRedis() {
-  redisUrl = Bun.env.TEST_REDIS_URL ?? ''
-  if (!redisUrl) {
+  if (process.env.TEST_REDIS_URL)
+    redisUrl = `${process.env.TEST_REDIS_URL}/${WORKER}`
+  else {
     const port = nextPort++
-    const quiet = { stdout: 'ignore', stderr: 'ignore' } as const
-    ownRedis = Bun.spawn(
-      ['redis-server', '--port', `${port}`, '--save', ''],
-      quiet
-    )
+    const command = ['--port', `${port}`, '--save', '']
+    ownRedis = spawn('redis-server', command, { stdio: 'ignore' })
     redisUrl = `redis://localhost:${port}`
   }
-  const redis = new RedisClient(redisUrl)
-  const answers = () =>
-    redis.ping().then(
-      () => true,
-      () => false
-    )
-  await until(answers, 'no Redis: install redis-server or set TEST_REDIS_URL')
+  const redis = createClient({ url: redisUrl })
+  redis.on('error', () => {}) // it isn't up yet
+  await Promise.race([
+    redis.connect(),
+    sleep(6000).then(() => {
+      throw new Error('no Redis: install redis-server or set TEST_REDIS_URL')
+    })
+  ])
   for (const key of await redis.keys('poker:*')) await redis.del(key)
   return { redis, redisUrl }
 }
 
-export function build() {
-  const { exitCode } = Bun.spawnSync(['bun', 'build.ts'], { cwd: ROOT })
-  expect(exitCode).toBe(0)
+// Give one server its own Redis user so it can lose news without losing access to the rooms.
+export async function withNewsLost(
+  redis: Redis,
+  play: (server: Server, hearTheNewsAgain: () => Promise<void>) => Promise<void>
+) {
+  const user = `poker-test-news-${newToken()}`
+  const url = new URL(redisUrl)
+  url.username = user
+  url.password = 'test'
+  const acl = (...rules: string[]) =>
+    redis.sendCommand(['ACL', 'SETUSER', user, ...rules])
+  const listening = async () => {
+    const reply = await redis.sendCommand<string>([
+      'CLIENT',
+      'LIST',
+      'TYPE',
+      'pubsub'
+    ])
+    return reply.split('\n').some(line => line.includes(` user=${user} `))
+  }
+  await acl('on', 'nopass', '+@all', '~*', '&*')
+  let server: Server | undefined
+  try {
+    server = await startServer({ REDIS_URL: url.href })
+    // A killed subscriber reconnects at once. Deny SUBSCRIBE until the test lets it listen again.
+    await acl('-subscribe')
+    expect(
+      await redis.sendCommand<number>([
+        'CLIENT',
+        'KILL',
+        'TYPE',
+        'pubsub',
+        'USER',
+        user
+      ])
+    ).toBe(1)
+    expect(await listening()).toBe(false)
+    await play(server, async () => {
+      expect(await listening()).toBe(false)
+      await acl('+subscribe')
+      await until(listening, 'the server never subscribed again')
+    })
+  } finally {
+    server?.process.kill('SIGKILL')
+    await redis.sendCommand(['ACL', 'DELUSER', user])
+  }
 }
 
 export async function startServer(
@@ -70,10 +118,9 @@ export async function startServer(
     PORT: `${port}`,
     ...settings
   }
-  const child = Bun.spawn(['bun', `${ROOT}/dist/index.tsx`], {
+  const child = spawn('node', ['src/server.ts'], {
     env,
-    stdout: 'ignore',
-    stderr: 'inherit'
+    stdio: ['ignore', 'ignore', 'inherit']
   })
   const server = { process: child, port, http: `http://localhost:${port}` }
   servers.push(child)
@@ -94,7 +141,7 @@ export const newToken = () => crypto.randomUUID().replaceAll('-', '')
 
 // The name of a room in the store.
 export const roomId = (key: string) =>
-  new Bun.CryptoHasher('sha256').update(key).digest('hex').slice(0, 40)
+  createHash('sha256').update(key).digest('hex').slice(0, 40)
 
 export function askForRoom(
   server: Server,

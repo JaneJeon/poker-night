@@ -1,11 +1,11 @@
 // Single player: the same room, the same rules and the same way of keeping it, but all of it in the page. The browser is the store, so it
-// needs no server, works with the network off, and is still there after a reload. page.ts puts this in the page as `window.solo`, and to
-// client.ts it looks like a WebSocket.
-import * as E from './engine'
-import { carry, choose, decide, STYLES } from './bot'
-import { Hub, type Connection } from './hub'
-import { randomBelow, Room } from './room'
-import { Memory } from './store'
+// needs no server, works with the network off, and is still there after a reload. To client.ts it looks
+// like a WebSocket.
+import * as E from './engine.ts'
+import { carry, choose, decide, STYLES } from './bot.ts'
+import { Hub, type Connection } from './hub.ts'
+import { randomBelow, Room } from './room.ts'
+import { Memory } from './store.ts'
 
 const ID = 'solo'
 const ME = 'me'
@@ -71,7 +71,7 @@ class Bots {
 
   // If things have moved on by then, nothing happens.
   private after(ms: number, before: E.Hand, act: (t: E.Table) => void) {
-    return setTimeout(async () => {
+    const actNow = async () => {
       const room = await this.hub.change(ID, room => {
         const hand = room.t.hand
         const sameMoment =
@@ -84,7 +84,8 @@ class Bots {
         return true
       })
       if (room) this.think(room)
-    }, ms)
+    }
+    return setTimeout(() => void actNow(), ms)
   }
 
   private dealNext(dealer: string, hand: E.Hand) {
@@ -152,7 +153,7 @@ interface Socket {
 }
 
 // `read` and `write` are the browser's storage.
-function open(
+export function open(
   read: () => string | null,
   write: (text: string) => void
 ): Socket {
@@ -176,13 +177,13 @@ function open(
     onmessage: null,
     onclose: null,
     send(text) {
-      hub.receive(me, text)
+      void hub.receive(me, text)
     },
     close() {
       if (socket.readyState === WebSocket.CLOSED) return
       socket.readyState = WebSocket.CLOSED
       bots.stop()
-      hub.exit(me)
+      void hub.exit(me)
       queueMicrotask(() => socket.onclose?.({ code: 1000 }))
     }
   }
@@ -193,10 +194,8 @@ function open(
     send(data) {
       if (socket.readyState === WebSocket.OPEN) socket.onmessage?.({ data })
     },
-    close: socket.close
+    close: () => socket.close()
   }
-  setTimeout(() => hub.enter(me))
+  setTimeout(() => void hub.enter(me))
   return socket
 }
-
-Object.assign(globalThis, { solo: open })

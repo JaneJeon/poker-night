@@ -1,5 +1,5 @@
-import { expect, test } from 'bun:test'
-import { readGrip, type Point } from '../src/grip'
+import { expect, test } from 'vitest'
+import { readGrip, type Point } from '../src/grip.ts'
 
 const LOWEST = 730
 const START = { x: 40, y: 650 }
@@ -10,7 +10,11 @@ function finger(...moves: [number, number][]): Point[] {
   for (const [right, down] of moves) {
     const from = path.at(-1)!
     const steps = Math.max(1, Math.ceil(Math.hypot(right, down) / 3))
-    for (let i = 1; i <= steps; i++) path.push({ x: from.x + (right * i) / steps, y: from.y + (down * i) / steps })
+    for (let i = 1; i <= steps; i++)
+      path.push({
+        x: from.x + (right * i) / steps,
+        y: from.y + (down * i) / steps
+      })
   }
   return path
 }
@@ -21,13 +25,20 @@ test('a touch grips the top chip', () => {
 })
 
 test('a tap that wobbles is still one chip, and still a tap', () => {
-  for (const wobble of [[8, 0], [-8, 3], [0, 11], [0, -11]] as [number, number][]) {
+  for (const wobble of [
+    [8, 0],
+    [-8, 3],
+    [0, 11],
+    [0, -11]
+  ] as [number, number][]) {
     expect(grip(finger(wobble))).toEqual({ count: 1, lifted: false })
   }
 })
 
 test('running down the stack grips one more chip at every step, and none is skipped', () => {
-  const counts = finger([0, 90]).map((_, i, path) => grip(path.slice(0, i + 1)).count)
+  const counts = finger([0, 90]).map(
+    (_, i, path) => grip(path.slice(0, i + 1)).count
+  )
   expect([...new Set(counts)]).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
 })
 
@@ -49,7 +60,10 @@ test('going out to the side lifts as well', () => {
 })
 
 test('once lifted, going down again grips no more', () => {
-  expect(grip(finger([0, 40], [0, -60], [0, 80]))).toEqual({ count: 6, lifted: true })
+  expect(grip(finger([0, 40], [0, -60], [0, 80]))).toEqual({
+    count: 6,
+    lifted: true
+  })
 })
 
 test('a thumb that swings to the side on its way down still grips', () => {
@@ -58,11 +72,15 @@ test('a thumb that swings to the side on its way down still grips', () => {
 
 test('the whole stack is gripped before the finger runs out of screen, wherever on the stack it began', () => {
   for (let below = 25; below <= 90; below++) {
-    const path = [{ x: 40, y: LOWEST - below }, { x: 40, y: LOWEST }]
+    const path = [
+      { x: 40, y: LOWEST - below },
+      { x: 40, y: LOWEST }
+    ]
     expect(grip(path)).toEqual({ count: 10, lifted: false })
   }
 })
 
 test('there are never more than the stack has', () => {
-  for (const chips of [1, 2, 3, 7]) expect(grip(finger([0, 80]), chips).count).toBe(chips)
+  for (const chips of [1, 2, 3, 7])
+    expect(grip(finger([0, 80]), chips).count).toBe(chips)
 })

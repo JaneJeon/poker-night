@@ -1,10 +1,10 @@
 // Joins the people who are connected to the rooms in the store. It remembers nothing that matters: every act looks at the room as it is
 // right now, changes it, and puts it back only if nobody else was quicker. So it doesn't matter how many servers there are, which one
 // somebody is connected to, or whether one of them stops in the middle of a hand.
-import { goToNextRoom, sealIfAbandoned, type Links } from './ending'
-import { Nope } from './engine'
-import { Room, type Message, type StoredRoom } from './room'
-import type { News, Store } from './store'
+import { goToNextRoom, sealIfAbandoned, type Links } from './ending.ts'
+import { Nope } from './engine.ts'
+import { Room, type Message, type StoredRoom } from './room.ts'
+import type { News, Store } from './store.ts'
 
 // Why a connection is closed.
 export const NO_SUCH_ROOM = 4404
@@ -251,6 +251,6 @@ export class Hub {
       this.drop(connection)
       connection.close(RESTARTING, 'restarting')
     }
-    await Promise.allSettled(all.map(connection => connection.doing))
+    await Promise.allSettled(all.flatMap(connection => connection.doing ?? []))
   }
 }

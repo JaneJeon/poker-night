@@ -1,0 +1,39 @@
+// A still of every moment (moments.ts), and a measurement of it on a phone and on a laptop: nothing is cut off and nothing lies on something else.
+// The stills are in the report (npx playwright show-report) and in shots/.
+// known.txt lists today's faults, and only a new one fails. After a repair: npm run test:known
+import fs from 'node:fs'
+import { expect, test } from '@playwright/test'
+import { measure } from './measure.ts'
+import { moments } from './moments.ts'
+import { open } from './table.ts'
+
+const LIST = 'e2e/known.txt'
+const known = new Set(fs.readFileSync(LIST, 'utf8').split('\n'))
+
+// The stills show what was wrong, and a trace of every step would take longer than the test itself.
+test.use({ trace: 'off' })
+
+for (const device of ['phone', 'laptop'])
+  for (const lang of ['en', 'ko'])
+    test.describe(`${device} ${lang}`, { tag: `@${device}` }, () => {
+      test.use({ locale: lang })
+
+      for (const [i, moment] of moments.entries())
+        test(`${i + 1}. ${moment.name}`, async ({ page }, info) => {
+          const errors: string[] = []
+          page.on('pageerror', e => errors.push(e.message))
+          await open(page, moment, lang)
+          const path = `shots/${device}-${lang}/${String(i + 1).padStart(2, '0')}.png`
+          await page.screenshot({ path })
+          await info.attach(moment.name, { path, contentType: 'image/png' })
+
+          const wrong = (await page.evaluate(measure)).map(
+            fault => `${i + 1}. ${moment.name} | ${device} ${lang} | ${fault}`
+          )
+          expect(errors).toEqual([])
+
+          if (process.env.KNOWN === 'write')
+            fs.appendFileSync(LIST, wrong.map(w => w + '\n').join(''))
+          else expect(wrong.filter(w => !known.has(w))).toEqual([])
+        })
+    })

@@ -1,7 +1,7 @@
 // The end of a room, and the way to the one after it.
-import { Nope } from './engine'
-import type { Connection, Hub } from './hub'
-import type { Room } from './room'
+import { Nope } from './engine.ts'
+import type { Connection, Hub } from './hub.ts'
+import type { Room } from './room.ts'
 
 export interface Links {
   idOf(key: string): string // a room's name in the store

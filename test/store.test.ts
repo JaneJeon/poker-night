@@ -1,11 +1,11 @@
 // Memory and Redis have to behave the same.
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import * as inRedis from '../src/redis'
-import { Memory, ROOMS_PER_HOUR, type News, type Store } from '../src/store'
-import { closeEverything, newToken, openRedis, until } from './table'
+import { afterAll, beforeAll, describe, expect, test } from 'vitest'
+import * as inRedis from '../src/redis.ts'
+import { Memory, ROOMS_PER_HOUR, type News, type Store } from '../src/store.ts'
+import { closeEverything, newToken, openRedis, until } from './table.ts'
 
 const kinds = {
-  memory: async () => new Memory(),
+  memory: () => new Memory(),
   redis: async () => inRedis.openRedis((await openRedis()).redisUrl)
 }
 

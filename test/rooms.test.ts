@@ -1,17 +1,9 @@
 // Making rooms, playing in them over several servers, and coming and going.
-import {
-  afterAll,
-  beforeAll,
-  describe,
-  expect,
-  setDefaultTimeout,
-  test
-} from 'bun:test'
-import type { RedisClient } from 'bun'
-import { MOST_ROOMS, ROOMS_PER_HOUR } from '../src/store'
+import { setTimeout as sleep } from 'node:timers/promises'
+import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest'
+import { MOST_ROOMS, ROOMS_PER_HOUR } from '../src/store.ts'
 import {
   askForRoom,
-  build,
   chipsOnTable,
   closeEverything,
   newRoom,
@@ -24,19 +16,20 @@ import {
   startServer,
   TABLE_KEY,
   until,
+  withNewsLost,
+  type Redis,
   type Server
-} from './table'
+} from './table.ts'
 
-setDefaultTimeout(20_000)
+vi.setConfig({ testTimeout: 20_000 })
 const DAY = 86400
 const ELSEWHERE = { origin: 'https://elsewhere.example' }
 
-let redis: RedisClient
+let redis: Redis
 let one: Server
 let two: Server
 
 beforeAll(async () => {
-  build()
   redis = (await openRedis()).redis
   one = await startServer()
   two = await startServer()
@@ -98,13 +91,14 @@ describe('making a room', () => {
   })
 
   test('there are never more than two hundred', async () => {
-    const missing = MOST_ROOMS - (await redis.zcard('poker:rooms'))
+    const missing = MOST_ROOMS - (await redis.zCard('poker:rooms'))
     const names = Array.from({ length: missing }, (_, i) => `full${i}`)
-    for (const name of names) await redis.zadd('poker:rooms', Date.now(), name)
+    for (const name of names)
+      await redis.zAdd('poker:rooms', { score: Date.now(), value: name })
     const refused = await askForRoom(one)
     expect(refused.status).toBe(429)
     expect(await refused.json()).toEqual({ no: 'full' })
-    for (const name of names) await redis.zrem('poker:rooms', name)
+    for (const name of names) await redis.zRem('poker:rooms', name)
     expect((await askForRoom(one)).status).toBe(201)
   })
 
@@ -187,7 +181,7 @@ describe('sitting down', () => {
     const received = ann.received.length
     const { ben } = await annAndBen()
     await ben.ask({ t: 'swap', k: 0, with: ben.player('Ann').id })
-    await Bun.sleep(100)
+    await sleep(100)
     expect(ann.received.length).toBe(received)
   })
 })
@@ -200,26 +194,39 @@ describe('one table over two servers', () => {
     const raiser = await until(() => people.find(p => p.table.options))
     const called = people.find(p => p !== raiser)!
     const to = raiser.table.options.max
-    expect(await raiser.ask({ t: 'act', move: { k: 'raise', to }, ...raiser.moment })).toBe('done')
+    expect(
+      await raiser.ask({ t: 'act', move: { k: 'raise', to }, ...raiser.moment })
+    ).toBe('done')
     await until(() => called.table.options)
-    expect(await called.ask({ t: 'act', move: { k: 'call' }, ...called.moment })).toBe('done')
+    expect(
+      await called.ask({ t: 'act', move: { k: 'call' }, ...called.moment })
+    ).toBe('done')
     await playUntil(people, table => !!table.hand?.over)
     const winner = people.find(p => p.table.all === p.me)!
     const loser = people.find(p => p !== winner)!
-    const no = winner.moment.no, payout = structuredClone(winner.table.hand.over)
+    const no = winner.moment.no
+    const payout = structuredClone(winner.table.hand.over)
     expect(payout.gain[winner.me]).toBe(600)
     expect(await loser.ask({ t: 'stack', no })).toBe('late')
     expect(await winner.ask({ t: 'stack', no: no - 1 })).toBe('late')
     // The gesture's first message can be missed on a lost line. Lending directly from the heap still puts it away once.
     const chips = [1, 0, 0]
-    expect(await winner.ask({ t: 'lend', to: loser.me, c: chips, fromWon: no })).toBe('done')
+    expect(
+      await winner.ask({ t: 'lend', to: loser.me, c: chips, fromWon: no })
+    ).toBe('done')
     await until(() => loser.table.hand.over.stacked?.includes(winner.me))
     expect(loser.table.hand.over).toEqual({ ...payout, stacked: [winner.me] })
     expect(await winner.ask({ t: 'stack', no })).toBe('done')
-    const reload = await new Phone(key, winner.token).open(winner === ann ? two : one)
+    const reload = await new Phone(key, winner.token).open(
+      winner === ann ? two : one
+    )
     expect(reload.table.hand.over).toEqual({ ...payout, stacked: [winner.me] })
-    expect(reload.table.players.find((p: any) => p.id === winner.me).chips).toBe(550)
-    expect(reload.table.players.find((p: any) => p.id === loser.me).chips).toBe(50)
+    expect(
+      reload.table.players.find((p: any) => p.id === winner.me).chips
+    ).toBe(550)
+    expect(reload.table.players.find((p: any) => p.id === loser.me).chips).toBe(
+      50
+    )
     expect(chipsOnTable(reload.table)).toBe(600)
   })
   test('whole hands: no chip is made or lost, and hidden cards stay hidden', async () => {
@@ -250,7 +257,8 @@ describe('one table over two servers', () => {
     stops.process.kill('SIGTERM')
     await until(() => ann.closedWith === 1012, 'not told to come back')
     await ann.open(dies)
-    expect(await stops.process.exited).toBe(0)
+    await until(() => stops.process.exitCode !== null, 'it didn’t go')
+    expect(stops.process.exitCode).toBe(0)
     await playUntil([ann, ben], table => table.hand?.street === 2)
 
     dies.process.kill('SIGKILL')
@@ -275,7 +283,7 @@ describe('one table over two servers', () => {
     await until(() => actor.moment.n > n)
     await actor.open(actor === ann ? two : one)
     actor.say(check)
-    await Bun.sleep(150)
+    await sleep(150)
     expect(actor.moment.n).toBe(n + 1)
     expect(actor.refusals).toEqual([])
   })
@@ -287,22 +295,36 @@ describe('one table over two servers', () => {
     ann.say({ t: 'deal', v: ann.table.v, i: 'x' })
     twin.say({ t: 'deal', v: twin.table.v, i: 'y' })
     await until(() => ben.table.hand)
-    await Bun.sleep(150)
+    await sleep(150)
     expect(ben.table.hand).toMatchObject({ no: 1, street: 0 })
     expect(chipsOnTable(ben.table)).toBe(600)
   })
 
   test('news that gets lost is found out with the next hello', async () => {
-    const { ann, ben } = await annAndBen()
-    const redsOfAnn = () => ben.player('Ann').has[1]
-    await redis.send('CLIENT', ['KILL', 'TYPE', 'pubsub'])
-    await ann.ask({ t: 'swap', k: 0, with: ben.me })
-    expect(redsOfAnn()).toBe(8)
-    ben.say({ t: 'hi' })
-    await until(() => redsOfAnn() === 13)
-    await Bun.sleep(900)
-    await ann.ask({ t: 'swap', k: 3, with: ben.me })
-    await until(() => redsOfAnn() === 8, 'the server never listened again')
+    await withNewsLost(redis, async (other, hearTheNewsAgain) => {
+      // Open the room after the listening connection is lost, so no earlier news can still be in flight.
+      const key = await newRoom(one)
+      const ann = await sitDown(one, key, 'Ann')
+      const ben = await sitDown(other, key, 'Ben')
+      await until(() => ann.table.players.length === 2)
+      const redsOfAnn = () => ben.player('Ann').has[1]
+      const storedVersion = () => redis.hGet(`poker:room:${roomId(key)}`, 'v')
+      const version = Number(await storedVersion())
+      expect(redsOfAnn()).toBe(8)
+      expect(await ann.ask({ t: 'swap', k: 0, with: ben.me })).toBe('done')
+      expect(ann.player('Ann').has[1]).toBe(13)
+      expect(await storedVersion()).toBe(String(version + 1))
+      expect(redsOfAnn()).toBe(8)
+      ben.say({ t: 'hi' })
+      await until(() => redsOfAnn() === 13)
+      await hearTheNewsAgain()
+      expect(await ann.ask({ t: 'swap', k: 3, with: ben.me })).toBe('done')
+      await until(
+        () => redsOfAnn() === 8,
+        'the server never heard the news again'
+      )
+      expect(await storedVersion()).toBe(String(version + 2))
+    })
   })
 
   test('looking at one’s cards is seen by the others only', async () => {
@@ -385,16 +407,17 @@ describe('going and coming back', () => {
     actor.close()
     await until(() => Object.keys(other.table.skipIn).length)
     expect(await other.ask(skip)).toBe('wait')
-    await Bun.sleep(4200)
+    await sleep(4200)
     expect(await other.ask(skip)).toBe('done')
   })
 
   test('a phone that falls silent is seen as gone with the others’ next hello', async () => {
     const { key, ann, ben } = await annAndBen()
     const heard = `poker:here:${roomId(key)}`
-    const lines = await redis.zrange(heard, 0, -1)
+    const lines = await redis.zRange(heard, 0, -1)
     const ofAnn = lines.filter(line => line.startsWith(ann.token))
-    for (const line of ofAnn) await redis.zadd(heard, Date.now() - 11_000, line)
+    for (const line of ofAnn)
+      await redis.zAdd(heard, { score: Date.now() - 11_000, value: line })
     ben.say({ t: 'hi' })
     await until(() => !ben.player('Ann').on)
     ann.say({ t: 'hi' })
@@ -440,7 +463,7 @@ describe('whose place it is', () => {
     await playUntil([tablet, ben], table => table.hand?.street === 3)
     const [first, second, third] = tablet.seat.down
     expect([first, second]).toEqual([null, null])
-    expect(third).toBeNumber()
+    expect(third).toBeTypeOf('number')
 
     await ann.open(one)
     expect(await ann.ask({ t: 'claim', id: tablet.me })).toBe('done')
@@ -525,7 +548,7 @@ describe('whose place it is', () => {
     const second = (await fetch(`${two.http}/`, { headers })).headers.get(
       'set-cookie'
     )!
-    expect(second).toStartWith(cookie)
+    expect(second.split(';')[0]).toBe(cookie)
     expect(second).toContain('Secure')
   })
 })

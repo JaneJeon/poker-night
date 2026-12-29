@@ -42,7 +42,7 @@ Before building any way of touching something, say what a hand does with the rea
 
 Then ask three more things. Can you tell before touching whether it will come? If it cannot be done, is it simply not offered? When you let go in the wrong place, does it go back where it was?
 
-How something feels is tried on the parts page (`test/part.ts`), which is one piece of the table on its own. It takes seconds to change and try. A whole hand takes minutes.
+How something feels is tried on the parts page (`npm run dev`, then `/part`), which is one piece of the table on its own. It takes seconds to change and try. A whole hand takes minutes.
 
 ## A fresh reader
 
@@ -63,13 +63,13 @@ Cheapest first. Do not run a slow check to answer a question a cheap one can ans
 | Check | Catches | Blind to |
 |---|---|---|
 | Walk the model on paper as each person at the table (dealer, bettor, folded, back from the kitchen, never seen it) | Missing moments, things that are not things, words with nothing to label | Anything about looks or feel |
-| `bun test` | Wrong rules, chips made or lost | Everything on screen |
-| Stills of every moment (`test/moments.ts`, `test/moments.mjs`), laptop and phone, both languages | Signs with two meanings, words in the wrong place, overlaps, things off the screen, a moment with nothing to do | Movement. Also anything that only shows under a pointer: the four cards in your hand sit low in a still until the pointer is near |
+| `npm test` | Wrong rules, chips made or lost | Everything on screen |
+| Stills of every moment (`npx playwright test moments`), laptop and phone, both languages | Signs with two meanings, words in the wrong place, overlaps, things off the screen, a moment with nothing to do | Movement. Also anything that only shows under a pointer: the four cards in your hand sit low in a still until the pointer is near |
 | A fresh reader on those stills | What a newcomer actually believes | Movement, feel |
 | The parts page by hand | How taking, carrying and putting down feel | Everything outside that part |
-| `test/drag.mjs` in Firefox and WebKit | Chips left hanging, lost, doubled; outlines left behind; a place that moved | Whether it feels right |
+| `npx playwright test drag`, in Firefox and WebKit | Chips left hanging, lost, doubled; outlines left behind; a place that moved | Whether it feels right |
 | Two frames, before and after one act | A thing that jumps, vanishes, turns twice, or moves with no cause | Longer stretches |
-| `test/play.mjs`, whole hands | Errors and dead ends over a full hand | Meaning. It passes a table nobody understands |
+| `npx playwright test play`, whole hands | Errors and dead ends over a full hand | Meaning. It passes a table nobody understands |
 | A real person on a real phone | Everything else | Nothing, but it is the most expensive, so it must not be the first check |
 
 Known to be unchecked by any of these: real phones (a desktop WebKit is close to an iPhone, not the same), browsers inside messaging apps, how the sounds sound, playing beside a video call, and whether an older person who is not used to computers finds it natural.

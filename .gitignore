@@ -1,12 +1,18 @@
-shots/
-dist/
-.key
-art/*.wav
 node_modules
-package-lock.json
-moments.json
-part.html
-quick.html
-things-*.png
-server.log
-seed-*
+*.tsbuildinfo
+
+# Made by the tools
+coverage/
+dist/
+playwright-report/
+test-results/
+shots/
+art/*.wav
+
+# Secrets
+.env
+.env.*
+.key
+
+.claude/worktrees
+.claude/settings.local.json

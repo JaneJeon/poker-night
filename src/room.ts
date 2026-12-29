@@ -1,6 +1,6 @@
 // One room at one moment. It is made from what the store holds, changed, and put back.
 // It knows nothing of networks, stores or timers, so the server and single player run the same code.
-import * as E from './engine'
+import * as E from './engine.ts'
 
 const SEALED_AFTER = 6 * 3600_000
 const SKIPPED_AFTER = 4_000
@@ -284,7 +284,8 @@ export class Room {
   }
 
   private sit(token: string, wanted: unknown) {
-    const visible = String(wanted ?? '').replace(/[\p{C}\s]+/gu, ' ')
+    const text = typeof wanted === 'string' ? wanted : ''
+    const visible = text.replace(/[\p{C}\s]+/gu, ' ')
     const ownName = visible.replace(/^[~ ]+/, '') // a name with ~ in front is a bot's
     const name = ownName.slice(0, LONGEST_NAME).trim()
     if (!name) throw new E.Nope('name')
@@ -332,10 +333,12 @@ export class Room {
         this.mustBeCurrent(m, 'no', t.hand?.no)
         return E.stackWinnings(t, me)
       case 'swap':
-        if (m.fromWon !== undefined) this.mustBeCurrent(m, 'fromWon', t.hand?.no)
+        if (m.fromWon !== undefined)
+          this.mustBeCurrent(m, 'fromWon', t.hand?.no)
         return void E.swap(t, me, m.k, m.with, m.fromWon !== undefined)
       case 'lend':
-        if (m.fromWon !== undefined) this.mustBeCurrent(m, 'fromWon', t.hand?.no)
+        if (m.fromWon !== undefined)
+          this.mustBeCurrent(m, 'fromWon', t.hand?.no)
         return E.lend(t, me, m.to, m.c, m.fromWon !== undefined)
       case 'reset':
         return this.startOver()

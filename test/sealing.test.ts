@@ -1,19 +1,11 @@
 // The end of a room: when it is sealed, what is left of it, and the one next room it leads to.
+import { setTimeout as sleep } from 'node:timers/promises'
+import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest'
+import { Nope } from '../src/engine.ts'
+import { Hub, type Connection } from '../src/hub.ts'
+import { randomBelow, Room } from '../src/room.ts'
+import { Memory } from '../src/store.ts'
 import {
-  afterAll,
-  beforeAll,
-  describe,
-  expect,
-  setDefaultTimeout,
-  test
-} from 'bun:test'
-import type { RedisClient } from 'bun'
-import { Nope } from '../src/engine'
-import { Hub, type Connection } from '../src/hub'
-import { randomBelow, Room } from '../src/room'
-import { Memory } from '../src/store'
-import {
-  build,
   closeEverything,
   newRoom,
   openRedis,
@@ -23,18 +15,18 @@ import {
   sitDown,
   startServer,
   until,
+  type Redis,
   type Server
-} from './table'
+} from './table.ts'
 
-setDefaultTimeout(20_000)
+vi.setConfig({ testTimeout: 20_000 })
 const SEVEN_HOURS = 7 * 3600_000
 
-let redis: RedisClient
+let redis: Redis
 let one: Server
 let two: Server
 
 beforeAll(async () => {
-  build()
   redis = (await openRedis()).redis
   one = await startServer()
   two = await startServer()
@@ -43,14 +35,14 @@ afterAll(closeEverything)
 
 const roomKey = (key: string) => `poker:room:${roomId(key)}`
 const textOf = (key: string) =>
-  redis.hget(roomKey(key), 'text') as Promise<string>
+  redis.hGet(roomKey(key), 'text') as Promise<string>
 
 // Changes a room behind the servers' back.
 async function rewrite(key: string, edit: (table: any) => void) {
   const room = JSON.parse(await textOf(key))
   edit(room.t)
-  await redis.hset(roomKey(key), { text: JSON.stringify(room) })
-  await redis.hincrby(roomKey(key), 'v', 1)
+  await redis.hSet(roomKey(key), { text: JSON.stringify(room) })
+  await redis.hIncrBy(roomKey(key), 'v', 1)
 }
 
 // For this room it is seven hours later.
@@ -59,8 +51,8 @@ async function sevenHoursPass(key: string) {
   await rewrite(key, table => {
     table.at -= SEVEN_HOURS
   })
-  for (const line of await redis.zrange(heard, 0, -1))
-    await redis.zincrby(heard, -SEVEN_HOURS, line)
+  for (const line of await redis.zRange(heard, 0, -1))
+    await redis.zIncrBy(heard, -SEVEN_HOURS, line)
 }
 
 async function giveEverythingTo(name: string, key: string) {
@@ -87,7 +79,7 @@ async function playedRoom() {
 
 async function leaveAndLetHoursPass(key: string, ...phones: Phone[]) {
   for (const phone of phones) phone.close()
-  await Bun.sleep(100)
+  await sleep(100)
   await sevenHoursPass(key)
 }
 
@@ -123,7 +115,7 @@ describe('when a room is sealed', () => {
     await sevenHoursPass(key)
     ann.say({ t: 'hi' })
     ben.close()
-    await Bun.sleep(100)
+    await sleep(100)
     await ben.open(two)
     expect(ben.table.sealed).toBeUndefined()
     expect(ben.names()).toEqual(['Ann', 'Ben'])

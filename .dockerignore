@@ -1,4 +1,9 @@
 .git
-dist
-shots
+.env*
 .key
+coverage
+dist
+node_modules
+playwright-report
+shots
+test-results

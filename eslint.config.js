@@ -1,0 +1,76 @@
+import eslint from '@eslint/js'
+import { defineConfig } from 'eslint/config'
+import tseslint from 'typescript-eslint'
+
+export default defineConfig(
+  { ignores: ['coverage', 'dist', 'playwright-report', 'test-results'] },
+  eslint.configs.recommended,
+  {
+    files: ['**/*.ts'],
+    extends: [tseslint.configs.recommendedTypeChecked],
+    languageOptions: { parserOptions: { projectService: true } },
+    rules: {
+      'max-lines': [
+        'error',
+        { max: 400, skipBlankLines: true, skipComments: true }
+      ],
+      // Playwright's fixtures need it.
+      'no-empty-pattern': ['error', { allowObjectPatternsAsParameters: true }],
+      'no-sequences': 'error',
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { argsIgnorePattern: '^_', ignoreRestSiblings: true }
+      ],
+      'one-var': ['error', 'never']
+    }
+  },
+  {
+    // Longer than one file should be.
+    files: [
+      'src/engine.ts',
+      'test/engine.test.ts',
+      'test/rooms.test.ts',
+      'e2e/moments.ts'
+    ],
+    rules: { 'max-lines': 'off' }
+  },
+  {
+    // What a phone says has no type yet. The rules look at it before they use it.
+    files: [
+      'src/room.ts',
+      'src/hub.ts',
+      'src/solo.ts',
+      'test/table.ts',
+      'test/rooms.test.ts',
+      'test/sealing.test.ts'
+    ],
+    rules: {
+      '@typescript-eslint/no-explicit-any': 'off',
+      '@typescript-eslint/no-unsafe-argument': 'off',
+      '@typescript-eslint/no-unsafe-assignment': 'off',
+      '@typescript-eslint/no-unsafe-call': 'off',
+      '@typescript-eslint/no-unsafe-member-access': 'off',
+      '@typescript-eslint/no-unsafe-return': 'off'
+    }
+  },
+  {
+    // The same interface as Redis, without anything to wait for.
+    files: ['src/store.ts'],
+    rules: { '@typescript-eslint/require-await': 'off' }
+  },
+  {
+    // One function of 1,400 lines, until it's split (#16).
+    files: ['src/client.ts'],
+    extends: [tseslint.configs.disableTypeChecked],
+    rules: {
+      '@typescript-eslint/no-explicit-any': 'off',
+      '@typescript-eslint/no-unused-expressions': 'off',
+      '@typescript-eslint/no-unused-vars': 'off',
+      'max-lines': 'off',
+      'no-empty': 'off',
+      'no-sequences': 'off',
+      'one-var': 'off',
+      'prefer-const': 'off'
+    }
+  }
+)

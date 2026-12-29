@@ -1,11 +1,13 @@
 // Rooms in Redis. Every step is one script, so it happens whole or not at all, whichever server it comes from.
-import { RedisClient } from 'bun'
+import { createClient } from '@redis/client'
 import {
   MOST_ROOMS,
   ROOMS_PER_HOUR,
+  type News,
   type NewsListener,
+  type Refusal,
   type Store
-} from './store'
+} from './store.ts'
 
 const UNUSED_FOR = 60 * 86400 // seconds until a room nobody opens is gone
 const ALL_ROOMS = 'poker:rooms'
@@ -54,9 +56,8 @@ const MAKE = `${RENEW}
   renew()
   return ''`
 
-// A script answers with one flat list of names and times, a plain command with pairs of them.
-function namesWithTimes(answer: unknown[]) {
-  const flat = answer.flat() as string[]
+// A script answers with one flat list of names and times.
+function namesWithTimes(flat: string[]) {
   const names = flat.filter((_, i) => i % 2 === 0)
   return Object.fromEntries(
     names.map((name, i) => [name, Number(flat[2 * i + 1])])
@@ -68,81 +69,66 @@ export async function openRedis(
   url: string,
   permanent: string[] = []
 ): Promise<Store & { close(): void }> {
-  // Failing at once lets a browser try again on a server that can reach Redis.
-  const options = { enableOfflineQueue: false, maxRetries: 1e9 }
-  const db = new RedisClient(url, options)
+  const db = createClient({
+    url,
+    // Failing at once lets a browser try again on a server that can reach Redis.
+    disableOfflineQueue: true,
+    socket: { reconnectStrategy: tries => Math.min(50 * 2 ** tries, 1000) }
+  })
+  db.on('error', (e: Error) => console.error('redis', e.message))
   await db.connect()
-  const listeners: NewsListener[] = []
-  let subscriber: RedisClient
-  let closed = false
 
-  // Bun's client connects again after losing its connection, but doesn't subscribe again. So each loss gets a new client.
-  async function subscribe() {
-    subscriber = new RedisClient(url, { ...options, autoReconnect: false })
-    subscriber.onclose = () => {
-      if (!closed) setTimeout(subscribe, 500)
-    }
-    try {
-      await subscriber.connect()
-      await subscriber.subscribe(NEWS_CHANNEL, (message: string) => {
-        const space = message.indexOf(' ')
-        const news = JSON.parse(message.slice(space + 1))
-        listeners.forEach(listener => listener(message.slice(0, space), news))
-      })
-    } catch {
-      subscriber.close()
-    }
-  }
-  await subscribe()
+  // Listening needs a connection of its own.
+  const listeners: NewsListener[] = []
+  const subscriber = db.duplicate()
+  subscriber.on('error', (e: Error) => console.error('redis news', e.message))
+  await subscriber.connect()
+  await subscriber.subscribe(NEWS_CHANNEL, message => {
+    const space = message.indexOf(' ')
+    const news = JSON.parse(message.slice(space + 1)) as News
+    listeners.forEach(listener => listener(message.slice(0, space), news))
+  })
 
   const run = (script: string, keys: string[], args: (string | number)[]) =>
-    db.send('EVAL', [script, String(keys.length), ...keys, ...args.map(String)])
+    db.eval(script, { keys, arguments: args.map(String) })
   const lifeOf = (id: string) => (permanent.includes(id) ? 0 : UNUSED_FOR)
 
   return {
     async load(id) {
-      const [room, heard] = await Promise.all([
-        db.send('HMGET', [roomKey(id), 'v', 'text']),
-        db.send('ZRANGE', [heardKey(id), '0', '-1', 'WITHSCORES'])
+      const [[v, text], heard] = await Promise.all([
+        db.hmGet(roomKey(id), ['v', 'text']),
+        db.zRangeWithScores(heardKey(id), 0, -1)
       ])
-      if (room[0] === null) return null
-      return { v: Number(room[0]), text: room[1], heard: namesWithTimes(heard) }
+      if (v === null || text === null) return null
+      const times = heard.map(({ value, score }) => [value, score] as const)
+      return { v: Number(v), text, heard: Object.fromEntries(times) }
     },
     async save(id, was, text) {
-      return (
-        (await run(
-          SAVE,
-          [roomKey(id)],
-          [lifeOf(id), Date.now(), id, was, text]
-        )) === 1
-      )
+      const args = [lifeOf(id), Date.now(), id, was, text]
+      return (await run(SAVE, [roomKey(id)], args)) === 1
     },
     async hear(id, line, ending = false) {
       const args = [lifeOf(id), Date.now(), id, line, ending ? 1 : 0]
       const answer = await run(HEAR, [roomKey(id), heardKey(id)], args)
-      return (
-        answer && { v: Number(answer[0]), heard: namesWithTimes(answer[1]) }
-      )
+      if (!answer) return null
+      const [v, heard] = answer as unknown as [string, string[]]
+      return { v: Number(v), heard: namesWithTimes(heard) }
     },
     shout(id, news) {
-      db.send('PUBLISH', [NEWS_CHANNEL, `${id} ${JSON.stringify(news)}`]).catch(
-        () => {}
-      )
+      // News may get lost.
+      db.publish(NEWS_CHANNEL, `${id} ${JSON.stringify(news)}`).catch(() => {})
     },
     listen(listener) {
       listeners.push(listener)
     },
-    make(id, text, address) {
-      return run(
-        MAKE,
-        [roomKey(id), `poker:from:${address}`],
-        [UNUSED_FOR, Date.now(), id, text]
-      )
+    async make(id, text, address) {
+      const keys = [roomKey(id), `poker:from:${address}`]
+      const args = [UNUSED_FOR, Date.now(), id, text]
+      return (await run(MAKE, keys, args)) as Refusal
     },
     close() {
-      closed = true
-      subscriber.close()
-      db.close()
+      subscriber.destroy()
+      db.destroy()
     }
   }
 }
