@@ -1,0 +1,67 @@
+# Asks on every pull request what somebody would otherwise have to remember to ask (test/asked.ts). To answer, edit the text of the pull
+# request. It then runs again by itself.
+name: answers
+on: { pull_request: { types: [opened, synchronize, reopened, edited] } }
+concurrency: { group: "answers-${{ github.event.number }}", cancel-in-progress: true }
+permissions: { contents: read, pull-requests: read, actions: read }
+env:
+  GH_TOKEN: ${{ github.token }}
+  BASE: ${{ github.event.pull_request.base.sha }}
+  HEAD: ${{ github.event.pull_request.head.sha }}
+jobs:
+  answers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with: { fetch-depth: 0 }
+      - uses: oven-sh/setup-bun@v2
+        with: { bun-version: "1.4.5" }
+      - name: What does this change leave unanswered?
+        env: { BODY: "${{ github.event.pull_request.body }}" }
+        run: bun test/asked.ts
+      - name: Is anybody still looking after the checks?
+        if: ${{ !cancelled() }}
+        run: if git cat-file -e "$BASE:test/watch.ts"; then bun test/watch.ts "$GITHUB_REPOSITORY" --alive; fi
+
+  # Every moment before and after, on a laptop in English and on a phone in Korean. The two side by side are under "Artifacts".
+  pictures:
+    runs-on: ubuntu-latest
+    container: # the browsers are in it, so nothing has to be downloaded on the way
+      image: mcr.microsoft.com/playwright:v1.63.0-noble
+    timeout-minutes: 10
+    env: { PLAYWRIGHT: "${{ github.workspace }}/node_modules/" }
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v6
+        with: { fetch-depth: 0 }
+      - id: page
+        run: |
+          git config --global --add safe.directory "*"
+          from=$(git merge-base "$BASE" "$HEAD")
+          echo "from=$from" >> "$GITHUB_OUTPUT"
+          git diff --quiet "$from" "$HEAD" -- src art lib build.ts || echo "changed=yes" >> "$GITHUB_OUTPUT"
+      - name: Take every still before and after
+        if: steps.page.outputs.changed
+        run: |
+          npm install --global bun@1.4.5
+          git worktree add ../before ${{ steps.page.outputs.from }}
+          (cd ../before && bun install && bun build.ts)
+          bun install && bun build.ts
+          bun test/moments.ts > moments.json
+          for when in before after; do
+            page=dist/page.html
+            [ $when = before ] && page=../before/dist/page.html
+            node test/moments.mjs $page moments.json pictures/$when/laptop 1440x780 en
+            node test/moments.mjs $page moments.json pictures/$when/phone 440x728 ko
+          done
+      - id: compare
+        if: steps.page.outputs.changed
+        run: bun test/changed.ts pictures/before pictures/after compared moments.json
+      - if: steps.page.outputs.changed
+        uses: actions/upload-artifact@v7
+        with: { name: before-and-after, path: compared }
+      - name: Only one of the two changed. Is that meant?
+        if: steps.compare.outputs.alone
+        env: { ALONE: "${{ steps.compare.outputs.alone }}", BODY: "${{ github.event.pull_request.body }}" }
+        run: bun test/asked.ts
