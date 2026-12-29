@@ -530,11 +530,15 @@ export function client() {
     if (!o) Object.assign(ui, { bag: NONE, lift: {}, out: {}, fore: NONE, x: 0 })
     // What you let go of over somebody or over the pile is on its way. It's theirs as soon as your chips say so.
     // And what you still hold goes home first when your own chips change under you, or when it was a bet and your turn is over.
-    const h0 = ui.hand
+    const h0 = ui.hand, pendingTouch = grip?.kind === 'chip' && grip.path && !grip.on
     const recovery = pendingResets(me).map(reset => reset.colour)
     const unknown = (col: string) => recovery.includes(col[0])
-    if (h0 && (h0.has.join() !== me.has.join() || Object.keys(h0.front ? ui.out : h0.cols).some(unknown) || (h0.done && now > h0.until) || (h0.front && !h0.done && !o))) { ui.hand = null; if (grip?.kind === 'chip' || grip?.kind === 'fore') { grip = null; flag('') } }
-    cancelStaleWonGrip()
+    if (h0 && ((!pendingTouch && h0.has.join() !== me.has.join()) || Object.keys(h0.front ? ui.out : h0.cols).some(unknown) || (h0.done && now > h0.until) || (h0.front && !h0.done && !o))) {
+      ui.hand = null
+      if (grip?.kind === 'chip' || grip?.kind === 'fore') {
+        if (grip.on) { grip = null; flag('') } else stopPreparedGrip()
+      }
+    }
     const ownLayout = visibleOwnColumns(me)
     if (o && ui.hadColumns) {
       const changed = (k: string) => unknown(k) || countAt(ui.hadColumns, k) !== countAt(ownLayout, k)
@@ -544,6 +548,9 @@ export function client() {
         Object.assign(ui, { bag, lift, out, fore, x: worth(bag) })
       }
     }
+    cancelStaleGrip(ownLayout, recovery)
+    // A finger has already picked up one chip, but can still deepen its grip. Its source, not another colour, decides if it stays valid.
+    if (pendingTouch && ui.hand) ui.hand.has = me.has
     ui.hadColumns = ownLayout
     if (!picking && ui.card) ui.card = null
     if (!h) Object.assign(ui, { no: 0, sel: [], up: false })
@@ -1024,6 +1031,7 @@ export function client() {
     T = W[lang]
     doc.documentElement.lang = lang
     const seated = S?.me && S.players.some((p: Any) => p.id === S.me), t = doc.createElement('div')
+    if ((!seated || S.sealed) && grip && !grip.on && (grip.kind === 'won' || grip.source)) { stopPreparedGrip(); drawHand() }
     t.innerHTML = !S ? (key || solo ? `<main class="cloth door"><p class="patch">${ui.slow ? T.opening : ''}</p></main>` : title()) : S.sealed ? ended() : seated ? table() : ui.sent && !S.players.length ? '<main class="cloth door"></main>' : outside()
     const was = ui.lie && Object.assign(ui.lie, { on: lie().on }), at0 = seated && ledger.size ? where() : new Map<number, Any>(), here0 = ui.here as string[] | undefined
     const own = ui.own
@@ -1880,12 +1888,32 @@ export function client() {
     // Everyone sees the rest go into your stacks. The act on release repeats this if the line was lost.
     shout({ t: 'stack', no: g.fromWon })
   }
-  // Another connection may have collected the heap before this hand begins to move.
-  // Stop the prepared gesture before its source button leaves the table.
-  function cancelStaleWonGrip() {
+  // The chips the owner pointed at, including any they have already laid out or lifted.
+  function rememberGripSource(g: Any, cols: Lift) {
+    const layout = visibleOwnColumns(ownerOf(S))
+    g.source = { me: S.me, no: S.hand?.no, columns: Object.keys(cols).map(col => ({ col, size: countAt(layout, col), out: ui.out[col] ?? 0, ...(g.mouse && g.kind === 'chip' ? { lift: ui.lift[col] ?? 0 } : {}) })) }
+  }
+  // Stop a prepared gesture before an invalid source leaves the table. Staged chips have their own recovery.
+  function stopPreparedGrip() {
     const g = grip
-    if (g?.kind !== 'won' || g.on || (g.fromWon === S.hand?.no && wonBy(S.me)[KINDS.indexOf(g.k)])) return false
-    grip = null; moved = true; g.interaction.stop()
+    grip = null; moved = true; over0 = null; flag('')
+    if (g.path) ui.hand = null
+    g.interaction.stop()
+  }
+  function cancelStaleGrip(layout?: StackLayout, recovery: string[] = []) {
+    const g = grip
+    if (!g || g.on) return false
+    if (g.kind === 'won') {
+      if (g.fromWon === S.hand?.no && wonBy(S.me)[KINDS.indexOf(g.k)]) return false
+    } else {
+      const source = g.source
+      if (!source) return false
+      const owner = ownerOf(S)
+      const columns = layout ?? (owner && visibleOwnColumns(owner))
+      const stale = !columns || source.me !== S.me || source.no !== S.hand?.no || (g.kind === 'fore' && Object.keys(ui.out).length !== source.columns.length) || source.columns.some((s: Any) => recovery.includes(s.col[0]) || countAt(columns, s.col) !== s.size || (ui.out[s.col] ?? 0) !== s.out || (s.lift != null && (ui.lift[s.col] ?? 0) !== s.lift))
+      if (!stale) return false
+    }
+    stopPreparedGrip()
     return true
   }
   function take(e: PointerEvent, interaction: Any) {
@@ -1893,37 +1921,40 @@ export function client() {
     const b = e.button || grip ? null : ((e.target as HTMLElement).closest('.slot,.fore button,.me .fore,.me button.won,[data-do=mark],button.deck,.me .pub') as HTMLElement | null)
     const kind = !b ? '' : b.matches('.slot') ? 'chip' : b.matches('.won') ? 'won' : b.closest('.fore') ? 'fore' : b.dataset.do === 'mark' ? 'card' : b.matches('.deck') ? 'deck' : 'fold'
     if (!b || ui.sent || ui.hand || !online || busy() || (kind === 'fold' && !S.options) || (kind === 'fore' && !worth(ui.fore))) return
-    const g: Any = (grip = { b, id: e.pointerId, x: e.clientX, y: e.clientY, k: b.dataset.arg, kind, mouse: e.pointerType === 'mouse' })
-    if (kind === 'fore') g.w = b.querySelector('.stack')!.getBoundingClientRect().width
-    if (kind === 'won') { g.k = chipAt0(b, e.clientX, e.clientY); g.fromWon = S.hand.no; g.interaction = interaction }
+    const g: Any = (grip = { b, id: e.pointerId, x: e.clientX, y: e.clientY, k: b.dataset.arg, kind, mouse: e.pointerType === 'mouse', interaction })
+    if (kind === 'fore') { g.w = b.querySelector('.stack')!.getBoundingClientRect().width; rememberGripSource(g, ui.out) }
+    if (kind === 'won') { g.k = chipAt0(b, e.clientX, e.clientY); g.fromWon = S.hand.no }
     if (kind !== 'chip') return
     if (!count0(b)) return void (grip = null)
     g.col = b.dataset.col; g.w = b.querySelector('.stack')!.getBoundingClientRect().width
     if (g.mouse) {
       if (!over0) over0 = { col: g.col, n: null, open: true }
       g.n = over0.n = able(b, deep(b, e.clientY)); paint(b, g.n)
+      g.cols = S.options && lift1(b) > 0 ? { ...ui.lift, [g.col]: g.n } : { [g.col]: g.n }
+      rememberGripSource(g, g.cols)
       return
     }
     g.path = [{ x: e.clientX, y: e.clientY }]
     g.chips = count0(b)
     g.n = 1
+    rememberGripSource(g, { [g.col]: 1 })
     pick0(g, { [g.col]: 1 }, e.clientX, e.clientY - ABOVE)
   }
   function pull(e: PointerEvent) {
     const g = grip
     if (!g || e.pointerId !== g.id) return
     if (!g.on) {
+      if (cancelStaleGrip()) { draw(); return }
       if (g.path) {
         if (!deepen(g, e)) return
       } else if (Math.hypot(e.clientX - g.x, e.clientY - g.y) < (g.mouse ? (g.kind === 'chip' ? 5 : 8) : Math.max(10, (g.w ?? 0) / 4))) return
-      if (cancelStaleWonGrip()) return
       g.on = moved = true
       try { doc.documentElement.setPointerCapture(e.pointerId) } catch {} // outside the window it still belongs to you
       if (g.kind === 'fore') pick0(g, null, e.clientX, e.clientY)
       else if (g.kind === 'won') pullFromWon(g, e.clientX, e.clientY)
       else if (g.kind === 'chip') {
         // On your turn everything the mouse holds comes along. Otherwise it's just what you took hold of here.
-        if (g.mouse) { const col = g.col, lifted = S.options && lift1(g.b) > 0; over0 = null; pick0(g, lifted ? { ...ui.lift, [col]: g.n } : { [col]: g.n }, e.clientX, e.clientY) }
+        if (g.mouse) { over0 = null; pick0(g, g.cols, e.clientX, e.clientY) }
       } else if (g.kind === 'card') { const li = g.b.closest('li'); g.c = +g.k; li.classList.add('drag') }
       else if (g.kind === 'deck') {
         // The loose card on top is what you take. It's off the deck now, and it's the first one that's dealt.
@@ -1950,6 +1981,7 @@ export function client() {
   function letGo(e: PointerEvent, off = false) {
     const g = grip
     if (!g || e.pointerId !== g.id) return
+    if (!g.on && cancelStaleGrip()) { draw(); return }
     grip = null
     if (g.path && ui.hand && !g.on) {
       // A tap lays the top chip in front of you when it's your turn. More than one that you gripped and didn't lift off stay in the stack.
