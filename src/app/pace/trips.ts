@@ -8,6 +8,8 @@ import type { Moved } from '../things/settle.ts'
 export interface Trip {
   delay: number
   ms: number
+  /** A card off the deck shows its back until it has landed. */
+  covered?: true
 }
 export const lands = (t: Trip) => t.delay + t.ms
 
@@ -29,14 +31,15 @@ export function trips(moved: Moved[], act: Act): Map<string, Trip> {
       const isCard = m.id.startsWith('card')
       return [
         m.id,
-        isCard ? cardTrip(act, cards++) : chipTrip(m, act, giver ?? null)
+        isCard ? cardTrip(m, act, cards++) : chipTrip(m, act, giver ?? null)
       ]
     })
   )
 }
 
-const cardTrip = (act: Act, nth: number): Trip => {
-  return { delay: nth * (BETWEEN_CARDS[act] ?? 0), ms: CARD_FLIES }
+const cardTrip = (m: Moved, act: Act, nth: number): Trip => {
+  const trip = { delay: nth * (BETWEEN_CARDS[act] ?? 0), ms: CARD_FLIES }
+  return m.from === 'deck' ? { ...trip, covered: true } : trip
 }
 function chipTrip(m: Moved, act: Act, giver: string | null): Trip {
   if (act === 'win') return { delay: 0, ms: PILE_SLIDES }

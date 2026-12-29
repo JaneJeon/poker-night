@@ -3,10 +3,11 @@ import { flow } from './flow.ts'
 import { beside, homeward, isBeside } from './home.ts'
 import { listed, type Act } from './moves.ts'
 import { at, type Place } from './place.ts'
-import { chipsSaid, type Said } from './said.ts'
+import { chipsSaid, isYourTurn, type Said } from './said.ts'
 import { settleCards } from './settle-cards.ts'
 import {
   changed,
+  chipsIn,
   isChip,
   KINDS,
   type Chip,
@@ -20,6 +21,7 @@ export interface Moved {
   to: Place
 }
 export interface Settled {
+  act: Act
   things: Things
   moved: Moved[]
   /** Moves the model doesn't know. The table is still put right, but it's a fault, and a test fails on it. */
@@ -33,6 +35,7 @@ export function settle(things: Things, table: Said, act: Act): Settled {
   ])
   const moved = movedBetween(things, next)
   return {
+    act,
     things: changed(things, next),
     moved,
     faults: moved.filter(m => !listed(m.from, m.to, act))
@@ -40,18 +43,24 @@ export function settle(things: Things, table: Said, act: Act): Settled {
 }
 
 /** What happens when the table changes: usually one thing. But if it needs chips that somebody holds or hasn't stacked yet, those go onto
- * their stacks first, and only then does it happen. */
+ * their stacks first. And when your turn is over, what still lies on your cloth goes back. */
 export function happen(things: Things, table: Said, act: Act): Settled[] {
-  const once = settle(things, table, act)
-  const needed = once.faults.map(f => f.from).filter(isBeside)
-  if (!needed.length) return [once]
-  const stacked = homeward(things, beside(things, new Set(needed)), table.me)
-  const home: Settled = {
-    things: stacked,
-    moved: movedBetween(things, new Map(stacked.map(t => [t.id, t]))),
-    faults: []
+  let done = settle(things, table, act)
+  const before: Settled[] = []
+  const needed = done.faults.map(f => f.from).filter(isBeside)
+  if (needed.length) {
+    const home = goHome(things, beside(things, new Set(needed)), table)
+    before.push(home)
+    done = settle(home.things, table, act)
   }
-  return [home, settle(stacked, table, act)]
+  const left = isYourTurn(table) ? [] : chipsIn(done.things, 'cloth')
+  const after = left.length ? [goHome(done.things, left, table)] : []
+  return [...before, done, ...after]
+}
+function goHome(things: Things, chips: readonly Chip[], table: Said): Settled {
+  const next = homeward(things, chips, table.me)
+  const moved = movedBetween(things, new Map(next.map(t => [t.id, t])))
+  return { act: 'home', things: next, moved, faults: [] }
 }
 
 /** What went from one place or spot to another. */

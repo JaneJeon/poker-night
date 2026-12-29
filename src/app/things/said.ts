@@ -29,6 +29,9 @@ export const seatOf = (t: Said, id: string | null) =>
 /** Between two hands nothing is being played for. */
 export const between = (t: Said) => !t.hand || !!t.hand.over
 
+export const isYourTurn = (t: Said) =>
+  !between(t) && t.hand!.street > 0 && t.hand!.turn === t.me
+
 const least = (a: Chips, b: Chips) =>
   a.map((n, i) => Math.max(0, Math.min(n, b[i]))) as Chips
 

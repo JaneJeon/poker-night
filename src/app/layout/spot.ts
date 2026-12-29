@@ -30,24 +30,39 @@ export interface Point {
   x: number
   y: number
 }
-/** What decides where things lie besides the screen: who has the deck, and where your hand is. */
+/** What decides where things lie besides the screen. */
 export interface Around {
+  /** Who has the deck. */
   dealer: string | null
-  hand: Point | null
+  /** Where the chips in your fingers are. */
+  fingers: Point | null
+  /** How far this card has been carried. */
+  carried: Point | null
+  /** Where a mouse parts one of your stacks: the chips from this level up stand a little apart. */
+  parted: { kind: Kind; stack: number; from: number } | null
 }
 
 export const spotOf = (l: Layout, t: Thing, around: Around): Spot =>
   t.is === 'chip' ? chipSpot(l, t, around) : cardSpot(l, t, around)
 
 type Lying = Pick<Chip, 'place' | 'kind' | 'spot'>
-export function chipSpot(l: Layout, chip: Lying, { hand }: Around): Spot {
+export function chipSpot(l: Layout, chip: Lying, around: Around): Spot {
   if (chip.place === 'case') return away(l, l.mine.stacks.size)
-  if (chip.place === 'fingers') return inFingers(l, chip, hand)
+  if (chip.place === 'fingers') return inFingers(l, chip, around.fingers)
   const ground = chipGround(l, chip.place)
   if (!ground) return away(l, l.mine.stacks.size)
-  return ground.is === 'heap' ? inHeap(ground, chip) : inStack(ground, chip)
+  if (ground.is === 'heap') return inHeap(ground, chip)
+  const parted = chip.place === `stacks:${l.me}` && isParted(chip, around)
+  return inStack(ground, chip, parted ? PARTED : 0)
 }
 
+function isParted({ kind, spot }: Lying, { parted }: Around) {
+  return (
+    parted?.kind === kind &&
+    parted.stack === Math.floor(spot / HIGH) &&
+    spot % HIGH >= parted.from
+  )
+}
 function chipGround(l: Layout, place: ChipPlace) {
   if (place === 'heap') return l.heap
   if (place === 'cloth') return l.mine.cloth
@@ -66,14 +81,15 @@ const away = (l: Layout, size: number) =>
   chipBox(l.width / 2 - size / 2, -2 * size, size, 0)
 
 const GAP = 0.05 // between two columns, for a chip 1 wide
+const PARTED = 0.16 // the wider gap where a stack is parted
 const BEHIND = 1.44 // how much further back the next row stands: a whole stack of ten
 
-function inStack(g: StackGround, { kind, spot }: Lying): Spot {
+function inStack(g: StackGround, { kind, spot }: Lying, raised: number): Spot {
   const stack = Math.floor(spot / HIGH)
   const level = spot % HIGH
   const row = Math.floor(stack / g.columns[kind])
   const column = firstColumn(g, kind) + (stack % g.columns[kind])
-  const up = row * BEHIND + (level * RISE) / 100
+  const up = row * BEHIND + (level * RISE) / 100 + raised
   return chipBox(
     g.x + column * g.size * (1 + GAP),
     g.floor - g.size * (CHIP_HEIGHT / 100 + up),
@@ -127,16 +143,19 @@ function inFingers(l: Layout, { kind, spot }: Lying, hand: Point | null) {
 }
 
 type LyingCard = Pick<Card, 'place' | 'spot'>
-export function cardSpot(l: Layout, card: LyingCard, { dealer }: Around): Spot {
-  const g = cardGround(l, card.place, dealer)
+export function cardSpot(l: Layout, card: LyingCard, around: Around): Spot {
+  const g = cardGround(l, card.place, around.dealer)
   if (!g) return away(l, l.mine.open.size)
-  const squared = at(card.place) === 'folded' ? 0 : card.spot * g.step
+  const { carried } = around
+  const along = at(card.place) === 'folded' ? 0 : card.spot * g.step
+  // The open cards lie on the hidden ones.
+  const over = at(card.place) === 'hidden' ? 300 : 310
   return {
-    x: g.x + squared,
-    y: g.y,
+    x: g.x + along + (carried?.x ?? 0),
+    y: g.y + (carried?.y ?? 0),
     width: g.size,
     height: g.size * CARD_HEIGHT,
-    z: (at(card.place) === 'hidden' ? 300 : 310) + card.spot // the open ones lie on the hidden ones
+    z: (carried ? 900 : over) + card.spot
   }
 }
 function cardGround(

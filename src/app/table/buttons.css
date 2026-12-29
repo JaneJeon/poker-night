@@ -1,0 +1,18 @@
+.buttons {
+  position: absolute;
+  display: grid;
+  grid-template-columns: 1fr 1.7fr 1.1fr;
+  gap: 9px;
+}
+.buttons > * {
+  grid-row: 1;
+}
+.buttons > [data-side='left'] {
+  grid-column: 1;
+}
+.buttons > [data-side='middle'] {
+  grid-column: 2;
+}
+.buttons > [data-side='right'] {
+  grid-column: 3;
+}

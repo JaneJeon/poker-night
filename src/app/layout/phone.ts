@@ -2,6 +2,7 @@
 import type { CardGround, Layout, Screen, Seat, StackGround } from './layout.ts'
 
 const DESIGNED = { width: 440, height: 728 }
+const STRIP = 30
 const HAS = { black: 1, red: 2, white: 3 }
 const BETS = { black: 1, red: 1, white: 2 }
 
@@ -10,13 +11,13 @@ export function phone({ width, height }: Screen, people: string[]): Layout {
   const [me, ...others] = people
   const fromRight = (x: number) => width - x * s
   const fromBottom = (y: number) => height - y * s
-  const rowHeight = 92 * s
+  const rowHeight = 86 * s
   const seats: Record<string, Seat> = {}
   others.forEach((id, i) => {
-    seats[id] = row(width, 6 * s + i * rowHeight, s)
+    seats[id] = row(width, STRIP * s + i * rowHeight, s)
   })
 
-  const heapY = 6 * s + 3 * rowHeight + 32 * s
+  const heapY = STRIP * s + 3 * rowHeight + 28 * s
   const stacks: StackGround = {
     is: 'stacks',
     size: 46 * s,
@@ -45,6 +46,9 @@ export function phone({ width, height }: Screen, people: string[]): Layout {
     },
     word: { x: betX, y: laneTop, width: 140 * s, height: 20 * s },
     won: { is: 'heap', size: 24 * s, x: betX + 56 * s, y: laneFloor - 34 * s },
+    // At the end nothing lies on the cloth any more, and nobody is waited for: their boxes take what's said about the hand.
+    wonWord: { x: clothX, y: laneTop + 30 * s, width: 122 * s, height: 26 * s },
+    handName: { x: 14 * s, y: laneTop, width: width - 28 * s, height: 26 * s },
     deck: {
       is: 'cards',
       size: 42 * s,
@@ -78,31 +82,21 @@ export function phone({ width, height }: Screen, people: string[]): Layout {
       width: 70 * s,
       height: 28 * s
     },
-    round: {
-      x: 14 * s,
-      y: heapY - 14 * s,
-      width: 140 * s,
-      height: 28 * s
-    },
     buttons: {
       x: 14 * s,
       y: fromBottom(68),
       width: width - 28 * s,
       height: 56 * s
     },
-    corner: {
-      x: fromRight(58),
-      y: heapY - 24 * s,
-      width: 48 * s,
-      height: 48 * s
-    },
+    strip: { x: 0, y: 0, width, height: STRIP * s },
     bigLetters: true
   }
 }
 
 /** Somebody else's row: deck, stacks under the name, what they bet, and their cards. */
 function row(width: number, top: number, s: number): Seat {
-  const floor = top + 86 * s
+  const floor = top + 60 * s
+  const words = floor + 1 * s
   const chips = 21 * s
   const stacksX = 50 * s
   const betX = 184 * s
@@ -113,12 +107,14 @@ function row(width: number, top: number, s: number): Seat {
     return { is: 'cards', size: card, x, y: top + 2 * s, step }
   }
   return {
-    name: { x: stacksX, y: top, width: 80 * s, height: 22 * s },
-    count: { x: 132 * s, y: top, width: 46 * s, height: 22 * s },
+    name: { x: stacksX, y: words, width: 80 * s, height: 22 * s },
+    count: { x: 132 * s, y: words, width: 46 * s, height: 22 * s },
     stacks: { is: 'stacks', size: chips, x: stacksX, floor, columns: HAS },
     bet: { is: 'stacks', size: chips, x: betX, floor, columns: BETS },
-    word: { x: betX, y: top, width: 104 * s, height: 22 * s },
+    word: { x: betX, y: words, width: 104 * s, height: 22 * s },
     won: { is: 'heap', size: 17 * s, x: betX + 40 * s, y: floor - 26 * s },
+    wonWord: { x: betX, y: words, width: 104 * s, height: 22 * s },
+    handName: { x: betX, y: top, width: 104 * s, height: 22 * s },
     deck: { is: 'cards', size: 32 * s, x: 10 * s, y: floor - 48 * s, step: 0 },
     hand: cards(cardsX + 3 * step),
     open: cards(cardsX + 3 * step),

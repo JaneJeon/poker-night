@@ -49,6 +49,10 @@ export interface Seat {
   /** What they said, by their bet. */
   word: Box
   won: HeapGround
+  /** What they won, by the won heap. */
+  wonWord: Box
+  /** What their cards make, at the end. */
+  handName: Box
   deck: CardGround
   hand: CardGround
   open: CardGround
@@ -66,9 +70,9 @@ export interface Layout {
   mine: MySeat
   heap: HeapGround
   heapCount: Box
-  round: Box
   buttons: Box
-  corner: Box
+  /** Along the top edge: what's about the table and not about a thing on it. */
+  strip: Box
   /** Cards with letters you can read at arm's length. */
   bigLetters: boolean
 }

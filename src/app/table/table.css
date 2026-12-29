@@ -35,3 +35,9 @@
   background: var(--navy);
   color: #fff;
 }
+.cloth {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}

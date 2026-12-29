@@ -1,40 +1,41 @@
-import { useMemo } from 'react'
-import { layoutFor, type Screen } from '../layout/layout.ts'
-import { TableContext, type AtTable } from './context.ts'
-import type { PlayedTable } from './play.ts'
-import { Labels } from './Labels.tsx'
-import { Things } from './Things.tsx'
+import { useMemo, type ComponentProps } from 'react'
 import { useStore } from 'zustand'
+import { layoutFor, type Screen } from '../layout/layout.ts'
+import type { Said } from '../things/said.ts'
+import { TableContext, type AtTable } from './context.ts'
+import { Labels } from './Labels.tsx'
+import type { PlayedTable } from './play.ts'
+import { Things } from './Things.tsx'
 import './table.css'
 
-/** One table on a screen of this size, seen by whoever sits at the bottom. */
-export function Table({
-  table,
-  screen
-}: {
+interface TableProps extends ComponentProps<'main'> {
   table: PlayedTable
   screen: Screen
-}) {
+}
+/** One table on a screen of this size, seen by whoever sits at the bottom. */
+export function Table({ table, screen, children, ...rest }: TableProps) {
   const { width, height } = screen
   // As text, because the list is made anew with every word from the table although the people stay the same.
-  const people = useStore(table, s => aroundFromYou(s.table).join(' '))
+  const people = useStore(table.store, s => seatedAround(s.table).join(' '))
   const here = useMemo((): AtTable | null => {
     if (!people) return null
     return { table, layout: layoutFor({ width, height }, people.split(' ')) }
   }, [table, people, width, height])
   return (
-    <main className="cloth" style={{ width, height }}>
+    <main className="cloth" style={{ width, height }} {...rest}>
       {here && (
         <TableContext value={here}>
           <Labels />
           <Things />
+          {children}
         </TableContext>
       )}
     </main>
   )
 }
 
-function aroundFromYou(said: ReturnType<PlayedTable['getState']>['table']) {
+/** Everybody at the table, clockwise, starting with you. */
+export function seatedAround(said: Said | null) {
   if (!said) return []
   const ids = said.players.map(p => p.id)
   const you = Math.max(0, ids.indexOf(said.me ?? ''))

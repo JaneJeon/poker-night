@@ -2,6 +2,7 @@
 import type { CardGround, Layout, Screen, Seat, StackGround } from './layout.ts'
 
 const DESIGNED = { width: 1040, height: 728 }
+const STRIP = 30
 const HAS = { black: 1, red: 2, white: 3 }
 const BETS = { black: 1, red: 1, white: 2 }
 
@@ -15,7 +16,7 @@ export function laptop({ width, height }: Screen, people: string[]): Layout {
   const sideTop = height * 0.27
   const around = {
     left: () => side(30 * s, 236 * s, sideTop, s),
-    top: () => across(centre(300), 10 * s, s),
+    top: () => across(centre(300), (STRIP + 6) * s, s),
     right: () => side(width - 216 * s, width - 346 * s, sideTop, s)
   }
   const places = {
@@ -64,6 +65,18 @@ export function laptop({ width, height }: Screen, people: string[]): Layout {
       height: 24 * s
     },
     won: { is: 'heap', size: 30 * s, x: centre(610), y: betFloor - 40 * s },
+    wonWord: {
+      x: centre(690),
+      y: betFloor - 52 * s,
+      width: 150 * s,
+      height: 26 * s
+    },
+    handName: {
+      x: centre(230),
+      y: fromBottom(252),
+      width: 300 * s,
+      height: 28 * s
+    },
     deck: {
       is: 'cards',
       size: 60 * s,
@@ -103,19 +116,13 @@ export function laptop({ width, height }: Screen, people: string[]): Layout {
       width: 100 * s,
       height: 30 * s
     },
-    round: {
-      x: middle - 80 * s,
-      y: heapY + 62 * s,
-      width: 160 * s,
-      height: 24 * s
-    },
     buttons: {
       x: centre(230),
       y: fromBottom(68),
       width: 420 * s,
       height: 50 * s
     },
-    corner: { x: width - 58 * s, y: 10 * s, width: 48 * s, height: 48 * s },
+    strip: { x: 0, y: 0, width, height: STRIP * s },
     bigLetters: false
   }
 }
@@ -125,23 +132,26 @@ const STEP = 20
 
 /** Somebody at the left or the right: name and stacks, their cards under them, and their bet towards the middle. */
 function side(x: number, betX: number, top: number, s: number): Seat {
-  const floor = top + 100 * s
+  const floor = top + 76 * s
+  const words = floor + 1 * s
   const cards = (steps: number): CardGround => {
     return {
       is: 'cards',
       size: CARD * s,
       x: x + steps * STEP * s,
-      y: floor + 10 * s,
+      y: floor + 32 * s,
       step: STEP * s
     }
   }
   return {
-    name: { x, y: top, width: 110 * s, height: 24 * s },
-    count: { x: x + 112 * s, y: top, width: 50 * s, height: 24 * s },
+    name: { x, y: words, width: 110 * s, height: 24 * s },
+    count: { x: x + 112 * s, y: words, width: 50 * s, height: 24 * s },
     stacks: { is: 'stacks', size: 26 * s, x, floor, columns: HAS },
     bet: { is: 'stacks', size: 26 * s, x: betX, floor, columns: BETS },
     word: { x: betX, y: floor + 6 * s, width: 130 * s, height: 22 * s },
     won: { is: 'heap', size: 24 * s, x: betX + 56 * s, y: floor - 26 * s },
+    wonWord: { x: betX, y: words, width: 130 * s, height: 22 * s },
+    handName: { x, y: floor + 128 * s, width: 186 * s, height: 22 * s },
     deck: {
       is: 'cards',
       size: 40 * s,
@@ -157,7 +167,8 @@ function side(x: number, betX: number, top: number, s: number): Seat {
 
 /** Somebody across the table: name and stacks, their cards beside them, and their bet under those. */
 function across(x: number, top: number, s: number): Seat {
-  const floor = top + 100 * s
+  const floor = top + 76 * s
+  const words = floor + 1 * s
   const cardsX = x + 224 * s
   const betX = x + 214 * s
   const betFloor = floor + 88 * s
@@ -171,8 +182,8 @@ function across(x: number, top: number, s: number): Seat {
     }
   }
   return {
-    name: { x, y: top, width: 110 * s, height: 24 * s },
-    count: { x: x + 168 * s, y: floor - 24 * s, width: 50 * s, height: 24 * s },
+    name: { x, y: words, width: 110 * s, height: 24 * s },
+    count: { x: x + 112 * s, y: words, width: 50 * s, height: 24 * s },
     stacks: { is: 'stacks', size: 26 * s, x, floor, columns: HAS },
     bet: {
       is: 'stacks',
@@ -188,6 +199,13 @@ function across(x: number, top: number, s: number): Seat {
       height: 22 * s
     },
     won: { is: 'heap', size: 24 * s, x: betX + 56 * s, y: betFloor - 34 * s },
+    wonWord: {
+      x: betX + 112 * s,
+      y: betFloor - 24 * s,
+      width: 130 * s,
+      height: 22 * s
+    },
+    handName: { x: cardsX, y: top + 96 * s, width: 186 * s, height: 22 * s },
     deck: {
       is: 'cards',
       size: 44 * s,

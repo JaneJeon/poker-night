@@ -1,4 +1,5 @@
 import { memo } from 'react'
+import { useShallow } from 'zustand/react/shallow'
 import { CardBack } from '../draw/CardBack.tsx'
 import { CardFace } from '../draw/CardFace.tsx'
 import { ChipPicture } from '../draw/ChipPicture.tsx'
@@ -12,6 +13,7 @@ import {
   type Chip,
   type Thing
 } from '../things/thing.ts'
+import { aroundOf } from './around.ts'
 import { useLayout, useTable } from './context.ts'
 import './things.css'
 
@@ -35,10 +37,9 @@ export function Things() {
 const OneThing = memo(function OneThing({ thing }: { thing: Thing }) {
   const layout = useLayout()
   const trip = useTable(s => s.trips.get(thing.id))
-  const dealer = useTable(s => s.table?.dealer ?? null)
-  const held = thing.place === 'fingers'
-  const hand = useTable(s => (held ? s.hand : null))
-  const spot = spotOf(layout, thing, { dealer, hand })
+  const spot = useTable(
+    useShallow(s => spotOf(layout, thing, aroundOf(s, thing)))
+  )
   // Everything is drawn as large as it is in front of you, and scaled down where it lies further away.
   const full = thing.is === 'chip' ? layout.mine.stacks : layout.mine.open
   const style: React.CSSProperties = {
@@ -58,7 +59,7 @@ const OneThing = memo(function OneThing({ thing }: { thing: Thing }) {
       {thing.is === 'chip' ? (
         <ChipOnTable chip={thing} flies={!!trip} />
       ) : (
-        <CardOnTable card={thing} flies={!!trip} />
+        <CardOnTable card={thing} covered={!!trip?.covered} />
       )}
     </div>
   )
@@ -76,12 +77,11 @@ function ChipOnTable({ chip, flies }: { chip: Chip; flies: boolean }) {
   )
 }
 
-/** A card that travels shows its back until it has landed. */
-function CardOnTable({ card, flies }: { card: Card; flies: boolean }) {
+function CardOnTable({ card, covered }: { card: Card; covered: boolean }) {
   const { bigLetters } = useLayout()
   const me = useTable(s => s.table?.me)
   const facesYou = card.place === `hand:${me}` || card.place === 'spots'
-  const showsFace = card.face !== null && !flies && (card.up || facesYou)
+  const showsFace = card.face !== null && !covered && (card.up || facesYou)
   return (
     <div className="card" data-side={showsFace ? 'face' : 'back'}>
       <div className="back">

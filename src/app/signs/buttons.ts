@@ -1,0 +1,94 @@
+// What you could say right now. A button is there only while what it says can be said.
+import { exact, worth, type Chips, type Move } from '../../engine.ts'
+import type { TableState } from '../table/state.ts'
+import { act, type Say } from '../talk/talk.ts'
+import { between, isYourTurn, personOf, seatOf } from '../things/said.ts'
+import { cardsIn, chipsIn, count } from '../things/thing.ts'
+import { bet } from '../touch/offers.ts'
+
+export interface Button {
+  is:
+    | 'deal'
+    | 'next hand'
+    | 'show'
+    | 'fold'
+    | 'check'
+    | 'call'
+    | 'bet'
+    | 'raise'
+    | 'all in'
+    | 'exchange'
+  /** The worth it names: what a call costs, what a raise goes to. */
+  n?: number
+  /** For an exchange: with whom ('pot' is the heap), and what for what. */
+  exchange?: { with: string; give: Chips; get: Chips }
+  says: Say
+  /** Where it stands: folding at the left, what goes on in the middle, all in at the right. */
+  side: 'left' | 'middle' | 'right'
+}
+
+export type Now = Pick<TableState, 'table' | 'quiet' | 'things'>
+export function buttons(s: Now): Button[] {
+  const { table } = s
+  if (!table || s.quiet) return []
+  if (table.deal) {
+    const is = between(table) && table.hands ? 'next hand' : 'deal'
+    return [{ is, says: { t: 'deal' }, side: 'middle' }]
+  }
+  const chosen = cardsIn(s.things, 'spots').map(c => c.face!)
+  if (chosen.length === 2 && table.hand) {
+    const { no, n } = table.hand
+    const says: Say = { t: 'pick', cards: chosen, no, n }
+    return [{ is: 'show', says, side: 'middle' }]
+  }
+  if (!isYourTurn(table) || !table.options) return []
+  const fold: Button = {
+    is: 'fold',
+    says: act(table, { k: 'fold' }),
+    side: 'left'
+  }
+  return [fold, main(s), allIn(s)].filter(b => b !== null)
+}
+
+/** The button in the middle names what lies on your cloth. */
+function main(s: Now): Button | null {
+  const table = s.table!
+  const o = table.options!
+  const laid = count(chipsIn(s.things, 'cloth'))
+  const n = worth(laid)
+  const side = 'middle'
+  if (n) {
+    const offer = bet(table, laid)
+    if (offer.does !== 'bet') return null
+    const says = act(table, offer.move)
+    if (n === personOf(table, table.me!)!.chips)
+      return { is: 'all in', n, says, side }
+    if (offer.move.k !== 'raise') return { is: 'call', n, says, side }
+    const is = table.hand!.high ? 'raise' : 'bet'
+    return { is, n: offer.move.to, says, side }
+  }
+  if (o.check) return { is: 'check', says: act(table, { k: 'check' }), side }
+  const { pay } = table
+  if (pay?.change) {
+    const { k, who, give, get } = pay.change
+    const says: Say = { t: 'swap', k, with: who }
+    return { is: 'exchange', exchange: { with: who, give, get }, says, side }
+  }
+  const everything = o.call === personOf(table, table.me!)!.chips
+  const says = act(table, { k: 'call' })
+  return { is: everything ? 'all in' : 'call', n: o.call, says, side }
+}
+
+/** All you have, or as much as anybody else could still match. */
+function allIn(s: Now): Button | null {
+  const table = s.table!
+  const { max, call } = table.options!
+  const me = personOf(table, table.me!)!
+  if (table.hand!.street < 2 || !max || call >= me.chips) return null
+  const on = seatOf(table, me.id)!.bet
+  const laid = worth(count(chipsIn(s.things, 'cloth')))
+  const chips = exact(me.has, max - on)
+  if (!chips || laid >= max - on) return null
+  const move: Move = { k: 'raise', to: max, c: chips }
+  return { is: 'all in', n: max - on, says: act(table, move), side: 'right' }
+}
