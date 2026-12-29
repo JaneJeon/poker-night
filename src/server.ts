@@ -61,8 +61,12 @@ const hub = new Hub(store, { permanent, links: { idOf, keyAfter } })
 
 // Safari forgets what a page has written down after a week without a visit, but not what a server has told it to keep. So the token that
 // owns somebody's seat is also in a cookie, and every visit makes it last another year.
-async function servePage(c: Context, status: 200 | 404 = 200) {
-  const page = await readFile(`${DIST}/index.html`, 'utf8')
+async function servePage(
+  c: Context,
+  status: 200 | 404 = 200,
+  entry: 'index.html' | 'table.html' = 'index.html'
+) {
+  const page = await readFile(`${DIST}/${entry}`, 'utf8')
   const kept = getCookie(c, 'me') ?? ''
   setCookie(c, 'me', TOKEN.test(kept) ? kept : newToken(), {
     path: '/',
@@ -188,6 +192,12 @@ app.on(['POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'], '*', c =>
 app.use(compress())
 app.get('/', c => servePage(c))
 app.get('/solo', c => servePage(c))
+app.get('/new', c => servePage(c, 200, 'table.html'))
+app.get('/new/solo', c => servePage(c, 200, 'table.html'))
+app.get('/new/t/:key', async c => {
+  const room = await hub.look(idOf(c.req.param('key')))
+  return servePage(c, room ? 200 : 404, 'table.html')
+})
 app.get('/t/:key', async c => {
   const room = await hub.look(idOf(c.req.param('key')))
   return servePage(c, room ? 200 : 404)
@@ -224,6 +234,7 @@ const server = serve(
   {
     fetch: app.fetch,
     port: Number(process.env.PORT ?? 3000),
+    hostname: process.env.POKER_LISTEN_HOST,
     websocket: { server: sockets }
   },
   ({ port }) => console.log(`open on port ${port}`)

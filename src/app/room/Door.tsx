@@ -4,6 +4,7 @@ import { Input, Label, TextField } from 'react-aria-components/TextField'
 import { Button } from '../ui/Button.tsx'
 import type { RoomWords } from '../words/room-words.ts'
 import { Way } from './Title.tsx'
+import { LanguageSwitch, type Language } from './Language.tsx'
 import './room.css'
 
 /** As long as a name can be and still be shown whole wherever it stands. */
@@ -16,6 +17,10 @@ export interface AtTheDoor {
 }
 export interface DoorProps {
   words: RoomWords
+  language?: Language
+  onLanguage?: (language: Language) => void
+  initialName?: string
+  notice?: string
   /** Who has a place in this room. */
   people: AtTheDoor[]
   /** A room has four places. */
@@ -36,6 +41,17 @@ export function Door(props: DoorProps) {
   const notHere = people.filter(p => !p.here)
   return (
     <main className="room door">
+      {props.language && props.onLanguage && (
+        <LanguageSwitch
+          language={props.language}
+          onLanguage={props.onLanguage}
+        />
+      )}
+      {props.notice && (
+        <p role="alert" className="notice">
+          {props.notice}
+        </p>
+      )}
       <ul className="people">
         {people.map(p => (
           <li key={p.id}>
@@ -65,7 +81,7 @@ export function Door(props: DoorProps) {
               </div>
             </section>
           )}
-          {props.full && (
+          {(props.full || props.onLanguage) && (
             <Way look="dark" onPress={props.onBack}>
               {words.leave}
             </Way>
@@ -76,8 +92,8 @@ export function Door(props: DoorProps) {
   )
 }
 
-function NewPerson({ words, nameIsTaken, onSitDown }: DoorProps) {
-  const [name, setName] = useState('')
+function NewPerson({ words, nameIsTaken, onSitDown, initialName }: DoorProps) {
+  const [name, setName] = useState(initialName ?? '')
   const [empty, setEmpty] = useState(false)
   const tidy = name.trim()
   const sit = () => {

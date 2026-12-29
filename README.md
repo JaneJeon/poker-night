@@ -49,6 +49,10 @@ Everything the server needs to be told is in the environment:
 | `REDIS_URL` | Where rooms are kept. Without it they are gone when the server stops, so `/health` says no. |
 | `PORT` | 3000 if it isn't set. |
 
+## Try the React table in a local build
+
+Build both pages with `npm run build`. Start the Node server with `TABLE_KEY=dev POKER_LISTEN_HOST=127.0.0.1 npm start` and open `/new`. You can make a room, share its link with another browser on the same machine, or play alone at `/new/solo`. The existing `/` and `/t/...` routes still serve the older client. Use a disposable Redis database for a local multiplayer test if rooms must survive a server restart.
+
 ## Testing it
 
 Cheapest first.

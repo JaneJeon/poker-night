@@ -94,7 +94,7 @@
 }
 .sit {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 8px;
   align-items: end;
 }
@@ -105,8 +105,11 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
+  min-width: 0;
 }
 .field input {
+  width: 100%;
+  min-width: 0;
   height: 52px;
   padding: 0 10px;
   border: 2px solid var(--ink);

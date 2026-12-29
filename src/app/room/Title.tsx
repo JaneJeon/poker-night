@@ -18,6 +18,7 @@ export interface TitleProps {
   rooms: YourRoom[]
   /** The link you followed led to a room that isn't there. */
   roomIsGone?: boolean
+  notice?: string
   onOpen: (key: string) => void | Promise<void>
   onMake: () => void | Promise<void>
   onSinglePlayer: () => void | Promise<void>
@@ -34,6 +35,11 @@ export function Title(props: TitleProps) {
       {props.roomIsGone && (
         <p className="notice" role="alert">
           {words.roomIsGone}
+        </p>
+      )}
+      {props.notice && (
+        <p className="notice" role="alert">
+          {props.notice}
         </p>
       )}
       <div className="ways">

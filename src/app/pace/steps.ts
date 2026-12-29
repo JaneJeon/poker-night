@@ -75,5 +75,5 @@ function chose(was: Said, now: Said): Step[] {
   if (!act) return []
   // Everybody chooses at the same time, so nobody waits for this.
   const table = { ...was, hand: { ...a, seats: b.seats } }
-  return [step(act, table, 0)]
+  return [{ ...step(act, table, 0), quiet: !!now.hand?.over }]
 }

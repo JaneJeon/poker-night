@@ -77,7 +77,7 @@ export function practice(hears: Hears): Talk {
       : { takes: TAKES.act + dice(1200), does: () => E.act(table, id, move) }
   }
 
-  setTimeout(tell)
+  timer = setTimeout(tell)
   return {
     say: say => attempt(() => take(table, say), hears.refused),
     show: () => {}, // nobody else is looking

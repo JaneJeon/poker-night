@@ -31,14 +31,15 @@ export function takeSeat(join: (hears: Hears) => Talk): Seat {
       }
     },
     say(say) {
+      if (!talk) return Promise.resolve()
       store.setState({ said: true })
-      talk?.say(say)
       return new Promise(answered => {
         const stop = store.subscribe(s => {
-          if (s.said) return
+          if (s.said || s.quiet || s.trips.size) return
           stop()
           answered()
         })
+        talk?.say(say)
       })
     }
   }

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { layoutFor, type Layout, type Screen } from '../layout/layout.ts'
 import { takeSeat } from '../state/seat.ts'
 import type { Hears, Talk } from '../talk/talk.ts'
@@ -10,9 +10,16 @@ interface PlayingTableProps {
   /** Where the table is: a room on the server, or the practice table in the page. */
   join: (hears: Hears) => Talk
   screen: Screen
+  lost?: boolean
+  children?: ReactNode
 }
 /** A table you sit at: you hear what's said there, and your hand and your buttons say something back. */
-export function PlayingTable({ join, screen }: PlayingTableProps) {
+export function PlayingTable({
+  join,
+  screen,
+  lost,
+  children
+}: PlayingTableProps) {
   const [{ table, arrive, say }] = useState(() => takeSeat(join))
   useEffect(arrive, [arrive])
   const touch = useMemo(() => {
@@ -26,16 +33,24 @@ export function PlayingTable({ join, screen }: PlayingTableProps) {
       table={table}
       screen={screen}
       onPointerDown={e => {
-        if (e.button) return
+        if (
+          e.button ||
+          lost ||
+          (e.target instanceof Element && e.target.closest('button'))
+        )
+          return
         const holds = touch.down(pointer(e))
         if (holds) e.currentTarget.setPointerCapture(e.pointerId)
       }}
       onPointerMove={e => touch.move(pointer(e))}
-      onPointerUp={e => touch.up(pointer(e))}
+      onPointerUp={e =>
+        lost ? touch.cancel(e.pointerId) : touch.up(pointer(e))
+      }
       onPointerCancel={e => touch.cancel(e.pointerId)}
       onContextMenu={e => e.preventDefault()}
     >
-      <Buttons say={say} />
+      {!lost && <Buttons say={say} />}
+      {children}
     </Table>
   )
 }

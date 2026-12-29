@@ -26,6 +26,7 @@ function ofChip(chip: Chip, table: Said): Grip | null {
 }
 function ofCard(card: Card, table: Said, s: TableState): Grip | null {
   const { me } = table
+  if (s.quiet || s.trips.get(card.id)?.covered) return null
   if (card.place === 'spots' || card.place === `hand:${me}`)
     return seatOf(table, me)?.ready ? null : { is: 'card', id: card.id }
   if (card.place === 'deck')

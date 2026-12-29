@@ -58,7 +58,7 @@ function sitAt(name: MomentName, by: Pointer['by'], width = 440) {
     const spot = spotOf(layout, c, aroundOf(state(), null))
     return { x: spot.x + 8, y: spot.y + 20 }
   }
-  return { touch, state, chips, at, top, over, card, said, layout }
+  return { table, touch, state, chips, at, top, over, card, said, layout }
 }
 
 beforeEach(() => void vi.useFakeTimers())
@@ -245,6 +245,13 @@ describe('your one bet spot', () => {
 })
 
 describe('choosing two', () => {
+  it('card.face-after-landing: a card that has not landed cannot be selected', () => {
+    const t = sitAt('four dealt', 'finger')
+    const first = cardsIn(t.state().things, `hand:${ME}`)[0]
+    t.table.store.setState({ quiet: true })
+    expect(t.touch.down(t.at(t.card(first.id)))).toBe(false)
+    expect(cardsIn(t.state().things, 'spots')).toHaveLength(0)
+  })
   const four = (t: ReturnType<typeof sitAt>) =>
     cardsIn(t.state().things, `hand:${ME}`)
 

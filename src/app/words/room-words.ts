@@ -8,6 +8,10 @@ export interface RoomWords {
   backTo: (names: string[]) => string
   backToYourRoom: string
   roomIsGone: string
+  opening: string
+  connectionLost: string
+  noConnection: string
+  tooManyRooms: string
 
   yourName: string
   typeAName: string

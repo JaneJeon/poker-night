@@ -64,7 +64,8 @@ function ofYou(said: Said, quiet: boolean): Label[] {
   if (yourTurn(said, quiet)) {
     return [{ at: 'name', who, word: { say: 'yourTurn' } }]
   }
-  if (youChoose(said)) return [{ at: 'name', who, word: { say: 'pickTwo' } }]
+  if (!quiet && youChoose(said))
+    return [{ at: 'name', who, word: { say: 'pickTwo' } }]
   return []
 }
 
