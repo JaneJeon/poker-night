@@ -711,19 +711,32 @@ export function client() {
   // ------------------------------------------------------------------ keeping the page in step
   // Turns new HTML into the smallest change to what's on screen, so cards slide in once and stay.
   let added: Any[] = []
+  type CardTurn = { old: Element; showing: Animation; hidden: Animation[] }
+  const cardTurns = new WeakMap<Element, CardTurn>()
+  const faceUp = (card: Any) => !card.firstElementChild.matches('.back') || !!card.querySelector('button')
+  function finishTurn(card: Element, turn: CardTurn) {
+    if (cardTurns.get(card) !== turn) return
+    cardTurns.delete(card)
+    for (const animation of turn.hidden) animation.cancel()
+    turn.showing.cancel()
+    turn.old.remove()
+  }
   function morph(from: Any, to: Any) {
     if (from.nodeType !== to.nodeType || from.nodeName !== to.nodeName) { from.replaceWith(to); added.push(to); return }
     if (from.nodeType === 3) { if (from.data !== to.data) from.data = to.data; return }
+    // A card halfway through a turn still shows its old side. That side belongs to its animation, not the new HTML.
+    const turn = cardTurns.get(from), keep = turn && faceUp(from) === faceUp(to) ? turn.old : null
+    if (turn && !keep) finishTurn(from, turn)
     if (down.has(from)) to.classList.add('pressed')
     for (const a of [...from.attributes]) if (!to.hasAttribute(a.name) && a.name !== 'open') from.removeAttribute(a.name)
     for (const a of [...to.attributes]) if (from.getAttribute(a.name) !== a.value && !(a.name === 'value' && from.nodeName === 'INPUT')) from.setAttribute(a.name, a.value)
     const old = new Map([...from.childNodes].filter((n: Any) => n.dataset?.k).map((n: Any) => [n.dataset.k, n]))
     let at = from.firstChild
     for (const next of [...to.childNodes] as Any[]) {
-      const same: Any = next.dataset?.k ? old.get(next.dataset.k) : at && !at.dataset?.k ? at : null
+      const same: Any = next.dataset?.k ? old.get(next.dataset.k) : at && at !== keep && !at.dataset?.k ? at : null
       if (same) { if (same === at) at = at.nextSibling; else from.insertBefore(same, at); morph(same, next) } else { from.insertBefore(next, at); added.push(next) }
     }
-    while (at) { const n = at.nextSibling; at.remove(); at = n }
+    while (at) { const n = at.nextSibling; if (at !== keep) at.remove(); at = n }
   }
   // ------------------------------------------------------------------ things moving on the table
   // Where everything was before a change and after it. Whatever moved, slides: chips from your stacks to the
@@ -734,7 +747,7 @@ export function client() {
     const h = S?.hand, on: Any = { heap: spot(root.querySelector('.pot .heap')), deck: spot(root.querySelector('.deck')) }
     for (const p of S.players) {
       const box = root.querySelector(`[data-k="${p.id === S.me ? 'me' : p.id}"]`)
-      on[p.id] = { box, side: new Map(cardsOf(p.id, box).map((l: Any) => [l.dataset.k, !l.firstElementChild.matches('.back') || !!l.querySelector('button')])), cards: new Map(cardsOf(p.id, box).map((l: Any) => [l.dataset.k, { ...spot(l.firstElementChild)!, w: l.firstElementChild.offsetWidth }])) }
+      on[p.id] = { box, side: new Map(cardsOf(p.id, box).map((l: Any) => [l.dataset.k, faceUp(l)])), cards: new Map(cardsOf(p.id, box).map((l: Any) => [l.dataset.k, { ...spot(l.firstElementChild)!, w: l.firstElementChild.offsetWidth }])) }
     }
     return { no: h?.no ?? null, just: h?.just, paid: !!h?.over && !h.over.still, on, folded: Object.fromEntries((h?.seats ?? []).map((s: Any) => [s.id, s.folded])) }
   }
@@ -951,9 +964,14 @@ export function client() {
         const at = (p: number, d: number) => `translate(${((a.x - z.x) * p).toFixed(1)}px,${((a.y - z.y) * p).toFixed(1)}px) scale(${(1 + (a.w / z.w - 1) * p).toFixed(3)}) perspective(800px) rotateY(${d}deg)`, ms = flip ? 560 : 420
         if (flip && !calm.matches) {
           const c = +k.slice(1), red = (c & 3) === 1 || (c & 3) === 2
+          const earlier = cardTurns.get(li)
+          if (earlier) finishTurn(li, earlier)
           li.insertAdjacentHTML('beforeend', `<span class="card old ${before ? (red ? 'r' : 'k') : 'back'}">${before ? face(c) : back}</span>`)
-          li.lastElementChild!.animate([{ opacity: 1 }, { opacity: 1 }], { duration: ms / 2 }).onfinish = (x: Any) => x.target.effect.target.remove()
-          for (const e of [...li.children].slice(0, -1)) hide(e, ms / 2)
+          const old = li.lastElementChild!, showing = old.animate([{ opacity: 1 }, { opacity: 1 }], { duration: ms / 2 })
+          const hidden = [...li.children].slice(0, -1).map(e => hide(e, ms / 2))
+          const turn = { old, showing, hidden }
+          cardTurns.set(li, turn)
+          showing.onfinish = () => finishTurn(li, turn)
         }
         move(li, flip ? [{ transform: at(1, 0), easing: 'ease-in' }, { transform: at(0.5, 90), offset: 0.499, easing: 'linear' }, { transform: at(0.5, -90), offset: 0.5, easing: 'ease-out' }, { transform: at(0, 0) }] : [{ transform: at(1, 0) }, { transform: at(0, 0) }], { duration: ms, easing: flip ? 'linear' : 'cubic-bezier(.3,.7,.3,1)' })
         landed = Math.max(landed, ms); if (flip) { hear(z.x); flick(ms * 0.55 + Math.random() * 90) }
