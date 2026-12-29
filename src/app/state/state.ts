@@ -32,11 +32,15 @@ export interface TableState {
   things: Things
   /** What's still on its way. */
   trips: ReadonlyMap<string, Trip>
+  /** Unknown historical positions are redrawn directly, never animated as an act. */
+  snap: boolean
   hand: Hand | null
   /** How far the near edges of your hidden cards are bent, from flat to a full peek. */
   peek: number
   /** Brief, unsaid actions seen at somebody else’s place. */
   glimpses: ReadonlyMap<string, Glimpse>
+  /** The latest authoritative news, which may reach us before its animation. */
+  latestNews: number | null
   /** The place the chips you carry are over and the offer made when they arrived there. */
   target: DropTarget | null
   /** Where a mouse points into one of your stacks. */
@@ -60,9 +64,11 @@ export const EMPTY: TableState = {
   quiet: false,
   things: unpacked(),
   trips: new Map(),
+  snap: false,
   hand: null,
   peek: 0,
   glimpses: new Map(),
+  latestNews: null,
   target: null,
   pointed: null,
   why: null,

@@ -1,5 +1,7 @@
 // At a table one thing happens at a time: someone acts, everyone sees it, and only then comes the next. The server says how things
 // are now. This says what happened on the way there, one step after the other.
+import { packed } from '../../stack-layout.ts'
+import { stackEpoch } from '../things/stack-places.ts'
 import type { Act } from '../things/moves.ts'
 import type { Said } from '../things/said.ts'
 import { freePlace } from './free-place.ts'
@@ -58,7 +60,17 @@ function stack(was: Said, now: Said): Step | null {
   if (!before || !after?.some(id => !before.stacked?.includes(id))) return null
   return step(
     'stack',
-    { ...was, hand: { ...hand, over: { ...before, stacked: after } } },
+    {
+      ...was,
+      hand: { ...hand, over: { ...before, stacked: after } },
+      players: was.players.map(p =>
+        stackEpoch(was) !== null &&
+        after.includes(p.id) &&
+        !before.stacked?.includes(p.id)
+          ? { ...p, columns: packed(p.has) }
+          : p
+      )
+    },
     0
   )
 }

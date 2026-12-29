@@ -184,7 +184,7 @@ h2{font-weight:600}.n{font-size:var(--f);font-weight:500;color:var(--soft)}.purs
 .purse{grid-area:3/1;align-self:end;height:var(--ph);display:flex;align-items:flex-end;gap:9px}.purse .n{font-size:22px;font-weight:700;padding-bottom:2px}.purse .cnt:not(.n){font-size:var(--f);color:var(--soft);padding-bottom:4px;white-space:normal;max-width:3.6em;line-height:1.15}.me>.deck{position:absolute;right:var(--table-pad,14px);bottom:11px;width:40px}
 @property --w{syntax:"<length>";inherits:true;initial-value:28px}
 .purse .stock{--w:var(--w1);gap:7px}
-.slot{position:relative;min-width:var(--w);isolation:isolate;cursor:grab}.spare0{width:var(--w)}button.deck{cursor:grab;position:relative}button.deck::after{content:"";position:absolute;inset:-9px -11px}.me .pub{touch-action:none}.slot::before{content:"";position:absolute;inset:auto -3px -9px;height:calc(var(--w)*(.74 + .084*9) + 14px)}.slot.open{z-index:8}.slot.open::before{height:calc(var(--w)*(.74 + .084*9) + 34px)}
+.slot{position:relative;min-width:var(--w);isolation:isolate;cursor:grab}.slot.empty{pointer-events:none}.spare0{width:var(--w)}button.deck{cursor:grab;position:relative}button.deck::after{content:"";position:absolute;inset:-9px -11px}.me .pub{touch-action:none}.slot::before{content:"";position:absolute;inset:auto -3px -9px;height:calc(var(--w)*(.74 + .084*9) + 14px)}.slot.open{z-index:8}.slot.open::before{height:calc(var(--w)*(.74 + .084*9) + 34px)}
 
 
 /* What you're taking stands apart from the stack, chip by chip, with what it's worth. What stays goes dark. */

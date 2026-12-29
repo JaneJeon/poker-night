@@ -1,6 +1,12 @@
 // The practice table: the real rules and three bots, all inside the page.
 import { carry, choose, decide, STYLES } from '../../bot.ts'
 import * as E from '../../engine.ts'
+import {
+  currentStackSource,
+  restoreStackGeneration,
+  storedStackLayout,
+  transferAtGeneration
+} from '../../room-stacks.ts'
 import type { Said } from '../things/said.ts'
 import type { Hears, Say, Talk } from './talk.ts'
 import { localExchange } from './local-exchange.ts'
@@ -8,23 +14,42 @@ import { localExchange } from './local-exchange.ts'
 const YOU = 'you'
 const BOTS = ['1', '2', '3']
 const STORAGE = 'react-practice-v1'
-
 interface PracticeSave {
   table: E.Table
+  stackGeneration: number
+  stackBasis?: string
   /** What the bot whose turn it is wants. It doesn't rethink after making change. */
   wants: { turn: string; move: E.Move } | null
 }
-
 let onlyHere: string | null = null
 let generation = 0
 
-function fresh(): PracticeSave {
+// Older practice pages preserve unknown save fields. A marker is evidence of the
+// columns only while the saved decision and holdings still describe that write.
+function stackBasis(t: E.Table) {
+  return JSON.stringify([
+    t.hand?.no,
+    t.hand?.n,
+    t.hand?.street,
+    t.hand?.over?.stacked,
+    t.news?.n,
+    t.players.map(p => [p.id, p.has, p.columns])
+  ])
+}
+function nextGeneration(previous?: number) {
+  const now = Date.now()
+  return previous !== undefined &&
+    Number.isSafeInteger(previous) &&
+    previous < Number.MAX_SAFE_INTEGER
+    ? Math.max(now, previous + 1)
+    : now
+}
+function fresh(stackGeneration = nextGeneration()): PracticeSave {
   const table = E.newTable()
   E.sit(table, YOU, '~me')
   for (const id of BOTS) E.sit(table, id, `~${id}`)
-  return { table, wants: null }
+  return { table, wants: null, stackGeneration }
 }
-
 function load(): PracticeSave {
   try {
     const saved = JSON.parse(
@@ -35,7 +60,17 @@ function load(): PracticeSave {
       saved.table.players.map(p => p.id).join() === [YOU, ...BOTS].join()
     ) {
       // Reject an unreadable table from an incomplete or invalid saved value.
-      seen(saved.table)
+      const marker =
+        saved.stackBasis === stackBasis(saved.table)
+          ? saved.stackGeneration
+          : undefined
+      saved.stackGeneration = restoreStackGeneration(
+        saved.table,
+        marker,
+        nextGeneration(saved.stackGeneration)
+      )
+      saved.table = storedStackLayout(saved.table)
+      seen(saved.table, saved.stackGeneration)
       return saved
     }
   } catch {
@@ -43,9 +78,13 @@ function load(): PracticeSave {
   }
   return fresh()
 }
-
 function save(session: PracticeSave) {
-  const text = JSON.stringify(session)
+  const table = storedStackLayout(session.table)
+  const text = JSON.stringify({
+    ...session,
+    table,
+    stackBasis: stackBasis(table)
+  })
   try {
     localStorage.setItem(STORAGE, text)
     onlyHere = null
@@ -57,7 +96,7 @@ function save(session: PracticeSave) {
 /** Start over is a new set of chips and cards. Pending acts at the old table cannot write it back. */
 export function resetPractice() {
   generation++
-  save(fresh())
+  save(fresh(nextGeneration(load().stackGeneration)))
 }
 
 /** The explicit way out folds your cards when you are still needed, just as in a room. */
@@ -92,7 +131,7 @@ export function practice(hears: Hears): Talk {
     clearTimeout(timer)
     const bot = nextBot()
     save(session)
-    hears.said(seen(table))
+    hears.said(seen(table, session.stackGeneration))
     if (bot) timer = setTimeout(() => attempt(bot.does), bot.takes)
   }
   const attempt = (act: () => void, refused?: (why: string) => void) => {
@@ -147,7 +186,7 @@ export function practice(hears: Hears): Talk {
     say: say => {
       let accepted = true
       attempt(
-        () => take(table, say),
+        () => take(session, say),
         why => {
           accepted = false
           hears.refused(why, say)
@@ -163,39 +202,44 @@ export function practice(hears: Hears): Talk {
   }
 }
 
-function take(table: E.Table, say: Say) {
+function take({ table, stackGeneration }: PracticeSave, say: Say) {
   switch (say.t) {
     case 'deal':
       return E.playing(table) ? E.nextCard(table) : deal(table)
     case 'pick':
       return E.pick(table, YOU, say.cards)
     case 'act':
+      if (
+        !currentStackSource(
+          'source' in say.move ? say.move.source : undefined,
+          stackGeneration
+        ) ||
+        say.no !== table.hand?.no ||
+        say.n !== table.hand?.n
+      )
+        throw new E.Nope('late')
       return E.act(table, YOU, say.move)
     case 'stack':
       if (say.no !== table.hand?.no) throw new E.Nope('late')
       return E.stackWinnings(table, YOU)
     case 'exchange':
-      return localExchange(table, YOU, say)
+      return localExchange(table, YOU, say, undefined, stackGeneration)
     case 'swap':
-      if (say.fromWon !== undefined && say.fromWon !== table.hand?.no)
-        throw new E.Nope('late')
-      return void E.swap(table, YOU, say.k, say.with, say.fromWon !== undefined)
     case 'lend':
-      if (say.fromWon !== undefined && say.fromWon !== table.hand?.no)
-        throw new E.Nope('late')
-      return E.lend(table, YOU, say.to, say.c, say.fromWon !== undefined)
+      return transferAtGeneration(table, YOU, say, stackGeneration)
   }
 }
 /** Here you can always start the next hand, so that nobody waits for a bot. */
 const deal = (table: E.Table) => E.deal(table, dice, 0, keeper(table))
 const keeper = (table: E.Table) => table.dealer ?? YOU
 
-function seen(table: E.Table): Said {
+function seen(table: E.Table, stackGeneration: number): Said {
   const deals = E.playing(table)
     ? !!table.hand!.due && table.dealer === YOU
     : table.players.filter(p => p.chips).length > 1
   return structuredClone({
     ...E.view(table, YOU, () => true),
+    stackGeneration,
     dealer: keeper(table),
     me: YOU,
     exchangeSeq: table.exchanges?.[YOU]?.seq ?? 0,

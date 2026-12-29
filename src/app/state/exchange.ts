@@ -60,3 +60,38 @@ export function resynced(state: TableState, said: Said, observed?: Said) {
   const things = owner ? homeward(transferred, held, owner) : transferred
   return happen(things, said, 'look').at(-1)!.things
 }
+
+export function resyncedState(
+  state: TableState,
+  said: Said,
+  observed?: Said
+): Partial<TableState> {
+  return {
+    table: said,
+    snap: true,
+    trips: new Map(),
+    things: resynced(state, said, observed),
+    quiet: false,
+    pendingExchange: null,
+    hand: null,
+    target: null,
+    pointed: null,
+    peek: 0,
+    said: false,
+    why: { why: 'table changed' }
+  }
+}
+
+export function releasedState(
+  state: TableState,
+  quote: QuotedExchange,
+  news: number
+): Partial<TableState> {
+  return {
+    pendingExchange: releasedExchange(state, quote, news),
+    hand: null,
+    target: null,
+    pointed: null,
+    said: true
+  }
+}

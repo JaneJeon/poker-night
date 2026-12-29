@@ -4,6 +4,9 @@ import { offeredAt, type Carrying } from '../state/target.ts'
 import { callRemainder } from '../things/call.ts'
 import type { ChipPlace } from '../things/place.ts'
 import { chipsIn, count, KINDS } from '../things/thing.ts'
+import { columnKey } from '../things/stack-places.ts'
+import { exchangeReturnSlots } from '../things/exchange-stacks.ts'
+import type { TableState } from '../state/state.ts'
 
 export interface Landing {
   place: ChipPlace
@@ -44,12 +47,33 @@ export function landings(state: Carrying): Landing[] {
 }
 
 /** The chips that would come back if you let go here: the top ones of that place. */
-export function comingBack(state: Carrying, place: ChipPlace | null): string[] {
+export function comingBack(
+  state: Carrying & Partial<Pick<TableState, 'glimpses' | 'latestNews'>>,
+  place: ChipPlace | null
+): string[] {
   const { table, things } = state
   if (!table?.me || !place) return []
   const offer = offeredAt(state, place)
   if (offer.does !== 'exchange') return []
   const { gets } = offer
+  const source =
+    offer.place === 'heap'
+      ? null
+      : exchangeReturnSlots(
+          table,
+          offer.with,
+          gets,
+          state.glimpses,
+          state.latestNews
+        )
+  if (source)
+    return Object.entries(source).flatMap(([key, n]) =>
+      chipsIn(things, offer.place)
+        .filter(c => columnKey(c.kind, c.spot) === key)
+        .sort((a, b) => b.spot - a.spot)
+        .slice(0, n)
+        .map(c => c.id)
+    )
   return KINDS.flatMap((kind, i) =>
     chipsIn(things, offer.place, kind)
       .sort((a, b) => b.spot - a.spot)

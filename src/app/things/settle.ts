@@ -1,6 +1,13 @@
 // Moves things to where the table says they lie. This and your own hand (hand.ts) are the only two that can move anything.
 import { flow } from './flow.ts'
 import { beside, homeward, isBeside } from './home.ts'
+import {
+  columnChanges,
+  columnKey,
+  stackPlaces,
+  unsaidChips,
+  homePositions
+} from './stack-places.ts'
 import { listed, type Act } from './moves.ts'
 import { at, type Place } from './place.ts'
 import { chipsSaid, isYourTurn, type Said } from './said.ts'
@@ -53,10 +60,31 @@ export function happen(
   things: Things,
   table: Said,
   act: Act,
-  carried?: ReadonlySet<string>
+  carried?: ReadonlySet<string>,
+  was: Said | null = null
 ): Settled[] {
-  let done = settle(things, table, act, carried)
   const before: Settled[] = []
+  const me = table.me
+  const ownAct =
+    (act === 'bet' && table.hand?.did?.id === me) ||
+    ((act === 'exchange' || act === 'lend') && table.news?.who === me)
+  if (me && !ownAct && act !== 'look') {
+    const unsaid = unsaidChips(things)
+    const touched = unsaid.filter(
+      c =>
+        c.from !== null &&
+        columnChanges(was, table, me, columnKey(c.kind, c.from))
+    )
+    const returns = touched.some(c => c.place === 'fingers')
+      ? unsaid.filter(c => c.place === 'fingers' || touched.includes(c))
+      : touched
+    if (returns.length) {
+      const home = goHome(things, returns, table)
+      before.push(home)
+      things = home.things
+    }
+  }
+  let done = settle(things, table, act, carried)
   const needed = done.faults.map(f => f.from).filter(isBeside)
   if (needed.length) {
     const home = goHome(things, beside(things, new Set(needed)), table)
@@ -68,7 +96,7 @@ export function happen(
   return [...before, done, ...after]
 }
 function goHome(things: Things, chips: readonly Chip[], table: Said): Settled {
-  const next = homeward(things, chips, table.me)
+  const next = homePositions(homeward(things, chips, table.me), table)
   const moved = movedBetween(things, new Map(next.map(t => [t.id, t])))
   return { act: 'home', things: next, moved, faults: [] }
 }
@@ -96,8 +124,10 @@ function settleChips(
   KINDS.forEach((kind, colour) => {
     const chips = things.filter(isChip).filter(c => c.kind === kind)
     const want = new Map([...said].map(([p, c]) => [p, c[colour]]))
-    for (const c of flow(chips, want, act, table.me, carried)) next.set(c.id, c)
-    if (act === 'tidy') level(chips, next)
+    const places = stackPlaces(table, colour, act)
+    for (const c of flow(chips, want, act, table.me, carried, places))
+      next.set(c.id, c)
+    if (act === 'tidy' && !places.size) level(chips, next)
   })
   return next
 }
