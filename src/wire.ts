@@ -1,0 +1,91 @@
+// What goes over the connection between a browser and a server. Both sides are checked against this.
+import type { Chips, Move } from './engine.ts'
+
+/** The hand and how many decisions it had seen when you said it, so that a late word can't count for something else. */
+export interface When {
+  no: number
+  n: number
+}
+/** What can be said at any table. */
+export type AtTable =
+  /** `v` is the table's version you saw, so that pressing twice doesn't deal twice. */
+  | { t: 'deal'; v: number }
+  | ({ t: 'pick'; cards: number[] } & When)
+  | ({ t: 'act'; move: Move } & When)
+  | { t: 'swap'; k: number; with: string }
+  | { t: 'lend'; to: string; c: Chips }
+  | { t: 'reset' }
+/** What can only be said where other people are. */
+export type InRoom =
+  | ({ t: 'skip'; id: string } & When)
+  | { t: 'sit'; name: string }
+  | { t: 'claim'; id: string }
+  | { t: 'notme' }
+  | { t: 'remove'; id: string }
+  | { t: 'leave' }
+
+/** Why something that was said doesn't count. Null if it does. */
+export type Refusal = string | null
+/** What somebody does with their hands without saying anything: chips they hold, or hidden cards they lift. */
+export type Glimpse = ({ held: Chips } & When) | ({ lifts: number[] } & When)
+
+/** `room` is the room's link, `me` the secret that owns your place. */
+export interface Ticket {
+  room: string
+  me: string
+}
+export interface ToServer {
+  /** `i` is this request's own name. It may arrive twice, and counts once. */
+  say: (
+    say: (AtTable | InRoom) & { i: string },
+    answer: (refused: Refusal) => void
+  ) => void
+  /** Play again: where people go on after this room. */
+  next: (answer: (key: string) => void) => void
+  show: (glimpse: Glimpse) => void
+}
+export interface ToBrowser<Said> {
+  /** Where you are, and what there is to know about the room besides the table. */
+  room: (now: RoomNow) => void
+  /** How the table is now, as you may see it. Only while you have a place at it. */
+  said: (said: Said) => void
+  glimpse: (who: string, glimpse: Glimpse) => void
+}
+export type RoomNow = AtTheDoor | AtTheTable | Sealed
+/** You have no place here yet. */
+export interface AtTheDoor {
+  is: 'door'
+  people: { id: string; name: string; here: boolean }[]
+  full: boolean
+  /** The place this browser had until another one took it. */
+  was: string | null
+}
+export interface AtTheTable {
+  is: 'table'
+  lines: Line[]
+  loans: Loan[]
+  /** Leaving now lays down your cards. */
+  holdsCards: boolean
+}
+/** The room is over. This is how it ended, and it never changes again. */
+export interface Sealed {
+  is: 'sealed'
+  lines: Line[]
+}
+/** One person's line on the paper. */
+export interface Line {
+  id: string
+  name: string
+  here: boolean
+  /** How far they are up or down, in whites. What they borrowed or lent is already in it. */
+  net: number
+}
+/** Who lent whom how much. `from` and `to` are the ids of their lines. */
+export interface Loan {
+  from: string
+  to: string
+  n: number
+}
+
+/** Why a server doesn't let somebody in: there is no such room, or too many people are looking at it. */
+export type Closed = 'gone' | 'busy'

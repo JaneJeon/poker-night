@@ -80,7 +80,7 @@ const heldCard = (s: TableState): Card | undefined => {
 }
 /** Its own place in the hand: where the rules dealt it. */
 const ownPlace = (s: TableState, card: Card) =>
-  seatOf(s.table!, s.table!.me)!.down!.indexOf(card.face!)
+  seatOf(s.table!, s.table!.me)!.down!.indexOf(card.face)
 
 /** A tap brings a card to the first free spot, or back. */
 export function tapCard({ table }: Hands) {

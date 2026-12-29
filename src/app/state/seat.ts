@@ -20,7 +20,8 @@ export function takeSeat(join: (hears: Hears) => Talk): Seat {
     arrive() {
       const joined = join({
         said: said => table.hear(said, !document.hidden),
-        refused: table.refuse
+        refused: table.refuse,
+        glimpse: () => {}
       })
       talk = joined
       return () => {

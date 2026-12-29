@@ -43,6 +43,7 @@ The whole design rests on one idea: **the family already knows what a chip, a ca
 | | |
 |---|---|
 | `src/engine.ts` | the rules, and the truth about them |
+| `src/wire.ts` | what crosses between browser and server; `docs/CONNECTION.md` says why |
 | `src/room.ts`, `src/hub.ts`, `src/store.ts`, `src/redis.ts`, `src/server.ts` | rooms, and the server they're reached through |
 | `index.html`, `src/main.ts`, `src/client.ts`, `src/style.css`, `src/sprite.ts` | everything in the browser |
 | `src/solo.ts`, `src/bot.ts` | single player |
