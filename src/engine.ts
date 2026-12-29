@@ -217,11 +217,22 @@ function gives(from: Chips, k: number): Chips | null {
 }
 // In round 1 no black goes into the pile, so there a person has to change it. Only if nobody at the table can, it may.
 const barred = (t: Table, id: string) => t.hand!.street < 2 && t.players.some(q => q.id !== id && gives(q.has, 0))
+// What lies in the middle and isn't somebody's bet of this round. Bets stand on their owner's side until the next card, and nobody
+// takes change out of another person's bet.
+function loose(h: Hand): Chips {
+  let left = h.pot
+  for (const s of h.seats) if (s.bet > 0) {
+    const p = s.put ?? NONE, own = p.every((n, i) => n >= 0 && n <= left[i]) && worth(p) === s.bet ? p : exact(left, s.bet)
+    if (own) left = plus(left, own, -1)
+  }
+  return left
+}
 function offer(t: Table, id: string, k: number, who: string): Change | null {
   const [give] = SWAPS[k], pile = who === 'pot'
   if (who === id || !theirs(player(t, id).has, give) || (pile && !playing(t))) return null
   if (pile && !k && barred(t, id)) return null
-  const get = gives(lies(t, who), k)
+  // Only when nobody else at the table could change it are the bets touched as well. Otherwise somebody would be stuck.
+  const get = gives(pile ? loose(t.hand!) : lies(t, who), k) ?? (pile && !t.players.some(q => q.id !== id && gives(q.has, k)) ? gives(t.hand!.pot, k) : null)
   return get && { k, who, give, get }
 }
 // Who would change it: the pile if it can, else whoever has the most of what's needed, and whoever is just thinking about a bet last.
