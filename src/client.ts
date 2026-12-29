@@ -534,7 +534,8 @@ export function client() {
     const recovery = pendingResets(me).map(reset => reset.colour)
     const unknown = (col: string) => recovery.includes(col[0])
     if (h0 && (h0.has.join() !== me.has.join() || Object.keys(h0.front ? ui.out : h0.cols).some(unknown) || (h0.done && now > h0.until) || (h0.front && !h0.done && !o))) { ui.hand = null; if (grip?.kind === 'chip' || grip?.kind === 'fore') { grip = null; flag('') } }
-    const ownLayout = stackLayout(plus(me.has, wonBy(S.me), -1), me.localColumns)
+    cancelStaleWonGrip()
+    const ownLayout = visibleOwnColumns(me)
     if (o && ui.hadColumns) {
       const changed = (k: string) => unknown(k) || countAt(ui.hadColumns, k) !== countAt(ownLayout, k)
       if (Object.keys(both(ui.out, ui.lift)).some(changed)) {
@@ -1149,6 +1150,11 @@ export function client() {
     const over = table.hand?.over, won = over && !over.still && !over.stacked?.includes(owner.id) ? over.got?.[owner.id] ?? NONE : NONE
     return won.every((n: number, i: number) => n <= owner.has[i]) ? plus(owner.has, won, -1) : owner.has
   }
+  function visibleOwnColumns(owner: Any): StackLayout {
+    const stock = stockHas(S, owner), columns = stackLayout(stock, owner.localColumns)
+    // A collection shown locally before its answer fills the same places as the accepted collection.
+    return stacked(owner.id) ? addStacks(columns, plus(owner.has, stock, -1)) : columns
+  }
   function captureTransfer(m: Any): LocalTransfer | null {
     const kind = m.t === 'act' ? m.move.k : m.t
     // Auto-seating on the first room view can say sit before there is a table to draw.
@@ -1204,6 +1210,8 @@ export function client() {
       let columns: StackLayout | undefined = transfer?.columns ?? before.localColumns
       const news = m.news, knownBack = b.over?.back && !b.over.swaps?.length && b.over.back.id === owner.id && !a.over ? b.over.back.c : null
       if (columns && knownBack) columns = addStacks(columns, knownBack)
+      const collected = a.over && !a.over.stacked?.includes(owner.id) && b.over?.stacked?.includes(owner.id)
+      if (columns && collected && sameMix(before.has, owner.has) && (news?.n ?? 0) === (newest.news?.n ?? 0)) columns = addStacks(columns, plus(stockHas(m, owner), stockHas(newest, before), -1))
       if (columns && (news?.n ?? 0) - (newest.news?.n ?? 0) > 1 && !transfer) {
         const localReset = sparseKinds(columns)
         m.players = m.players.map((p: Any) => p.id === m.me ? { ...p, localReset: resetsFor(localReset) } : p)
@@ -1729,7 +1737,7 @@ export function client() {
   // that has room, then in a new one. The stacks make room for it as they would.
   function coming(box: Any, get: Mix | null) {
     for (const e of box.querySelectorAll('.soon')) e.remove()
-    const has = plus(mine(), wonBy(S.me), -1), current = stackLayout(has, ownerOf(S).localColumns), planned = get ? addStacks(current, get) : current
+    const has = plus(mine(), wonBy(S.me), -1), current = visibleOwnColumns(ownerOf(S)), planned = get ? addStacks(current, get) : current
     box.setAttribute('style', shape(get ? plus(has, get) : has, ui.most, planned))
     if (!get) return
     KINDS.forEach((k, j) => {
@@ -1860,25 +1868,34 @@ export function client() {
   }
   // It comes along, and the others go into your stacks.
   function pullFromWon(g: Any, x: number, y: number) {
-    g.fromWon = ui.stacked = S.hand.no
+    const owner = ownerOf(S), row = KINDS.indexOf(g.k), before = visibleOwnColumns(owner)[row]
+    ui.stacked = g.fromWon
     ui.own = true
     draw()
-    const have = mine()[KINDS.indexOf(g.k)]
-    const col = `${g.k}${Math.ceil(have / HIGH10) - 1}`
+    const collected = visibleOwnColumns(owner)[row]
+    const col = `${g.k}${collected.findLastIndex((n, i) => n > (before[i] ?? 0))}`
     const w = slotOf(col).querySelector('.stack')!.getBoundingClientRect().width
     Object.assign(g, { kind: 'chip', col, n: 1, w })
     pick0(g, { [col]: 1 }, x, y)
     // Everyone sees the rest go into your stacks. The act on release repeats this if the line was lost.
     shout({ t: 'stack', no: g.fromWon })
   }
-  function take(e: PointerEvent) {
+  // Another connection may have collected the heap before this hand begins to move.
+  // Stop the prepared gesture before its source button leaves the table.
+  function cancelStaleWonGrip() {
+    const g = grip
+    if (g?.kind !== 'won' || g.on || (g.fromWon === S.hand?.no && wonBy(S.me)[KINDS.indexOf(g.k)])) return false
+    grip = null; moved = true; g.interaction.stop()
+    return true
+  }
+  function take(e: PointerEvent, interaction: Any) {
     moved = false
     const b = e.button || grip ? null : ((e.target as HTMLElement).closest('.slot,.fore button,.me .fore,.me button.won,[data-do=mark],button.deck,.me .pub') as HTMLElement | null)
     const kind = !b ? '' : b.matches('.slot') ? 'chip' : b.matches('.won') ? 'won' : b.closest('.fore') ? 'fore' : b.dataset.do === 'mark' ? 'card' : b.matches('.deck') ? 'deck' : 'fold'
     if (!b || ui.sent || ui.hand || !online || busy() || (kind === 'fold' && !S.options) || (kind === 'fore' && !worth(ui.fore))) return
     const g: Any = (grip = { b, id: e.pointerId, x: e.clientX, y: e.clientY, k: b.dataset.arg, kind, mouse: e.pointerType === 'mouse' })
     if (kind === 'fore') g.w = b.querySelector('.stack')!.getBoundingClientRect().width
-    if (kind === 'won') g.k = chipAt0(b, e.clientX, e.clientY)
+    if (kind === 'won') { g.k = chipAt0(b, e.clientX, e.clientY); g.fromWon = S.hand.no; g.interaction = interaction }
     if (kind !== 'chip') return
     if (!count0(b)) return void (grip = null)
     g.col = b.dataset.col; g.w = b.querySelector('.stack')!.getBoundingClientRect().width
@@ -1899,6 +1916,7 @@ export function client() {
       if (g.path) {
         if (!deepen(g, e)) return
       } else if (Math.hypot(e.clientX - g.x, e.clientY - g.y) < (g.mouse ? (g.kind === 'chip' ? 5 : 8) : Math.max(10, (g.w ?? 0) / 4))) return
+      if (cancelStaleWonGrip()) return
       g.on = moved = true
       try { doc.documentElement.setPointerCapture(e.pointerId) } catch {} // outside the window it still belongs to you
       if (g.kind === 'fore') pick0(g, null, e.clientX, e.clientY)
@@ -1997,7 +2015,7 @@ export function client() {
   doc.addEventListener('touchstart', e => { if (e.cancelable && (e.target as HTMLElement).closest('.slot,.fore button,.choosing button.card')) e.preventDefault() }, { passive: false })
   for (const k of ['pointerdown', 'pointercancel', 'blur']) addEventListener(k, () => { broke0 = k !== 'pointerdown' }, true)
   const as = (g: Any, e: Any) => ({ pointerId: g?.id, pointerType: g?.mouse === false ? 'touch' : 'mouse', clientX: e.clientX, clientY: e.clientY }) as PointerEvent
-  const held = (what: string, down: Any, on: Any, up: Any) => interact(what).draggable({ autoScroll: false, listeners: { move: on, end: (e: Any) => up(e, broke0) } }).styleCursor(false).preventDefault('never').on('down', (e: Any) => down(e.originalEvent ?? e))
+  const held = (what: string, down: Any, on: Any, up: Any) => interact(what).draggable({ autoScroll: false, listeners: { move: on, end: (e: Any) => up(e, broke0) } }).styleCursor(false).preventDefault('never').on('down', (e: Any) => down(e.originalEvent ?? e, e.interaction))
   held('.slot,.me .fore,.me button.won,[data-do=mark],button.deck,.me .pub', take, (e: Any) => pull(as(grip, e)), (e: Any, off: boolean) => letGo(as(grip, e), off))
   held('.touch', lift, (e: Any) => curl(as(peel, e)), (e: Any, off: boolean) => flat(as(peel, e), off))
   // The one thing it can't know: the button was let go where no page hears it. The next time the mouse comes by, what you carried goes back.
