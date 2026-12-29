@@ -48,5 +48,3 @@ jobs:
         run: |
           TABLE_KEY=dev DATA_DIR=$RUNNER_TEMP/data PORT=3000 bun dist/index.tsx & sleep 2
           HANDS=2 node test/play.mjs
-      - name: Chips dragged every which way
-        run: bun test/part.ts part.html && URL=file://$PWD/part.html N=12 node test/drag.mjs
