@@ -2,6 +2,7 @@
 import type { Button } from '../signs/buttons.ts'
 import type { Word } from '../signs/word.ts'
 import type { Reason } from '../things/limits.ts'
+import type { RoomWords } from './room-words.ts'
 
 /** The name of the person with this id. */
 export type Name = (id: string) => string
@@ -12,6 +13,8 @@ export type Words = {
 } & {
   /** What stands on each button: what you would say. */
   button: Record<Button['is'], (button: Button, name: Name) => string>
+  /** The screens around the table. */
+  room: RoomWords
   /** Why something you tried can't be done, as someone at the table would put it. */
   reason: {
     [Why in Reason['why']]: (
