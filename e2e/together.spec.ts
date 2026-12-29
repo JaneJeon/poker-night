@@ -402,11 +402,21 @@ test.describe('two people', { tag: '@phone' }, () => {
               )
           }).observe(app, { childList: true, subtree: true })
         })
+      const started = Date.now()
+      const attempts: Record<string, number[]> = { phone: [], laptop: [] }
+      page.on('websocket', () => attempts.phone.push(Date.now() - started))
+      laptop.on('websocket', () => attempts.laptop.push(Date.now() - started))
       server.kill('SIGTERM')
       await once(server, 'exit')
+      const stopped = Date.now() - started
       server = await serve()
+      const ready = Date.now() - started
       const over = async () => /Won/.test(await table(laptop).innerText())
       await playUntil([page, laptop], over)
+      await test.info().attach('replacement timing', {
+        body: JSON.stringify({ stopped, ready, attempts }),
+        contentType: 'application/json'
+      })
       expect(noticed).toEqual([])
     } finally {
       server?.kill('SIGKILL')

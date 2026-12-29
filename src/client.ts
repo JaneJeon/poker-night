@@ -1198,7 +1198,12 @@ export function client() {
       if (w !== ws) return
       if (e.code === 4404) return nowhere()
       cut()
-      setTimeout(connect, tries++ ? Math.min(5000, 150 * 2 ** tries) : Math.random() * 120)
+      // A replacement may come up between attempts. Keep trying during the quiet period without spending the longer-outage backoff.
+      let delay
+      if (!tries) { tries = 1; delay = Math.random() * 120 }
+      else if (ui.gone != null && performance.now() - ui.gone < PATIENCE) delay = 250
+      else delay = Math.min(5000, 150 * 2 ** ++tries)
+      setTimeout(connect, delay)
     }
   }
   const cut = () => { if (online) { ui.gone = performance.now(); setTimeout(draw, PATIENCE + 50) } online = false }
