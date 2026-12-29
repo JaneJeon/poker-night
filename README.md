@@ -71,7 +71,7 @@ When running tests in parallel worktrees, set `TEST_PORT_BASE` to a different, u
 
 If you set `TEST_REDIS_URL`, give each concurrent invocation its own disposable Redis instance, with a URL such as `redis://127.0.0.1:6381`. Unit tests select their own database numbers and delete their test room keys; Redis publishes news across databases, so different database numbers within the same instance cannot isolate concurrent runs. Without `TEST_REDIS_URL`, each test invocation starts its own Redis instances if `redis-server` is installed.
 
-`npx playwright` tests what `npm run build` made last. `npx playwright show-report` shows the stills and what went wrong.
+`npx playwright` tests what `npm run build` made last. `npx playwright show-report` shows the stills and what went wrong. Run `TABLE_STILLS=1 npx playwright test react-gestures react-winnings` to save the milestone stills from those room tests. The usual run still saves screenshots and traces of failures.
 
 Stills answer most questions faster than playing does. Give them to someone who has not seen the app, without captions, and ask what they think is happening and what they would touch.
 

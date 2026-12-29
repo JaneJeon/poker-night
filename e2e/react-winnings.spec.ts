@@ -5,6 +5,7 @@ import {
   type Page,
   type TestInfo
 } from '@playwright/test'
+import { still } from './stills.ts'
 
 const button = (page: Page, name: string) =>
   page.getByRole('button', { name, exact: true })
@@ -62,7 +63,7 @@ async function paper(
   }
   if (rows.some(([, holding]) => holding === 50))
     await expect(sheet).toContainText('borrowed 50')
-  await page.screenshot({ path: info.outputPath(`${name}-paper.png`) })
+  await still(page, info, `${name}-paper.png`)
   await button(page, 'Close').click()
   await expect(sheet).not.toBeVisible()
 }
@@ -197,6 +198,8 @@ async function playWinnings(
             )
         )
         .toBe(true)
+      // The loan outline appears when the showdown has finished and the heap can be picked up.
+      await expect(p.locator('.chip-outline')).toBeVisible()
     }
     const winner = (await point(page, won, true)) ? page : laptop
     const other = winner === page ? laptop : page
@@ -222,12 +225,8 @@ async function playWinnings(
             .locator('.me .purse .n,.rival .own .n')
             .getByText(String(n), { exact: true })
         : amount(p, n)
-    await winner.screenshot({
-      path: info.outputPath('winner-heap-600.png')
-    })
-    await other.screenshot({
-      path: info.outputPath('other-sees-heap-600.png')
-    })
+    await still(winner, info, 'winner-heap-600.png')
+    await still(other, info, 'other-sees-heap-600.png')
 
     // Only the owner can put away the actual heap.
     const heap =
@@ -240,13 +239,13 @@ async function playWinnings(
       await expect(p.getByText('Won 600', { exact: true })).not.toBeVisible()
       await expect(balance(p, 600)).toBeVisible()
     }
-    await winner.screenshot({
-      path: info.outputPath('winner-stacks-600.png')
-    })
-    await other.screenshot({
-      path: info.outputPath('other-sees-stacks-600.png')
-    })
+    await still(winner, info, 'winner-stacks-600.png')
+    await still(other, info, 'other-sees-stacks-600.png')
 
+    const outline = winner.locator(
+      winner === legacy ? '.rival .own' : '.chip-outline'
+    )
+    await expect(outline).toHaveCount(1)
     const black =
       winner === legacy
         ? await legacyBlack(winner)
@@ -255,10 +254,6 @@ async function playWinnings(
             '.thing[data-at="stacks"][data-id^="black"]',
             true
           )
-    const outline = winner.locator(
-      winner === legacy ? '.rival .own' : '.chip-outline'
-    )
-    await expect(outline).toHaveCount(1)
     const to = (await outline.boundingBox())!
     await winner.mouse.move(black.x, black.y)
     await winner.mouse.down()
@@ -276,24 +271,16 @@ async function playWinnings(
       ).toHaveCount(1)
       await expect(button(winner, 'Lend 50')).toBeVisible()
     }
-    await winner.screenshot({
-      path: info.outputPath('winner-offers-50.png')
-    })
-    await other.screenshot({
-      path: info.outputPath('other-sees-offer-50.png')
-    })
+    await still(winner, info, 'winner-offers-50.png')
+    await still(other, info, 'other-sees-offer-50.png')
     await winner.mouse.up()
     for (const p of pages) {
       await expect(balance(p, 550)).toBeVisible()
       await expect(balance(p, 50)).toBeVisible()
       await expect(heapAt(p)).toHaveCount(0)
     }
-    await winner.screenshot({
-      path: info.outputPath('winner-after-lend.png')
-    })
-    await other.screenshot({
-      path: info.outputPath('recipient-after-lend.png')
-    })
+    await still(winner, info, 'winner-after-lend.png')
+    await still(other, info, 'recipient-after-lend.png')
     if (winner !== legacy)
       await paper(
         winner,
@@ -320,7 +307,7 @@ async function playWinnings(
       await expect(oldPaper.locator('.scores')).toContainText('+300')
       await expect(oldPaper.locator('.scores')).toContainText('−300')
       await expect(oldPaper.locator('.loan')).toContainText('borrowed 50')
-      await legacy.screenshot({ path: info.outputPath('legacy-paper.png') })
+      await still(legacy, info, 'legacy-paper.png')
       await oldPaper.locator('[data-do="sheet"]').click()
     }
     for (const p of pages) {
@@ -347,12 +334,8 @@ async function playWinnings(
       await expect(balance(p, 549)).toBeVisible()
       await expect(balance(p, 49)).toBeVisible()
     }
-    await winner.screenshot({
-      path: info.outputPath('winner-next-hand.png')
-    })
-    await other.screenshot({
-      path: info.outputPath('recipient-next-hand.png')
-    })
+    await still(winner, info, 'winner-next-hand.png')
+    await still(other, info, 'recipient-next-hand.png')
   } finally {
     await context.close()
   }

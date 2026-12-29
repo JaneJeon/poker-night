@@ -127,7 +127,8 @@ jobs:
             minutes: 6 # Let the whole hands finish and their reports upload.
           - name: React gestures and winnings
             tests: react-gestures react-winnings
-            minutes: 4
+            workers: 1 # Each test drives two live pages with animated chips.
+            minutes: 6 # Let the serial rooms finish and upload their stills.
           - name: Four people at a mixed table
             tests: four-person-evening
             minutes: 6
@@ -152,7 +153,7 @@ jobs:
         with:
           name: dist
           path: dist
-      - run: npx playwright test ${{ matrix.tests }}
+      - run: npx playwright test ${{ matrix.tests }} --workers=${{ matrix.workers || 3 }}
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:

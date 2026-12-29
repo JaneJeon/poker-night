@@ -1,4 +1,5 @@
 import { expect, test, type Page, type TestInfo } from '@playwright/test'
+import { still } from './stills.ts'
 
 const button = (page: Page, name: string) =>
   page.getByRole('button', { name, exact: true })
@@ -81,7 +82,7 @@ async function peek(owner: Page, other: Page, info: TestInfo) {
     own
       .first()
       .evaluate(e => Number(getComputedStyle(e).getPropertyValue('--peel')))
-  await owner.screenshot({ path: info.outputPath('own-cards-flat.png') })
+  await still(owner, info, 'own-cards-flat.png')
 
   await owner.mouse.move(at.x, at.y)
   await owner.mouse.down()
@@ -101,8 +102,8 @@ async function peek(owner: Page, other: Page, info: TestInfo) {
   await expect(peer.locator('.face, .peeled-edge')).toHaveCount(0)
   await expect(own.locator('.card[data-side="back"]')).toHaveCount(2)
   await expect(own.first().locator('.face')).toHaveCSS('visibility', 'hidden')
-  await owner.screenshot({ path: info.outputPath('own-cards-pulled.png') })
-  await other.screenshot({ path: info.outputPath('other-cards-pulled.png') })
+  await still(owner, info, 'own-cards-pulled.png')
+  await still(other, info, 'other-cards-pulled.png')
   await owner.mouse.up()
   await expect.poll(amount).toBe(0)
   await expect(other.locator('[data-other-peek="true"]')).toHaveCount(0)
@@ -111,8 +112,8 @@ async function peek(owner: Page, other: Page, info: TestInfo) {
   await owner.touchscreen.tap(at.x, at.y)
   await expect.poll(amount).toBe(1)
   await expect(other.locator('[data-other-peek="true"]')).toHaveCount(2)
-  await owner.screenshot({ path: info.outputPath('own-cards-peek.png') })
-  await other.screenshot({ path: info.outputPath('other-cards-peek.png') })
+  await still(owner, info, 'own-cards-peek.png')
+  await still(other, info, 'other-cards-peek.png')
   await owner.touchscreen.tap(at.x, at.y)
   await expect.poll(amount).toBe(0)
   await expect(other.locator('[data-other-peek="true"]')).toHaveCount(0)
@@ -168,8 +169,8 @@ test('peek.others-see-looking and unsaid.others-see-lifted in a room with two br
       return now.some(r => before.some(b => b.id === r.id && b.y - r.y > 3))
     }
     await expect.poll(lifted).toBe(true)
-    await actor.screenshot({ path: testInfo.outputPath('other-seat-held.png') })
-    await waiting.screenshot({ path: testInfo.outputPath('own-seat-held.png') })
+    await still(actor, testInfo, 'other-seat-held.png')
+    await still(waiting, testInfo, 'own-seat-held.png')
     await expect(actor.locator('.thing[data-at="bet"]')).toHaveCount(
       chipsBefore
     )
@@ -183,9 +184,7 @@ test('peek.others-see-looking and unsaid.others-see-lifted in a room with two br
     await waiting.mouse.up()
     await expect(waiting.locator('.thing[data-at="fingers"]')).toHaveCount(0)
     await expect.poll(lifted).toBe(false)
-    await actor.screenshot({
-      path: testInfo.outputPath('other-seat-released.png')
-    })
+    await still(actor, testInfo, 'other-seat-released.png')
     expect(await actor.locator('.label .count').allTextContents()).toEqual(
       countBefore
     )
@@ -209,9 +208,7 @@ test('peek.others-see-looking and unsaid.others-see-lifted in a room with two br
     expect(await actor.locator('.label .count').allTextContents()).toEqual(
       countBefore
     )
-    await actor.screenshot({
-      path: testInfo.outputPath('other-seat-turn-passed.png')
-    })
+    await still(actor, testInfo, 'other-seat-turn-passed.png')
   } finally {
     await second.close()
   }
