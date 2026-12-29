@@ -19,7 +19,7 @@ import {
   replacementTiming,
   checkReplacements
 } from './replacement.ts'
-import { pressNewRoom, test as base } from './room-creation.ts'
+import { pressNewRoom, test as base, withoutShare } from './room-creation.ts'
 
 const PHONE: BrowserContextOptions = {
   viewport: { width: 402, height: 681 },
@@ -111,7 +111,7 @@ test.describe('two people', { tag: '@phone' }, () => {
     page,
     laptop
   }) => {
-    const link = await makeRoom(page)
+    const link = await makeRoom(await withoutShare(page))
     // Alone there's one thing to do.
     await expect(page.locator('.keys button')).toHaveCount(1)
     await page.locator('.keys [data-do=invite]').click()

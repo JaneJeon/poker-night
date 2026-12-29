@@ -60,9 +60,9 @@ Cheapest first.
 
 | Run | What it checks |
 |---|---|
-| `npm test` | The rules. The words and buttons of every moment of a hand (`test/words/`). Rooms, with several servers on one real Redis: two people acting at once, a server that is killed in the middle of a hand, limits, leaving and coming back. It starts a `redis-server` if there is one, or uses `TEST_REDIS_URL` and clears the test room keys in each worker database. |
+| `npm test` | The rules. The words and buttons of the hand-picked moments (`test/words/`). The named situation combinations and reasons they cannot occur (`test/situations.test.ts`). Rooms, with several servers on one real Redis: two people acting at once, a server that is killed in the middle of a hand, limits, leaving and coming back. It starts a `redis-server` if there is one, or uses `TEST_REDIS_URL` and clears the test room keys in each worker database. |
 | `npm run dev`, then `/part` | One part of the table (the chips, on your turn) to try by hand. The quickest way to judge how something feels. It isn't in a build. |
-| `npx playwright test moments` | Makes a still of every moment, as a phone and as a laptop, in both languages, and measures it on many screens: nothing cut off, nothing on top of something else. Look at the stills before anything else when judging a change. |
+| `npx playwright test moments` | Makes stills of the hand-picked moments in both languages on phone and laptop. Adds representative views from seeded evenings for the remaining named combinations. Each added situation is pictured and measured on both layouts, alternating languages. Look at the stills before anything else when judging a change. |
 | `npx playwright test drag` | Drags chips every which way, in Firefox and WebKit. After each drag: nothing hangs in the air, nothing appeared or went, no outline is left behind. |
 | `npx playwright test play` | Plays whole hands of single player with mouse and space bar and says what went wrong. |
 | `npx playwright test together` | Two people in two browsers: a room, its link, a hand while the server is replaced, leaving in the middle of one, coming back, another browser, a chat app's browser. |
@@ -74,6 +74,8 @@ If you set `TEST_REDIS_URL`, give each concurrent invocation its own disposable 
 `npx playwright` tests what `npm run build` made last. `npx playwright show-report` shows the stills and what went wrong. Run `TABLE_STILLS=1 npx playwright test react-gestures react-winnings` to save the milestone stills from those room tests. The usual run still saves screenshots and traces of failures.
 
 Stills answer most questions faster than playing does. Give them to someone who has not seen the app, without captions, and ask what they think is happening and what they would touch.
+
+`e2e/situations/` names what can differ between two tables and which differences should be seen together. Seeded play through the rules and Room supplies witnesses. The test fails if a declared combination has neither a witness nor a reason it cannot happen, or if a witness contradicts that reason. The browser checks that a pictured hand action actually happened. Add a question when a situation calls for a different look or action. The generated set covers those named combinations. Other questions, movement and timing need their own checks.
 
 ## Putting it live
 

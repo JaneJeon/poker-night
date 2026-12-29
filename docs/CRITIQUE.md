@@ -64,7 +64,7 @@ Cheapest first. Do not run a slow check to answer a question a cheap one can ans
 |---|---|---|
 | Walk the model on paper as each person at the table (dealer, bettor, folded, back from the kitchen, never seen it) | Missing moments, things that are not things, words with nothing to label | Anything about looks or feel |
 | `npm test` | Wrong rules, chips made or lost | Everything on screen |
-| Stills of every moment (`npx playwright test moments`), laptop and phone, both languages | Signs with two meanings, words in the wrong place, overlaps, things off the screen, a moment with nothing to do | Movement. Also anything that only shows under a pointer: the four cards in your hand sit low in a still until the pointer is near |
+| Stills of the hand-picked moments (both languages) and generated named situations (alternating languages), on laptop and phone (`npx playwright test moments`) | Signs with two meanings, words in the wrong place, overlaps, things off the screen, a moment with nothing to do | Movement, timing, questions the generator has not been asked, and hand actions outside the pictured moments. The four cards in your hand sit low until the pointer is near. |
 | A fresh reader on those stills | What a newcomer actually believes | Movement, feel |
 | The parts page by hand | How taking, carrying and putting down feel | Everything outside that part |
 | `npx playwright test drag`, in Firefox and WebKit | Chips left hanging, lost, doubled; outlines left behind; a place that moved | Whether it feels right |

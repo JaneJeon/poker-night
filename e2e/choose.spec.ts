@@ -1,9 +1,102 @@
 // Picks every two of the four cards and puts them back. Nothing but the card you pick moves, and nothing leaves the screen.
 import { expect, test } from '@playwright/test'
+import * as E from '../src/engine.ts'
+import { Room } from '../src/room.ts'
 import { moments } from './moments.ts'
 import { open, settle } from './table.ts'
 
 const FOUR = moments.find(m => m.name === 'Choose two to show')!
+
+test(
+  'fold.cards-stay-folded: a skipped dealer can deal with folded cards',
+  { tag: ['@phone', '@laptop'] },
+  async ({ page }) => {
+    const room = new Room(undefined, 1e9)
+    const table = room.t
+    for (const id of ['me', 'mom', 'dad']) {
+      E.sit(table, id, id)
+      room.playerOf[id] = id
+      room.heard[`${id} 1`] = room.now
+    }
+    E.deal(table, () => 0, room.now, 'me', ['me', 'mom', 'dad'])
+    let publish!: () => void
+    let deals = 0
+    await page.routeWebSocket(/\/ws\//, ws => {
+      publish = () => ws.send(JSON.stringify(room.view('me')))
+      ws.onMessage(raw => {
+        const message = JSON.parse(String(raw)) as {
+          t: string
+          v?: number
+          i?: string
+        }
+        if (message.t === 'hi') ws.send('{"hi":1}')
+        if (message.t === 'deal') {
+          room.take('me', message)
+          deals++
+          publish()
+        }
+      })
+      publish()
+    })
+    await page.clock.install()
+    await page.goto('/t/dev?lang=en')
+    await settle(page)
+    await expect(page.locator('.me .fan [data-do=mark]')).toHaveCount(4)
+
+    const hand = table.hand!
+    // The last player to choose is also the dealer. Skipping them makes Deal
+    // legal immediately, but the face-down pile has to reach the cloth first.
+    for (const seat of hand.seats.filter(seat => seat.id !== 'me'))
+      room.take(seat.id, {
+        t: 'pick',
+        no: hand.no,
+        cards: seat.down.slice(0, 2)
+      })
+    publish()
+    await settle(page)
+    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 200))
+    delete room.heard['me 1']
+    room.heard.me = room.now - 5000
+    room.take('dad', { t: 'skip', id: 'me', no: hand.no, n: hand.n })
+    room.heard['me 1'] = room.now
+    expect(room.view('me')).toMatchObject({ deal: true, options: null })
+    publish()
+    const pile = page.locator('.me .folded-hand')
+    await expect(pile).toBeAttached()
+    await expect(page.locator('.bar')).toHaveClass(/\bwait\b/)
+    await settle(page)
+    await page.clock.resume()
+    await expect(pile.locator('.back')).toBeVisible()
+    await expect(pile.locator('.did')).toHaveText('Folded')
+    await expect(
+      page.locator('.me .hand .card:not(.back), .me .hand button')
+    ).toHaveCount(0)
+
+    await expect(page.locator('.keys button')).toHaveCount(1)
+    await page.locator('.keys [data-do=deal]').click()
+    await settle(page)
+    expect(deals).toBe(1)
+    expect(table.hand!.street).toBe(1)
+    await expect(pile.locator('.back')).toBeVisible()
+    await expect(pile.locator('.did')).toHaveText('Folded')
+
+    // The pile survives the result and goes back to the deck on the next deal.
+    const actor = hand.seats[hand.turn].id
+    room.take(actor, { t: 'act', no: hand.no, n: hand.n, move: { k: 'fold' } })
+    publish()
+    await settle(page)
+    // Let the result finish before the winner can start the next hand.
+    await settle(page)
+    await expect(pile.locator('.back')).toBeVisible()
+    const winner = table.dealer!
+    room.take(winner, { t: 'deal', v: table.v })
+    publish()
+    await settle(page)
+    await settle(page)
+    await expect(pile).toHaveCount(0)
+    await expect(page.locator('.me .fan [data-do=mark]')).toHaveCount(4)
+  }
+)
 
 // Each test has three complete pick-and-return cycles. The two batches cover
 // all six pairs without making the whole action matrix share one test timeout.

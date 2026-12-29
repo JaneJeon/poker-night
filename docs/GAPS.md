@@ -59,6 +59,14 @@ This page records observed breaks in the live app, changes checked locally or re
 
 19. **A loan from outside the hand can remove the only holder of ten whites.** The amount owed by a player still in the hand remains accepted. The candidate checks the exact requested loan against every currently supported reply path, and refuses that loan if it removes a previously possible answer. A saved older price can still need a special last full call; its actual gathered heap, exchange, exact payment and own collection are recorded separately for the refreshed page. The older loaded reader receives its existing gross call projection only for that necessary recovery. Client movement and feedback verification remain open.
 
+## Released on the existing client in #90
+
+- The Korean Skip button and Away label now fit on the phone and laptop respectively. The generated views and their hosted checks passed.
+- A folded player keeps the face-down pile and Folded label at their place until the next deal, including when they still have to deal.
+- The result of a finished hand stays at the winner's place after collection. Their current chips and the next dealer have separate meanings.
+
+The automatic deployment of #90 succeeded. These existing-client checks use fictional rooms; the family's live room was not used.
+
 ## Not looked at on `master`
 
 The expectations were written from stills of 29 December and from the model. Since then the table got fixed places and rooms. Nobody has compared the lines below with `master`:
