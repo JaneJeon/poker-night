@@ -19,8 +19,9 @@ Why this way: there is one source of truth, a late or lost message cannot leave 
 
 - **After a save the room's name and version are published.** Every server that has somebody in that room loads it and sends each person their view.
 - **Published news may get lost, so nothing depends on it.** Every phone says hello every four seconds. The answer to that compares the version and who is there with what this phone was told last, and sends the table if either is different.
-- **Who is there** is in Redis too: when each connection was last heard. Silent for ten seconds means gone. Nothing is counted down anywhere. "Gone long enough to be passed over" and "a new evening after six hours" are worked out from times in the state, when somebody asks.
-- **Every act has a name of its own** (`i`), and the room remembers the last one of each browser (`got`). If the line breaks before the answer, the browser says it again on the next line, and it still counts once.
+- **Who is there** is in Redis too: when each connection was last heard. Silent for ten seconds means gone. Nothing is counted down anywhere. "Gone long enough to be passed over" and "nobody has been here for six hours" are worked out from times in the state, when somebody asks.
+- **Every act has a name of its own** (`i`), and the room remembers the last one of each browser (`lastRequestOf`). If the line breaks before the answer, the browser says it again on the next line, and it still counts once.
+- **A sealed room refuses every act** in one place, `take` in `src/room.ts`. The only thing that is still written into it is the key of the next room (`next`), once, by the first "Play again". Old links find the room where people play now by following `next`.
 - **When a server stops** it closes its lines with 1012 and doesn't mark anybody as gone. Browsers come straight back. Only a gap of more than two seconds is mentioned to anyone.
 - **Single player** is this same code in the page (`src/solo.ts`), with the browser's own storage in the place of Redis.
 
@@ -37,7 +38,7 @@ Why this way: there is one source of truth, a late or lost message cannot leave 
 | `src/grip.ts` | How many chips a finger grips, from the way it went. |
 | `src/client.ts` | One function, `client()`, that runs in the browser: words in both languages, drawing, movement, sound, pacing, taking hold of things. |
 | `src/page.ts` | The page shell and all styles. It puts the client function, the drag library and the sounds into one HTML file. |
-| `build.ts` | Makes `dist/index.tsx` (engine, bot and server joined) and `dist/page.html`. |
+| `build.ts` | Makes `dist/index.tsx` (the whole server in one file) and `dist/page.html`. |
 
 ## Things in the code, and where each is drawn
 
@@ -61,14 +62,15 @@ Why this way: there is one source of truth, a late or lost message cannot leave 
 
 ## Chips are real
 
-The engine has no "add 20 to someone's balance". Chips lie in a person's `has` or in the `pot`, and every move takes from one place and puts into another (`lay`, `trade`, `give`, `pay`). New chips come out of the case only when someone sits down or a new evening starts.
+The engine has no "add 20 to someone's balance". Chips lie in a person's `has` or in the `pot`, and every move takes from one place and puts into another (`lay`, `trade`, `give`, `pay`). New chips come out of the case only when someone sits down.
 
 That is why:
 
 - **Paying needs the right chips.** `exact` counts an amount out of what someone has, or says it cannot be done. `pays` and `puts` also allow a chip that is too big if the pile can give change.
 - **An exchange needs another holder.** `swap` trades with a person or the pile at fixed rates (`SWAPS`). `changer` picks who. `needs` says which chip has to be broken first.
 - **Splitting a pile is counted out of the pile itself** (`count`), with an exchange first if the chips there cannot make the amount.
-- **Lending** moves chips from one person to another and the scores remember it.
+- **Lending** moves chips from one person to another and the paper remembers it.
+- **The paper** (`paper`) is worked out from the table every time. Only what the table no longer shows is written down: who lent whom, and the chips of people whose place was freed (`putAway`).
 
 The client follows the same rule on screen. It never draws a number that the chips beside it do not add up to, and a number changes when the chips arrive, not before.
 
@@ -120,7 +122,7 @@ Size, colour and tilt already mean something on a table (a smaller stack is fewe
 ## Traps
 
 - **The client is one function sent to the browser as text.** `src/page.ts` turns `client` into a string. It cannot import anything or use anything defined outside itself. interact.js is put into the page separately and is there as a global.
-- **The server files are joined into one.** `build.ts` strips the imports and concatenates engine, room, store, redis, hub and server. Two top-level names that are the same would silently become one. The build stops if that happens, and it once did not. Test what ships, not only the source.
+- **Test what ships, not only the source.** The room tests start the built server from `dist/`.
 - **The client carries a copy of a little chip arithmetic** (`exact`, `worth`, `SWAPS`) because it cannot import the engine. Keep the two the same.
 - **The stills hide your hand of four.** In `test/moments.mjs` pictures, the four cards you choose from sit mostly below the edge, because they rise when a pointer is near. That is the still, not a bug.
 - **Two engines.** Run the drag test in Firefox and WebKit. Every browser on an iPhone is WebKit, and it has laid things out differently from Chrome more than once.
