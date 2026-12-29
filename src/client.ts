@@ -11,6 +11,7 @@ import { AGAIN, LEASE, holdingKey, lookingKey, keyOf, moment, isCurrent, isEmpty
 import { gives, planExchange, exchangeChoices, nextQuotedChange, type ExchangeIntent } from './exchange.ts'
 import { open as playAlone } from './solo.ts'
 import { readGrip } from './grip.ts'
+import { paidAction, paidClosingCall, paidRefund, samePaid, type PaidPicture } from './legacy-paid-pace.ts'
 import { reconcileRoomHistory, type KnownRoom } from './room-history.ts'
 
 import { STACK_HEIGHT, addStacks, checkedSource, chooseExchangeStacks, chooseStacks, countAt, packed, removeStacks, recipientAvoid, sourceFor, stackLayout, type StackLayout } from './stack-layout.ts'
@@ -523,6 +524,15 @@ export function client() {
     return btn('swap', `<span>${T.with(who(x.who) ? esc(who(x.who)) : '')}</span><span>${pic(x.give)}<i>→</i>${pic(x.get)}</span>`, 'go ante', encodeURIComponent(JSON.stringify({ ...exchangeActor(), with: x.who, c: x.give, back: x.get, no: S.hand?.no ?? null, fromBets: x.fromBets })), false, 'swap')
   }
 
+  // A known, already accepted price can require heap change as part of the final call.
+  // This is one explicit Call, not a standalone exchange instruction.
+  const closingOffer = () => S?.options?.call && !ui.x && S.pay?.closing && !S.pay.change && S.pay.c && S.pay.n === S.options.call ? { me: S.me, ...at(), call: S.options.call, c: S.pay.c, back: S.pay.back, closing: S.pay.closing } : null
+  function closingButton(offer: Any) {
+    const pressed = finger?.taken && finger.on?.dataset.k === 'closing-call' ? finger.on : [...down].find(b => b.isConnected && b.dataset.k === 'closing-call')
+    if (pressed) return pressed.outerHTML
+    const pic = (c: Mix) => c.map((n, i) => n ? `${n > 1 ? n : ''}${stack(KINDS[i], 1, 4)}` : '').filter(Boolean).join(' ')
+    return btn('call', `<span>${T.call} ${offer.call}${U}</span><span>${pic(offer.closing.exchange.give)}<i>→</i>${pic(offer.closing.exchange.get)}</span>`, 'go ante', encodeURIComponent(JSON.stringify(offer)), false, 'closing-call')
+  }
   // Everyone here knows the game, so nothing explains its rules. MODEL.md says what there is on the table and what can happen
   // to it. Every chip moves because someone moved it, every card because the dealer dealt it, and the only buttons are the
   // things you could say right now.
@@ -598,13 +608,14 @@ export function client() {
     } else if (o) {
       // Only what you could say right now, and each always in the same place: fold on the left, what goes on in the middle, all in
       // on the right. You can fold even when it costs nothing to stay: then nobody ever sees your cards.
-      const raise = ui.x > o.call, sum = s.bet + ui.x, first1 = exchangeActor() ? nextQuotedChange(me.has, S.pay?.change, S.changes) : null
+      const raise = ui.x > o.call, sum = s.bet + ui.x, closing = closingOffer(), first1 = exchangeActor() ? nextQuotedChange(me.has, S.pay?.change, S.changes) : null
       if (o.call > worth(ui.fore)) gap = true
       keys = btn('fold', T.fold, 'no left')
         // Call says what it costs you, which is what the empty spots show. A raise says what it's raised to, as people do.
-        + (raise ? btn('raise', me.chips === ui.x ? `${T.allin} ${ui.x}${U}` : h.high ? T.raiseTo(sum + U, h.high + U, sum - h.high + U) : T.betGo(sum + U), 'go') : o.check && !ui.x ? btn('check', T.check, 'go') : o.call && !exact(me.has, o.call, black()) && first1 ? change(first1) : o.call && !exact(me.has, o.call, black()) && !S.pay?.c ? '' : btn('call', `${o.call === me.chips ? T.allin : T.call} ${o.call}${U}`, 'go'))
+        + (raise ? btn('raise', me.chips === ui.x ? `${T.allin} ${ui.x}${U}` : h.high ? T.raiseTo(sum + U, h.high + U, sum - h.high + U) : T.betGo(sum + U), 'go') : o.check && !ui.x ? btn('check', T.check, 'go') : closing ? closingButton(closing) : o.call && !exact(me.has, o.call, black()) && first1 ? change(first1) : o.call && !exact(me.has, o.call, black()) && !S.pay?.c ? '' : btn('call', `${o.call === me.chips ? T.allin : T.call} ${o.call}${U}`, 'go'))
         + (me.chips !== ui.x && h.street > 1 && o.max && ui.x < o.max - s.bet && o.call < me.chips ? btn('push', `${T.allin} ${o.max - s.bet}${U}`, 'no push') : '')
-      if (o.max && !/data-do="swap"/.test(keys) && !ui.x && !knows('bet')) hint = o.check ? T.howBet : T.howRaise
+      if (closing) hint = `${T.with('')} · ${T.backs(worth(closing.back) + U)}`
+      else if (o.max && !/data-do="swap"/.test(keys) && !ui.x && !knows('bet')) hint = o.check ? T.howBet : T.howRaise
     } else {
       say = slow && h.turn && h.turn !== S.me && !h.just ? esc(T.turn(who(h.turn))) : ''
       if (late) keys = skip(late)
@@ -1063,7 +1074,7 @@ export function client() {
     // Only somebody who really sits down gets chips out of the case. Whoever comes back finds the table as it is.
     const came = !seated ? [] : here0 ? S.players.filter((p: Any) => !here0.includes(p.id)).map((p: Any) => 's:' + p.id) : ui.door ? ['s:' + S.me] : []
     ui.here = seated ? S.players.map((p: Any) => p.id) : undefined; ui.door = !!S && !seated
-    if (seated) { try { moveChips(recovered || snap || doc.hidden ? new Map() : at0, recovered || snap || doc.hidden ? [] : came, S.news?.k === 'swap' && S.news?.to === 'pot' && S.news.n !== was?.news) } catch (e) { console.error(e) } } else { for (const id of flying.keys()) land(id); for (const id of fading.keys()) stopFade(id); counts = []; ledger = new Map() }
+    if (seated) { try { moveChips(recovered || snap || doc.hidden ? new Map() : at0, recovered || snap || doc.hidden ? [] : came, !!S.paidMotion?.exchange || (S.news?.k === 'swap' && S.news?.to === 'pot' && S.news.n !== was?.news)) } catch (e) { console.error(e) } } else { for (const id of flying.keys()) land(id); for (const id of fading.keys()) stopFade(id); counts = []; ledger = new Map() }
     // If a movement ever goes wrong, the table itself must still be right.
     if (was && lies && !doc.hidden) { try { rest(settle(was, lies).cards, was) } catch (e) { console.error(e) } }
     ui.lie = lies
@@ -1166,9 +1177,74 @@ export function client() {
   let steps: Step[] = [], beat: Any = 0, newest: Any = null
   // Long enough to see it happen and take it in, even while half listening to someone on the phone.
   const PACE: Any = { check: 750, fold: 900, call: 1050, bet: 1150, raise: 1300 }
-  // The table right after someone's move, before the turn passes on.
-  function acted(a: Any, did: Any): Any {
-    return { ...a, options: null, skipIn: {}, deal: false, players: a.players.map((p: Any) => (p.id === did.id ? { ...p, chips: p.chips - worth(did.c) + worth(did.back), has: plus(plus(p.has, did.c, -1), did.back), columns: a.stackSources && p.columns && addStacks(removeStacks(stackLayout(p.has,p.columns),did.source ?? chooseStacks(stackLayout(p.has,p.columns),did.c) ?? {}),did.back) } : p)), hand: { ...a.hand, pot: plus(plus(a.hand.pot, did.c), did.back, -1), just: did, turn: null, next: null, fresh: false, high: Math.max(a.hand.high, did.bet), by: did.k === 'bet' || did.k === 'raise' ? did.id : a.hand.by, seats: a.hand.seats.map((x: Any) => (x.id === did.id ? { ...x, last: did, bet: did.bet, put: plus(plus(x.put ?? NONE, did.c), did.back, -1), ...(did.k === 'fold' ? { folded: true, ...(did.id === a.me ? {} : { up: [], hidden: 0 }) } : {}) } : x)) } }
+  const picture = (table: Any): PaidPicture => ({ pot: table.hand.pot, seats: table.hand.seats, players: table.players })
+  function visiblePicture(table: Any): PaidPicture | null {
+    const visible = sides(table.hand)
+    if (table.hand.seats.some((seat: Any) => seat.bet && !visible.side[seat.id])) return null
+    return { ...picture(table), seats: table.hand.seats.map((s: Any) => ({ ...s, put: visible.side[s.id] ?? NONE })) }
+  }
+  // Intermediate pictures use the accepted sources when present, and the engine's automatic last-stack rule otherwise.
+  function paidColumns(before: Any, players: Any[], transfer?: { id: string; give: Mix; get: Mix; source?: Lift }) {
+    return players.map(p => {
+      const prior = before.players.find((q: Any) => q.id === p.id)
+      if (!before.stackSources || !prior?.columns) return p
+      const explicit = transfer?.id === p.id ? transfer : undefined
+      const give = explicit?.give ?? prior.has.map((n: number, i: number) => Math.max(0, n - p.has[i])) as Mix
+      const get = explicit?.get ?? p.has.map((n: number, i: number) => Math.max(0, n - prior.has[i])) as Mix
+      const columns = stackLayout(prior.has, prior.columns), take = chooseStacks(columns, give, explicit?.source)
+      if (!take || (explicit?.source && JSON.stringify(amount(explicit.source)) !== JSON.stringify(give))) return { ...p, columns: undefined }
+      return { ...p, columns: addStacks(removeStacks(columns, take), get) }
+    })
+  }
+  // The table right after someone's move, before the refund or turn passes on.
+  function acted(a: Any, did: Any, accepted?: PaidPicture): Any {
+    const before = accepted ? null : visiblePicture(a), paid = accepted ?? (before && paidAction(before, did))
+    if (!paid) return null
+    const players = accepted ? paid.players : paidColumns(a, paid.players, { id: did.id, give: did.c, get: did.back, source: did.source })
+    return { ...a, options: null, skipIn: {}, deal: false, players, hand: { ...a.hand, pot: paid.pot, just: did, turn: null, next: null, fresh: false, high: Math.max(a.hand.high, did.bet), by: did.k === 'bet' || did.k === 'raise' ? did.id : a.hand.by, seats: paid.seats.map((x: Any) => (x.id === did.id ? { ...x, last: did, ...(did.k === 'fold' ? { folded: true, ...(did.id === a.me ? {} : { up: [], hidden: 0 }) } : {}) } : x)) } }
+  }
+  function recoveredPaid(m: Any) {
+    clearTimeout(beat); beat = 0; steps = []; newest = S = m
+    draw(true)
+  }
+  function paidMatch(last: Any, m: Any) {
+    const current = picture(last), b = m.hand
+    const same = b.over ? samePaid(current, { ...current, seats: b.seats }) : samePaid(current, picture(m))
+    return same && (!m.stackSources || last.players.every((p: Any) => {
+      const final = m.players.find((q: Any) => q.id === p.id)
+      return !!p.columns && JSON.stringify(p.columns) === JSON.stringify(final?.columns)
+    }))
+  }
+  function closingMoves(a: Any, m: Any) {
+    const did = m.hand.closedCall, prior = visiblePicture(a), path = prior && paidClosingCall(prior, did)
+    if (!path || m.hand.back) return null
+    const moves: Step[] = []
+    let last = { ...a, options: null, skipIn: {}, deal: false, pay: null, landing: true, hand: { ...a.hand, just: null, turn: null, next: null, fresh: false, due: true } }
+    for (const { picture: paid, exchange, payment } of path) {
+      const transfer = exchange ? { id: did.id, ...did.closing.exchange } : payment ? { id: did.id, give: did.closing.payment, get: NONE, source: did.closing.paymentSource } : undefined
+      const players = paidColumns(last, paid.players, transfer)
+      last = payment ? acted(last, did, { ...paid, players }) : { ...last, players, hand: { ...last.hand, pot: paid.pot, seats: paid.seats } }
+      last.paidMotion = { exchange }
+      moves.push([last, payment ? PACE.call : exchange ? 900 : 650])
+    }
+    return paidMatch(last, m) ? { moves, last } : null
+  }
+  function paidMoves(a: Any, m: Any, did: Any) {
+    const before = acted(a, did), b = m.hand
+    if (!before) return null
+    if (b.back) before.paidMotion = { exchange: false }
+    const moves: Step[] = [[before, did.allin ? 1700 : PACE[did.k] - (did.id === m.me ? 250 : 0)]]
+    let last = before
+    if (b.back) {
+      const returning = paidRefund(picture(before), b.back)
+      if (!returning) return null
+      for (const { picture: paid, exchange } of returning) {
+        const players = paidColumns(last, paid.players)
+        last = { ...last, players, paidMotion: { exchange }, hand: { ...last.hand, pot: paid.pot, seats: paid.seats, due: true } }
+        moves.push([last, exchange ? 900 : 650])
+      }
+    } else if (b.over?.back && !a.hand.back) return null
+    return paidMatch(last, m) ? { moves, last } : null
   }
   // Somebody else's act may need the very stack the player has taken chips from.
   // Let those chips reach home on the old table before applying that act, so the
@@ -1244,6 +1320,8 @@ export function client() {
     // A legacy writer can tell us the new total but not the old stack source.
     // Start from what is known now; do not invent the missing journey.
     if (newest && m.stackSources && m.players.some((p: Any)=>p.columnReset?.length)) { clearTimeout(beat); beat=0;steps=[];newest=m;S=m;draw();return }
+    if (b?.over && b.back?.sourceUnknown && (!same || !a.back?.sourceUnknown)) return recoveredPaid(m)
+    if ((b?.closedCall || b?.back) && (!same || (b.n !== a.n && (b.n !== a.n + 1 || b.street !== a.street)))) return recoveredPaid(m)
     const still = { options: null, pay: null, skipIn: {}, deal: false, landing: true }
     // Nobody decided anything: chips were changed, or someone's connection came or went.
     if (same && a.n === b.n && a.street === b.street && a.due === b.due && !!a.over === !!b.over) {
@@ -1266,14 +1344,18 @@ export function client() {
       const did = b.did, gone = b.seats.filter((s: Any) => !s.folded)
       // The table as it was before the pile went to anyone.
       let last = newest
-      if (a.street > 0 && did && b.n > a.n) steps.push([(last = acted(newest, did)), did.allin ? 1700 : PACE[did.k] - (did.id === m.me ? 250 : 0)])
+      if (a.street > 0 && did && b.n > a.n) {
+        if (b.n !== a.n + 1 || b.street !== a.street) return recoveredPaid(m)
+        const pace = b.closedCall ? closingMoves(newest, m) : paidMoves(newest, m, did)
+        if (!pace) return recoveredPaid(m)
+        last = pace.last; steps.push(...pace.moves)
+      } else if (b.back && !a.back) return recoveredPaid(m)
       const kept = { ...m, ...still, players: m.players.map((p: Any) => { const x = last.players.find((q: Any) => q.id === p.id); return x ? { ...p, chips: x.chips, has: x.has, columns: x.columns } : p }) }
       // A new card for everyone: first it lands, then it shows who is highest, and then someone is asked to act.
       if (b.street > a.street) steps.push([{ ...kept, hand: { ...b, over: null, turn: null, next: null, pot: last.hand.pot } }, 500 + gone.length * NEXT + (b.over ? 900 : 0)])
       // The end. The cards turn over, each straight to where it belongs, with what they make and who won beside them. Everybody
       // gets to read that, and only then does the pile move.
-      const back = b.over?.back && !b.over.swaps?.length ? b.over.back : null // chips nobody matched go home before the hands are read
-      if (b.over) steps.push([{ ...kept, players: back ? kept.players.map((p: Any) => (p.id === back.id ? { ...p, has: plus(p.has, back.c), chips: p.chips + back.n, columns: addStacks(stackLayout(p.has,p.columns),back.c) } : p)) : kept.players, hand: { ...b, pot: back ? plus(last.hand.pot, back.c, -1) : last.hand.pot, over: { ...b.over, still: true } } }, b.over.showdown ? 2200 : 700])
+      if (b.over) steps.push([{ ...kept, hand: { ...b, pot: last.hand.pot, over: { ...b.over, still: true } } }, b.over.showdown ? 2200 : 700])
     }
     newest = m
     steps.push([m, 0, steps.length > 0])
@@ -1288,6 +1370,7 @@ export function client() {
     const hold = ms || (steps.length ? 550 : 0)
     beat = hold ? setTimeout(() => { beat = 0; next() }, steps.length > 3 ? hold * 0.6 : hold) : 0
     draw()
+    if (hold && m.paidMotion) { clearTimeout(beat); beat = setTimeout(() => { beat = 0; next() }, Math.max(hold, landed)) }
   }
 
   // ------------------------------------------------------------------ talking to the table
@@ -1648,7 +1731,13 @@ export function client() {
     fold: () => tell({ t: 'act', move: { k: 'fold' }, ...at() }),
     check: () => tell({ t: 'act', move: { k: 'check' }, ...at() }),
     // Chips you've already put forward count towards the call, and the rest is counted out of your stacks.
-    call() { const o = S.options, rest = ui.x && exact(plus(mine(), ui.bag, -1), o.call - ui.x, black()); return tell({ t: 'act', move: { k: 'call', ...(rest ? { c: plus(rest, ui.bag), source: paymentSource(plus(rest,ui.bag)) } : {}) }, ...at() }) },
+    call(what?: string) {
+      if (what) {
+        const offered = JSON.parse(decodeURIComponent(what)), current = closingOffer()
+        if (!current || JSON.stringify(current) !== JSON.stringify(offered)) { ui.why = T.noChange; draw(); return }
+        return tell({ t: 'act', move: { k: 'call', c: offered.c, source: paymentSource(offered.c) }, no: offered.no, n: offered.n })
+      }
+      const o = S.options, rest = ui.x && exact(plus(mine(), ui.bag, -1), o.call - ui.x, black()); return tell({ t: 'act', move: { k: 'call', ...(rest ? { c: plus(rest, ui.bag), source: paymentSource(plus(rest,ui.bag)) } : {}) }, ...at() }) },
     // A touch on the empty spots brings what's missing, when it's your turn.
     fill() { const n = S.options.call - worth(ui.fore), left = plus(mine(), ui.fore, -1), c = lacks(n, left); if (n > 0) c.every((n, i) => n <= left[i]) ? hold(both(ui.out, off0(c, myColumns(), ui.out))) : (root.querySelector('.keys [data-do=swap]') as Any)?.click() },
     // Up and down on the keyboard: one more, one fewer.
