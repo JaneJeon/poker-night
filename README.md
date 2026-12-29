@@ -62,7 +62,7 @@ Stills answer most questions faster than playing does. Give them to someone who 
 
 ## Putting it live
 
-Nobody has to remember to. A push to `master` runs the checks (`.github/workflows/check.yml`) and, when they pass, the host builds the `Dockerfile` and swaps it in. Rooms are in Redis, so it doesn't matter whether anybody is playing: an unfinished hand carries on, and phones are connected again before anyone notices. So work on a branch, open a pull request, and merge when it's right.
+Nobody has to remember to. A push to `master` runs the checks (`.github/workflows/check.yml`) and, when they pass, the host builds the `Dockerfile` and swaps it in. If `master` hasn't moved since the pull request was checked, that takes seconds, because files that have already passed every check aren't checked again. Rooms are in Redis, so it doesn't matter whether anybody is playing: an unfinished hand carries on, and phones are connected again before anyone notices. So work on a branch, open a pull request, and merge when it's right.
 
 A change is done when it can be seen live, not before.
 
