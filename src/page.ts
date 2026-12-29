@@ -89,7 +89,7 @@ h2{font-weight:600}.n{font-size:var(--f);font-weight:500;color:var(--soft)}.purs
 .rival .lane{grid-area:2/2;align-self:end;--w:var(--wr);min-width:0;display:flex;padding-right:7px}.put{display:flex;align-items:flex-end}.by .word,.line .word:not(.top1){font-weight:600}.by .word{color:var(--soft);font-weight:500}
 .need0.bets{--w:var(--wr)}.need0.bets>*+*{margin-left:calc(var(--w)*var(--over,0)*-1 + 1px)!important}.bets .lot>.one+.one{margin-left:calc(var(--w)*var(--over,0)*-1 + 1px)}
 /* what somebody has just won, as it lay in the middle */
-.won{--w:calc(var(--wr)*.68);display:flex;flex-direction:column-reverse;align-items:flex-end;gap:1px;width:calc(var(--wr)*2.7);margin-bottom:-17px}.won .heap{width:100%;height:calc(var(--w)*1.8)}.won .heap .stack{top:68%}.won .word{line-height:17px;font-size:var(--f)}
+.won{--w:calc(var(--wr)*.68);display:flex;flex-direction:column-reverse;align-items:flex-end;gap:1px;width:calc(var(--wr)*2.7);margin-bottom:-17px}.won .heap{width:100%;height:calc(var(--w)*1.8)}.won .heap .stack{top:68%}.won .word{line-height:17px;font-size:calc(var(--f)*.94)}
 .word{font-size:var(--f);font-weight:600;color:var(--ink);line-height:20px;white-space:nowrap}.word.top1{font-weight:700;color:var(--ink);font-size:calc(var(--f)*1.18)}.cnt.sum1{font-size:var(--f);font-weight:700;line-height:20px;white-space:nowrap}
 
 .rival .hand{position:relative}.rival .cards:empty{width:0}
