@@ -6,7 +6,14 @@ export default defineConfig({
       // Nothing is shown before the script has drawn the table, so nobody sees an empty page first. Vite writes the script's tag
       // anew and leaves this word out.
       name: 'wait-for-the-table',
-      transformIndexHtml: { order: 'post', handler: html => html.replace('<script type="module"', '<script type="module" blocking="render"') }
+      transformIndexHtml: {
+        order: 'post',
+        handler: html =>
+          html.replace(
+            '<script type="module"',
+            '<script type="module" blocking="render"'
+          )
+      }
     }
   ],
   build: {
@@ -17,5 +24,9 @@ export default defineConfig({
     license: { fileName: 'assets/licences.md' }
   },
   // `npm run dev`: the page comes from here, the table itself from the server beside it (src/server.ts), at PORT if you set one.
-  server: { proxy: { '/ws': { target: `ws://localhost:${process.env.PORT ?? 3000}`, ws: true } } }
+  server: {
+    proxy: {
+      '/ws': { target: `ws://localhost:${process.env.PORT ?? 3000}`, ws: true }
+    }
+  }
 })

@@ -39,14 +39,14 @@ The whole design rests on one idea: **the family already knows what a chip, a ca
 
 ## Where things are
 
-| | |
-|---|---|
-| `src/engine.ts` | the rules, and the truth about them |
-| `src/server.ts` | the table server |
-| `index.html`, `src/main.ts`, `src/client.ts`, `src/style.css`, `src/sprite.ts` | everything in the browser |
-| `src/bot.ts` | the practice players |
-| `art/` | cards, sounds, pictures |
-| `test/` | rule tests (Vitest) |
-| `e2e/` | stills, measuring, dragging, whole hands (Playwright) |
-| `dev/` | the parts page, and the whole deck on one page |
-| `README.md` | how to run, test and put live |
+|                                                                                |                                                       |
+| ------------------------------------------------------------------------------ | ----------------------------------------------------- |
+| `src/engine.ts`                                                                | the rules, and the truth about them                   |
+| `src/server.ts`                                                                | the table server                                      |
+| `index.html`, `src/main.ts`, `src/client.ts`, `src/style.css`, `src/sprite.ts` | everything in the browser                             |
+| `src/bot.ts`                                                                   | the practice players                                  |
+| `art/`                                                                         | cards, sounds, pictures                               |
+| `test/`                                                                        | rule tests (Vitest)                                   |
+| `e2e/`                                                                         | stills, measuring, dragging, whole hands (Playwright) |
+| `dev/`                                                                         | the parts page, and the whole deck on one page        |
+| `README.md`                                                                    | how to run, test and put live                         |

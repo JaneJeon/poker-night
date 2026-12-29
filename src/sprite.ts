@@ -1,19 +1,79 @@
 // The chip face, measured off the family's own chips and photos of the same type: six blocks at the rim that
 // narrow a little inwards; in every gap an engraved die, one square with a second groove along its outer and
 // right-hand side; and twelve dashes filling a sunken ring. Matte plastic, so no shine and no drawn outline.
-const at = 3.1, spots: Record<number, number[][]> = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]], 5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6: [[-1, -1.05], [1, -1.05], [-1, 0], [1, 0], [-1, 1.05], [1, 1.05]] }
-const die = (n: number, i: number) => `<g transform="rotate(${i * 60 + 30}) translate(0 -40.4)"><g fill="none" stroke-width="1"><path d="M-5.6-5.6H5.6V5.6H-5.6zM-3.8-7.7H5M7.7-5V3.8" stroke="#000" style="stroke-opacity:var(--e,.3)"/><path d="M-4.7 4.7V-4.7H4.7" stroke="#fff" stroke-opacity=".12" stroke-width=".7"/></g>${spots[n].map(([x, y]) => `<circle cx="${(x * at).toFixed(1)}" cy="${(y * at).toFixed(1)}" r="1.22"/>`).join('')}</g>`
+const at = 3.1,
+  spots: Record<number, number[][]> = {
+    1: [[0, 0]],
+    2: [
+      [-1, -1],
+      [1, 1]
+    ],
+    3: [
+      [-1, -1],
+      [0, 0],
+      [1, 1]
+    ],
+    4: [
+      [-1, -1],
+      [1, -1],
+      [-1, 1],
+      [1, 1]
+    ],
+    5: [
+      [-1, -1],
+      [1, -1],
+      [0, 0],
+      [-1, 1],
+      [1, 1]
+    ],
+    6: [
+      [-1, -1.05],
+      [1, -1.05],
+      [-1, 0],
+      [1, 0],
+      [-1, 1.05],
+      [1, 1.05]
+    ]
+  }
+const die = (n: number, i: number) =>
+  `<g transform="rotate(${i * 60 + 30}) translate(0 -40.4)"><g fill="none" stroke-width="1"><path d="M-5.6-5.6H5.6V5.6H-5.6zM-3.8-7.7H5M7.7-5V3.8" stroke="#000" style="stroke-opacity:var(--e,.3)"/><path d="M-4.7 4.7V-4.7H4.7" stroke="#fff" stroke-opacity=".12" stroke-width=".7"/></g>${spots[n].map(([x, y]) => `<circle cx="${(x * at).toFixed(1)}" cy="${(y * at).toFixed(1)}" r="1.22"/>`).join('')}</g>`
 const six = (f: (i: number) => string) => [0, 1, 2, 3, 4, 5].map(f).join('')
 // The back, from photographs of Bee's diamond back No. 67: ropes crossing at a slant. Between two crossings a rope
 // has three white blocks with hairlines between them, and every crossing is one clean white diamond.
 function rope() {
-  const half = 0.19, hair = 0.022, long = (1 - 2 * half) / 3
-  const box = (u0: number, u1: number, v0: number, v1: number) => 'M' + [[u0, v0], [u1, v0], [u1, v1], [u0, v1]].map(([u, v]) => `${((u + v) * 3.125).toFixed(2)} ${((u - v) * 4.375).toFixed(2)}`).join('L') + 'z'
+  const half = 0.19,
+    hair = 0.022,
+    long = (1 - 2 * half) / 3
+  const box = (u0: number, u1: number, v0: number, v1: number) =>
+    'M' +
+    [
+      [u0, v0],
+      [u1, v0],
+      [u1, v1],
+      [u0, v1]
+    ]
+      .map(
+        ([u, v]) =>
+          `${((u + v) * 3.125).toFixed(2)} ${((u - v) * 4.375).toFixed(2)}`
+      )
+      .join('L') +
+    'z'
   let d = ''
-  for (let i = -1; i < 3; i++) for (let j = -2; j < 2; j++) {
-    d += box(i - half + hair, i + half - hair, j - half + hair, j + half - hair)
-    for (let k = 0; k < 3; k++) { const a = half + k * long + hair, b = half + (k + 1) * long - hair, w = half - 0.012; d += box(i + a, i + b, j - w, j + w) + box(i - w, i + w, j + a, j + b) }
-  }
+  for (let i = -1; i < 3; i++)
+    for (let j = -2; j < 2; j++) {
+      d += box(
+        i - half + hair,
+        i + half - hair,
+        j - half + hair,
+        j + half - hair
+      )
+      for (let k = 0; k < 3; k++) {
+        const a = half + k * long + hair,
+          b = half + (k + 1) * long - hair,
+          w = half - 0.012
+        d += box(i + a, i + b, j - w, j + w) + box(i - w, i + w, j + a, j + b)
+      }
+    }
   return d
 }
 export const ART = `<svg width="0" height="0" style="position:absolute" aria-hidden="true">

@@ -16,33 +16,33 @@ Why this way: there is one source of truth, a late or lost message cannot leave 
 
 ## The files
 
-| File | What it holds |
-|---|---|
-| `src/engine.ts` | Every rule. No network, no clock, no randomness of its own (the shuffle is passed in), so each rule can be tested alone. |
-| `src/bot.ts` | Practice players. A bot is handed the same view a person gets, so it cannot see hidden cards. |
-| `src/server.ts` | Seats, sockets, who is online, who may deal, the practice table, saving, the new evening after six quiet hours. |
-| `src/client.ts` | One function, `client()`, that is everything in the browser: words in both languages, drawing, movement, sound, pacing, taking hold of things. |
-| `index.html`, `src/main.ts` | The page shell, and what starts the client in it. |
-| `src/style.css` | All styles. |
-| `src/sprite.ts` | The chip face, the card back and the suits, drawn once and used everywhere. |
-| `vite.config.ts` | How all of that becomes `dist/`. |
+| File                        | What it holds                                                                                                                                  |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/engine.ts`             | Every rule. No network, no clock, no randomness of its own (the shuffle is passed in), so each rule can be tested alone.                       |
+| `src/bot.ts`                | Practice players. A bot is handed the same view a person gets, so it cannot see hidden cards.                                                  |
+| `src/server.ts`             | Seats, sockets, who is online, who may deal, the practice table, saving, the new evening after six quiet hours.                                |
+| `src/client.ts`             | One function, `client()`, that is everything in the browser: words in both languages, drawing, movement, sound, pacing, taking hold of things. |
+| `index.html`, `src/main.ts` | The page shell, and what starts the client in it.                                                                                              |
+| `src/style.css`             | All styles.                                                                                                                                    |
+| `src/sprite.ts`             | The chip face, the card back and the suits, drawn once and used everywhere.                                                                    |
+| `vite.config.ts`            | How all of that becomes `dist/`.                                                                                                               |
 
 ## Things in the code, and where each is drawn
 
-| Thing in `MODEL.md` | In the engine | Drawn by (in `src/client.ts`) |
-|---|---|---|
-| Chips someone has | `player.has`, a mix | `stock`, `stack`, `coin` |
-| The pile | `hand.pot`, a mix | `heap`, inside `middle` |
-| This round's bets on their owner's side of the pile | `seat.put` | `sides`, `stake`, `staked` |
-| Outline of chips still owed | `owes`, `options().call` | `lot`, `hollow`, `partly`, through `stake` |
-| Chips you have taken up but not said | not in the engine; `ui.bag`, `ui.lift`, `ui.fore` in the client | `stock` with a lift, and the place in front of you |
-| Cards | `seat.up`, `seat.down` (others get only `hidden`, a count) | `card`, `secret`, `inHand`, `backs` |
-| The deck | `table.dealer` says who has it | `deck` |
-| Who the table waits for | `hand.turn`, `hand.due`, who has not chosen | `waiting`, which lights the name |
-| Who starts the betting | `hand.lead` | a label by the name |
-| The end of a hand | `hand.over` | `told` for the cards, `said` for the words |
-| Another person, the middle, you | | `rival`, `middle`, `table` |
-| The door, the menu | | `join`, `sheet` |
+| Thing in `MODEL.md`                                 | In the engine                                                   | Drawn by (in `src/client.ts`)                      |
+| --------------------------------------------------- | --------------------------------------------------------------- | -------------------------------------------------- |
+| Chips someone has                                   | `player.has`, a mix                                             | `stock`, `stack`, `coin`                           |
+| The pile                                            | `hand.pot`, a mix                                               | `heap`, inside `middle`                            |
+| This round's bets on their owner's side of the pile | `seat.put`                                                      | `sides`, `stake`, `staked`                         |
+| Outline of chips still owed                         | `owes`, `options().call`                                        | `lot`, `hollow`, `partly`, through `stake`         |
+| Chips you have taken up but not said                | not in the engine; `ui.bag`, `ui.lift`, `ui.fore` in the client | `stock` with a lift, and the place in front of you |
+| Cards                                               | `seat.up`, `seat.down` (others get only `hidden`, a count)      | `card`, `secret`, `inHand`, `backs`                |
+| The deck                                            | `table.dealer` says who has it                                  | `deck`                                             |
+| Who the table waits for                             | `hand.turn`, `hand.due`, who has not chosen                     | `waiting`, which lights the name                   |
+| Who starts the betting                              | `hand.lead`                                                     | a label by the name                                |
+| The end of a hand                                   | `hand.over`                                                     | `told` for the cards, `said` for the words         |
+| Another person, the middle, you                     |                                                                 | `rival`, `middle`, `table`                         |
+| The door, the menu                                  |                                                                 | `join`, `sheet`                                    |
 
 **A mix is always `[black, red, white]`.** Black is 50, red is 10, white is 1. Amounts are counted in whites. Mixing the order up is the easiest mistake to make in this code.
 

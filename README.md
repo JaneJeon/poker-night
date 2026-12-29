@@ -14,14 +14,14 @@ It tries to be the kitchen table and nothing else: chips, cards and a deck that 
 
 ## How it is put together
 
-| Part | What it is |
-|---|---|
-| `src/engine.ts` | The rules. No screen, no network, no clock. |
-| `src/bot.ts` | The players on the practice table. |
-| `src/server.ts` | One Node server (Hono for pages, ws for the rest). It holds the cards and sends each person only what they may see. |
-| `src/client.ts` | Everything in the browser: words, drawing, movement, sound. |
-| `index.html`, `src/style.css`, `src/sprite.ts` | The page itself: layout for each screen size, the chip face, the card back. |
-| `art/` | Court cards, the picture shown when the link is shared, and the recordings of chips and cards. |
+| Part                                           | What it is                                                                                                          |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `src/engine.ts`                                | The rules. No screen, no network, no clock.                                                                         |
+| `src/bot.ts`                                   | The players on the practice table.                                                                                  |
+| `src/server.ts`                                | One Node server (Hono for pages, ws for the rest). It holds the cards and sends each person only what they may see. |
+| `src/client.ts`                                | Everything in the browser: words, drawing, movement, sound.                                                         |
+| `index.html`, `src/style.css`, `src/sprite.ts` | The page itself: layout for each screen size, the chip face, the card back.                                         |
+| `art/`                                         | Court cards, the picture shown when the link is shared, and the recordings of chips and cards.                      |
 
 ## Running it
 
@@ -44,14 +44,14 @@ Node's version is in `.nvmrc`. A commit is checked and formatted on the way in, 
 
 Cheapest first.
 
-| Run | What it checks |
-|---|---|
-| `npm test` | The rules. |
-| `npm run dev`, then `/part` | One part of the table (the chips, on your turn) to try by hand. The quickest way to judge how something feels. It isn't in a build. |
-| `npx playwright test moments` | Makes a still of every moment of a hand, laptop and phone, English and Korean. Look at these before anything else when judging a change. |
-| `npx playwright test fit` | Measures every moment on eleven screens: nothing is cut off, nothing lies on something else. |
-| `npx playwright test drag` | Drags chips every which way, in Firefox and WebKit. After each drag: nothing hangs in the air, nothing appeared or went, no outline is left behind. |
-| `npx playwright test play` | Plays whole practice hands with mouse and space bar and says what went wrong. |
+| Run                           | What it checks                                                                                                                                      |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm test`                    | The rules.                                                                                                                                          |
+| `npm run dev`, then `/part`   | One part of the table (the chips, on your turn) to try by hand. The quickest way to judge how something feels. It isn't in a build.                 |
+| `npx playwright test moments` | Makes a still of every moment of a hand, laptop and phone, English and Korean. Look at these before anything else when judging a change.            |
+| `npx playwright test fit`     | Measures every moment on eleven screens: nothing is cut off, nothing lies on something else.                                                        |
+| `npx playwright test drag`    | Drags chips every which way, in Firefox and WebKit. After each drag: nothing hangs in the air, nothing appeared or went, no outline is left behind. |
+| `npx playwright test play`    | Plays whole practice hands with mouse and space bar and says what went wrong.                                                                       |
 
 `npx playwright` tests what `npm run build` made last, so build first. `npx playwright show-report` shows the stills and what went wrong. How to run a single screen or a longer game is in the first lines of each file in `e2e/`.
 

@@ -9,7 +9,10 @@ test.use({ trace: 'off', screenshot: 'off' })
 
 test.beforeAll(() => {
   fs.mkdirSync('shots', { recursive: true })
-  fs.writeFileSync('shots/moments.json', JSON.stringify(moments.map(({ name, ask }) => ({ name, ask })))) // the names, for sheet.py
+  fs.writeFileSync(
+    'shots/moments.json',
+    JSON.stringify(moments.map(({ name, ask }) => ({ name, ask })))
+  ) // the names, for sheet.py
 })
 
 for (const lang of ['en', 'ko'])

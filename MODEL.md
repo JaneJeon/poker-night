@@ -24,18 +24,19 @@ Seven rules follow from it.
 
 There are four. Each means one thing, everywhere. A new look for anything must be one of these, or it does not go in.
 
-| Sign | Means | Never used for |
-|---|---|---|
-| **Outline** (dashed shape of a thing) | This thing is not here yet, and this is its place. At rest: the table is waiting for it. While you carry something: it could land here. | Counting, decoration, rounds |
-| **Lit name** (for you: the lit line in front of you) | The table is waiting for this person. | Someone who just did something |
-| **Lifted** | During a hand: it is in someone's hand, taken up, not yet put down. At the very end, when nobody holds anything: the cards that make up each shown hand. | "Newest". Anything at all during play except being held. |
-| **Dimmed** (in shade) | At the end: these cards are not part of that person's hand. | Hints, names, being out of chips |
+| Sign                                                 | Means                                                                                                                                                    | Never used for                                           |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| **Outline** (dashed shape of a thing)                | This thing is not here yet, and this is its place. At rest: the table is waiting for it. While you carry something: it could land here.                  | Counting, decoration, rounds                             |
+| **Lit name** (for you: the lit line in front of you) | The table is waiting for this person.                                                                                                                    | Someone who just did something                           |
+| **Lifted**                                           | During a hand: it is in someone's hand, taken up, not yet put down. At the very end, when nobody holds anything: the cards that make up each shown hand. | "Newest". Anything at all during play except being held. |
+| **Dimmed** (in shade)                                | At the end: these cards are not part of that person's hand.                                                                                              | Hints, names, being out of chips                         |
 
 The deck has one more state of its own: top card loose means it can be dealt now.
 
 ## The things
 
 **Chip.** Black is 50, red is 10, white is 1.
+
 - Lies in a person's stacks, in their hand, on the cloth just in front of them, or in the pile. Nowhere else.
 - Only its owner moves it. From the top of a stack down. Take hold lower and everything above comes too.
 - Touch your own: it comes up. Touch anyone else's: nothing.
@@ -44,11 +45,13 @@ The deck has one more state of its own: top card loose means it can be dealt now
 **Stack.** Chips of one colour, piled. Each colour keeps its place in front of its owner. The number beside the stacks is a count, not a thing. It counts only what stands there.
 
 **Pile.** Every bet of this hand, in the middle, lying as it fell.
+
 - On your turn it takes bets and nothing else.
 - It goes to the winner whole: the very chips.
 - Never: moves before everyone can see who won. Shares the middle with anything else.
 
 **Card.**
+
 - Lies in the deck, in a hand, or on the cloth in front of a person.
 - Face up: everyone knows it. Face down: only its owner, by lifting the near edge.
 - The dealer moves it until it lands. Then only its owner.
@@ -74,46 +77,46 @@ The deck has one more state of its own: top card loose means it can be dealt now
 
 ## Every word on the table, and the thing it labels
 
-| Word | Labels | Note |
-|---|---|---|
-| A name | That person's stacks and cards: their side of the table | |
-| A count | The stacks it stands by. At the pile: the pile | Counts only what lies there |
-| Bet 4, Raised to 12, Called, All in 295 | The chips that person put at the pile's edge this round | Stands by the chips |
-| Checked | Nothing. No chip moved | It is only something said. It stands by the name and goes with the next bet or card |
-| Folded | Nothing: the cards are gone | **Thing missing.** Folded cards should lie face down, squared, where they were, until the next deal. Then the word labels them, or is not needed |
-| 1st / 선 | The name | A label on a label. Fine while flat and by the name |
-| Round 1, Round 2, Last round | Nothing | **The word goes**, with the squares. The cards show it |
-| Your turn | Your side of the table. It is your lit name | You have no name on your own screen, so this stands where it would |
-| Pick two | The two outlines | |
-| Show these two | The two cards lying in the outlines | Belongs by them |
-| Fold, Check, Call 4, Raise to 12, All in | What you would say. Call 4 labels the outline of 4 | Buttons are your voice, not things |
-| Deal, Next hand | The deck | |
-| Exchange, With the pile, With Dad | The chips that would come back, on that stack or the pile | |
-| Pair of nines | The raised cards of that hand | Only at the end |
-| Won 455 | The heap that went to them | **Needs the heap to stay a heap** beside their stacks. If it melts into the stacks, the word labels nothing you can see |
-| Out of chips | Nothing: the stacks are gone | **Thing missing.** The outline of a stack stands there. Then the word is not needed |
-| "Dad deals", "Take chips to bet" | Nothing | **The words go.** The lit name and the loose deck say the first. The second explains the app |
+| Word                                     | Labels                                                    | Note                                                                                                                                             |
+| ---------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A name                                   | That person's stacks and cards: their side of the table   |                                                                                                                                                  |
+| A count                                  | The stacks it stands by. At the pile: the pile            | Counts only what lies there                                                                                                                      |
+| Bet 4, Raised to 12, Called, All in 295  | The chips that person put at the pile's edge this round   | Stands by the chips                                                                                                                              |
+| Checked                                  | Nothing. No chip moved                                    | It is only something said. It stands by the name and goes with the next bet or card                                                              |
+| Folded                                   | Nothing: the cards are gone                               | **Thing missing.** Folded cards should lie face down, squared, where they were, until the next deal. Then the word labels them, or is not needed |
+| 1st / 선                                 | The name                                                  | A label on a label. Fine while flat and by the name                                                                                              |
+| Round 1, Round 2, Last round             | Nothing                                                   | **The word goes**, with the squares. The cards show it                                                                                           |
+| Your turn                                | Your side of the table. It is your lit name               | You have no name on your own screen, so this stands where it would                                                                               |
+| Pick two                                 | The two outlines                                          |                                                                                                                                                  |
+| Show these two                           | The two cards lying in the outlines                       | Belongs by them                                                                                                                                  |
+| Fold, Check, Call 4, Raise to 12, All in | What you would say. Call 4 labels the outline of 4        | Buttons are your voice, not things                                                                                                               |
+| Deal, Next hand                          | The deck                                                  |                                                                                                                                                  |
+| Exchange, With the pile, With Dad        | The chips that would come back, on that stack or the pile |                                                                                                                                                  |
+| Pair of nines                            | The raised cards of that hand                             | Only at the end                                                                                                                                  |
+| Won 455                                  | The heap that went to them                                | **Needs the heap to stay a heap** beside their stacks. If it melts into the stacks, the word labels nothing you can see                          |
+| Out of chips                             | Nothing: the stacks are gone                              | **Thing missing.** The outline of a stack stands there. Then the word is not needed                                                              |
+| "Dad deals", "Take chips to bet"         | Nothing                                                   | **The words go.** The lit name and the loose deck say the first. The second explains the app                                                     |
 
 What follows: three things are missing (folded cards, the winner's heap, the outline for someone out of chips) and three words go (the round, "X deals", the chip hint).
 
 ## An evening, moment by moment
 
-| Moment | The question in a person's head | What answers it |
-|---|---|---|
-| The door | Is this ours? How do I get in? | The open case. One name field. |
-| Waiting to start | Who is here? Who starts it off? | Names with stacks. The deck lies with someone. |
-| Before a hand | Do I do something? | Only if the deck is yours: it is loose, and one button. |
-| The deal | Did everyone pay? What did I get? | A white leaves each stack. Four cards, facing you. |
-| Choosing two | Which two? Who are we waiting for? | Two outlines. Others who have not shown still hold four backs. |
-| A card is dealt | Who starts? | The "1st" label is by their name. Their name lights. |
-| Someone else bets | What did they do? What will it cost me? | Their chips at the pile's edge, with the word by them. An outline on your side of the pile. |
-| Your bet | What can I say? | The buttons. Each is one thing you could say now. |
-| Betting done | Why has it stopped? | The dealer's name is lit and the deck is loose. |
-| Last card | What is it? | It lies face down, a little askew. Lift the edge. |
-| The end | Who won, with what? | In each shown hand the counting cards are up. Then the pile goes to the winner. |
-| Between hands | Is it over? What now? | Old cards still lie there. The deck is with the winner. |
-| Someone is out | How do they get back in? | The outline where their stacks were. |
-| Back from the kitchen | What happened? | The same table. Nothing has to be remembered. |
+| Moment                | The question in a person's head         | What answers it                                                                             |
+| --------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------- |
+| The door              | Is this ours? How do I get in?          | The open case. One name field.                                                              |
+| Waiting to start      | Who is here? Who starts it off?         | Names with stacks. The deck lies with someone.                                              |
+| Before a hand         | Do I do something?                      | Only if the deck is yours: it is loose, and one button.                                     |
+| The deal              | Did everyone pay? What did I get?       | A white leaves each stack. Four cards, facing you.                                          |
+| Choosing two          | Which two? Who are we waiting for?      | Two outlines. Others who have not shown still hold four backs.                              |
+| A card is dealt       | Who starts?                             | The "1st" label is by their name. Their name lights.                                        |
+| Someone else bets     | What did they do? What will it cost me? | Their chips at the pile's edge, with the word by them. An outline on your side of the pile. |
+| Your bet              | What can I say?                         | The buttons. Each is one thing you could say now.                                           |
+| Betting done          | Why has it stopped?                     | The dealer's name is lit and the deck is loose.                                             |
+| Last card             | What is it?                             | It lies face down, a little askew. Lift the edge.                                           |
+| The end               | Who won, with what?                     | In each shown hand the counting cards are up. Then the pile goes to the winner.             |
+| Between hands         | Is it over? What now?                   | Old cards still lie there. The deck is with the winner.                                     |
+| Someone is out        | How do they get back in?                | The outline where their stacks were.                                                        |
+| Back from the kitchen | What happened?                          | The same table. Nothing has to be remembered.                                               |
 
 ## Keep these, they work
 
