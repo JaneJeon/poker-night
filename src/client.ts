@@ -381,7 +381,7 @@ export function client() {
     } else if (h.showing) {
       // The last bets are in. Everyone turns over their own cards.
       const left = lit().filter(id => id !== S.me)
-      if (mine && !h.showing.includes(S.me)) { say = T.cards; calling = true; keys = btn('show', T.over, 'go') } else { say = left.length ? T.wait(left.map(id => esc(who(id))).join(', ')) : ''; if (late) keys = skip(late) }
+      if (mine && !h.showing.includes(S.me)) { say = T.cards; calling = true; keys = btn('show', T.over, 'go') } else { say = left.length ? T.waitIn(left.map(id => esc(who(id))).join(', ')) : ''; if (late) keys = skip(late) }
     } else if (S.landing) {
     } else if (h.due) {
       // The betting is over, or the chosen cards are up. The next card comes when the dealer deals it.

@@ -106,7 +106,7 @@ h2{font-weight:700}.n{font-size:var(--f);font-weight:600}.own{display:flex;align
 .me{display:grid;grid-template:48px minmax(0,1fr) auto/minmax(0,1fr);container-type:size;padding-block:4px 9px;--cw:min(100cqh*.714 - 102px,(100cqw - 14px)/4.08);--st:calc(var(--cw)*.44);--sm:calc(var(--cw)*.38);--gap:calc(var(--cw)*.2)}
 .me>*{--cw:min(100cqh*.714 - 102px,(100cqw - 14px)/4.08)}
 .lane{min-width:0}.me .lane{grid-area:1/1;display:flex;align-items:center;gap:10px;--w:var(--wb)}
-.say{flex:1;min-width:0;line-height:1.1;align-self:flex-start;padding-top:2px;display:grid;gap:2px}.say b{font-size:var(--say);color:var(--navy);white-space:nowrap}.calm b{color:var(--ink);font-size:calc(var(--say)*.87)}.say small{font-size:15px;color:var(--ink)}
+.say{flex:1;min-width:0;line-height:1.1;align-self:flex-start;padding-top:2px;display:grid;gap:2px}.say b{font-size:var(--say);color:var(--navy);white-space:nowrap}.calm b{color:var(--ink);font-size:calc(var(--say)*.87);white-space:normal;text-wrap:balance}.say small{font-size:15px;color:var(--ink)}
 .spot{display:flex;align-items:center;gap:6px;border-radius:8px;flex:none}.spot .put{gap:8px}.spot .put:empty,.top:empty{display:none}.need0{display:flex;align-items:flex-end;--w:var(--wb)}.put:has(.bet)+.top:not(:empty){margin-left:calc(var(--wb)*-.35)}.spot .top0{--wr:var(--wb)}
 /* where chips still have to go */
 .shell path{fill:none;stroke:#17181ca6;stroke-width:3;stroke-dasharray:8 6}.shell path:first-child{fill:#17181c12}.shell[data-k=r] path{stroke:#a51d2a}.shell[data-k=r] path:first-child{fill:#b3202a26}.shell[data-k=k] path:first-child{fill:#17181c3d}
