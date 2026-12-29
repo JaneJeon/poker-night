@@ -4,14 +4,27 @@ import { choose, decide, STYLES } from '../src/bot.ts'
 import * as E from '../src/engine.ts'
 import type { ExchangeIntent } from '../src/exchange.ts'
 import { Room } from '../src/room.ts'
+import type { StackSource } from '../src/stack-layout.ts'
 
 type Message =
   | { t: 'hi' | 'hold' | 'look' | 'reset' | 'deal' }
   | { t: 'act'; move: E.Move }
   | { t: 'pick'; cards: number[] }
-  | { t: 'swap'; k: number; with?: string; fromWon?: number }
+  | {
+      t: 'swap'
+      k: number
+      with?: string
+      fromWon?: number
+      source?: StackSource
+    }
   | ({ t: 'exchange'; i: string } & ExchangeIntent)
-  | { t: 'lend'; to: string; c: E.Chips; fromWon?: number }
+  | {
+      t: 'lend'
+      to: string
+      c: E.Chips
+      fromWon?: number
+      source?: StackSource
+    }
   | { t: 'stack'; no: number }
 
 const ME = 'me'
@@ -78,8 +91,8 @@ function youDo(t: E.Table, m: Message, room: Room): E.Table {
   if (m.t === 'swap' || m.t === 'lend') {
     const fromWon = m.fromWon !== undefined
     if (fromWon && m.fromWon !== t.hand?.no) throw new E.Nope('late')
-    if (m.t === 'swap') E.swap(t, ME, m.k, m.with, fromWon)
-    else E.lend(t, ME, m.to, m.c, fromWon)
+    if (m.t === 'swap') E.swap(t, ME, m.k, m.with, fromWon, m.source)
+    else E.lend(t, ME, m.to, m.c, fromWon, m.source)
   }
   if (m.t === 'deal' && E.playing(t)) E.nextCard(t)
   else if (m.t === 'deal') deal(t, ME)
@@ -100,6 +113,7 @@ export function sit(tell: (text: string) => void, quick = false) {
   function show() {
     const more = {
       exchangeSeq: t.exchanges?.[ME]?.seq ?? 0,
+      stackGeneration: room.stackGeneration,
       me: ME,
       practice: true,
       was: null,

@@ -59,8 +59,11 @@ test(
     room.take('2', { t: 'swap', k: 1, with: '0' })
     send()
     await expect(
-      page.locator('.me .purse .stock .slot[data-arg=w]')
+      page.locator('.me .purse .stock .slot[data-arg=w] g.c')
     ).toHaveCount(0)
+    await expect(
+      page.locator('.me .purse .stock .slot[data-arg=w]')
+    ).toHaveAttribute('aria-hidden', 'true')
     await expect(tag).toHaveText(/Exchange 1\s*→\s*5/)
     await page.mouse.up()
     await expect
