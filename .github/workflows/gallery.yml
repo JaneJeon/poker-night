@@ -42,7 +42,6 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci --prefer-offline
-      - run: npm run test:gallery
       - run: npm run gallery:build
       - uses: actions/upload-artifact@v7
         with:
@@ -55,8 +54,10 @@ jobs:
           cd ../before
           npm ci --prefer-offline
           npm run test:gallery || echo "Something was already wrong in the version before."
+      - run: npm run test:gallery
       - id: compare
         name: Keep what looks different
+        if: ${{ !cancelled() }}
         run: |
           mkdir --parents changed/before changed/after ../before/shots/gallery
           for picture in $(ls ../before/shots/gallery shots/gallery | grep '\.png$' | sort --unique); do
@@ -68,7 +69,7 @@ jobs:
           done
           ls changed/*
       - uses: actions/upload-artifact@v7
-        if: steps.compare.outputs.changed
+        if: ${{ !cancelled() && steps.compare.outputs.changed }}
         with:
           name: before-and-after
           path: changed
@@ -76,7 +77,7 @@ jobs:
   show:
     name: Show what looks different
     needs: pictures
-    if: needs.pictures.outputs.changed
+    if: ${{ !cancelled() && needs.pictures.outputs.changed }}
     runs-on: ubuntu-latest
     timeout-minutes: 2
     permissions:
