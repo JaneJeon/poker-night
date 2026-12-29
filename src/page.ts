@@ -24,7 +24,7 @@ export const CSS = `
 html{height:100%;background:var(--cloth);-webkit-text-size-adjust:100%}
 body{position:fixed;inset:0;overflow:clip!important;color:var(--ink);font:500 17px/1.3 "Gothic A1","Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;overflow:hidden;-webkit-tap-highlight-color:transparent;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 button,input{font:inherit;color:inherit;border:0;background:none;border-radius:0}
-button{cursor:pointer}button:disabled{cursor:default}
+button{cursor:pointer}[aria-disabled=true]{cursor:default}
 ul,ol{list-style:none}a{color:inherit;text-underline-offset:4px}
 :focus-visible{outline:none}.typing :focus-visible{outline:3px solid var(--navy);outline-offset:-4px;box-shadow:inset 0 0 0 6px #fff}
 #app{height:100dvh}
@@ -258,9 +258,16 @@ html[data-drag],html[data-drag] *{cursor:grabbing!important}html[data-drag=deck]
 .no{--face:#34363e;--edge:#1d1e23;color:#fff}
 .no.push{--face:#fff;--edge:#16204d;color:var(--navy)}
 .no.push::before{border:2px solid var(--navy);background-clip:padding-box}
-/* pressed: the face lies on the cloth and there's no edge left to see */
-:is(.go,.no):is(:active,.pressed,:disabled){transform:translateY(3px);background:none;box-shadow:none}
-:is(.go,.no):disabled{filter:brightness(.72)}
+/* Pressed, from the touch until what it does is there to see ("pressing" in client.ts). A word goes pale. */
+.pressed{opacity:.4}
+/* the outline of missing chips fills in */
+.need0.pressed{opacity:1}
+.need0.pressed .ghost{opacity:.8}
+/* a button's face lies on the cloth and there's no edge left to see */
+:is(.go,.no):is(.pressed,[aria-disabled=true]){opacity:1;transform:translateY(3px);background:none;box-shadow:none}
+:is(.go,.no)[aria-disabled=true]{filter:brightness(.72)}
+/* a whole line of the paper gets darker */
+:is(.choices,.way-out)>.pressed{opacity:1;background:#17181c1f}
 .ante{display:flex;align-items:center;justify-content:center;gap:4px 14px}.ante>span{display:flex;align-items:center;gap:7px;white-space:nowrap}.ante .stack{--w:32px;width:32px}.ante i{font-style:normal;font-weight:500}.mini{width:20px;height:28px;flex:none;border-radius:2px;overflow:hidden;box-shadow:0 0 0 1px #17181c55,2px 2px 0 #fff,2px 2px 0 1px #17181c55}.mini svg{display:block;width:100%;height:100%}
 
 .door{display:flex;flex-direction:column;overflow:auto}
@@ -290,6 +297,7 @@ dialog{
   box-shadow:0 0 0 .5px #17181c38,0 2px 3px #0003,0 12px 26px -6px #0007;
 }
 dialog[open]{display:flex}
+dialog :is(button,a){user-select:none;-webkit-user-select:none}
 .paper{
   position:relative;
   flex:1;
@@ -302,7 +310,6 @@ dialog[open]{display:flex}
   right:8px;
   background:#fbfaf5;
 }
-.paper button:active,.send:active{background:#17181c1f}
 .scrolling{
   display:grid;
   gap:2px;
@@ -356,7 +363,7 @@ dialog[open]{display:flex}
   text-align:left;
 }
 .choices :is([data-do=invite],[data-do=reset]){color:var(--navy)}
-.choices button:disabled{color:#5f6268}
+.choices [aria-disabled=true]{color:#5f6268}
 .side-by-side{
   display:flex;
   justify-content:space-between;
@@ -412,8 +419,6 @@ dialog[open]{display:flex}
   margin-top:10px;
   font-size:22px;
 }
-/* the chip case: give something, get the same back */
-.swap{display:grid;grid-template-columns:1fr 1fr;gap:10px;min-height:92px;padding:10px 14px;background:#e7e7e4;border-radius:6px;font-size:19px;font-weight:700;text-align:left;box-shadow:0 3px 0 #bfc0bb}.swap span{display:flex;align-items:center;gap:12px}.swap i{--w:44px;flex:none;width:44px;padding-top:14px}.swap:disabled{color:#5f6268;font-weight:500;box-shadow:none}.swap:disabled i{opacity:.45}.swap:active{transform:translateY(3px);box-shadow:none}.need{font-size:20px;font-weight:700;color:var(--navy)}
 .credit{font-size:13px;color:var(--soft)}
 .eg{white-space:nowrap;font-weight:700}.eg>span{margin-left:.45em}.eg .r{color:var(--red)}
 
