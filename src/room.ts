@@ -1,6 +1,12 @@
 // One room at one moment. It is made from what the store holds, changed, and put back.
 // It knows nothing of networks, stores or timers, so the server and single player run the same code.
 import * as E from './engine.ts'
+import {
+  currentStackSource,
+  heldStack,
+  restoreStackGeneration,
+  storedStackLayout
+} from './room-stacks.ts'
 
 const SEALED_AFTER = 6 * 3600_000
 const SKIPPED_AFTER = 4_000
@@ -30,11 +36,6 @@ export function newId() {
   return bytes.map(b => b.toString(36).padStart(2, '0')).join('')
 }
 
-const isChips = (x: unknown): x is E.Chips =>
-  Array.isArray(x) &&
-  x.length === 3 &&
-  x.every(n => Number.isInteger(n) && n >= 0)
-
 const isCardPlaces = (x: unknown) =>
   Array.isArray(x) &&
   x.length < 5 &&
@@ -51,6 +52,8 @@ export class Room {
   } // in hand `no`, by player: the token each hidden card was dealt to
   sealed: { name: string; net: number }[] | null = null // how it ended for everybody
   v = 0
+  // A legacy room serializer drops this top-level field, even when the denomination totals happen to agree.
+  stackGeneration = 0
   heard: Heard = {}
   now: number
 
@@ -65,13 +68,19 @@ export class Room {
     this.dealtTo = kept.dealtTo ?? this.dealtTo
     this.sealed = kept.sealed ?? null
     this.v = stored.v
+    this.stackGeneration = restoreStackGeneration(
+      this.t,
+      kept.stackGeneration,
+      stored.v
+    )
     this.heard = stored.heard
   }
 
   // Rooms in the store were first written with these names, so they stay.
   text() {
     return JSON.stringify({
-      t: this.t,
+      t: storedStackLayout(this.t),
+      stackGeneration: this.stackGeneration,
       owners: this.playerOf,
       before: this.formerPlayerOf,
       got: this.lastRequestOf,
@@ -181,6 +190,7 @@ export class Room {
     const { [me ?? '']: _, ...skipIn } = this.skippableIn()
     return {
       ...table,
+      stackGeneration: this.stackGeneration,
       hand: this.withoutUnseen(table.hand, token),
       dealer: this.keeper(),
       me,
@@ -248,15 +258,14 @@ export class Room {
     const hand = this.t.hand
     if (!me || !hand) return null
     const { no, n } = hand
-    if (message.t === 'hold') {
-      const { x } = message
-      const mayBet = !!E.options(this.t, me)?.max
-      if (!mayBet || !isChips(x)) return null
-      const has = E.player(this.t, me).has
-      return x.every((count, i) => count <= has[i])
-        ? { held: { id: me, x, no, n } }
-        : null
-    }
+    if (message.t === 'hold')
+      return heldStack(
+        this.t,
+        me,
+        message.x,
+        message.source,
+        this.stackGeneration
+      )
     const inHand =
       E.playing(this.t) && hand.seats.some(s => s.id === me && !s.folded)
     return inHand && isCardPlaces(message.i)
@@ -311,6 +320,14 @@ export class Room {
 
   private act(token: string, me: string, m: Message) {
     const { t } = this
+    const source =
+      m.t === 'act'
+        ? m.move?.source
+        : m.t === 'swap' || m.t === 'lend'
+          ? m.source
+          : undefined
+    if (!currentStackSource(source, this.stackGeneration))
+      throw new E.Nope('late')
     switch (m.t) {
       case 'deal':
         this.mustBeCurrent(m, 'v', t.v)
@@ -335,11 +352,18 @@ export class Room {
       case 'swap':
         if (m.fromWon !== undefined)
           this.mustBeCurrent(m, 'fromWon', t.hand?.no)
-        return void E.swap(t, me, m.k, m.with, m.fromWon !== undefined)
+        return void E.swap(
+          t,
+          me,
+          m.k,
+          m.with,
+          m.fromWon !== undefined,
+          m.source
+        )
       case 'lend':
         if (m.fromWon !== undefined)
           this.mustBeCurrent(m, 'fromWon', t.hand?.no)
-        return E.lend(t, me, m.to, m.c, m.fromWon !== undefined)
+        return E.lend(t, me, m.to, m.c, m.fromWon !== undefined, m.source)
       case 'reset':
         return this.startOver()
       case 'leave':

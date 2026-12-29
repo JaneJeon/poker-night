@@ -5,9 +5,11 @@ import courts from '../art/courts.webp'
 import cuts from '../art/cuts.json'
 import recordings from '../art/tape.mp3'
 import { exact, NONE, plus, worth, type Chips as Mix } from './engine.ts'
-import { gives, planExchange } from './exchange.ts'
+import { gives, planExchange, SWAPS } from './exchange.ts'
 import { open as playAlone } from './solo.ts'
 import { readGrip } from './grip.ts'
+
+import { addStacks, chooseStacks, countAt, packed, removeStacks, sourceFor, stackLayout, type StackLayout } from './stack-layout.ts'
 
 export function client() {
   type Any = any
@@ -239,37 +241,34 @@ export function client() {
   // its place, even when it's gone, so red is always where red was. With many stacks they stand closer together. A chip never
   // gets smaller, and a stack never gets higher.
   const HIGH10 = 10
-  const shape = (c: Mix, most = 5) => { const n = c.reduce((n, m) => n + Math.ceil(m / HIGH10), 0); return `--over:${n > most ? ((n - most) / (n - 1)).toFixed(3) : 0}` }
+  const shape = (c: Mix, most = 5, columns?: StackLayout) => { const n = stackLayout(c,columns).reduce((n, m) => n + m.length, 0); return `--over:${n > most ? ((n - most) / (n - 1)).toFixed(3) : 0}` }
   // With a lot of chips they stand in two rows, whites in front and the big ones behind, as people build them up. Side by side they'd be
   // so close together that nobody could tell one stack from the next.
-  const heaped = (c: Mix) => { const [k, r, w] = c.map(m => Math.ceil(m / HIGH10)); return k + r + w > 6 && w > 1 && k + r > 0 }
-  const rows = (c: Mix, most: number) => { const [k, r, w] = c.map(m => Math.ceil(m / HIGH10)), n = heaped(c) ? Math.max(k + r, w) : k + r + w; return `--over:${n > most ? ((n - most) / (n - 1)).toFixed(3) : 0}` }
+  const heaped = (c: Mix, columns?: StackLayout) => { const [k, r, w] = stackLayout(c,columns).map(m => m.length); return k + r + w > 6 && w > 1 && k + r > 0 }
+  const rows = (c: Mix, most: number, columns?: StackLayout) => { const [k, r, w] = stackLayout(c,columns).map(m => m.length), n = heaped(c,columns) ? Math.max(k + r, w) : k + r + w; return `--over:${n > most ? ((n - most) / (n - 1)).toFixed(3) : 0}` }
   // How many are being taken off each column. With only the amounts known, they come off the last column first.
   type Lift = Record<string, number>
-  function lifts(c: Mix, up: Mix, tall = HIGH10): Lift {
-    const out: Lift = {}
-    KINDS.forEach((k, j) => { for (let i = Math.ceil(c[j] / tall) - 1, left = up[j]; i >= 0 && left > 0; i--) { const n = Math.min(left, Math.min(tall, c[j] - i * tall)); out[k + i] = n; left -= n } })
-    return out
+  function lifts(c: Mix, up: Mix, columns?: StackLayout): Lift {
+    return chooseStacks(stackLayout(c,columns),up) ?? {}
   }
   const amount = (l: Lift) => KINDS.map(k => Object.keys(l).reduce((n, c) => n + (c[0] === k ? l[c] : 0), 0)) as Mix
   const both = (a: Lift, b: Lift, sign = 1) => { const o: Lift = { ...a }; for (const c in b) { o[c] = (o[c] ?? 0) + sign * b[c]; if (o[c] <= 0) delete o[c] } return o }
   // So many of each colour off the stacks, the last stack of a colour first, not counting what's already been taken off them.
-  function off0(c: Mix, has: Mix, gone: Lift = {}): Lift {
-    const out: Lift = {}
-    KINDS.forEach((k, j) => { for (let i = Math.ceil(has[j] / HIGH10) - 1, left = c[j]; i >= 0 && left > 0; i--) { const n = Math.min(left, Math.min(HIGH10, has[j] - i * HIGH10) - (gone[k + i] ?? 0)); if (n > 0) { out[k + i] = n; left -= n } } })
-    return out
+  function off0(c: Mix, columns: StackLayout, gone: Lift = {}): Lift {
+    const all = chooseStacks(columns,plus(c,amount(gone)),gone)
+    return all ? both(all,gone,-1) : {}
   }
   const tagged = (n: number, k: string) => `<b class="tag" data-k="tag">${n * VAL[k]}</b>`
   // `soon`: chips that would come on top.
   // `less`: chips that belong to a stack and are somewhere else just now, in your fingers or in front of you. They're missing from
   // the very stack they came off, and an empty stack keeps its place.
-  function stock(c: Mix, up: Lift = {}, mine = false, soon: Mix = NONE, tall = HIGH10, less: Lift = {}) {
+  function stock(c: Mix, up: Lift = {}, mine = false, soon: Mix = NONE, less: Lift = {}, columns?: StackLayout) {
+    const current = stackLayout(c,columns), planned = addStacks(current,soon)
     return KINDS.map((k, j) => {
-      const m = c[j] + soon[j]
-      if (!m) return mine && plus(c, soon).slice(j).some(x => x) ? `<i data-k="${k}" class="spare0"></i>` : ''
-      return `<span data-k="${k}">${Array.from({ length: Math.ceil(m / tall) }, (_, i) => {
-        const n = Math.min(tall, m - i * tall) - (less[k + i] ?? 0), r = Math.max(0, Math.min(n, c[j] - i * tall)), u = up[k + i] ?? 0, pic = r < n ? partly(k, r, n, i + 3, ' data-aim') : stack(k, n, i + 3, '', mine, u)
-        return mine ? `<button data-k="${k + i}" class="slot ${u ? 'pick' : ''}" data-do="add" data-arg="${k}" data-col="${k + i}" style="--n0:${n};--u:${u}" aria-label="${T.chip[k]} ${VAL[k]}, ×${n}">${pic}${u ? tagged(u, k) : ''}</button>` : `<i data-k="${k + i}" class="col ${u ? 'pick' : ''}">${pic}</i>`
+      if (!planned[j].length) return mine && planned.slice(j).some(row => row.length) ? `<i data-k="${k}" class="spare0"></i>` : ''
+      return `<span data-k="${k}">${planned[j].map((size,i) => {
+        const n = size - (less[k + i] ?? 0), r = Math.max(0, Math.min(n, (current[j][i] ?? 0) - (less[k+i]??0))), u = up[k + i] ?? 0, pic = !n || r < n ? partly(k, r, n, i + 3, ' data-aim') : stack(k, n, i + 3, '', mine, u)
+        return mine && !n ? `<span data-k="${k+i}" class="slot empty" data-arg="${k}" data-col="${k+i}" style="--n0:0;--u:0" aria-hidden="true">${pic}</span>` : mine ? `<button data-k="${k + i}" class="slot ${u ? 'pick' : ''}" data-do="add" data-arg="${k}" data-col="${k + i}" style="--n0:${n};--u:${u}" aria-label="${T.chip[k]} ${VAL[k]}, ×${n}">${pic}${u ? tagged(u, k) : ''}</button>` : `<i data-k="${k + i}" class="col ${u ? 'pick' : ''}">${pic}</i>`
       }).join('')}</span>`
     }).join('')
   }
@@ -408,6 +407,8 @@ export function client() {
     const chips = over.got?.[id] ?? NONE
     return chips.every((n: number, i: number) => n <= player.has[i]) ? chips : NONE
   }
+  const columnsOf = (p: Any): StackLayout => stackLayout(plus(p.has,wonBy(p.id),-1),S.stackSources ? p.columns : undefined)
+  const currentSource = (layout: StackLayout, take: Lift) => sourceFor(layout,take,S.stackGeneration)
   function won(id: string) {
     const gain = S.hand?.over?.gain[id]
     const chips = wonBy(id)
@@ -448,7 +449,7 @@ export function client() {
   // Who would be dealt in now.
   const ready = () => !S.all && S.players.filter((p: Any) => p.on && p.chips > 0).length > 1
   // Chips someone has picked up and not put in yet are still theirs: they stand apart from their stack, for everyone to see.
-  const lifting = (id: string): Mix => { const h = S?.hand, x = ui.held; return id === S?.me ? ui.bag : h && x?.id === id && x.no === h.no && x.n === h.n && h.turn === id ? x.x : NONE }
+  const lifting = (p: Any): Lift => { const h = S?.hand, x = ui.held; if (!(h && x?.id === p.id && x.no === h.no && x.n === h.n && h.turn === p.id)) return {}; const columns = columnsOf(p); return S.stackSources ? x.source && x.generation === S.stackGeneration ? (chooseStacks(columns,x.x,x.source) ?? {}) : {} : lifts(p.has,x.x,columns) }
   // Out of chips: where the stacks stood there's room for new ones, as many as everybody starts with, and whoever has some can put
   // them there.
   const EMPTY = () => ([['k', 4], ['r', 8], ['w', 10], ['w', 10]] as const).map(([k, n]) => `<i class="col">${partly(k, 0, n)}</i>`).join('')
@@ -466,7 +467,7 @@ export function client() {
     // On a phone what they did or have stands in one place, over the place for their bet.
     const line = wide.matches || !s ? state : over ? said(s, h, p.chips) || state : state || what || aside(s, h, p.chips)
     return `<article data-k="${p.id}" data-id="${p.id}" class="patch rival ${waiting().includes(p.id) ? 'on' : ''} ${gone ? 'out' : ''} ${!p.on || broke ? 'absent' : ''}">
-      <div class="who"><div class="id" data-k="id"><span class="nm" data-k="nm"><h2>${idle(p) ? `<button data-do="who" data-arg="${p.id}" aria-expanded="${ui.who === p.id}">${esc(nm(p))}</button>` : esc(nm(p))}</h2><span class="by" data-k="by">${first(s, h) ? starts() : ''}${!wide.matches ? '' : state || (s && !over ? aside(s, h, p.chips) : '')}</span></span>${wide.matches || !line ? '' : `<span class="line" data-k="line">${line}</span>`}</div>${dealing() === p.id ? (deckReady() ? deck.replace('class="deck"', 'class="deck soon"') : deck) : ''}<p class="own" data-k="own"><span class="stock ${heaped(has) ? 'deep' : ''}" data-k="stock" style="${rows(p.chips || !between() ? has : [4, 8, 20], wide.matches ? 5 : 3)}">${p.chips || !between() ? stock(has, lifts(has, lifting(p.id))) : EMPTY()}</span>${worth(has) ? `<i class="cnt n" data-k="n">${worth(has)}</i>` : ''}</p></div>
+      <div class="who"><div class="id" data-k="id"><span class="nm" data-k="nm"><h2>${idle(p) ? `<button data-do="who" data-arg="${p.id}" aria-expanded="${ui.who === p.id}">${esc(nm(p))}</button>` : esc(nm(p))}</h2><span class="by" data-k="by">${first(s, h) ? starts() : ''}${!wide.matches ? '' : state || (s && !over ? aside(s, h, p.chips) : '')}</span></span>${wide.matches || !line ? '' : `<span class="line" data-k="line">${line}</span>`}</div>${dealing() === p.id ? (deckReady() ? deck.replace('class="deck"', 'class="deck soon"') : deck) : ''}<p class="own" data-k="own"><span class="stock ${heaped(has,columnsOf(p)) ? 'deep' : ''}" data-k="stock" style="${rows(p.chips || !between() ? has : [4, 8, 20], wide.matches ? 5 : 3,p.chips || !between() ? columnsOf(p) : undefined)}">${p.chips || !between() ? stock(has, lifting(p),false,NONE,{},columnsOf(p)) : EMPTY()}</span>${worth(has) ? `<i class="cnt n" data-k="n">${worth(has)}</i>` : ''}</p></div>
       <div class="lane"><div class="put" data-k="put">${!s ? '' : over ? (wide.matches ? said(s, h, p.chips) : '') + won(p.id) : on}</div></div>
       <div class="hand"><ul class="cards ${open ? 'open' : ''} ${end ? 'told' : ''}"${best && open ? ` aria-label="${esc(T.hand(best))}"` : ''} style="--us:${s ? Math.max(0, s.up.length + (open ? s.down.length : 0) - 1) : 0};--bs:${s && !open ? s.hidden - (s.up.length ? 0 : 1) : 0}">${cards}</ul></div></article>`
   }
@@ -530,10 +531,10 @@ export function client() {
     if (!o) Object.assign(ui, { bag: NONE, lift: {}, out: {}, fore: NONE, x: 0 })
     // What you let go of over somebody or over the pile is on its way. It's theirs as soon as your chips say so.
     // And what you still hold goes home first when your own chips change under you, or when it was a bet and your turn is over.
-    const h0 = ui.hand
-    if (h0 && (h0.has.join() !== me.has.join() || (h0.done && now > h0.until) || (h0.front && !h0.done && !o))) { ui.hand = null; if (grip?.kind === 'chip' || grip?.kind === 'fore') { grip = null; flag('') } }
-    if (o && ui.had !== me.has.join() && Object.keys(both(ui.out, ui.lift)).some(k => both(ui.out, ui.lift)[k] > Math.min(HIGH10, me.has[KINDS.indexOf(k[0])] - +k.slice(1) * HIGH10))) Object.assign(ui, { bag: NONE, lift: {}, out: {}, fore: NONE, x: 0 })
-    ui.had = me.has.join()
+    const h0 = ui.hand, columns = columnsOf(me), changed = (cols: Lift) => !!ui.had && Object.keys(cols).some(k => countAt(ui.had,k) !== countAt(columns,k))
+    if (h0 && (h0.has.join() !== me.has.join() || changed(h0.front ? ui.out : h0.cols) || (h0.done && now > h0.until) || (h0.front && !h0.done && !o))) { ui.hand = null; if (grip?.kind === 'chip' || grip?.kind === 'fore') { grip = null; flag('') } }
+    if (o && changed(both(ui.out,ui.lift))) Object.assign(ui, { bag: NONE, lift: {}, out: {}, fore: NONE, x: 0 })
+    ui.had = columns
     if (!picking && ui.card) ui.card = null
     if (!h) Object.assign(ui, { no: 0, sel: [], up: false })
     const rivals = round0(around)
@@ -615,7 +616,7 @@ export function client() {
       // The newest lies on top. The ones under it stick out to the right, so once the edges are up you can read them all.
       // They keep their places: the empty one on the left is for the last card.
       : [...down.keys()].sort((a: number, b: number) => (b > 1 ? 1 : 0) - (a > 1 ? 1 : 0) || a - b).map((i: number) => (faced ? card(down[i], { ...end?.(down[i]), at: h.faceUp ? leaves(S.me, true)(i, down.length - 1) : null }) : secret(down[i], i > 1 ? 0 : i + 1, leaves(S.me, true)(i, down.length - 1))))
-    const dead = lost(), gone1 = carried && !carried.front ? both(ui.out, carried.cols) : (ui.out as Lift), has1 = plus(me.has, wonBy(S.me), -1), stays = plus(has1, amount(gone1), -1), most = ui.most = (wide.matches ? 4 : 5) - has1.filter((n: number, i: number) => !n && has1.slice(i).some((x: number) => x)).length
+    const dead = lost(), gone1 = carried && !carried.front ? both(ui.out, carried.cols) : (ui.out as Lift), has1 = plus(me.has, wonBy(S.me), -1), stays = plus(has1, amount(gone1), -1), most = ui.most = (wide.matches ? 4 : 5) - columns.filter((row, i) => !row.length && columns.slice(i).some(x => x.length)).length
     const mine0 = !s || picking || !h.street ? '' : over && end ? said(s, h, me.chips) : s.folded ? `<em class="did">${T.did.fold}</em>` : over ? '' : aside(s, h, me.chips)
     // On your side of the pile: what you've bet, and at the end what you won. What you're laying out is beside it and nearer to you.
     const [on1, what1] = s && !over && h.street && !wide.matches ? bet(s, h, me.chips) : ['', ''], res = !s ? '' : over ? `<div class="put" data-k="put">${won(S.me)}</div>` : wide.matches ? '' : `<div class="side b" data-k="side${S.me}">${on1}${what1}</div>`
@@ -624,7 +625,7 @@ export function client() {
         <div class="lane" data-k="lane"><p class="say ${calling ? '' : 'calm'}" data-k="say">${say || mine0 || first(s, h) ? `<span class="by">${first(s, h) ? starts() : ''}${say ? `<b>${say}</b>` : mine0}</span>` : ''}${hint ? `<small>${hint}</small>` : ''}</p>
           <div class="spot" data-k="spot">${res}${need ? `<div class="need0 fore" data-k="need"${gap ? ' data-do="fill"' : ''}>${need}</div>` : ''}</div></div>
         <div class="hand" data-k="hand">${(choosing ? `<ul class="cards fan" data-k="fan">${s.down.map((c: number, i: number, l: Any) => (ui.sel.includes(c) ? `<li class="hole" data-k="h${i}" style="--f:${i - (l.length - 1) / 2}"></li>` : inHand(c, i - (l.length - 1) / 2, leaves(S.me, true)(i, 3)))).join('')}</ul>` : '') + (open ? `<ul class="cards ${kept.length || choosing ? 'pub' : 'all'} ${end ? 'told' : ''}" data-k="pub"${best ? ` aria-label="${esc(T.hand(best))}"` : ''}>${open}</ul>` : '') + (kept.length ? `<div class="kept" data-k="kept"><ul class="cards sec ${kept.length < 3 ? 'two' : ''} ${faced ? 'faced' : ''} ${end ? 'told' : ''}" data-k="sec">${kept.join('')}</ul>${faced || !down.some((c: Any) => c != null) ? '' : `<button class="touch" data-k="touch" data-do="peek" aria-pressed="${!!ui.up}" aria-label="${ui.up ? down.filter((c: Any) => c != null).map((c: number) => T.card(R[c >> 2], T.suitName[c & 3])).join(', ') : T.peek}"></button>`}</div>` : '')}</div>
-        <div class="purse" data-k="purse"><div class="stock" data-k="stock" style="${shape(me.chips || !between() ? has1 : [4, 8, 20], most)}">${me.chips || !between() ? stock(has1, ui.lift, true, NONE, HIGH10, gone1) : EMPTY()}</div>${worth(stays) ? `<i class="cnt n" data-k="n">${worth(stays)}</i>` : !me.chips && between() ? `<i class="cnt" data-k="n0">${T.broke}</i>` : ''}</div>
+        <div class="purse" data-k="purse"><div class="stock" data-k="stock" style="${shape(me.chips || !between() ? has1 : [4, 8, 20], most,me.chips || !between() ? columns : undefined)}">${me.chips || !between() ? stock(has1, ui.lift, true, NONE, gone1, columns) : EMPTY()}</div>${worth(stays) ? `<i class="cnt n" data-k="n">${worth(stays)}</i>` : !me.chips && between() ? `<i class="cnt" data-k="n0">${T.broke}</i>` : ''}</div>
         ${dealing() === S.me ? (S.deal && deckReady() ? deck.replace('<i class="deck"', `<button class="deck soon" data-do="deal" aria-label="${T.deal}"`).replace(/<\/i>$/, '</button>') : deck) : ''}</section>
       <nav data-k="bar" class="bar"><div class="keys" data-k="keys">${keys}</div></nav></main>`
   }
@@ -765,7 +766,11 @@ export function client() {
   // Where every chip is at this moment, also while it's in the air.
   function where() {
     const at = new Map<number, Any>()
-    for (const s of lying()) { const id = ledger.get(s.key); if (id != null) { const f = flying.get(id); at.set(id, f?.e.isConnected ? spot(f.e.querySelector('g.c').firstElementChild) : seat0(s.e)) } }
+    for (const s of lying()) { const id = ledger.get(s.key); if (id != null) {
+      const owner=s.g.startsWith('s:')?s.g.slice(2):s.g==='h'||s.g==='f'?S.me:null
+      if(owner && S.stackSources && S.players.find((p: Any)=>p.id===owner)?.columnReset?.includes(KINDS.indexOf(s.k))) { land(id); continue }
+      const f = flying.get(id); at.set(id, f?.e.isConnected ? spot(f.e.querySelector('g.c').firstElementChild) : seat0(s.e))
+    } }
     return at
   }
   // How near two places are: a chip that's needed somewhere comes from the nearest place that has one over.
@@ -946,15 +951,18 @@ export function client() {
   const settled = () => { const left = still - performance.now(), b = root.querySelector('.bar') as Any; if (!b) return; b.classList.toggle('wait', left > 0); for (const d of root.querySelectorAll('.deck')) d.classList.toggle('off', left <= 0 && d.classList.contains('soon')); clearTimeout(ui.calmed); if (left > 0) ui.calmed = setTimeout(() => { ui.fresh = performance.now(); settled() }, left + 10) }
 
   const root = doc.getElementById('app')!, box = doc.getElementById('box') as HTMLDialogElement
+  let recovering = false
   function draw() {
+    const recovered = recovering; recovering = false
     T = W[lang]
     doc.documentElement.lang = lang
     const seated = S?.me && S.players.some((p: Any) => p.id === S.me), t = doc.createElement('div')
     t.innerHTML = !S ? (key || solo ? `<main class="cloth door"><p class="patch">${ui.slow ? T.opening : ''}</p></main>` : title()) : S.sealed ? ended() : seated ? table() : ui.sent && !S.players.length ? '<main class="cloth door"></main>' : outside()
-    const was = ui.lie && Object.assign(ui.lie, { on: lie().on }), at0 = seated && ledger.size ? where() : new Map<number, Any>(), here0 = ui.here as string[] | undefined
+    const was = !recovered && ui.lie && Object.assign(ui.lie, { on: lie().on }), at0 = !recovered && seated && ledger.size ? where() : new Map<number, Any>(), here0 = ui.here as string[] | undefined
     const own = ui.own
     added = []
-    morph(root, Object.assign(t, { id: 'app' }))
+    if (recovered) root.replaceChildren(...t.childNodes)
+    else morph(root, Object.assign(t, { id: 'app' }))
     if (over0) { const b = slotOf(over0.col); if (b) paint(b, over0.n = Math.min(over0.n ?? 1, count0(b))); else over0 = null }
     if (seated) for (const e of root.querySelectorAll('.lane') as Any) snug(e)
     if (ui.thrown) for (const c of mineAll()) c.style.translate = ui.thrown
@@ -964,7 +972,7 @@ export function client() {
     // Only somebody who really sits down gets chips out of the case. Whoever comes back finds the table as it is.
     const came = !seated ? [] : here0 ? S.players.filter((p: Any) => !here0.includes(p.id)).map((p: Any) => 's:' + p.id) : ui.door ? ['s:' + S.me] : []
     ui.here = seated ? S.players.map((p: Any) => p.id) : undefined; ui.door = !!S && !seated
-    if (seated) { try { moveChips(doc.hidden ? new Map() : at0, doc.hidden ? [] : came) } catch (e) { console.error(e) } } else ledger = new Map()
+    if (seated) { try { moveChips(recovered || doc.hidden ? new Map() : at0, recovered || doc.hidden ? [] : came) } catch (e) { console.error(e) } } else ledger = new Map()
     // If a movement ever goes wrong, the table itself must still be right.
     if (was && lies && !doc.hidden) { try { rest(settle(was, lies).cards, was) } catch (e) { console.error(e) } }
     ui.lie = lies
@@ -1068,13 +1076,52 @@ export function client() {
   const PACE: Any = { check: 750, fold: 900, call: 1050, bet: 1150, raise: 1300 }
   // The table right after someone's move, before the turn passes on.
   function acted(a: Any, did: Any): Any {
-    return { ...a, options: null, skipIn: {}, deal: false, players: a.players.map((p: Any) => (p.id === did.id ? { ...p, chips: p.chips - worth(did.c) + worth(did.back), has: plus(plus(p.has, did.c, -1), did.back) } : p)), hand: { ...a.hand, pot: plus(plus(a.hand.pot, did.c), did.back, -1), just: did, turn: null, next: null, fresh: false, high: Math.max(a.hand.high, did.bet), by: did.k === 'bet' || did.k === 'raise' ? did.id : a.hand.by, seats: a.hand.seats.map((x: Any) => (x.id === did.id ? { ...x, last: did, bet: did.bet, put: plus(plus(x.put ?? NONE, did.c), did.back, -1), ...(did.k === 'fold' ? { folded: true, ...(did.id === a.me ? {} : { up: [], hidden: 0 }) } : {}) } : x)) } }
+    return { ...a, options: null, skipIn: {}, deal: false, players: a.players.map((p: Any) => (p.id === did.id ? { ...p, chips: p.chips - worth(did.c) + worth(did.back), has: plus(plus(p.has, did.c, -1), did.back), columns: a.stackSources && p.columns && addStacks(removeStacks(stackLayout(p.has,p.columns),did.source ?? chooseStacks(stackLayout(p.has,p.columns),did.c) ?? {}),did.back) } : p)), hand: { ...a.hand, pot: plus(plus(a.hand.pot, did.c), did.back, -1), just: did, turn: null, next: null, fresh: false, high: Math.max(a.hand.high, did.bet), by: did.k === 'bet' || did.k === 'raise' ? did.id : a.hand.by, seats: a.hand.seats.map((x: Any) => (x.id === did.id ? { ...x, last: did, bet: did.bet, put: plus(plus(x.put ?? NONE, did.c), did.back, -1), ...(did.k === 'fold' ? { folded: true, ...(did.id === a.me ? {} : { up: [], hidden: 0 }) } : {}) } : x)) } }
+  }
+  // Somebody else's act may need the very stack the player has taken chips from.
+  // Let those chips reach home on the old table before applying that act, so the
+  // accepted move can take its actual source instead of refilling the wrong stack.
+  function returnBefore(m: Any) {
+    const h=ui.hand, p=m.players.find((p: Any)=>p.id===S?.me)
+    if(!S?.stackSources || !m.stackSources || !p?.columns || ui.sent || h?.done) return 0
+    const ownBet=m.hand?.just?.id===S.me && m.hand?.just!==S.hand?.just || m.hand?.n!==S.hand?.n && m.hand?.did?.id===S.me
+    const ownNews=m.news?.n!==S.news?.n && m.news?.who===S.me
+    if(ownBet||ownNews) return 0
+    const selected=both(both(ui.out,ui.lift),h&&!h.front?h.cols:{})
+    if (!Object.keys(selected).length || (!Object.keys(selected).some(k=>countAt(ui.had,k)!==countAt(p.columns,k)) && !(h && h.has.join()!==p.has.join()))) return 0
+    Object.assign(ui,{bag:NONE,lift:{},out:{},fore:NONE,x:0,hand:null,own:true})
+    if(grip?.kind==='chip'||grip?.kind==='fore') { grip=null;flag('') }
+    shout({t:'hold',x:NONE,source:currentSource(myColumns(),{})})
+    draw()
+    if(landed) { still=Math.max(still,performance.now()+landed);settled() }
+    return landed
+  }
+  const changedGeneration = (before: Any, after: Any) => !!before && (!!before.stackSources !== !!after.stackSources || !!after.stackSources && before.stackGeneration !== after.stackGeneration)
+  function recoverTable(m: Any) {
+    clearTimeout(beat); beat=0; steps=[]
+    for (const id of [...flying.keys()]) land(id)
+    for (const anim of root.getAnimations({subtree:true})) anim.cancel()
+    for (const anim of air.getAnimations({subtree:true})) anim.cancel()
+    air.replaceChildren()
+    grip=null; over0=null; peel=null; letUp(); down.clear(); moved=true; flag('')
+    Object.assign(ui,{bag:NONE,lift:{},out:{},fore:NONE,x:0,hand:null,held:null,looks:{},card:null,sel:[],up:false,thrown:'',top:null,stacked:undefined,had:undefined,own:false})
+    still=0; clearTimeout(ui.calmed)
+    newest=m; S=m; recovering=true; draw()
   }
   function play(m: Any) {
+    if (changedGeneration(newest,m)) return recoverTable(m)
     const a = newest?.hand, b = m.hand, same = a && b && a.no === b.no
+    // A legacy writer can tell us the new total but not the old stack source.
+    // Start from what is known now; do not invent the missing journey.
+    if (newest && m.stackSources && m.players.some((p: Any)=>p.columnReset?.length)) { clearTimeout(beat); beat=0;steps=[];newest=m;S=m;draw();return }
     const still = { options: null, pay: null, skipIn: {}, deal: false, landing: true }
     // Nobody decided anything: chips were changed, or someone's connection came or went.
-    if (same && a.n === b.n && a.street === b.street && a.due === b.due && !!a.over === !!b.over) { newest = m; if (beat) steps[steps.length - 1] = [m, 0, steps.at(-1)?.[2]]; else { S = m; draw() } return }
+    if (same && a.n === b.n && a.street === b.street && a.due === b.due && !!a.over === !!b.over) {
+      newest = m
+      if (beat) steps[steps.length - 1] = [m, 0, steps.at(-1)?.[2]]
+      else { const delay=returnBefore(m); if(delay) { steps.push([m,0]);beat=setTimeout(()=>{beat=0;next()},delay) } else { S=m;draw() } }
+      return
+    }
     // Not looking, a new hand, or something missed: go straight to how things are.
     if (doc.hidden || !same || a.over || b.street > a.street + 1 || b.n > a.n + 2) {
       clearTimeout(beat); steps = []
@@ -1082,7 +1129,7 @@ export function client() {
       if (newest && !doc.hidden && !same && b?.changed?.length && !b.street) {
         const has = Object.fromEntries(newest.players.map((p: Any) => [p.id, p.has]))
         for (const { id, change: x } of b.changed) if (has[id] && has[x.who]) { has[id] = plus(plus(has[id], x.give, -1), x.get); has[x.who] = plus(plus(has[x.who], x.get, -1), x.give) }
-        steps.push([{ ...newest, ...still, players: newest.players.map((p: Any) => ({ ...p, has: has[p.id], chips: worth(has[p.id]) })) }, 1100])
+        steps.push([{ ...newest, ...still, players: newest.players.map((p: Any) => ({ ...p, has: has[p.id], chips: worth(has[p.id]), columns: packed(has[p.id]) })) }, 1100])
       }
       if (newest && !doc.hidden && !same && b && !b.street && !b.over) steps.push([{ ...m, ...still }, 500 + b.seats.length * 4 * DEAL + 640 + (a ? 760 : 0)])
     } else {
@@ -1090,20 +1137,22 @@ export function client() {
       // The table as it was before the pile went to anyone.
       let last = newest
       if (a.street > 0 && did && b.n > a.n) steps.push([(last = acted(newest, did)), did.allin ? 1700 : PACE[did.k] - (did.id === m.me ? 250 : 0)])
-      const kept = { ...m, ...still, players: m.players.map((p: Any) => { const x = last.players.find((q: Any) => q.id === p.id); return x ? { ...p, chips: x.chips, has: x.has } : p }) }
+      const kept = { ...m, ...still, players: m.players.map((p: Any) => { const x = last.players.find((q: Any) => q.id === p.id); return x ? { ...p, chips: x.chips, has: x.has, columns: x.columns } : p }) }
       // A new card for everyone: first it lands, then it shows who is highest, and then someone is asked to act.
       if (b.street > a.street) steps.push([{ ...kept, hand: { ...b, over: null, turn: null, next: null, pot: last.hand.pot } }, 500 + gone.length * NEXT + (b.over ? 900 : 0)])
       // The end. The cards turn over, each straight to where it belongs, with what they make and who won beside them. Everybody
       // gets to read that, and only then does the pile move.
       const back = b.over?.back && !b.over.swaps?.length ? b.over.back : null // chips nobody matched go home before the hands are read
-      if (b.over) steps.push([{ ...kept, players: back ? kept.players.map((p: Any) => (p.id === back.id ? { ...p, has: plus(p.has, back.c), chips: p.chips + back.n } : p)) : kept.players, hand: { ...b, pot: back ? plus(last.hand.pot, back.c, -1) : last.hand.pot, over: { ...b.over, still: true } } }, b.over.showdown ? 2200 : 700])
+      if (b.over) steps.push([{ ...kept, players: back ? kept.players.map((p: Any) => (p.id === back.id ? { ...p, has: plus(p.has, back.c), chips: p.chips + back.n, columns: addStacks(stackLayout(p.has,p.columns),back.c) } : p)) : kept.players, hand: { ...b, pot: back ? plus(last.hand.pot, back.c, -1) : last.hand.pot, over: { ...b.over, still: true } } }, b.over.showdown ? 2200 : 700])
     }
     newest = m
     steps.push([m, 0, steps.length > 0])
     if (!beat || steps.length === 1) { clearTimeout(beat); next() }
   }
   function next() {
-    const [m, ms] = steps.shift()!
+    const [m, ms, last] = steps.shift()!
+    const delay=returnBefore(m)
+    if(delay) { steps.unshift([m,ms,last]);beat=setTimeout(()=>{beat=0;next()},delay);return }
     S = m
     // Between two moves the light still passes from one person to the other.
     const hold = ms || (steps.length ? 550 : 0)
@@ -1162,7 +1211,10 @@ export function client() {
       clearTimeout(dead); dead = 0
       const m = JSON.parse(e.data)
       if (m.hi) return
-      if (m.held) { ui.held = m.held; if (S?.hand) draw(); return }
+      if (m.held) {
+        if (S?.stackSources ? m.held.generation !== S.stackGeneration : m.held.generation !== undefined && m.held.source) return
+        ui.held = m.held; if (S?.hand) draw(); return
+      }
       if (m.look) { ui.looks[m.look.id] = m.look; if (S?.hand) draw(); return }
       if (m.go) { ws = null; w.close(); return location.replace(`/t/${m.go}${location.search}`) } // you asked to play again
       if (m.no) {
@@ -1178,6 +1230,7 @@ export function client() {
       const t = performance.now(), again = !online
       online = true; tries = 0
       if (m.hand?.over?.stacked?.includes(m.me)) ui.stacked = undefined
+      if (asking && changedGeneration(newest,m) && (asking.source !== undefined || asking.move?.source !== undefined)) { asking=null; answered() }
       if (asking && (m.got === undefined || m.got === asking.i || (again && t - asking.at > 15e3))) asking = null
       else if (asking && again) w.send(JSON.stringify(asking))
       remember(m)
@@ -1186,6 +1239,10 @@ export function client() {
       for (const k in m.skipIn) m.skipIn[k] += t
       if (m.me) Object.assign(ui, { err: '', claim: '' })
       ui.sent = !!asking
+      if(ui.held && newest) {
+        const id=ui.held.id, before=newest.players.find((p: Any)=>p.id===id), after=m.players.find((p: Any)=>p.id===id)
+        if(!before||!after||before.has.join()!==after.has.join()||JSON.stringify(before.columns)!==JSON.stringify(after.columns)) ui.held=null
+      }
       if (m.news && m.news.n !== seenNews) {
         const say = seenNews && m.news.who !== m.me && T.news[m.news.k]
         seenNews = m.news.n
@@ -1268,8 +1325,12 @@ export function client() {
   const shout = (m: Any) => { if (ws?.readyState === 1) ws.send(JSON.stringify(m)) }
   // What lies in front of you and isn't said yet (`out`), and what a mouse holds just above its stack (`lift`), both by the stack it
   // came off. Everything else about them follows from that.
-  const hold = (out: Lift, lift: Lift = {}) => { ui.own = true; const fore = amount(out), bag = plus(fore, amount(lift)); Object.assign(ui, { out, lift, fore, bag, x: worth(bag) }); navigator.vibrate?.(8); shout({ t: 'hold', x: bag }); draw() }
+  const hold = (out: Lift, lift: Lift = {}) => { ui.own = true; const fore = amount(out), bag = plus(fore, amount(lift)); Object.assign(ui, { out, lift, fore, bag, x: worth(bag) }); navigator.vibrate?.(8); shout({ t: 'hold', x: bag, source: currentSource(myColumns(),both(out,lift)) }); draw() }
   const busy = () => performance.now() < still
+  const myColumns = (): StackLayout => columnsOf(S.players.find((p: Any) => p.id === S.me))
+  const staged = () => both(ui.out,ui.lift)
+  const carried = () => ui.hand?.front ? ui.out : ui.hand?.cols ?? {}
+  const paymentSource = (c: Mix) => { const columns=myColumns(), take=chooseStacks(columns,c,staged()); if (take) return currentSource(columns,take); hold({}); return currentSource(columns,chooseStacks(columns,c) ?? {}) }
   const mine = () => S.players.find((p: Any) => p.id === S.me).has as Mix, black = () => S.hand?.street !== 1
   // The chips still missing for the call: the outlines in front of you.
   const lacks = (n = Math.max(0, (S.options?.call ?? 0) - ui.x), left = plus(mine(), ui.bag, -1)) => { return exact(left, n, black()) ?? exact([99, 99, 99], n, black())! }
@@ -1310,9 +1371,9 @@ export function client() {
     fold: () => tell({ t: 'act', move: { k: 'fold' }, ...at() }),
     check: () => tell({ t: 'act', move: { k: 'check' }, ...at() }),
     // Chips you've already put forward count towards the call, and the rest is counted out of your stacks.
-    call() { const o = S.options, rest = ui.x && exact(plus(mine(), ui.bag, -1), o.call - ui.x, black()); return tell({ t: 'act', move: { k: 'call', ...(rest ? { c: plus(rest, ui.bag) } : {}) }, ...at() }) },
+    call() { const o = S.options, rest = ui.x && exact(plus(mine(), ui.bag, -1), o.call - ui.x, black()); return tell({ t: 'act', move: { k: 'call', ...(rest ? { c: plus(rest, ui.bag), source: paymentSource(plus(rest,ui.bag)) } : {}) }, ...at() }) },
     // A touch on the empty spots brings what's missing, when it's your turn.
-    fill() { const n = S.options.call - worth(ui.fore), left = plus(mine(), ui.fore, -1), c = lacks(n, left); if (n > 0) c.every((n, i) => n <= left[i]) ? hold(both(ui.out, off0(c, mine(), ui.out))) : (root.querySelector('.keys [data-do=swap]') as Any)?.click() },
+    fill() { const n = S.options.call - worth(ui.fore), left = plus(mine(), ui.fore, -1), c = lacks(n, left); if (n > 0) c.every((n, i) => n <= left[i]) ? hold(both(ui.out, off0(c, myColumns(), ui.out))) : (root.querySelector('.keys [data-do=swap]') as Any)?.click() },
     // Up and down on the keyboard: one more, one fewer.
     add(k: string, b: Any) { if (S.options && !busy()) grabbed(b, (ui.lift[b.dataset.col] ?? 0) + Math.max(1, ui.x < S.options.call ? lacks()[KINDS.indexOf(k)] : 1)); else hop(b) },
     // One of them comes back to your stack.
@@ -1324,8 +1385,8 @@ export function client() {
     },
     take(k: string) { const col = Object.keys(ui.lift).filter(c => c[0] === k).sort().at(-1); if (col) hold(ui.out, both(ui.lift, { [col]: 1 }, -1)); else go.unfore(k) },
     // All in, or as much as anyone could still match. It's one thing to say, so it's one press.
-    push() { const s = S.hand.seats.find((s: Any) => s.id === S.me); for (let n = S.options.max - s.bet; n > 0; n--) { const c = exact(mine(), n, black()); if (c) return tell({ t: 'act', move: n > S.options.call ? { k: 'raise', to: s.bet + n, c } : { k: 'call', c }, ...at() }) } },
-    raise() { learn('bet'); return tell({ t: 'act', move: { k: 'raise', to: S.hand.seats.find((s: Any) => s.id === S.me).bet + ui.x, c: ui.bag }, ...at() }) },
+    push() { const s = S.hand.seats.find((s: Any) => s.id === S.me); for (let n = S.options.max - s.bet; n > 0; n--) { const c = exact(mine(), n, black()); if (c) return tell({ t: 'act', move: n > S.options.call ? { k: 'raise', to: s.bet + n, c, source: paymentSource(c) } : { k: 'call', c, source: paymentSource(c) }, ...at() }) } },
+    raise() { learn('bet'); return tell({ t: 'act', move: { k: 'raise', to: S.hand.seats.find((s: Any) => s.id === S.me).bet + ui.x, c: ui.bag, source: currentSource(myColumns(),staged()) }, ...at() }) },
     swap(what: string) { const [k, who] = what.split(' '); hold({}); return tell({ t: 'swap', k: +k, with: who }) },
     reset() { box.close(); return tell({ t: 'reset' }) }, deal: () => tell({ t: 'deal', v: S.v }),
     skip: (id: string) => (ui.skip === id ? tell({ t: 'skip', id, ...at() }) : soft('skip', id, 4000)), claim: (id: string) => tell({ t: 'claim', id }), ask(id: string) { ui.err = ''; ui.claim = id; draw() }, remove: (id: string) => tell({ t: 'remove', id }),
@@ -1558,17 +1619,32 @@ export function client() {
     const swap = (at: string, has: Mix, by: string): Offer | null => {
       if (by === 'pot' && c[0] && h.street < 2 && S.players.some((p: Any) => p.id !== S.me && gives(p.has, 0))) return null
       const t = planExchange(c, has, mine())
-      return t ? { at, ok: true, get: t.get, say: `${T.change} ${pic(c)}<i>→</i>${pic(t.get)}`, act() { for (const k of t.by.slice(0, -1)) shout({ t: 'swap', k, with: by, fromWon }); tell({ t: 'swap', k: t.by.at(-1), with: by, fromWon }) } } : null
+      return t ? { at, ok: true, get: t.get, say: `${T.change} ${pic(c)}<i>→</i>${pic(t.get)}`, act() {
+        let layout=myColumns(), left={...carried()}
+        const moves = t.by.map(k => {
+          const [give,get] = SWAPS[k], take: Lift={}
+          KINDS.forEach((kind,j) => { let n=give[j]; for (const col of Object.keys(left)) if (col[0]===kind && n>0) { const count=Math.min(left[col],n); if(count) take[col]=count; n-=count } })
+          const source=currentSource(layout,take)
+          left=both(left,take,-1)
+          const after=removeStacks(layout,take), next=addStacks(after,get)
+          // A second exchange may use one of the chips just received in the first.
+          KINDS.forEach((kind,j)=>next[j].forEach((n,i)=>{ const got=n-(after[j][i]??0); if(got) left[`${kind}${i}`]=(left[`${kind}${i}`]??0)+got }))
+          layout=next
+          return { t:'swap',k,with:by,fromWon,source }
+        })
+        for (const move of moves.slice(0,-1)) shout(move)
+        return tell(moves.at(-1)!)
+      } } : null
     }
     const why = c.filter(n => n).length > 1 ? T.oneKind : c[2] % 10 ? T.ten : T.noChange
     const out: Offer[] = S.players.filter((p: Any) => p.id !== S.me).map((p: Any) => {
-      if (p.chips < 1 && (between() || !h.seats.some((x: Any) => x.id === p.id && !x.folded))) return sum < me.chips ? { at: p.id, ok: true, say: T.lend(sum + U), act: () => tell({ t: 'lend', to: p.id, c, fromWon }) } : { at: p.id, ok: false, say: '' }
+      if (p.chips < 1 && (between() || !h.seats.some((x: Any) => x.id === p.id && !x.folded))) return sum < me.chips ? { at: p.id, ok: true, say: T.lend(sum + U), act: () => tell({ t: 'lend', to: p.id, c, fromWon, source: currentSource(myColumns(),carried()) }) } : { at: p.id, ok: false, say: '' }
       return swap(p.id, plus(p.has, wonBy(p.id), -1), p.id) ?? { at: p.id, ok: false, say: '', why }
     })
     let pot: Offer | null = null
     if (o) {
       const { most, why: no } = limit(whole[0] ? 'k' : 'w'), sum = worth(whole), to = s.bet + sum
-      pot = sum < o.call && sum < me.chips ? null : sum > most ? { at: 'pot', ok: false, say: no } : { at: 'pot', ok: true, say: sum === me.chips ? `${T.allin} ${sum}${U}` : sum === o.call ? `${T.call} ${sum}${U}` : h.high ? T.raiseTo(to + U, h.high + U, to - h.high + U) : T.betGo(sum + U), act: () => tell({ t: 'act', move: sum === o.call ? { k: 'call', c: whole } : { k: 'raise', to, c: whole }, ...at() }) }
+      pot = sum < o.call && sum < me.chips ? null : sum > most ? { at: 'pot', ok: false, say: no } : { at: 'pot', ok: true, say: sum === me.chips ? `${T.allin} ${sum}${U}` : sum === o.call ? `${T.call} ${sum}${U}` : h.high ? T.raiseTo(to + U, h.high + U, to - h.high + U) : T.betGo(sum + U), act: () => tell({ t: 'act', move: sum === o.call ? { k: 'call', c: whole, source: currentSource(myColumns(),ui.hand?.front ? ui.out : both(ui.out,carried())) } : { k: 'raise', to, c: whole, source: currentSource(myColumns(),ui.hand?.front ? ui.out : both(ui.out,carried())) }, ...at() }) }
       pot ??= { at: 'pot', ok: false, say: T.short(o.call - sum + U) } // on your turn the pile is for putting in, and for nothing else
     } else if (h && !h.over) pot = swap('pot', sides(h).heap, 'pot') ?? { at: 'pot', ok: false, say: h.turn ? esc(T.turn(who(h.turn))) : '' }
     // The cloth in front of you: there they wait until you say so.
@@ -1585,13 +1661,18 @@ export function client() {
   // that has room, then in a new one. The stacks make room for it as they would.
   function coming(box: Any, get: Mix | null) {
     for (const e of box.querySelectorAll('.soon')) e.remove()
-    const has = plus(mine(), wonBy(S.me), -1)
-    box.setAttribute('style', shape(get ? plus(has, get) : has, ui.most))
-    if (get) KINDS.forEach((k, j) => {
-      let left = get[j]; const cols = [...box.querySelectorAll(`.slot[data-arg="${k}"]`)] as Any[], top = cols.at(-1), r = top ? count0(top) : 0
-      if (top && left && r < HIGH10) { const n = Math.min(HIGH10, r + left); top.querySelector('svg').insertAdjacentHTML('beforeend', `<g class="soon">${hollow(k, r, n, cols.length + 2, ' data-aim')}</g>`); left -= n - r }
-      const next = box.children[j] // each colour has its place, and a new stack of it stands last in there
-      for (; left > 0; left -= HIGH10) { const pic = `<span class="soon">${partly(k, 0, Math.min(HIGH10, left), 3, ' data-aim')}</span>`; top || next?.matches('span') ? next.insertAdjacentHTML('beforeend', pic) : next ? next.insertAdjacentHTML('beforebegin', pic) : box.insertAdjacentHTML('beforeend', pic) }
+    const has = plus(mine(),wonBy(S.me),-1), current=myColumns(), planned=get?addStacks(current,get):current
+    box.setAttribute('style',shape(get?plus(has,get):has,ui.most,planned))
+    if (!get) return
+    KINDS.forEach((k,j) => {
+      const cols=[...box.querySelectorAll(`.slot[data-arg="${k}"]`)] as Any[]
+      planned[j].forEach((n,i) => {
+        const r=current[j][i]??0
+        if(n===r) return
+        const col=cols[i]
+        if(col) col.querySelector('svg').insertAdjacentHTML('beforeend',`<g class="soon">${hollow(k,count0(col),count0(col)+n-r,i+3,' data-aim')}</g>`)
+        else { const next=box.children[j]; const pic=`<span class="soon">${partly(k,0,n,i+3,' data-aim')}</span>`; next?.matches('span')?next.insertAdjacentHTML('beforeend',pic):next?next.insertAdjacentHTML('beforebegin',pic):box.insertAdjacentHTML('beforeend',pic) }
+      })
     })
   }
   function announce(g: Any, over = true) {
@@ -1600,7 +1681,7 @@ export function client() {
       const o = l.find(o => o.at === p.id && o.ok), box = p.id === S.me ? root.querySelector('.purse .stock') : placeOf(p.id)?.querySelector('.own .stock')
       if (!box) continue
       if (p.id === S.me) coming(box, over && to?.get ? to.get : null)
-      else if (o || g.shown) { const on = over && to === o, has = plus(p.has, wonBy(p.id), -1); box.innerHTML = stock(has, on && o?.get ? lifts(has, o.get) : {}, false, over && o ? g.c : NONE); box.classList.toggle('here', !!on) }
+      else if (o || g.shown) { const on = over && to === o, has = plus(p.has, wonBy(p.id), -1); box.innerHTML = stock(has, on && o?.get ? lifts(has, o.get,columnsOf(p)) : {}, false, over && o ? g.c : NONE,{},columnsOf(p)); box.classList.toggle('here', !!on) }
     }
     const pot = l.find(o => o.at === 'pot' && o.ok), h = root.querySelector('.pot .heap') as Any, mine = S.options && root.querySelector(`[data-k="side${S.me}"]`) as Any
     if (mine) { const s = S.hand.seats.find((s: Any) => s.id === S.me), at = ui.bag, x = ui.x; if (over && pot) { ui.bag = g.all; ui.x = worth(g.all) } mine.innerHTML = staked(s, S.hand, 1e9).replaceAll('class="ghost"', over ? 'class="ghost" data-aim' : 'class="ghost"'); ui.bag = at; ui.x = x; mine.classList.toggle('here', !!(over && to && to === pot)) }
@@ -1714,8 +1795,7 @@ export function client() {
     g.fromWon = ui.stacked = S.hand.no
     ui.own = true
     draw()
-    const have = mine()[KINDS.indexOf(g.k)]
-    const col = `${g.k}${Math.ceil(have / HIGH10) - 1}`
+    const col = `${g.k}${myColumns()[KINDS.indexOf(g.k)].findLastIndex(n=>n>0)}`
     const w = slotOf(col).querySelector('.stack')!.getBoundingClientRect().width
     Object.assign(g, { kind: 'chip', col, n: 1, w })
     pick0(g, { [col]: 1 }, x, y)
@@ -1878,7 +1958,7 @@ export function client() {
     const b = (KEYS[k] ? root.querySelector(KEYS[k]) : null) as HTMLButtonElement | null
     if (b) { e.preventDefault(); moved = false; b.click() }
     else if (n >= 0 && root.querySelector('.choosing') && !(S.hand.seats.find((s: Any) => s.id === S.me)?.ready) && faces()[n] != null) go.mark(String(faces()[n]))
-    else if (k === 'ArrowUp' && S?.options) { e.preventDefault(); const l = root.querySelectorAll('.slot[data-arg=w]'); if (l.length) go.add('w', l[l.length - 1]) }
+    else if (k === 'ArrowUp' && S?.options) { e.preventDefault(); const l = root.querySelectorAll('.slot[data-arg=w][data-do=add]'); if (l.length) go.add('w', l[l.length - 1]) }
     else if (k === 'ArrowDown' && ui.bag[2]) { e.preventDefault(); go.take('w') }
   })
   // The ring round whatever has the focus is only for people moving about with Tab.
