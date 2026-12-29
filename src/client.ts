@@ -4,6 +4,7 @@ import interactjs from 'interactjs'
 import courts from '../art/courts.webp'
 import cuts from '../art/cuts.json'
 import recordings from '../art/tape.mp3'
+import { CASE, exact, NONE, plus, SWAPS, worth, type Chips as Mix } from './engine.ts'
 
 export function client() {
   type Any = any
@@ -199,16 +200,9 @@ export function client() {
   }
   const stack = (k: string, n: number, seed = 1, style = '', all = false, up = 0) => `<svg class="stack" data-k="${k}${seed}" viewBox="0 0 100 69" aria-hidden="true"${style ? ` style="${style}"` : ''}><ellipse data-k="s" cx="53" cy="43" rx="57" ry="34" fill="url(#shade)"/>${Array.from({ length: n }, (_, i) => chipAt(k, i, n, seed, all || up > 0 || i > n - 3, up, all)).join('')}</svg>`
   // Blacks, reds and whites. Nothing is worked out from an amount: what you see is what is really there.
-  type Mix = [number, number, number]
-  const KINDS = ['k', 'r', 'w'], VAL: Any = { k: 50, r: 10, w: 1 }, NONE: Mix = [0, 0, 0]
-  const worth = (c: Mix) => c[0] * 50 + c[1] * 10 + c[2], plus = (a: Mix, b: Mix, k = 1) => a.map((n, i) => n + k * b[i]) as Mix
+  const KINDS = ['k', 'r', 'w'], VAL: Any = { k: 50, r: 10, w: 1 }
   const least = (a: Mix, b: Mix) => a.map((n, i) => Math.max(0, Math.min(n, b[i]))) as Mix, more = (a: Mix, b: Mix) => a.map((n, i) => Math.max(0, n - b[i])) as Mix
   const list = (c: Mix) => c.flatMap((n, i) => Array(n).fill(KINDS[i])) as string[], one = (k: string) => KINDS.map(x => +(x === k)) as Mix
-  // Counts out an exact amount from the chips someone has, biggest first, or null when they'd have to change some.
-  function exact(has: Mix, n: number, black = true): Mix | null {
-    const k = black ? Math.min(has[0], Math.floor(n / 50)) : 0, r = Math.min(has[1], Math.floor((n - k * 50) / 10)), w = n - k * 50 - r * 10
-    return w <= has[2] ? [k, r, w] : null
-  }
   // Chips that are expected somewhere, and the ones that are there already. What's missing is the silhouette of the very chips that
   // will lie there: the right colour, as many as it takes, each in its own place. When one comes, it fills its place, and nothing
   // else moves. They stand in stacks by colour, as they'd be put down, and an empty stack fills from the table up.
@@ -308,7 +302,6 @@ export function client() {
   }
   const spread = (c: Mix) => Math.min(4.4, Math.max(2.2, 0.69 * Math.sqrt(Math.min(28, Math.max(...c)) + 1) + 1)).toFixed(2)
   // What is worth the same: a black and five reds, a red and ten whites, and back again.
-  const SWAPS: [Mix, Mix][] = [[[1, 0, 0], [0, 5, 0]], [[0, 1, 0], [0, 0, 10]], [[0, 0, 10], [0, 1, 0]], [[0, 5, 0], [1, 0, 0]]]
   let S: Any = null, ui: Any = { order: [], sel: [], lie: null, bag: [0, 0, 0], lift: {}, fore: [0, 0, 0], why: '', skip: '', hand: 0, x: 0, need: 0, looks: {}, sure: false, end: false, sent: false, note: '', draft: '' }
   let online = false, seenNews = 0, wasMine = false, soon: Any = 0
   const nm = (p: Any) => (p.name === '~me' ? T.me : p.name[0] === '~' ? T.bot(p.name.slice(1)) : p.name)
@@ -1209,7 +1202,7 @@ export function client() {
     if (k) { all.push({ get: [0, 5 * k, 0], by: times(0, k) }); if (k === 1) all.push({ get: [0, 4, 10], by: [0, 1] }) }
     if (r) { all.push({ get: [0, 0, 10 * r], by: times(1, r) }); if (r % 5 === 0) all.push({ get: [r / 5, 0, 0], by: times(3, r / 5) }) }
     if (w && w % 10 === 0) all.push({ get: [0, w / 10, 0], by: times(2, w / 10) })
-    const short = (get: Mix) => Math.min(...get.map((n, i) => (n ? own[i] / [4, 8, 20][i] : 9)))
+    const short = (get: Mix) => Math.min(...get.map((n, i) => (n ? own[i] / CASE[i] : 9)))
     return all.filter(x => x.get.every((n, i) => has[i] >= n)).sort((a, b) => short(a.get) - short(b.get))[0]
   }
   // Somebody else gets what you carry. The pile gets that and what you'd already taken.

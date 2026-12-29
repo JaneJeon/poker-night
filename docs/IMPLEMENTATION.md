@@ -110,7 +110,6 @@ Size, colour and tilt already mean something on a table (a smaller stack is fewe
 - **Only what is a type may be TypeScript in the server's files.** Node takes the types out and runs the rest: no `enum`, no `constructor(public x)`, and imports say `.ts`. `npm run lint` complains.
 - **Nothing is shown before the client has drawn the table** (`blocking="render"` in `vite.config.ts`), and the cloth is inside the styles, so there's no empty page first and no bare one. Keep it so when the client gets bigger.
 - **The page may only use what comes from its own server.** Its security policy (`src/server.ts`) allows no script, font or picture from anywhere else, and no script written into the page.
-- **The client carries a copy of a little chip arithmetic** (`exact`, `worth`, `SWAPS`). It could import the engine now, but doesn't yet. Keep the two the same.
 - **The stills hide your hand of four.** In the stills, the four cards you choose from sit mostly below the edge, because they rise when a pointer is near. That is the still, not a bug.
 - **Two engines.** Run the drag test in Firefox and WebKit. Every browser on an iPhone is WebKit, and it has laid things out differently from Chrome more than once.
 - **A mix is `[black, red, white]`**, and black is 50, not 100.
