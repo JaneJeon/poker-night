@@ -34,12 +34,25 @@ export function thingUnder(
 }
 
 /** The ground of stacks, with room for whole ones. */
-export function groundBox(g: StackGround): Box {
+export function groundBox(g: StackGround | HeapGround): Box {
+  if (g.is === 'heap') return heapBox(g)
   const columns = g.columns.black + g.columns.red + g.columns.white
   const height = g.size * 1.45
-  return { x: g.x, y: g.floor - height, width: columns * g.size * 1.05, height }
+  return {
+    x: g.x,
+    y: g.floor - height,
+    width: columns * g.size * (1 + 0.05),
+    height
+  }
 }
 const heapBox = (g: HeapGround): Box => {
+  if (g.flat)
+    return {
+      x: g.x - g.size * 2.3,
+      y: g.y - g.size * 0.6,
+      width: g.size * 4.6,
+      height: g.size
+    }
   return {
     x: g.x - g.size * 1.9,
     y: g.y - g.size * 1.1,

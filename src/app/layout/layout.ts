@@ -27,6 +27,8 @@ export interface HeapGround {
   /** The middle of it. */
   x: number
   y: number
+  spread?: { x: number; y: number }
+  flat?: boolean
 }
 /** Ground for cards in a row. */
 export interface CardGround {
@@ -43,13 +45,14 @@ export interface CardGround {
 /** One side of the table: a person's things and the words about them. */
 export interface Seat {
   name: Box
+  tags?: Box
   stacks: StackGround
   count: Box
   /** A word beside a place that can be freed. */
   placeAction?: Box
   /** Start over stands beside the lending outline. */
   outAction?: Box
-  bet: StackGround
+  bet: StackGround | HeapGround
   /** What they said, by their bet. */
   word: Box
   won: HeapGround
@@ -65,6 +68,8 @@ export interface Seat {
 export interface MySeat extends Seat {
   cloth: StackGround
   clothCount: Box
+  wordAfterBet?: boolean
+  pickName?: Box
 }
 export interface Layout {
   width: number

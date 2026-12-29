@@ -39,6 +39,7 @@ export function Labels() {
       {table.players.map(p => {
         const wordsHere = byName(p.id)
         const own = p.id === table.me
+        const seat = seats[p.id]
         const name = nameOrYourLine(
           own ? '' : displayName(words, p.name),
           wordsHere,
@@ -47,10 +48,18 @@ export function Labels() {
         const tags = wordsHere
           .filter(l => !STANDS_FOR_YOUR_NAME.has(l.word.say))
           .map(l => text(words, l.word))
+        const separate = seat.tags
+        const nameBox =
+          own && mine.pickName && wordsHere.some(l => l.word.say === 'pickTwo')
+            ? mine.pickName
+            : seat.name
         return (
           <div key={p.id}>
-            {(name || tags.length > 0) && (
-              <Label box={seats[p.id].name} plain={[name, ...tags].join(' ')}>
+            {(name || (!separate && tags.length > 0)) && (
+              <Label
+                box={nameBox}
+                plain={[name, ...(!separate ? tags : [])].join(' ')}
+              >
                 {name && (
                   <span
                     className={waitedFor.includes(p.id) ? 'name lit' : 'name'}
@@ -58,14 +67,24 @@ export function Labels() {
                     {name}
                   </span>
                 )}
+                {!separate &&
+                  tags.map(tag => (
+                    <span key={tag} className="tag">
+                      {tag}
+                    </span>
+                  ))}
+              </Label>
+            )}
+            {separate && tags.length > 0 && (
+              <Label box={separate} plain={tags.join(' ')}>
                 {tags.map(tag => (
-                  <span key={tag} className="tag">
+                  <span key={tag} className="tag row-tag">
                     {tag}
                   </span>
                 ))}
               </Label>
             )}
-            <Count box={seats[p.id].count} place={`stacks:${p.id}`} />
+            <Count box={seat.count} place={`stacks:${p.id}`} />
           </div>
         )
       })}
@@ -76,13 +95,17 @@ export function Labels() {
             ? all.find(rank => rank.at === 'cards' && rank.who === l.who)
             : undefined
         const rank = hand && text(words, hand.word)
+        const afterBet =
+          l.at === 'bet' && l.who === layout.me && layout.mine.wordAfterBet
+        const fixed = boxOf(layout, l)
+        const box = afterBet ? besideBet(layout, things, fixed) : fixed
         return (
           <Label
             key={`${l.at} ${l.who} ${l.word.say}`}
-            box={boxOf(layout, l)}
+            box={box}
             plain={rank ? `${rank}  ${word}` : word}
             center={
-              l.who && (l.at === 'bet' || l.at === 'won')
+              !afterBet && l.who && (l.at === 'bet' || l.at === 'won')
                 ? groupCenter(layout, things, `${l.at}:${l.who}`)
                 : undefined
             }
@@ -131,6 +154,18 @@ function groupCenter(
   things: Things,
   place: ChipPlace
 ): number | undefined {
+  const edges = groupEdges(layout, things, place)
+  return edges && (edges.left + edges.right) / 2
+}
+
+function besideBet(layout: Layout, things: Things, box: Box): Box {
+  const edges = groupEdges(layout, things, `bet:${layout.me}`)
+  if (!edges) return box
+  const x = Math.max(box.x, edges.right + layout.mine.bet.size * 0.12)
+  return { ...box, x, width: Math.max(0, box.x + box.width - x) }
+}
+
+function groupEdges(layout: Layout, things: Things, place: ChipPlace) {
   const chips = chipsIn(things, place)
   if (!chips.length) return undefined
   const boxes = chips.map(chip =>
@@ -142,11 +177,10 @@ function groupCenter(
       raised: false
     })
   )
-  return (
-    (Math.min(...boxes.map(b => b.x)) +
-      Math.max(...boxes.map(b => b.x + b.width))) /
-    2
-  )
+  return {
+    left: Math.min(...boxes.map(b => b.x)),
+    right: Math.max(...boxes.map(b => b.x + b.width))
+  }
 }
 
 /** Counts the chips of the one place it stands by: the ones that have landed there. */

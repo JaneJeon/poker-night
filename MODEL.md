@@ -111,6 +111,8 @@ The deck lies with the dealer for the whole hand, then goes to the winner. It is
 
 On an upright phone, the full card rows of the other people, your deck spot and the outer betting buttons share one right margin. The deck spot is the right edge of your card and deck group. Empty card and colour spots keep their places.
 
+With four people on a phone, the owner's cards leave room for two complete rows of their stocks. Their paid chips form a shallow pile on their side of the middle, with the word for their bet beside it. Their unsaid chips still lie in front of their own place. The owner's betting turn is lit beside their stocks, and the choosing word stands over the two card spots.
+
 ## The room and its paper
 
 At home there is a case, a table and a piece of paper. The app has the same three, and does the dull parts by itself: counting, writing, and putting chips away.

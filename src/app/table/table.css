@@ -36,6 +36,12 @@
   border-radius: 0.2em;
   font-size: 0.72em;
 }
+.row-tag {
+  font-size: 0.9em;
+}
+.row-tag:first-child {
+  margin-left: 0;
+}
 .said {
   font-weight: 600;
 }

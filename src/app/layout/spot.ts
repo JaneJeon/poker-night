@@ -121,17 +121,22 @@ const SWIRL: Record<Kind, { turn: number; out: number }> = {
 }
 /** Pushed together, higher in the middle. Every spot is fixed, so when more come in, nothing that lies there moves. */
 function inHeap(g: HeapGround, { kind, spot }: Lying): Spot {
-  const flat = spot % LAYER
-  const layer = Math.floor(spot / LAYER)
+  // A shallow paid pile can spread forty chips of one colour in its first layer.
+  const perLayer = g.flat ? 40 : LAYER
+  const flat = spot % perLayer
+  const layer = Math.floor(spot / perLayer)
   const { turn, out } = SWIRL[kind]
   const angle = flat * GOLDEN + turn
-  const far = 0.3 * Math.sqrt(flat + out)
-  const lower = kind === 'white' ? 0 : 0.3 // blacks and reds lie on the whites
-  const up = layer * 0.2 + Math.max(0, 1.1 - far) * 0.16 + lower
-  const down = far * 0.52 * Math.sin(angle)
+  const far = 0.3 * Math.sqrt(flat + out) * Math.sqrt(LAYER / perLayer)
+  const lower = g.flat || kind === 'white' ? 0 : 0.3 // blacks and reds lie on the whites
+  const up =
+    layer * (g.flat ? RISE / 100 : 0.2) +
+    Math.max(0, 1.1 - far) * (g.flat ? 0.035 : 0.16) +
+    lower
+  const down = far * 0.52 * Math.sin(angle) * (g.spread?.y ?? 1)
   const height = CHIP_HEIGHT / 100
   return chipBox(
-    g.x + g.size * (far * 1.15 * Math.cos(angle) - 0.5),
+    g.x + g.size * (far * 1.15 * Math.cos(angle) * (g.spread?.x ?? 1) - 0.5),
     g.y + g.size * (down - up - height / 2),
     g.size,
     100 + Math.round(up * 60 + down * 10)
