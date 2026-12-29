@@ -1650,7 +1650,16 @@ export function client() {
       const o = l.find(o => o.at === p.id && o.ok), box = p.id === S.me ? root.querySelector('.purse .stock') : placeOf(p.id)?.querySelector('.own .stock')
       if (!box) continue
       if (p.id === S.me) coming(box, over && to?.get ? to.get : null)
-      else if (o || g.shown) { const on = over && to === o, has = plus(p.has, wonBy(p.id), -1); box.innerHTML = stock(has, on && o?.get ? lifts(has, o.get) : {}, false, over && o ? g.c : NONE); box.classList.toggle('here', !!on) }
+      else if (o || g.shown) {
+        const on = over && to === o, has = plus(p.has, wonBy(p.id), -1)
+        // The offered return also lifts the top chips. Some may already be lifted by their owner,
+        // so draw each chip once and keep the owner's other lifts visible.
+        const up = lifts(has, lifting(p.id))
+        for (const [col, n] of Object.entries(on && o?.get ? lifts(has, o.get) : {}))
+          up[col] = Math.max(up[col] ?? 0, n)
+        box.innerHTML = stock(has, up, false, over && o ? g.c : NONE)
+        box.classList.toggle('here', !!on)
+      }
     }
     const pot = l.find(o => o.at === 'pot' && o.ok), h = root.querySelector('.pot .heap') as Any, mine = S.options && root.querySelector(`[data-k="side${S.me}"]`) as Any
     if (mine) { const s = S.hand.seats.find((s: Any) => s.id === S.me), at = ui.bag, x = ui.x; if (over && pot) { ui.bag = g.all; ui.x = worth(g.all) } mine.innerHTML = staked(s, S.hand, 1e9).replaceAll('class="ghost"', over ? 'class="ghost" data-aim' : 'class="ghost"'); ui.bag = at; ui.x = x; mine.classList.toggle('here', !!(over && to && to === pot)) }

@@ -15,6 +15,8 @@ import {
   redPositions,
   holdOffTurn,
   heldBy,
+  losePeekRelease,
+  describePeople,
   type Seat
 } from './four-person.ts'
 
@@ -81,6 +83,7 @@ test('four independent seats in an ordinary mixed evening @phone', async ({
       'ko'
     )
   ]
+  const missingRelease = await losePeekRelease(seats[1])
   for (const s of seats) watch(s)
   const host = seats[0]
   const waitAll = async (fn: (s: Seat) => boolean) =>
@@ -110,17 +113,7 @@ test('four independent seats in an ordinary mixed evening @phone', async ({
     await waitAll(
       s => s.seen!.players.length === 4 && s.seen!.players.every(p => p.on)
     )
-    fact(
-      'four fictional people in the actual room',
-      seats.map(s => ({
-        seat: s.title,
-        players: s.seen!.players.map(p => ({
-          name: p.name,
-          chips: p.chips,
-          on: p.on
-        }))
-      }))
-    )
+    describePeople(seats)
     await stills(seats, info, '02-all-sitting')
     await press(host, w(host).deal, 'deal')
     await waitAll(s => s.seen!.hand?.street === 0)
@@ -181,9 +174,17 @@ test('four independent seats in an ordinary mixed evening @phone', async ({
     for (const s of seats.filter(s => s !== old))
       await expect.poll(() => peerPeek(s, old)).toBe(2)
     await stills(seats, info, '07-legacy-peek-held')
+    missingRelease.start()
     await old.page.locator('.me .touch').click()
+    await expect.poll(missingRelease.count).toBe(1)
+    await expect(old.page.locator('.me .sec li.up')).toHaveCount(0)
     for (const s of seats.filter(s => s !== old))
       await expect.poll(() => peerPeek(s, old)).toBe(0)
+    missingRelease.stop()
+    fact(
+      'all three receivers flattened the legacy peek when its release message was lost',
+      true
+    )
 
     await press(host, w(host).deal, 'deal')
     await waitAll(s => s.seen!.hand!.street === 1)
@@ -216,6 +217,7 @@ test('four independent seats in an ordinary mixed evening @phone', async ({
     expect(
       moved.filter(c => before.some(b => b.id === c.id && b.y - c.y > 3))
     ).toHaveLength(1)
+    const heldOwnerBefore = await redPositions(waitingModern)
     const releaseOld = await holdOffTurn(waitingLegacy)
     await waitingLegacy.page.waitForTimeout(350)
     const both = await redPositions(modernObserver)
@@ -235,6 +237,20 @@ test('four independent seats in an ordinary mixed evening @phone', async ({
       await expect.poll(() => heldBy(s, waitingModern)).toBe(1)
       await expect.poll(() => heldBy(s, waitingLegacy)).toBe(1)
     }
+    fact('each holder sees the other while their own hands are occupied', {
+      legacyOwner: await heldBy(waitingLegacy, waitingModern),
+      modernOwner: await heldBy(waitingModern, waitingLegacy)
+    })
+    await expect.poll(() => heldBy(waitingLegacy, waitingModern)).toBe(1)
+    await expect.poll(() => heldBy(waitingModern, waitingLegacy)).toBe(1)
+    await expect
+      .poll(
+        async () =>
+          (await redPositions(waitingModern)).filter(c =>
+            heldOwnerBefore.some(b => b.id === c.id && b.y - c.y > 3)
+          ).length
+      )
+      .toBe(1)
     await waitingLegacy.page.waitForTimeout(1700) // the same lifted chips are still true after an initial lease
     const afterPause = await redPositions(modernObserver)
     expect(

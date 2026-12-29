@@ -295,3 +295,45 @@ export async function heldBy(observer: Seat, subject: Seat) {
         .locator(`.rival[data-id="${subject.seen!.me}"] .stock .pick`)
         .count()
 }
+
+export async function losePeekRelease(s: Seat) {
+  let drop = false
+  let missed = 0
+  await s.page.routeWebSocket(/\/ws\//, ws => {
+    const server = ws.connectToServer()
+    ws.onMessage(payload => {
+      if (drop && typeof payload === 'string') {
+        const say = JSON.parse(payload) as { t?: string; i?: number[] }
+        if (say.t === 'look' && say.i?.length === 0) {
+          missed++
+          return
+        }
+      }
+      server.send(payload)
+    })
+    server.onMessage(payload => ws.send(payload))
+  })
+  return {
+    start: () => {
+      drop = true
+    },
+    stop: () => {
+      drop = false
+    },
+    count: () => missed
+  }
+}
+
+export function describePeople(seats: Seat[]) {
+  fact(
+    'four fictional people in the actual room',
+    seats.map(s => ({
+      seat: s.title,
+      players: s.seen!.players.map(p => ({
+        name: p.name,
+        chips: p.chips,
+        on: p.on
+      }))
+    }))
+  )
+}
