@@ -3,7 +3,7 @@
 import * as E from '../src/engine'
 const rng = (seed: number) => (n: number) => { seed = (seed * 48271) % 2147483647; return seed % n }
 const out: { name: string; ask: string; view: unknown }[] = []
-const names: Record<string, string> = { me: 'Jane', mom: 'Mom', dad: 'Dad', sis: 'Sis' }
+const names: Record<string, string> = { me: 'Me', mom: 'Mom', dad: 'Dad', sis: 'Sis' }
 const on = () => true
 let t: E.Table
 const keep = (name: string, ask: string, extra: Record<string, unknown> = {}) => {

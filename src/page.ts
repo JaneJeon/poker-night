@@ -1,6 +1,6 @@
 // The page is this shell, the styles, and the client function above.
 //
-// Everything on screen is drawn from the family's own set, from Jane's photos of it: the plain
+// Everything on screen is drawn from the family's own set, from photos of it: the plain
 // off-white cotton they play on, the dice chips and the aluminium
 // case with black velvet. The cards are a modern casino deck: tall thin corner figures, big pips, the
 // traditional two-headed court cards, and a woven blue diamond back that runs to the edge. The cotton is the table. The case is the bottom of the

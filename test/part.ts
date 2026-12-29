@@ -1,7 +1,7 @@
 // One part of the table to try by hand, made of the app's own page, so it can never fall behind: bun test/part.ts OUT.html
 // It starts where it's your turn and somebody has bet. Everything runs in the page itself: the rules, and three simple others.
 import { PAGE } from '../src/page'
-const entry = `import * as E from '/home/claude/poker/src/engine'; import { choose, decide, STYLES } from '/home/claude/poker/src/bot'
+const entry = `import * as E from '${import.meta.dir}/../src/engine'; import { choose, decide, STYLES } from '${import.meta.dir}/../src/bot'
 const rng = (n: number) => Math.floor(Math.random() * n)
 let t: any, sock: any, timer: any
 const seat = ['me', '~0', '~1', '~2'], names = ['~me', 'Mom', 'Dad', 'Sis']
@@ -42,7 +42,7 @@ function others() {
 }`
 await Bun.write('/tmp/part-entry.ts', entry)
 const made = await Bun.build({ entrypoints: ['/tmp/part-entry.ts'], format: 'iife', minify: true, target: 'browser' }), js = (await made.outputs[0].text()).replaceAll('</script', '<\\/script')
-const art = Buffer.from(await Bun.file('/home/claude/poker/art/courts.webp').arrayBuffer()).toString('base64')
+const art = Buffer.from(await Bun.file(import.meta.dir + '/../art/courts.webp').arrayBuffer()).toString('base64')
 let page = PAGE.replaceAll('/art/ART.webp', `data:image/webp;base64,${art}`).replace(/\/art\/DOOR\.jpg/g, '')
 const at = page.indexOf('<script>'); if (at < 0) throw new Error('no script')
 page = page.slice(0, at) + `<script>${js}</script>` + page.slice(at)
