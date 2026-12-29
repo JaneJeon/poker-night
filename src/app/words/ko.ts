@@ -79,6 +79,8 @@ export const ko: Words = {
     connectionLost: '연결이 끊겼어요. 다시 연결하는 중이에요',
     noConnection: '인터넷 연결이 안 돼요. 다시 해 보세요.',
     tooManyRooms: '지금은 방을 더 만들 수 없어요.',
+    roomRateLimit:
+      '방을 너무 많이 만들었어요. 한 시간쯤 있다가 다시 해 보세요.',
     yourName: '이름',
     typeAName: '이름을 적어 주세요.',
     nameIsTaken: '이미 있는 이름이에요.',

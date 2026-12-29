@@ -13,6 +13,7 @@ export interface RoomWords {
   connectionLost: string
   noConnection: string
   tooManyRooms: string
+  roomRateLimit: string
 
   yourName: string
   typeAName: string

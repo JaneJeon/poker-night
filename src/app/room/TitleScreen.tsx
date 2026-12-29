@@ -29,10 +29,13 @@ export function TitleScreen(
     try {
       go(roomPath(await makeRoom()))
     } catch (e) {
+      const why = e instanceof Error ? e.message : ''
       setNotice(
-        e instanceof Error && e.message === 'full'
-          ? words.tooManyRooms
-          : words.noConnection
+        why === 'many'
+          ? words.roomRateLimit
+          : why === 'full'
+            ? words.tooManyRooms
+            : words.noConnection
       )
     }
   }
