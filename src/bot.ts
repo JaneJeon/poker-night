@@ -1,5 +1,5 @@
 // A practice opponent. It is handed the same view a person gets, so it can't see hidden cards.
-import { best, exact, rank, swap, type Move, type Rng, type Table, type view } from './engine'
+import { best, exact, needs, options, owes, player, rank, type Change, type Move, type Rng, type Table, type view } from './engine'
 
 export interface Style { loose: number; push: number; bluff: number } // each roughly 0 to 1
 export const STYLES: Style[] = [
@@ -35,30 +35,41 @@ function chance(v: View, me: string, rng: Rng, tries: number) {
   return won / tries
 }
 
-export function decide(v: View, me: string, style: Style, rng: Rng, tries = 60): Move {
-  const o = v.options!, h = v.hand!, roll = () => rng(1000) / 1000
-  const n = h.seats.filter(s => !s.folded).length
-  // Someone who raises probably has something, so every raise this round makes a bot more careful.
-  const raises = h.seats.filter(s => s.id !== me && s.last?.k === 'raise').length + (h.high > 20 ? 1 : 0)
-  const p = chance(v, me, rng, tries) * 0.82 ** raises, fair = 1 / n
-  const strong = p > fair * 1.35 + 0.05
-  const wants = roll() < (strong ? style.push + (p - fair) : style.bluff) * 0.4 ** raises
-  if (wants && o.max) {
-    const size = Math.round((h.sum + o.call) * (0.3 + 0.6 * roll()))
-    // Most raises at a family table are small. Big ones need a hand.
-    const to = Math.min(o.max, Math.max(o.min, h.high + (p > 0.75 || h.street === 3 ? size : Math.min(size, 1 + rng(10)))))
-    if (o.check || p > o.call / (h.sum + o.call) || roll() < 0.3) return { k: 'raise', to }
+// People at a family table bet round numbers of chips.
+const round = (n: number) => (n < 10 ? Math.max(1, Math.round(n)) : n < 50 ? Math.round(n / 5) * 5 : Math.round(n / 10) * 10)
+export function decide(v: View, me: string, style: Style, rng: Rng, tries = 90): Move {
+  const o = v.options!, h = v.hand!, s = h.seats.find(s => s.id === me)!, mine = v.players.find(p => p.id === me)!.chips, roll = () => rng(1000) / 1000
+  const n = h.seats.filter(s => !s.folded).length, others = h.seats.filter(s => s.id !== me && !s.folded)
+  // The more somebody puts in, the likelier it is that they have something. So a big bet makes a hand look worse than the cards
+  // alone say, and a raise on top of a raise even more so.
+  const raised = others.filter(s => s.last?.k === 'raise').length + (s.last ? 1 : 0), cost = o.call / Math.max(1, mine), dear = o.call / Math.max(4, h.sum)
+  const p = chance(v, me, rng, tries), felt = p * (1 - 0.16 * raised) * (1 - 0.3 * Math.min(1, dear)) * (1 - 0.25 * Math.min(1, cost * 1.4))
+  const edge = felt - 1 / n
+  // Betting: with a good hand, now and then without one, and hardly ever a third time in the same round.
+  const keen = edge > 0.12 ? 0.25 + style.push + edge : edge > 0.02 ? style.push * 0.35 : style.bluff
+  if (o.max && raised < 3 && roll() < keen * 0.4 ** raised) {
+    // A few chips at first, then up to about half of what's in the middle. Never much of their own stack unless the hand is very good.
+    const want = h.street === 1 ? 1 + rng(4) + (edge > 0.2 ? rng(5) : 0) : Math.max(2, h.sum * (0.15 + 0.35 * roll())), most = mine * (felt > 0.88 ? 1 : felt > 0.75 ? 0.35 : 0.14)
+    const to = Math.min(o.max, h.high + round(Math.min(want, Math.max(1, most - o.call))))
+    if (to >= o.min && to - s.bet <= Math.max(6, most)) return { k: 'raise', to }
   }
   if (o.check) return { k: 'check' }
-  const price = o.call / (h.sum + o.call)
-  return p + 0.12 * style.loose > price ? { k: 'call' } : { k: 'fold' }
+  // Calling: when it's cheap for what's in there. When it's most of what they have, only with a hand they'd be proud of.
+  const price = o.call / (h.sum + o.call), nerve = 0.1 * style.loose * (1 - Math.min(1, cost * 2))
+  const proud = p > 0.7 + 0.1 * (1 - style.loose) - 0.05 * (n - 2)
+  return cost < 0.3 ? (felt + nerve > price ? { k: 'call' } : { k: 'fold' }) : proud && p * 0.85 > price ? { k: 'call' } : { k: 'fold' }
 }
 
-// Changes chips with the case, one swap at a time, until an exact amount can be counted out. Only bots use this.
-export function fit(t: Table, id: string, n: number, black = true) {
-  for (;;) {
-    const { has } = t.players.find(p => p.id === id)!
-    if (exact(has, n, black)) return
-    swap(t, id, has[1] && (has[1] * 10 + has[2] >= n || !has[0]) ? 1 : 0)
+// How a bot does what it decided: the move itself, or first a chip it has to change, as a move of its own that everyone can see.
+// If nobody can change for a raise, it raises less. If that can't be either, it calls, with too big a chip if it must.
+export function carry(t: Table, id: string, move: Move): { move: Move; change: Change | null } {
+  const o = options(t, id)!, h = t.hand!, { has } = player(t, id), black = h.street > 1
+  if (move.k === 'raise') {
+    for (let to = move.to; to >= o.min; to--) {
+      const n = to - h.seats[h.turn].bet, c = exact(has, n, black), change = needs(t, id, n, black)
+      if (c || change) return { move: c ? { k: 'raise', to, c } : move, change }
+    }
+    move = { k: o.check ? 'check' : 'call' }
   }
+  return { move, change: move.k === 'call' ? needs(t, id, o.call, black) ?? owes(t, id)!.change : null }
 }

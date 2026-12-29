@@ -19,7 +19,8 @@ await p.addInitScript(() => {
     last = now
     const chips = [], cards = []
     for (const e of document.querySelectorAll('g.c')) { const at = where(e); if (e.closest('.keys,dialog') || !at || !see(e)) continue; const r = e.firstElementChild.getBoundingClientRect(); chips.push([e.dataset.c, r.x + r.width / 2, r.y + r.height / 2, r.width, at]) }
-    for (const e of document.querySelectorAll('.cards li:not(.gap),#air .card')) { const f = e.matches('li') ? e.firstElementChild : e; if (!see(f)) continue; const r = f.getBoundingClientRect(); if (r.width < 1) { cards.push([e.dataset.k ?? 'air', r.x, r.y, 0, 'edge']); continue } cards.push([e.dataset.k ?? 'air', r.x + r.width / 2, r.y + r.height / 2, r.width, where(e) || (e.closest('.rival,.me')?.dataset.k ?? 'air')]) }
+    // Every side of every card that can be seen, and where: B its back, F its face.
+    for (const e of document.querySelectorAll('.cards li:not(.gap),#air .card')) { const id = e.closest('.rival,.me')?.dataset.k ?? 'air', k = e.dataset.k ?? 'air'; for (const f of e.matches('li') ? e.querySelectorAll(':scope>.card:not(.edge,.old)') : [e]) { if (!see(f)) continue; const r = f.getBoundingClientRect(); cards.push([`${f.matches('.back') ? 'B' : 'F'} ${k}`, r.x + r.width / 2, r.y + r.height / 2, r.width, id]) } }
     const nums = [...document.querySelectorAll('.own .n,.purse .n')].map(e => [e.closest('.rival,.me').dataset.k, +e.textContent])
     const keys = [...document.querySelectorAll('.bar:not(.wait) .keys button:enabled')].map(e => e.dataset.do)
     film.push({ t: Math.round(now - t0), chips, cards, nums, keys, deck: (r => r && [r.x, r.y])(document.querySelector('.deck')?.getBoundingClientRect()) })
@@ -32,7 +33,7 @@ await p.goto(url); await p.waitForSelector('.me'); await w(1200)
 let played = 0, bets = 0
 for (const t0 = Date.now(); Date.now() - t0 < 200e3 * +hands; ) {
   await w(200)
-  if (await has('.keys [data-do=start]:enabled')) { if (played++ >= +hands) break; await w(500); await tap('.keys [data-do=start]'); continue }
+  if (await has('.keys [data-do=pot]:enabled') && !globalThis.over) { globalThis.over = 1; if (++played >= +hands) { await w(700); await tap('.keys [data-do=pot]'); await w(4200); break } } else if (!(await has('.keys [data-do=pot]'))) globalThis.over = 0
   for (const k of ['swap', 'ante', 'deal', 'show', 'pot', 'choose']) if (await has(`.keys [data-do=${k}]:enabled`)) { await w(500); await tap(`.keys [data-do=${k}]`) }
   if ((await has('.fan [data-do=mark]')) === 4) { await w(500); await tap('.fan li:nth-child(1) [data-do=mark]'); await w(500); await tap('.fan li:nth-child(2) [data-do=mark]'); }
   if (await has('.keys :is([data-do=call],[data-do=check]):enabled')) {
@@ -66,7 +67,13 @@ for (let i = 1; i < film.length; i++) {
     if (changing) continue
     if (gone.length) say('vanished', z.t, g(gone)); if (came.length) say('came from nowhere', z.t, g(came))
   }
-  for (const c of [...z.chips, ...z.cards]) { const s = c[3] / 2; if (c[1] < s * 0.2 || c[1] > w0 - s * 0.2 || c[2] < 0 || c[2] > h0) say('off the screen', z.t, `${c[0]} ${c[4]} at ${c[1] | 0},${c[2] | 0}`) }
+  // A card comes out of the deck, back first. Its face is only ever seen where its back was a moment ago.
+  if (a.deck && z.deck) for (const c of z.cards) {
+    const [side, id] = c[0].split(' '); if (id === 'air' || a.cards.some(d => d[0] === c[0] && d[4] === c[4])) continue
+    const other = a.cards.some(d => d[4] === c[4] && D(d, c) < 110 && (d[0].split(' ')[1] === id || (c[4] !== 'me' && d[0][0] === 'B'))), out = side === 'B' && Math.hypot(c[1] - a.deck[0], c[2] - a.deck[1]) < 330
+    if (!other && !out) say(side === 'F' ? 'a face before its card' : 'a card from nowhere', z.t, `${c[0]} ${c[4]}`)
+  }
+  for (const c of [...z.chips, ...z.cards.filter(c => c[3] > 1)]) { const s = c[3] / 2; if (c[1] < s * 0.2 || c[1] > w0 - s * 0.2 || c[2] < 0 || c[2] > h0) say('off the screen', z.t, `${c[0]} ${c[4]} at ${c[1] | 0},${c[2] | 0}`) }
   // The number beside someone's chips against the chips that are really there.
   for (const [id, n] of z.nums) { const real = z.chips.filter(c => c[4] === `stock:${id}`).reduce((s, c) => s + VAL[c[0]], 0), was = held.get(id); if (real !== n) { if (!was) held.set(id, { t: z.t, n, real }) } else if (was) { if (z.t - was.t > 130 && !marks.some(m => m[1] === 'swap' && was.t - m[0] > 0 && was.t - m[0] < 1200)) say('number and chips disagree', was.t, `${id} says ${was.n}, has ${was.real}, for ${z.t - was.t} ms`); held.delete(id) } }
   const move = z.chips.filter(c => c[4] === 'air').length || z.cards.some(c => c[4] === 'air') || z.cards.filter(c => a.cards.some(d => d[0] === c[0] && d[4] === c[4] && Math.abs(c[1] - d[1]) + Math.abs(c[2] - d[2]) > 4)).length

@@ -12,14 +12,15 @@ for (const [name, locale, width, height] of who) {
   await p.goto(url); await p.fill('#name', name); await p.click('form button'); await p.waitForSelector('.me'); all.push(p)
 }
 const name = p => p.who, last = p => p.msgs.at(-1), has = async (p, q) => (await p.locator(q).count()) > 0, tap = async (p, q, i = 0) => { try { await p.locator(q).nth(i).click({ timeout: 900 }); return true } catch { return false } }
-let done = 0, seen = 0, idle = Date.now(), pic = 0
+const counted = new Set(); let done = 0, seen = 0, idle = Date.now(), pic = 0
 while (done < +want) {
   let did = false
   for (const p of all) {
     const m = last(p), h = m?.hand
-    if (h?.over?.taken && h.no > seen) {
-      seen = h.no; done++; await wait(2600)
-      const sum = m.players.reduce((a, x) => a + x.chips, 0), st = m.players.reduce((a, x) => a + x.stacks, 0); n[h.over.showdown ? 'showdown' : 'folds']++; if (h.over.pots.length > 1) n.side++
+    if (h?.over && h.no > seen) { seen = h.no; p.end = m }
+    if (!h && p.end && p.end.hand.no === seen && !counted.has(seen)) {
+      const h = p.end.hand; counted.add(seen); done++; await wait(4600)
+      const m = last(p), sum = m.players.reduce((a, x) => a + x.chips, 0) + m.in.length, st = m.players.reduce((a, x) => a + x.stacks, 0); n[h.over.showdown ? 'showdown' : 'folds']++; if (h.over.pots.length > 1) n.side++
       if (sum !== st * 300) { n.bad++; console.log('CHIPS', sum, st * 300) }
       for (const q of all) { const mine = last(q).players.find(x => x.id === last(q).me).chips, on = (await has(q, '.purse .n')) ? +(await q.locator('.purse .n').innerText()) : 0, others = await q.locator('.own').evaluateAll(l => l.map(e => +(e.querySelector('.n')?.textContent ?? 0))), real = last(q).players.filter(x => x.id !== last(q).me).map(x => x.chips); if (on !== mine || others.slice().sort() + '' !== real.slice().sort() + '') { n.bad++; console.log('SCREEN', q.who, on, mine, others, real); await q.screenshot({ path: `/tmp/try/bad-${n.bad}.png` }) } }
       if (shots && pic < 12) for (const [i, q] of all.entries()) await q.screenshot({ path: `${shots}-${pic}-${i}.png` }); pic++
@@ -29,7 +30,7 @@ while (done < +want) {
     if (await has(p, on('[data-do=stack]'))) { if (await tap(p, on('[data-do=stack]'))) n.refill++; did = true }
     else if (await has(p, on('[data-do=swap]'))) { if (await tap(p, on('[data-do=swap]'))) n.swap++; did = true; await wait(900) }
     else if ((await p.locator('.fan [data-do=mark]').count()) > 2) { if (!(await tap(p, '.fan [data-do=mark]', r(3)))) console.log('could not take a card', name(p)); await wait(450); did = true }
-    else if (await has(p, on(':is([data-do=start],[data-do=ante],[data-do=pot],[data-do=choose],[data-do=show],[data-do=deal]:not(.no))'))) { await wait(360); did = await tap(p, on(':is([data-do=start],[data-do=ante],[data-do=pot],[data-do=choose],[data-do=show],[data-do=deal]:not(.no))')) }
+    else if (await has(p, on(':is([data-do=ante],[data-do=pot],[data-do=choose],[data-do=show],[data-do=deal]:not(.no))'))) { await wait(360); did = await tap(p, on(':is([data-do=ante],[data-do=pot],[data-do=choose],[data-do=show],[data-do=deal]:not(.no))')) }
     else if (await has(p, on(':is([data-do=check],[data-do=call],[data-do=raise])'))) {
       await wait(380); const x = r(100)
       if (x < 10 && (await has(p, on('[data-do=fold]')))) await tap(p, on('[data-do=fold]'))
