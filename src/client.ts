@@ -192,10 +192,11 @@ export function client() {
     const k = black ? Math.min(has[0], Math.floor(n / 50)) : 0, r = Math.min(has[1], Math.floor((n - k * 50) / 10)), w = n - k * 50 - r * 10
     return w <= has[2] ? [k, r, w] : null
   }
-  // Someone's own chips: stacks of ten, side by side, and what's left over in a last short one. Only a very big win
-  // makes them stand higher.
-  const piles = (c: Mix) => { let tall = 10; while (c.reduce((n, m) => n + Math.ceil(m / tall), 0) > 5) tall += 5; return tall }
-  const high = (c: Mix) => { const tall = piles(c); return Math.max(9, ...c.map(m => Math.min(m, tall) - 1)) }
+  // Someone's own chips: stacks of ten, side by side, and what's left over in a last short one. With more than five
+  // stacks they go up to twenty high, and after that they stand closer together. A chip never gets smaller.
+  const cols = (c: Mix, tall: number) => c.reduce((n, m) => n + Math.ceil(m / tall), 0)
+  const piles = (c: Mix) => [10, 15].find(t => cols(c, t) <= 5) ?? 20
+  const shape = (c: Mix) => { const tall = piles(c), n = cols(c, tall); return `--tall:${Math.max(9, ...c.map(m => Math.min(m, tall) - 1))};--over:${n > 5 ? ((n - 5) / (n - 1)).toFixed(3) : 0}` }
   function stock(c: Mix, slots?: (k: string, chips: string, n: number) => string) {
     const tall = piles(c)
     return KINDS.map((k, j) => {
@@ -280,11 +281,11 @@ export function client() {
 
   // In front of everyone is what they said last and the chips they put in for it, with their number beside them. While
   // the table waits for somebody, that's what it says there instead.
-  const word = (t: string, cls = '') => `<b class="word ${cls}" data-k="b1">${t}</b>`
+  const word = (t: string) => `<b class="word" data-k="b1">${t}</b>`
   const spotted = (s: Any, h: Any, chips: number) => {
     const lie = s.bet && !h.over ? `<span class="lies" data-k="lies"><span class="bet" data-k="bet">${laid(s.put)}</span><i class="cnt sum1" data-k="cnt">${s.bet}</i></span>` : '', me = s.id === S.me
     const now = !h.over && !h.hold && !s.folded && (h.street === 0 ? !s.ready : h.turn === s.id && !h.just)
-    return (s.folded ? word(T.did.fold) : h.over || h.hold ? '' : now ? (me ? '' : word(h.street ? T.think : T.picks, 'now')) : h.street === 0 ? (me ? '' : word(T.ready))
+    return (s.folded ? word(T.did.fold) : h.over || h.hold ? '' : now ? (me ? '' : word(h.street ? T.think : T.picks)) : h.street === 0 ? (me ? '' : word(T.ready))
       : s.last?.allin || chips < 1 ? word(T.allin) : s.last && (s.bet || s.last.k === 'check') ? word(T.did[s.last.k]) : '') + lie
   }
   // Between hands: whoever has put their white in has it lying in front of them.
@@ -306,7 +307,7 @@ export function client() {
     const did = !p.on ? T.off : p.away ? T.awayTag : best && open ? esc(tag(best)) : h && !s && !over && p.chips ? T.later : !p.chips && !(h && !over && s && !s.folded) && !isIn(p.id) ? T.broke : ''
     const left = p.chips - worth(up)
     return `<article data-k="${p.id}" class="patch rival">
-      <div class="who"><h2>${esc(nm(p))}</h2><p class="own" data-k="own"><span class="stock" data-k="stock" style="--tall:${high(p.has)}">${stock(plus(p.has, up, -1))}</span>${left ? `<i class="cnt n" data-k="n">${left}</i>` : ''}</p></div>
+      <div class="who"><h2>${esc(nm(p))}</h2><p class="own" data-k="own"><span class="stock" data-k="stock" style="${shape(p.has)}">${stock(plus(p.has, up, -1))}</span>${left ? `<i class="cnt n" data-k="n">${left}</i>` : ''}</p></div>
       <div class="lane"><div class="put" data-k="put">${did && !isIn(p.id) ? '' : isIn(p.id) ? white() : s ? spotted(s, h, p.chips) : ''}</div><div class="top" data-k="top">${worth(up) ? floating(up) : ''}</div>${did ? `<p class="did">${did}</p>` : ''}</div>
       <div class="hand">${dealing() === p.id ? deck : ''}<ul class="cards ${open ? 'open' : ''}" style="--us:${s ? Math.max(0, s.up.length + (open ? s.down.length : 0) - 1) : 0};--bs:${s && !open ? s.hidden - (s.up.length ? 0 : 1) : 0}">${cards}</ul></div></article>`
   }
@@ -370,7 +371,7 @@ export function client() {
     } else if (!h.hold) {
       if (o) {
         const all = me.chips === ui.x, raise = ui.x > o.call
-        say = ui.why || T.yourTurn; calling = true
+        say = ui.why || T.yourTurn; calling = !ui.why
         hint = ui.why || ui.sure ? '' : ui.x ? (knows('undo') ? '' : T.undo) : o.max && !knows('bet') ? (h.high ? T.howRaise : T.howBet) : knows('look') ? '' : T.look
         keys = btn('fold', ui.sure ? T.sure : T.fold, 'no') + (!ui.sure && !ui.x && o.max - h.high > 9 && h.street > 1 ? btn('push', me.chips + s.bet === o.max ? T.allin : T.most, 'no') : '') + (raise ? btn('raise', all ? `${T.allin} ${ui.x}` : h.high ? T.raiseTo(s.bet + ui.x, o.call, ui.x - o.call) : T.betGo(ui.x), 'go') : o.check ? btn('check', T.check, 'go') : btn('call', o.call === me.chips ? `${T.allin} ${o.call}` : `${T.call} ${o.call}`, 'go'))
         // Chips you've picked up but not bet yet float over the table. Tap one and it goes back.
@@ -404,7 +405,7 @@ export function client() {
       <section data-k="me" class="patch me">
         <div class="lane" data-k="lane"><p class="say ${calling ? '' : 'calm'}" data-k="say">${say ? `<b>${say}</b>` : ''}${hint ? `<small>${hint}</small>` : ''}</p><div class="put" data-k="put">${joined ? white() : s && !(s.folded && s.gone) ? spotted(s, h, me.chips) : ''}</div><div class="top" data-k="top">${top}</div></div>
         <div class="hand" data-k="hand" style="--g:${Math.max(0, open.length - 1)};--m:${Math.max(0, kept.length - 1)};--both:${open.length && kept.length ? 1 : 0}">${dealing() === S.me ? deck : ''}${old || (open.length ? `<ul class="cards ${kept.length ? 'pub' : 'all'}" data-k="pub">${open.join('')}</ul>` : '') + (kept.length ? `<div class="kept" data-k="kept"><ul class="cards sec" data-k="sec">${kept.join('')}</ul>${picking ? '' : `<button class="touch" data-k="touch" data-do="peek" aria-pressed="${!!ui.up}" aria-label="${ui.up ? s.down.map((c: number) => T.card(R[c >> 2], T.suitName[c & 3])).join(', ') : T.peek}"></button>`}</div>` : '')}</div>
-        <div class="purse" data-k="purse"><div class="stock" data-k="stock" style="--tall:${high(me.has)}">${stock(left, (k, chips, n) => `<button data-k="${k}" class="slot" data-do="add" data-arg="${k}" aria-label="${T.chip[k]} ${VAL[k]}, ×${n}">${chips}</button>`)}</div>${worth(left) ? `<i class="cnt n" data-k="n">${worth(left)}</i>` : ''}</div></section>
+        <div class="purse" data-k="purse"><div class="stock" data-k="stock" style="${shape(me.has)}">${stock(left, (k, chips, n) => `<button data-k="${k}" class="slot" data-do="add" data-arg="${k}" aria-label="${T.chip[k]} ${VAL[k]}, ×${n}">${chips}</button>`)}</div>${worth(left) ? `<i class="cnt n" data-k="n">${worth(left)}</i>` : ''}</div></section>
       <nav data-k="bar" class="bar"><div class="keys" data-k="keys">${keys}</div>${btn('sheet', T.sheet, 'menu')}</nav></main>`
   }
 
