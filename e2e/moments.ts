@@ -1,11 +1,11 @@
-// Plays one hand by the rules and keeps what one person would be sent at every moment that matters: bun test/moments.ts > file.json
+// Plays one hand by the rules and keeps what one person would be sent at every moment that matters. The stills (moments.spec.ts) and the measuring (fit.spec.ts) are made from these.
 // The pictures of all of them together are the quickest way to see whether the table says what it should.
-import * as E from '../src/engine'
+import * as E from '../src/engine.ts'
 const rng = (seed: number) => (n: number) => { seed = (seed * 48271) % 2147483647; return seed % n }
 const out: { name: string; ask: string; view: unknown }[] = []
 const names: Record<string, string> = { me: 'Me', mom: 'Mom', dad: 'Dad', sis: 'Sis' }
 const on = () => true
-let t: E.Table
+let t = E.newTable()
 const keep = (name: string, ask: string, extra: Record<string, unknown> = {}) => {
   const v: any = structuredClone(E.view(t, 'me', on)), h = t.hand
   out.push({ name, ask, view: { ...v, me: 'me', practice: false, was: null, skipIn: {}, deal: (E.playing(t) ? !!h!.due : t.players.length > 1) && t.dealer === 'me', ...extra } })
@@ -49,4 +49,4 @@ fresh(); t.players[1].name = '할아버지할머니'; t.players[2].name = 'Grand
 run(s1); show(); E.nextCard(t); if (turn() === 'mom') act({ k: 'raise', to: 3 }); until('me'); keep('Long names, and one of them is rich', 'Call or raise.', { practice: true })
 act({ k: 'call' }); while (E.playing(t)) { if (t.hand!.due) E.nextCard(t); else { const o = E.options(t, turn())!; act(o.check && o.max && t.hand!.street === 3 ? { k: 'raise', to: Math.min(o.max, 30) } : o.check ? { k: 'check' } : { k: 'call' }) } } keep('The end, with long names', 'Who won what?', { practice: true })
 fresh(); run(s1); show(); for (let i = 0; i < 3; i++) { E.nextCard(t); while (turn() && (i < 2 || turn() !== 'me')) act(i === 2 && E.options(t, turn())!.check && t.hand!.high === 0 ? { k: 'raise', to: 28 } : E.options(t, turn())!.check ? { k: 'check' } : { k: 'call' }) } keep('The last round, 28 to call', 'Look at the new card, then decide.')
-console.log(JSON.stringify(out))
+export { out as moments }

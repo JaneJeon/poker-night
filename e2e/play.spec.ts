@@ -1,30 +1,133 @@
-// Plays practice hands with a mouse and the space bar, without pictures. Says what went wrong, if anything.
-import { createRequire } from 'module'; const pw = createRequire(process.env.PLAYWRIGHT ?? '/opt/npm-tools/')('playwright')
-const b = await pw[process.env.B ?? 'webkit'].launch(), p = await (await b.newContext({ viewport: { width: 1520, height: 942 }, locale: 'en-US' })).newPage(), bad = []
-p.on('pageerror', e => bad.push('ERR ' + e.message)); p.on('console', m => m.type() === 'error' && bad.push('CON ' + m.text().slice(0, 300)))
-let last = null, start = null; const seen = [0, 0, 0]
-p.on('websocket', s => s.on('framereceived', f => { try { const m = JSON.parse(f.payload); if (m.no && typeof m.no === 'string') bad.push('server said no: ' + m.no); if (!m.players) return; last = m; const all = [0, 1, 2].map(i => m.players.reduce((n, x) => n + x.has[i], 0) + (m.hand && !m.hand.over ? m.hand.pot[i] : 0)); start ??= all; if (all.join() !== start.join()) bad.push(`chips changed: ${start} -> ${all}`) } catch {} }))
-const w = ms => p.waitForTimeout(ms), has = q => p.locator(q).count(), t0 = Date.now(), log = (...x) => console.log(((Date.now() - t0) / 1000).toFixed(1), ...x)
-await p.goto((process.env.BASE ?? 'http://localhost:3000/t/dev') + '/practice'); await p.waitForSelector('.me'); await w(1200)
-const point = async (kind, n) => { // points at the nth chip from the top of a stack, the way it lies once it's open
-  const s = p.locator(`.slot[data-arg=${kind}]`).last(), r = await s.locator('.stack').boundingBox(), x = r.x + r.width / 2; await p.mouse.move(700, 560); await w(30)
-  const top = await s.evaluate(e => e.querySelector('g.c:last-of-type').getBoundingClientRect().top); await p.mouse.move(x, top + 8); await w(150)
-  if (n > 1) { const y = await s.evaluate((e, n) => { const l = [...e.querySelectorAll('g.c')].reverse(); return l[n - 1].firstElementChild.getBoundingClientRect().bottom - 6 }, n); await p.mouse.move(x, y); await w(150) }
-  return +(await s.evaluate(e => e.style.getPropertyValue('--u')))
-}
-let tested = 0, hands = 0
-for (let i = 0; i < 2600 && hands < (+process.env.HANDS || 3); i++) {
-  if (await has('.bar:not(.wait) .keys [data-do=reset]')) { log('out of chips or won everything'); break }
-  if (await has('.choosing .fan') && !await has('.bar.wait')) { await w(900); await p.locator('.fan [data-do=mark]').nth(0).click(); await w(200); await p.locator('.fan [data-do=mark]').nth(1).click(); await p.keyboard.press(' '); await w(500); log('two picked and one Space:', await has('.choosing') ? 'NOT SENT' : 'sent'); if (await has('.choosing')) bad.push('space was swallowed'); continue }
-  if (await has('.bar:not(.wait) .keys [data-do=deal]')) { const over = !!last.hand?.over; if (over) { hands++; log('hand over:', (await p.locator('.cloth').innerText()).replace(/\s+/g, ' ').slice(0, 260)) } await w(450); await p.keyboard.press(' '); await w(400); continue }
-  if (await has('.bar:not(.wait) .keys :is([data-do=call],[data-do=check],[data-do=swap],[data-do=raise])')) {
-    await w(450)
-    if (tested === 0 && last.options?.max >= 3 && last.options.check) { tested = 1
-      const a = await point('w', 3); await p.mouse.down(); await p.mouse.up(); await w(250); const taken = await p.evaluate(() => document.querySelector('.keys .go')?.innerText); log('pointed at the 3rd, shows', a, '| button', taken?.replace(/\s+/g, ' ')); if (!taken?.includes(String(a))) bad.push('button and stack disagree'); await w(400)
-      const y = await point('r', 1); await p.mouse.down(); const q = await p.locator('.rival').nth(0).boundingBox(); await p.mouse.move(q.x + q.width / 2, q.y + q.height * .55, { steps: 6 }); await w(80); log('over a bot:', await p.evaluate(() => document.querySelector('#air .tag')?.innerText)); await p.mouse.up(); await w(900) ; continue }
-    if (tested < 2 && !last.options?.check) { tested = 2; const a = await point('w', Math.min(8, last.options.call)); log('to call', last.options.call, 'pointing shows', a) ; await p.mouse.down(); const z = await p.locator('.pot .heap').boundingBox(); await p.mouse.move(z.x + 25, z.y + 20, { steps: 6 }); await w(80); log('over the pile:', await p.evaluate(() => document.querySelector('#air .tag')?.innerText)); await p.mouse.up(); await w(900); continue }
-    if (process.env.LOUD) log('press', (await p.evaluate(() => [...document.querySelectorAll('.keys button')].map(e => e.innerText.replace(/\s+/g, ' ').trim()).join(' | ') + ' // ' + (document.querySelector('.me .say')?.innerText ?? '').replace(/\s+/g, ' '))), JSON.stringify(last.options), last.hand.turn); await p.keyboard.press(' '); await w(500); continue
+// Plays practice hands with a mouse and the space bar, on the real server. Fails when the page or the server complains, when a chip
+// comes or goes, or when the buttons say something else than the chips. What was pressed is in the report.
+// More hands: HANDS=10 npx playwright test play
+import { expect, test } from '@playwright/test'
+
+const HANDS = Number(process.env.HANDS ?? 2)
+
+test.use({ viewport: { width: 1520, height: 942 } })
+
+test('whole hands against the bots', { tag: ['@laptop', '@firefox'] }, async ({ page }, info) => {
+  test.setTimeout(HANDS * 120_000)
+  const bad: string[] = []
+  const story: string[] = []
+  const t0 = Date.now()
+  const log = (...x: unknown[]) => story.push([((Date.now() - t0) / 1000).toFixed(1), ...x].join(' '))
+  const wait = (ms: number) => page.waitForTimeout(ms)
+  const there = async (s: string) => (await page.locator(s).count()) > 0
+  const tag = () => page.evaluate(() => document.querySelector<HTMLElement>('#air .tag')?.innerText)
+  const line = (s: string) => s.replace(/\s+/g, ' ').trim()
+
+  page.on('pageerror', e => bad.push(e.message))
+  page.on('console', m => m.type() === 'error' && bad.push(m.text().slice(0, 300)))
+  let last: any = null
+  let start: number[] | null = null
+  page.on('websocket', socket =>
+    socket.on('framereceived', ({ payload }) => {
+      const m = JSON.parse(String(payload))
+      if (typeof m.no === 'string') bad.push('server said no: ' + m.no)
+      if (!m.players) return
+      last = m
+      const pot = m.hand && !m.hand.over ? m.hand.pot : [0, 0, 0]
+      const chips = [0, 1, 2].map(i => m.players.reduce((n: number, p: { has: number[] }) => n + p.has[i], pot[i]))
+      start ??= chips
+      if (chips.join() !== start.join()) bad.push(`chips changed: ${start} -> ${chips}`)
+    })
+  )
+
+  // Points at the nth chip from the top of a stack, the way it lies once it's open, and says how many the stack shows as taken.
+  const point = async (kind: string, n: number) => {
+    const stack = page.locator(`.slot[data-arg=${kind}]`).last()
+    const r = (await stack.locator('.stack').boundingBox())!
+    const x = r.x + r.width / 2
+    await page.mouse.move(700, 560)
+    await wait(30)
+    const top = await stack.evaluate(e => e.querySelector('g.c:last-of-type')!.getBoundingClientRect().top)
+    await page.mouse.move(x, top + 8)
+    await wait(150)
+    if (n > 1) {
+      const y = await stack.evaluate(
+        (e, n) => [...e.querySelectorAll('g.c')].at(-n)!.firstElementChild!.getBoundingClientRect().bottom - 6,
+        n
+      )
+      await page.mouse.move(x, y)
+      await wait(150)
+    }
+    return Number(await stack.evaluate(e => (e as HTMLElement).style.getPropertyValue('--u')))
   }
-  await w(60)
-}
-log(hands, 'hands'); console.log(bad.length ? [...new Set(bad)].join('\n') : 'nothing went wrong'); await b.close(); process.exit(bad.length || !hands ? 1 : 0)
+  const dragTo = async (s: string, dx: (width: number) => number, dy: (height: number) => number) => {
+    await page.mouse.down()
+    const r = (await page.locator(s).first().boundingBox())!
+    await page.mouse.move(r.x + dx(r.width), r.y + dy(r.height), { steps: 6 })
+    await wait(80)
+    const says = await tag()
+    await page.mouse.up()
+    await wait(900)
+    return says
+  }
+
+  await page.goto('/t/dev/practice')
+  await page.waitForSelector('.me')
+  await wait(1200)
+  let tried = 0
+  let hands = 0
+  for (let i = 0; i < 2600 && hands < HANDS; i++) {
+    if (await there('.bar:not(.wait) .keys [data-do=reset]')) {
+      log('out of chips, or won everything')
+      break
+    }
+    if ((await there('.choosing .fan')) && !(await there('.bar.wait'))) {
+      await wait(900)
+      await page.locator('.fan [data-do=mark]').nth(0).click()
+      await wait(200)
+      await page.locator('.fan [data-do=mark]').nth(1).click()
+      await page.keyboard.press(' ')
+      await wait(500)
+      const stuck = await there('.choosing')
+      log('two picked and one Space:', stuck ? 'NOT SENT' : 'sent')
+      if (stuck) bad.push('space was swallowed')
+      continue
+    }
+    if (await there('.bar:not(.wait) .keys [data-do=deal]')) {
+      if (last.hand?.over) {
+        hands++
+        log('hand over:', line(await page.locator('.cloth').innerText()).slice(0, 260))
+      }
+      await wait(450)
+      await page.keyboard.press(' ')
+      await wait(400)
+      continue
+    }
+    if (await there('.bar:not(.wait) .keys :is([data-do=call],[data-do=check],[data-do=swap],[data-do=raise])')) {
+      await wait(450)
+      if (tried === 0 && last.options?.max >= 3 && last.options.check) {
+        tried = 1
+        const shown = await point('w', 3)
+        await page.mouse.down()
+        await page.mouse.up()
+        await wait(250)
+        const button = line(await page.evaluate(() => document.querySelector<HTMLElement>('.keys .go')?.innerText ?? ''))
+        log('pointed at the 3rd, shows', shown, '| button', button)
+        if (!button.includes(String(shown))) bad.push('button and stack disagree')
+        await wait(400)
+        await point('r', 1)
+        log('over a bot:', await dragTo('.rival', w => w / 2, h => h * 0.55))
+        continue
+      }
+      if (tried < 2 && !last.options?.check) {
+        tried = 2
+        log('to call', last.options.call, 'pointing shows', await point('w', Math.min(8, last.options.call)))
+        log('over the pile:', await dragTo('.pot .heap', () => 25, () => 20))
+        continue
+      }
+      log('press', line(await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.keys button')].map(e => e.innerText).join(' | '))))
+      await page.keyboard.press(' ')
+      await wait(500)
+      continue
+    }
+    await wait(60)
+  }
+  await info.attach('what happened', { body: story.join('\n'), contentType: 'text/plain' })
+  expect([...new Set(bad)]).toEqual([])
+  expect(hands).toBeGreaterThan(0)
+})

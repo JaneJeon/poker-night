@@ -1,26 +1,136 @@
 // A rough hand: drags chips every which way and checks after each one that nothing hangs in the air, nothing's hidden, no outline is
 // left behind, no chip appeared or went, and the place in front of you hasn't moved.
-// bun test/part.ts part.html && B=firefox URL=file://$PWD/part.html N=20 SEED=3 node test/drag.mjs   (B=webkit too)
-import { createRequire } from 'module'; const pw = createRequire(process.env.PLAYWRIGHT ?? '/opt/npm-tools/')('playwright')
-const kind = process.env.B ?? 'firefox', N = +(process.env.N ?? 40), seed0 = +(process.env.SEED ?? 1); let seed = seed0; const rnd = n => { seed = (seed * 16807) % 2147483647; return seed % n }
-const b = await pw[kind].launch(), p = await (await b.newContext({ viewport: { width: 1040, height: 728 }, deviceScaleFactor: 1, locale: 'en-US' })).newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type() === 'error' && errs.push(m.text().slice(0, 160)))
-await p.goto(process.env.URL ?? 'file:///tmp/part.html'); await p.waitForTimeout(1800)
-const st = () => p.evaluate(() => { const q = s => [...document.querySelectorAll(s)], me = document.querySelector('.me'); return { air: document.querySelectorAll('.hold').length, hidden: q('.me g.c').filter(e => e.style.visibility === 'hidden').length, aim: q('[data-aim]').length, soon: q('.soon').length, drag: document.documentElement.dataset.drag ?? '', turn: !!document.querySelector('.bar:not(.wait) .keys [data-do=fold]'), go: document.querySelector('.keys .go')?.innerText.replace(/\s+/g, ' ').replace(' Space', '') ?? '', own: +(document.querySelector('.purse .n')?.innerText ?? 0), fore: q('.fore button .c').map(c => ({ k: 50, r: 10, w: 1 })[c.dataset.c] ?? 0).reduce((a, b) => a + b, 0), picked: q('.purse .pick').length, brief: q('.brief').length, spot: Math.round(document.querySelector('.me .spot')?.getBoundingClientRect().left ?? 0), plate: Math.round(document.querySelector('.me .say')?.getBoundingClientRect().left ?? 0), cost: document.querySelector('.fore .cost')?.innerText } })
-const box = async s => { const l = p.locator(s); const n = await l.count(); if (!n) return null; return l.nth(rnd(n)).boundingBox() }
-const mid = (r, dx = .5, dy = .5) => r && [r.x + r.width * dx, r.y + r.height * dy]
-const to = { staging: async () => mid(await p.locator('.me .spot').boundingBox().catch(() => null)) ?? [520, 480], 'the cloth': async () => [300 + rnd(100), 470], pile: async () => mid(await box('.pot .heap')), 'a person': async () => mid(await box('.rival .own')), home: async () => mid(await p.locator('.purse').boundingBox()), cards: async () => mid(await box('.me .pub')), buttons: async () => mid(await box('.keys button')), 'off the page': async () => [1100, 300], menu: async () => [1005, 35], 'just a little': null }
-let bad = 0; const steps = []
-for (let i = 0; i < N && !bad; i++) {
-  for (let w = 0; w < 60; w++) { const s = await st(); if (s.turn) break; if (await p.locator('.keys .go').count() && !await p.locator('.bar.wait').count() && w % 4 === 3 && !s.turn) await p.keyboard.press('Space'); if (await p.locator('.fan button').count() > 2) { const f = p.locator('.fan button'); await f.first().click({ force: true, timeout: 800 }).catch(() => {}); await p.waitForTimeout(250); await f.first().click({ force: true, timeout: 800 }).catch(() => {}) } await p.waitForTimeout(250) }
-  const was = await st(), from = was.fore && rnd(3) === 0 ? '.fore button' : '.slot', r = await box(from); if (!r) { await p.waitForTimeout(300); continue }
-  const names = Object.keys(to), name = names[rnd(names.length)], fast = rnd(2), at = [r.x + r.width / 2, from === '.slot' ? r.y + r.width * (.1 + .08 * rnd(8)) : r.y + r.height / 2]
-  await p.mouse.move(at[0] - 6, at[1] - 2); await p.mouse.move(...at); if (rnd(3) === 0) { await p.mouse.click(...at); await p.waitForTimeout(60) }
-  await p.mouse.down(); const t = to[name] ? await to[name]() : [at[0] + 9, at[1] - 6]; if (!t) { await p.mouse.up(); continue }
-  await p.mouse.move(...t, { steps: fast ? 2 : 12 }); if (!fast) await p.waitForTimeout(120)
-  const during = await st(); if (process.env.SHOT && i === +process.env.SHOT) await p.screenshot({ path: '/tmp/d1.png' }); await p.mouse.up(); if (name === 'off the page') await p.mouse.move(520, 400, { steps: 3 }); await p.waitForTimeout(500); let now = await st(); if (now.air) { await p.waitForTimeout(1600); now = await st() }
-  const line = `${i} ${from === '.slot' ? 'stack' : 'staged'} → ${name}${fast ? ' (fast)' : ''} | ${was.turn ? 'my turn' : 'not my turn'} "${was.go}" → "${now.go}" | own ${was.own}→${now.own} staged ${was.fore}→${now.fore} | carried ${during.air}`
-  steps.push(line); if (process.env.LOUD) console.log(line)
-  const wrong = [now.air && 'something still in the air', now.hidden && now.hidden + ' chips hidden', now.aim && !now.air && now.aim + ' outlines left', now.soon && 'incoming outline left', now.brief && 'an empty mat left', now.turn && was.turn && (now.spot !== was.spot || now.plate !== was.plate) && `staging moved ${was.plate},${was.spot} → ${now.plate},${now.spot}`, now.own + now.fore !== was.own + was.fore && now.turn && was.turn && now.go && name !== 'pile' && `chips ${was.own}+${was.fore} → ${now.own}+${now.fore}`, now.drag && 'still thinks it drags', errs.length && errs[0], !during.air && name !== 'just a little' && was.turn && 'did not pick up'].filter(Boolean)
-  if (wrong.length) { bad++; console.log(steps.slice(-3).join('\n')); console.log('WRONG:', wrong.join('; ')); await p.screenshot({ path: '/tmp/d.png' }) }
-}
-console.log(kind, 'seed', seed0, bad ? 'stopped' : `${steps.length} drags, all fine`); await b.close(); process.exit(bad ? 1 : 0)
+// It's always your turn at this table (dev/scene.ts). Longer, or another order: N=60 SEED=3 npx playwright test drag
+import { expect, test } from '@playwright/test'
+import { sit } from '../dev/scene.ts'
+
+const N = Number(process.env.N ?? 12)
+const SEED = Number(process.env.SEED ?? 1)
+
+test('chips dragged every which way', { tag: ['@laptop', '@firefox'] }, async ({ page }, info) => {
+  test.setTimeout(60_000 + N * 25_000)
+  let seed = SEED
+  const rnd = (n: number) => {
+    seed = (seed * 16807) % 2147483647
+    return seed % n
+  }
+  const errors: string[] = []
+  page.on('pageerror', e => errors.push(e.message))
+  page.on('console', m => m.type() === 'error' && errors.push(m.text().slice(0, 160)))
+  await page.routeWebSocket(/\/ws\//, ws => ws.onMessage(sit(text => ws.send(text))))
+  await page.goto('/t/dev/practice')
+  await page.waitForTimeout(1800)
+
+  const look = () =>
+    page.evaluate(() => {
+      const all = (s: string) => [...document.querySelectorAll<HTMLElement>(s)]
+      const left = (s: string) => Math.round(document.querySelector(s)?.getBoundingClientRect().left ?? 0)
+      const worth: Record<string, number> = { k: 50, r: 10, w: 1 }
+      return {
+        air: all('.hold').length,
+        hidden: all('.me g.c').filter(e => e.style.visibility === 'hidden').length,
+        aim: all('[data-aim]').length,
+        soon: all('.soon').length,
+        drag: document.documentElement.dataset.drag ?? '',
+        turn: !!document.querySelector('.bar:not(.wait) .keys [data-do=fold]'),
+        go: all('.keys .go')[0]?.innerText.replace(/\s+/g, ' ').replace(' Space', '') ?? '',
+        own: Number(all('.purse .n')[0]?.innerText ?? 0),
+        fore: all('.fore button .c').reduce((n, c) => n + (worth[c.dataset.c!] ?? 0), 0),
+        brief: all('.brief').length,
+        spot: left('.me .spot'),
+        plate: left('.me .say')
+      }
+    })
+  const box = async (s: string) => {
+    const l = page.locator(s)
+    const n = await l.count()
+    return n ? l.nth(rnd(n)).boundingBox() : null
+  }
+  const mid = (r: { x: number; y: number; width: number; height: number } | null) =>
+    r && ([r.x + r.width / 2, r.y + r.height / 2] as [number, number])
+  type Spot = [number, number] | null
+  const to: Record<string, null | (() => Promise<Spot>)> = {
+    staging: async () => mid(await box('.me .spot')) ?? [520, 480],
+    'the cloth': async () => [300 + rnd(100), 470],
+    pile: async () => mid(await box('.pot .heap')),
+    'a person': async () => mid(await box('.rival .own')),
+    home: async () => mid(await box('.purse')),
+    cards: async () => mid(await box('.me .pub')),
+    buttons: async () => mid(await box('.keys button')),
+    'off the page': async () => [1100, 300],
+    menu: async () => [1005, 35],
+    'just a little': null
+  }
+  // Until it's your turn: pick two cards if that's what is asked, or press the button.
+  const myTurn = async () => {
+    for (let i = 0; i < 60; i++) {
+      if ((await look()).turn) return
+      const button = (await page.locator('.keys .go').count()) && !(await page.locator('.bar.wait').count())
+      if (button && i % 4 === 3) await page.keyboard.press('Space')
+      const fan = page.locator('.fan button')
+      if ((await fan.count()) > 2)
+        for (let k = 0; k < 2; k++) {
+          await fan.first().click({ force: true, timeout: 800 }).catch(() => {})
+          await page.waitForTimeout(250)
+        }
+      await page.waitForTimeout(250)
+    }
+  }
+
+  const steps: string[] = []
+  for (let i = 0; i < N; i++) {
+    await myTurn()
+    const was = await look()
+    const from = was.fore && rnd(3) === 0 ? '.fore button' : '.slot'
+    const r = await box(from)
+    if (!r) {
+      await page.waitForTimeout(300)
+      continue
+    }
+    const names = Object.keys(to)
+    const name = names[rnd(names.length)]
+    const fast = rnd(2) > 0
+    const at: Spot = [r.x + r.width / 2, from === '.slot' ? r.y + r.width * (0.1 + 0.08 * rnd(8)) : r.y + r.height / 2]
+    await page.mouse.move(at[0] - 6, at[1] - 2)
+    await page.mouse.move(...at)
+    if (rnd(3) === 0) {
+      await page.mouse.click(...at)
+      await page.waitForTimeout(60)
+    }
+    await page.mouse.down()
+    const goal: Spot = to[name] ? await to[name]() : [at[0] + 9, at[1] - 6]
+    if (!goal) {
+      await page.mouse.up()
+      continue
+    }
+    await page.mouse.move(...goal, { steps: fast ? 2 : 12 })
+    if (!fast) await page.waitForTimeout(120)
+    const during = await look()
+    await page.mouse.up()
+    if (name === 'off the page') await page.mouse.move(520, 400, { steps: 3 })
+    await page.waitForTimeout(500)
+    let now = await look()
+    if (now.air) {
+      await page.waitForTimeout(1600)
+      now = await look()
+    }
+    const what = `${i} ${from === '.slot' ? 'stack' : 'staged'} → ${name}${fast ? ' (fast)' : ''}`
+    steps.push(`${what} | ${was.turn ? 'my turn' : 'not my turn'} "${was.go}" → "${now.go}" | own ${was.own}→${now.own} staged ${was.fore}→${now.fore} | carried ${during.air}`)
+    const stayed = was.turn && now.turn
+    const wrong = [
+      now.air && 'something still in the air',
+      now.hidden && `${now.hidden} chips hidden`,
+      now.aim && !now.air && `${now.aim} outlines left`,
+      now.soon && 'incoming outline left',
+      now.brief && 'an empty mat left',
+      stayed && (now.spot !== was.spot || now.plate !== was.plate) && `staging moved ${was.plate},${was.spot} → ${now.plate},${now.spot}`,
+      stayed && now.go && name !== 'pile' && now.own + now.fore !== was.own + was.fore && `chips ${was.own}+${was.fore} → ${now.own}+${now.fore}`,
+      now.drag && 'still thinks it drags',
+      errors[0],
+      !during.air && name !== 'just a little' && was.turn && 'did not pick up'
+    ].filter(Boolean)
+    if (wrong.length) await info.attach('drags so far', { body: steps.join('\n'), contentType: 'text/plain' })
+    expect(wrong, steps.slice(-3).join('\n')).toEqual([])
+  }
+  expect(steps.length).toBeGreaterThan(0)
+})
