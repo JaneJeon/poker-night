@@ -17,6 +17,7 @@ export type Act =
   | 'turn' // every hidden card turns over
   | 'win'
   | 'stack' // the owner puts their winnings into their own stacks
+  | 'deck' // the deck passes to the person who can deal next
   | 'exchange'
   | 'lend'
   | 'free' // a place is freed

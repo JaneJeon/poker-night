@@ -14,6 +14,7 @@ import type { TableState } from '../state/state.ts'
 import { at } from '../things/place.ts'
 import { HIGH, type Card, type Chip, type Thing } from '../things/thing.ts'
 import { aroundOf } from '../state/around.ts'
+import { SHIFTS } from '../pace/trips.ts'
 import { useLayout, useTable } from './context.ts'
 import './things.css'
 
@@ -104,8 +105,6 @@ const OneThing = memo(function OneThing(props: OneThingProps) {
     </div>
   )
 })
-/** Being lifted a little, or making room, in milliseconds. */
-const SHIFTS = 120
 const holds = (hand: TableState['hand'], thing: Thing) =>
   thing.place === 'fingers' || (!!hand && carriesCard(hand, thing.id))
 

@@ -1,7 +1,7 @@
 // At a table one thing happens at a time: someone acts, everyone sees it, and only then comes the next. The server says how things
 // are now. This says what happened on the way there, one step after the other.
 import type { Act } from '../things/moves.ts'
-import type { Said } from '../things/said.ts'
+import { between, type Said } from '../things/said.ts'
 import { freePlace } from './free-place.ts'
 import { newHand } from './new-hand.ts'
 import { acted, cardComes, theEnd } from './same-hand.ts'
@@ -28,9 +28,26 @@ export function steps(was: Said | null, now: Said): Step[] {
       : [rest('look')]
   if (!a || !b || same(was, now)) {
     const collected = stack(was, now)
-    return collected
-      ? [collected, rest(aside(collected.table, now))]
-      : [rest(aside(was, now))]
+    const from = collected?.table ?? was
+    const act = aside(from, now)
+    const out = collected ? [collected] : []
+    // When the keeper changes between hands, the deck travels before the next dealer can speak.
+    if (
+      between(now) &&
+      from.dealer &&
+      now.dealer &&
+      from.dealer !== now.dealer &&
+      act !== 'look'
+    ) {
+      if (act !== 'say')
+        out.push({
+          ...rest(act),
+          table: { ...now, dealer: from.dealer },
+          quiet: true
+        })
+      return [...out, step('deck', now, 0), rest()]
+    }
+    return [...out, rest(act)]
   }
   // More than one thing at once: something was missed, and what was missed isn't played back.
   if (b.n > a.n + 1 || b.street > a.street + 1) return [rest('look')]

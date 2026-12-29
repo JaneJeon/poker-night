@@ -4,7 +4,8 @@ import { layoutFor } from '../../src/app/layout/layout.ts'
 import { chipSpot, spotOf, type Point } from '../../src/app/layout/spot.ts'
 import { thingUnder } from '../../src/app/layout/under.ts'
 import { steps } from '../../src/app/pace/steps.ts'
-import { dropButton } from '../../src/app/signs/buttons.ts'
+import { SHIFTS } from '../../src/app/pace/trips.ts'
+import { buttons, dropButton } from '../../src/app/signs/buttons.ts'
 import { labels } from '../../src/app/signs/labels.ts'
 import { lit } from '../../src/app/signs/lit.ts'
 import { aroundOf } from '../../src/app/state/around.ts'
@@ -13,7 +14,12 @@ import { seatedAround } from '../../src/app/table/Table.tsx'
 import type { Say } from '../../src/app/talk/talk.ts'
 import { happen } from '../../src/app/things/settle.ts'
 import type { Said } from '../../src/app/things/said.ts'
-import { chipsIn, worthOf, type Chip } from '../../src/app/things/thing.ts'
+import {
+  cardsIn,
+  chipsIn,
+  worthOf,
+  type Chip
+} from '../../src/app/things/thing.ts'
 import { createTouch } from '../../src/app/touch/touch.ts'
 import { winnerResultRoom } from '../winner-result-fixture.ts'
 
@@ -232,4 +238,60 @@ test('end.won-heap-can-be-stacked: the amount remains after a fold win, and star
   expect(result(seen(t, win))).toEqual([
     { at: 'result', who: win, word: { say: 'won', n: gain[win] } }
   ])
+})
+
+test('deck.loose-means-deal: the next action waits until the new keeper receives the deck', () => {
+  const { room, tokens } = winnerResultRoom()
+  const no = room.t.hand!.no
+  for (const token of tokens.slice(0, 2)) room.take(token, { t: 'stack', no })
+  delete room.heard[`${tokens[0]} browser`]
+  const before = room.said(tokens[2])!
+  expect(before.dealer).toBe('b')
+  const table = createTable()
+  table.hear(before)
+  delete room.heard[`${tokens[1]} browser`]
+  const after = room.said(tokens[2])!
+  expect(after.dealer).toBe('c')
+  expect(after.deal).toBe(true)
+  expect(steps(before, after).map(s => s.act)).toEqual(['deck', 'say'])
+  table.hear(after)
+  const state = () => table.store.getState()
+  expect(state().quiet).toBe(true)
+  expect(state().table?.dealer).toBe('c')
+  expect([...state().trips.keys()]).toEqual(
+    cardsIn(state().things, 'deck').map(c => c.id)
+  )
+  expect([...state().trips.values()].every(t => t.ms === SHIFTS)).toBe(true)
+  expect(buttons(state())).toEqual([])
+  expect(lit(state().table!, state().quiet)).toEqual([])
+  expect(aroundOf(state(), null).looseDeck).toBeUndefined()
+  vi.advanceTimersByTime(SHIFTS - 1)
+  expect(buttons(state())).toEqual([])
+  vi.advanceTimersByTime(1)
+  expect(state().trips.size).toBe(0)
+  expect(state().quiet).toBe(false)
+  expect(buttons(state()).map(b => b.is)).toEqual(['next hand'])
+  expect(lit(state().table!, state().quiet)).toEqual(['c'])
+  expect(aroundOf(state(), null).looseDeck).toBeDefined()
+})
+
+test('a returning main winner can receive the deck without offering the intermediate keeper a deal', () => {
+  const { room, tokens } = winnerResultRoom()
+  delete room.heard[`${tokens[0]} browser`]
+  const table = createTable()
+  table.hear(room.said(tokens[2])!)
+  delete room.heard[`${tokens[1]} browser`]
+  table.hear(room.said(tokens[2])!)
+  vi.advanceTimersByTime(SHIFTS / 2)
+  room.heard[`${tokens[0]} browser`] = room.now
+  table.hear(room.said(tokens[2])!)
+  vi.advanceTimersByTime(SHIFTS / 2)
+  const state = () => table.store.getState()
+  expect(state().quiet).toBe(true)
+  expect(buttons(state())).toEqual([])
+  vi.runAllTimers()
+  expect(state().table?.dealer).toBe('a')
+  expect(state().quiet).toBe(false)
+  expect(buttons(state())).toEqual([])
+  expect(lit(state().table!, state().quiet)).toEqual(['a'])
 })

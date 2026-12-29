@@ -122,13 +122,13 @@ export function createTable(): PlayedTable {
   ) {
     const rest = send(
       now.things,
-      trips(now.moved, instant ? 'look' : now.act, step.explicitExchange),
+      trips(now, instant ? 'look' : now.act, step.explicitExchange),
       {
         ...(accepted && now.act === step.act
           ? { pendingExchange: null, said: false }
           : {}),
         table: step.table,
-        quiet: step.quiet || later.length > 0
+        quiet: step.quiet || later.length > 0 || waiting[0]?.act === 'deck'
       }
     )
     if (later.length) after(rest, () => begin(step, later, accepted, instant))
@@ -200,7 +200,7 @@ export function createTable(): PlayedTable {
         return
       }
       const back = settle(things, table, 'refused')
-      send(back.things, trips(back.moved, 'refused'), { said: false })
+      send(back.things, trips(back, 'refused'), { said: false })
     },
     move
   }

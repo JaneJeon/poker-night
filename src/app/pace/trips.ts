@@ -2,7 +2,8 @@
 // names, sounds.
 import type { Act } from '../things/moves.ts'
 import { at } from '../things/place.ts'
-import type { Moved } from '../things/settle.ts'
+import type { Moved, Settled } from '../things/settle.ts'
+import { cardsIn } from '../things/thing.ts'
 
 /** In milliseconds, from the moment the step begins. */
 export interface Trip {
@@ -12,6 +13,9 @@ export interface Trip {
   covered?: true
 }
 export const lands = (t: Trip) => t.delay + t.ms
+
+/** The same duration used for a small change of place on the drawn table. */
+export const SHIFTS = 120
 
 /** One card at a time, clockwise, as at a table. */
 const BETWEEN_CARDS: Partial<Record<Act, number>> = { deal: 125, card: 340 }
@@ -23,11 +27,15 @@ const OTHER_HALF = 240
 const PILE_SLIDES = 900
 
 export function trips(
-  moved: Moved[],
+  { moved, things }: Pick<Settled, 'moved' | 'things'>,
   act: Act,
   explicitExchange = false
 ): Map<string, Trip> {
   if (act === 'look') return new Map()
+  if (act === 'deck')
+    return new Map(
+      cardsIn(things, 'deck').map(c => [c.id, { delay: 0, ms: SHIFTS }])
+    )
   let cards = 0
   const giver = moved.find(m => at(m.from) === 'stacks')?.from
   return new Map(
