@@ -28,6 +28,7 @@ beforeEach(() => {
   }))
   Element.prototype.animate = () => ({}) as Animation
   Element.prototype.getAnimations = () => []
+  HTMLDialogElement.prototype.close = () => {}
 })
 afterEach(() => {
   vi.useRealTimers()
@@ -83,6 +84,7 @@ for (const lang of ['en', 'ko'])
   test(`every moment in words: ${lang}`, async () => {
     const pages: string[] = []
     for (const [i, moment] of moments.entries()) {
+      if (moment.doing) continue // that takes a hand on the page (e2e/moments.spec.ts)
       document.body.innerHTML = shell
       vi.resetModules()
       await open(moment, lang)

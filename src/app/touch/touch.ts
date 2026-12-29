@@ -5,10 +5,11 @@ import { placeUnder } from '../layout/under.ts'
 import type { PlayedTable } from '../state/play.ts'
 import { act, type Say } from '../talk/talk.ts'
 import { letGo, stackFromTop, take, takeBack } from '../things/hand.ts'
-import { chipsIn, KINDS } from '../things/thing.ts'
+import { chipsIn } from '../things/thing.ts'
 import { dropCard, dropChips, tapCard } from './drop.ts'
 import { heldAt, type Hand } from '../state/grip.ts'
 import { chipsPointedAt } from './pointed.ts'
+import { readGrip } from './read-grip.ts'
 import { targetAt } from './target.ts'
 
 export interface Pointer extends Point {
@@ -29,18 +30,14 @@ export interface Hands {
   say: (say: Say) => void
 }
 
-/** While a finger stays on a stack, one more chip joins, and then another. */
-const FIRST = 330
-const EACH = 130
-/** At the number that's owed it waits a little longer, so that it's easy to stop there. */
-const AT_OWED = 700
 const COMES_UP = 110
 const GOES_BACK = 260
 const MOUSE_WOBBLES = 5
 
 export function createTouch({ table, layout, say }: Hands): Touch {
   const { store } = table
-  let gathering: ReturnType<typeof setTimeout> | undefined
+  /** Where the finger has been since it went down on a stack. */
+  let path: Point[] = []
   const here = { table, layout, say }
 
   function down(p: Pointer) {
@@ -59,23 +56,32 @@ export function createTouch({ table, layout, say }: Hands): Touch {
       moved: false
     }
     store.setState({ hand })
+    path = [at]
     if (grip.is === 'chips' && p.by === 'finger') gather(1)
     return true
   }
 
-  /** One more chip comes up into your fingers, and if they stay there the next one follows. */
+  /** So many chips off this stack come up into your fingers, those already there included. */
   function gather(n: number) {
     const { hand, things, table: said } = store.getState()
-    if (hand?.grip.is !== 'chips' || hand.moved) return
+    if (hand?.grip.is !== 'chips') return
     const { kind, stack } = hand.grip
-    const [top] = stackFromTop(things, said!.me!, kind, stack)
-    if (!top) return
-    table.move(take(things, [top]), COMES_UP)
-    const pause = n === owed(kind) ? AT_OWED : n === 1 ? FIRST : EACH
-    gathering = setTimeout(() => gather(n + 1), pause)
+    const more = n - chipsIn(things, 'fingers').length
+    const chips = stackFromTop(things, said!.me!, kind, stack).slice(0, more)
+    if (more > 0) table.move(take(things, chips), COMES_UP)
   }
-  const owed = (kind: (typeof KINDS)[number]) =>
-    store.getState().table?.pay?.c?.[KINDS.indexOf(kind)]
+  /** Whether a finger on a stack is still gripping, and not carrying yet. */
+  function grips(at: Point) {
+    const { hand, things, table: said } = store.getState()
+    if (hand?.grip.is !== 'chips') return false
+    path.push(at)
+    const { kind, stack } = hand.grip
+    const left = stackFromTop(things, said!.me!, kind, stack).length
+    const high = left + chipsIn(things, 'fingers').length
+    const { count, lifted } = readGrip(path, high, layout().height)
+    gather(count)
+    return !lifted
+  }
 
   function move(p: Pointer) {
     const s = store.getState()
@@ -83,11 +89,14 @@ export function createTouch({ table, layout, say }: Hands): Touch {
     if (s.hand.pointer !== p.id) return
     const hand = { ...s.hand, at: { x: p.x, y: p.y } }
     if (s.hand.moved) return store.setState({ hand, over: over(hand) })
+    if (hand.by === 'finger' && hand.grip.is === 'chips') {
+      const carries = !grips(hand.at)
+      return store.setState({ hand: { ...hand, moved: carries } })
+    }
     const far = Math.hypot(p.x - hand.start.x, p.y - hand.start.y)
     const wobble =
       hand.by === 'mouse' ? MOUSE_WOBBLES : layout().mine.stacks.size / 4
     if (far < wobble) return
-    clearTimeout(gathering)
     store.setState({ hand: { ...hand, moved: true } })
     lift(hand)
   }
@@ -96,11 +105,11 @@ export function createTouch({ table, layout, say }: Hands): Touch {
       ? placeUnder(layout(), heldAt(hand))
       : null
   /** What a mouse takes, and what lies on the cloth, leaves its place when it's first moved. */
-  function lift({ grip, by }: Hand) {
+  function lift({ grip }: Hand) {
     const { things, table: said, pointed } = store.getState()
     if (grip.is === 'cloth')
       table.move(take(things, chipsIn(things, 'cloth')), 0)
-    if (grip.is !== 'chips' || by === 'finger') return
+    if (grip.is !== 'chips') return
     const stack = stackFromTop(things, said!.me!, grip.kind, grip.stack)
     const chips = stack.slice(0, pointed?.n ?? 1)
     table.move(take(things, chips), 0, { pointed: null })
@@ -126,7 +135,6 @@ export function createTouch({ table, layout, say }: Hands): Touch {
   function up(p: Pointer) {
     const { hand, things, table: said } = store.getState()
     if (hand?.pointer !== p.id) return
-    clearTimeout(gathering)
     const { grip } = hand
     if (grip.is === 'card') return hand.moved ? dropCard(here) : tapCard(here)
     if (grip.is === 'hand') {
@@ -157,13 +165,15 @@ export function createTouch({ table, layout, say }: Hands): Touch {
       const chips = stack.slice(0, pointed?.n ?? 1)
       table.move(take(things, chips), 0, { pointed: null })
     }
-    dropChips(here, said!.options ? 'cloth' : `stacks:${me}`)
+    // Several chips gripped and let go on their stack are back in it.
+    const one = chipsIn(store.getState().things, 'fingers').length === 1
+    const laysOut = said!.options && (one || by === 'mouse')
+    dropChips(here, laysOut ? 'cloth' : `stacks:${me}`)
   }
 
   function cancel(id: number) {
     const { hand, things, table: said } = store.getState()
     if (hand?.pointer !== id) return
-    clearTimeout(gathering)
     const { grip } = hand
     const cards = grip.is === 'hand' ? grip.ids : 'id' in grip ? [grip.id] : []
     table.move(

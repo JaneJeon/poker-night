@@ -6,10 +6,7 @@ This page holds only breaks that were read off the code on `master` and that no 
 
 ## Read off the code
 
-1. **A room is reset, not sealed.** `endNight` in `src/engine.ts` writes the night's rows and hands 300 to everyone seated in the same room, so nothing is ever final and the link never shows how it ended. Breaks `room.sealed-stays-as-it-ended`, `room.sealed-leads-to-one-next-room`, `seal.counts-and-settles`.
-2. **The room can be ended at any moment between hands.** `src/room.ts` accepts `night` from anyone, and the menu offers "Finish for everyone". Breaks `seal.no-other-way`, `seal.start-over-not-otherwise`, `corner.no-finish-for-all`.
-3. **Sitting out is offered.** The menu has "Sit out for a bit" and `src/room.ts` accepts `away`. Breaks `corner.no-sit-out`.
-4. **The paper has no lines.** The view carries last night's rows and nothing for the open room: not who lent what, not what a freed person got up with, not who is up or down now. Breaks `paper.line-says`, `paper.live-in-corner`.
+1. **A wrong name can't be put right after the first hand.** "Not me" in the menu gives the place up (`giveBack` in `src/room.ts`). Somebody who has played keeps the name they typed. Breaks `name.can-be-put-right`.
 
 ## Not looked at on `master`
 

@@ -1,184 +1,256 @@
 // Joins the people who are connected to the rooms in the store. It remembers nothing that matters: every act looks at the room as it is
 // right now, changes it, and puts it back only if nobody else was quicker. So it doesn't matter how many servers there are, which one
 // somebody is connected to, or whether one of them stops in the middle of a hand.
+import { goToNextRoom, sealIfAbandoned, type Links } from './ending.ts'
 import { Nope } from './engine.ts'
-import { Room, type Kept, type Msg } from './room.ts'
+import { Room, type Message, type StoredRoom } from './room.ts'
 import type { News, Store } from './store.ts'
 
-export const GONE_ROOM = 4404
-export const RESTART = 1012
-export const TROUBLE = 1013 // why a connection is closed: there's no such room, this server is going away, or something is broken
-export interface Line {
-  id: string
-  token: string
-  name: string // which room, whose browser, and which of its connections
+// Why a connection is closed.
+export const NO_SUCH_ROOM = 4404
+export const RESTARTING = 1012
+export const TROUBLE = 1013
+
+const GIVE_UP_AFTER = 100 // times that somebody else was quicker
+
+export interface Connection {
+  room: string // its name in the store
+  key?: string // its link
+  token: string // whose browser
+  name: string // which of its connections
   send(text: string): void
   close(code: number, why: string): void
-  told?: string
-  v?: number
-  turn?: Promise<unknown> // what it was told last, and what it's still waiting for
+  told?: string // the version and the presence it was told last
+  version?: number
+  doing?: Promise<unknown> // what it has asked for and is not done yet
+}
+
+interface OpenRoom {
+  connections: Set<Connection>
+  latest: Room | null
+}
+
+interface Options {
+  permanent?: Record<string, () => Room> // rooms that are made if they aren't there
+  build?: (stored: StoredRoom) => Room
+  links?: Links // where rooms have links, people can play on in the next one
 }
 
 export class Hub {
-  private rooms = new Map<string, { lines: Set<Line>; room: Room | null }>()
-  readonly store: Store
-  private build: (k: Kept) => Room
-  private forever: Record<string, () => Room> // rooms that are simply made if they aren't there
-  after: (id: string, r: Room) => void = () => {} // single player: now the others can think
+  private open = new Map<string, OpenRoom>()
+  private store: Store
+  private permanent: Record<string, () => Room>
+  private build: (stored: StoredRoom) => Room
+  private links?: Links
+  afterChange: (room: Room) => void = () => {} // in single player, the others can think now
+
   constructor(
     store: Store,
-    forever: Record<string, () => Room> = {},
-    build = (k: Kept) => new Room(k)
+    { permanent = {}, build = stored => new Room(stored), links }: Options = {}
   ) {
     this.store = store
-    this.forever = forever
+    this.permanent = permanent
     this.build = build
-    store.listen((id, m) => {
-      this.heard(id, m).catch(e => console.error('news', e))
+    this.links = links
+    store.listen((id, news) => {
+      this.onNews(id, news).catch(e => console.error('news', e))
     })
   }
+
+  // ---- rooms
+
   async look(id: string): Promise<Room | null> {
-    let kept = await this.store.load(id)
-    if (!kept && this.forever[id]) {
-      await this.store.save(id, 0, this.forever[id]().text())
-      kept = await this.store.load(id)
-    }
-    return kept && this.build(kept)
+    const stored = await this.store.load(id)
+    if (stored) return this.build(stored)
+    if (!this.permanent[id]) return null
+    await this.store.save(id, 0, this.permanent[id]().text())
+    return this.build((await this.store.load(id))!)
   }
-  // Changes a room. `f` says whether it changed anything. If somebody else was quicker, it's done again with how things are now.
-  async change(id: string, f: (r: Room) => boolean): Promise<Room | null> {
-    for (let i = 0; i < 100; i++) {
-      const r = await this.look(id)
-      if (!r || !f(r)) return r
-      if (await this.store.save(id, r.v, r.text(), r.note)) {
-        r.v++
-        this.tell(id, r)
-        return r
+
+  async make(id: string) {
+    await this.store.save(id, 0, new Room().text())
+  }
+
+  // `edit` says whether it changed anything. If somebody else was quicker, it's done again with how things are now.
+  async change(
+    id: string,
+    edit: (room: Room) => boolean
+  ): Promise<Room | null> {
+    for (let attempt = 0; attempt < GIVE_UP_AFTER; attempt++) {
+      const room = await this.look(id)
+      if (!room || !edit(room)) return room
+      if (await this.store.save(id, room.v, room.text())) {
+        room.v++
+        this.tellAll(id, room)
+        return room
       }
-      if (i > 2) await new Promise(go => setTimeout(go, Math.random() * 25))
+      if (attempt > 2)
+        await new Promise(done => setTimeout(done, Math.random() * 25))
     }
     throw new Error('too busy')
   }
+
+  // ---- telling people
+
+  private tell(connection: Connection, room: Room) {
+    connection.told = `${room.v} ${room.presence()}`
+    connection.version = room.v
+    connection.send(JSON.stringify(room.view(connection.token)))
+  }
+
   // Everyone connected here gets what they may see, if it's news to them.
-  private tell(id: string, r: Room, again?: Line) {
-    const here = this.rooms.get(id)
-    const now = `${r.v} ${r.who()}`
+  private tellAll(id: string, room: Room) {
+    const here = this.open.get(id)
     if (!here) return
-    if (!here.room || r.v >= here.room.v) here.room = r
-    for (const l of here.lines)
-      if (l === again || (l.told !== now && (l.v ?? 0) <= r.v)) {
-        l.told = now
-        l.v = r.v
-        l.send(JSON.stringify(r.view(l.token)))
-      }
-  }
-  private async heard(id: string, m: News) {
-    const here = this.rooms.get(id)
-    if (!here) return
-    if (m.say) {
-      const s = JSON.stringify(m.say)
-      for (const l of here.lines)
-        if (here.room?.owners[l.token] !== m.from) l.send(s)
-      return
+    if (!here.latest || room.v >= here.latest.v) here.latest = room
+    const state = `${room.v} ${room.presence()}`
+    for (const connection of here.connections) {
+      const isOld = (connection.version ?? 0) > room.v
+      if (connection.told !== state && !isOld) this.tell(connection, room)
     }
-    if (m.v && (here.room?.v ?? 0) >= m.v) return
-    const r = await this.look(id)
-    if (r) this.tell(id, r)
   }
+
+  private async onNews(id: string, news: News) {
+    const here = this.open.get(id)
+    if (!here) return
+    if (news.say) {
+      const text = JSON.stringify(news.say)
+      const others = [...here.connections].filter(
+        c => here.latest?.playerOf[c.token] !== news.from
+      )
+      return others.forEach(c => c.send(text))
+    }
+    if (news.v && here.latest && here.latest.v >= news.v) return
+    const room = await this.look(id)
+    if (room) this.tellAll(id, room)
+  }
+
   pass(id: string, from: string, say: object) {
     this.store.shout(id, { say, from })
   }
 
-  // What one connection says is done in the order it was said.
-  private then(l: Line, f: () => Promise<unknown>) {
-    return (l.turn = (l.turn ?? Promise.resolve())
-      .then(f)
-      .catch((e: unknown) => {
-        console.error('line', e instanceof Error ? e.message : e)
-        this.drop(l)
-        l.close(TROUBLE, 'trouble')
-      }))
+  // ---- one connection
+
+  // What one connection asks for is done in the order it was asked.
+  private inTurn(connection: Connection, work: () => Promise<unknown>) {
+    const before = connection.doing ?? Promise.resolve()
+    connection.doing = before.then(work).catch(e => {
+      console.error('connection', e?.message ?? e)
+      this.drop(connection)
+      connection.close(TROUBLE, 'trouble')
+    })
+    return connection.doing
   }
-  private drop(l: Line) {
-    const here = this.rooms.get(l.id)
-    here?.lines.delete(l)
-    if (here && !here.lines.size) this.rooms.delete(l.id)
+
+  private drop(connection: Connection) {
+    const here = this.open.get(connection.room)
+    here?.connections.delete(connection)
+    if (here && !here.connections.size) this.open.delete(connection.room)
   }
+
+  private hearFrom(c: Connection, ending = false) {
+    return this.store.hear(c.room, `${c.token} ${c.name}`, ending)
+  }
+
   count(id: string) {
-    return this.rooms.get(id)?.lines.size ?? 0
+    return this.open.get(id)?.connections.size ?? 0
   }
-  enter(l: Line) {
-    const here = this.rooms.get(l.id) ?? { lines: new Set(), room: null }
-    this.rooms.set(l.id, here)
-    here.lines.add(l)
-    return this.then(l, async () => {
-      if (
-        !(await this.look(l.id)) ||
-        !(await this.store.hear(l.id, `${l.token} ${l.name}`))
-      ) {
-        this.drop(l)
-        return l.close(GONE_ROOM, 'no such room')
+
+  enter(connection: Connection) {
+    const id = connection.room
+    const here = this.open.get(id) ?? { connections: new Set(), latest: null }
+    this.open.set(id, here)
+    here.connections.add(connection)
+    return this.inTurn(connection, async () => {
+      await sealIfAbandoned(this, id) // before the newcomer counts as being here
+      const isHeard = (await this.look(id)) && (await this.hearFrom(connection))
+      const room = isHeard && (await this.look(id))
+      if (!room) {
+        this.drop(connection)
+        return connection.close(NO_SUCH_ROOM, 'no such room')
       }
-      const r = (await this.change(l.id, r => r.enter(l.token)))!
-      this.tell(l.id, r, l)
-      this.store.shout(l.id, {})
-      this.after(l.id, r)
+      this.tellAll(id, room)
+      this.store.shout(id, {})
+      this.afterChange(room)
     })
   }
-  hear(l: Line, raw: string) {
-    return this.then(l, async () => {
-      let m: Msg
+
+  receive(connection: Connection, raw: string) {
+    return this.inTurn(connection, async () => {
+      let message: Message
       try {
-        m = JSON.parse(raw) as Msg
+        message = JSON.parse(raw) ?? {}
       } catch {
         return
       }
-      if (m?.t === 'hi') {
-        // Every few seconds each phone says hello. That's how the others know it's there, and how it finds out about anything it missed.
-        const now = await this.store.hear(l.id, `${l.token} ${l.name}`)
-        const here = this.rooms.get(l.id)
-        l.send('{"hi":1}')
-        if (now && here?.room?.v === now.v) {
-          here.room.heard = now.heard
-          here.room.now = Date.now()
-          return this.tell(l.id, here.room)
-        }
-        const r = await this.look(l.id)
-        return r ? this.tell(l.id, r) : l.close(GONE_ROOM, 'no such room')
-      }
-      if (m?.t === 'hold' || m?.t === 'look') {
-        const r = await this.look(l.id)
-        const say = r?.glance(l.token, m)
-        return say && this.pass(l.id, r!.owners[l.token], say)
-      }
+      if (message.t === 'hi') return this.onHello(connection)
+      if (message.t === 'hold' || message.t === 'look')
+        return this.onGlance(connection, message)
       try {
-        let did = false
-        const r = await this.change(l.id, r => (did = r.take(l.token, m ?? {})))
-        if (!r) return l.close(GONE_ROOM, 'no such room')
-        if (!did) this.tell(l.id, r, l) // heard twice: it still wants an answer
-        this.after(l.id, r)
+        if (message.t === 'again' && this.links) {
+          const go = await goToNextRoom(this, this.links, connection)
+          return connection.send(JSON.stringify({ go }))
+        }
+        await this.onAct(connection, message)
       } catch (e) {
         if (!(e instanceof Nope)) throw e
-        l.send(JSON.stringify({ no: e.message }))
-        const r = await this.look(l.id)
-        if (r) this.tell(l.id, r, l)
+        connection.send(JSON.stringify({ no: e.message }))
+        const room = await this.look(connection.room)
+        if (room) this.tell(connection, room)
       }
     })
   }
-  // `quiet`: the server is going, not the person. The others needn't know, because they'll be back in a moment.
-  exit(l: Line, quiet = false) {
-    this.drop(l)
-    return quiet
-      ? l.turn
-      : this.then(l, async () => {
-          await this.store.hear(l.id, `${l.token} ${l.name}`, true)
-          this.store.shout(l.id, {})
-        })
+
+  // Every few seconds each browser says hello. That's how the others know it's there, and how it finds out about anything it missed.
+  private async onHello(connection: Connection) {
+    const id = connection.room
+    const now = await this.hearFrom(connection)
+    connection.send('{"hi":1}')
+    const latest = this.open.get(id)?.latest
+    if (now && latest?.v === now.v) {
+      latest.heard = now.heard
+      latest.now = Date.now()
+      return this.tellAll(id, latest)
+    }
+    const room = await this.look(id)
+    if (!room) return connection.close(NO_SUCH_ROOM, 'no such room')
+    this.tellAll(id, room)
   }
-  // This server stops. Everyone is sent away with a word that says "come straight back", and what was being done is finished.
+
+  private async onGlance(connection: Connection, message: Message) {
+    const room = await this.look(connection.room)
+    const seen = room?.glance(connection.token, message)
+    if (seen) this.pass(connection.room, room!.playerOf[connection.token], seen)
+  }
+
+  private async onAct(connection: Connection, message: Message) {
+    let changed = false
+    const room = await this.change(connection.room, room => {
+      changed = room.take(connection.token, message)
+      return changed
+    })
+    if (!room) return connection.close(NO_SUCH_ROOM, 'no such room')
+    if (!changed) this.tell(connection, room) // it was heard twice, and still wants an answer
+    this.afterChange(room)
+  }
+
+  // ---- going
+
+  exit(connection: Connection) {
+    this.drop(connection)
+    return this.inTurn(connection, async () => {
+      await this.hearFrom(connection, true)
+      this.store.shout(connection.room, {})
+    })
+  }
+
+  // The server is going, not the people. The others needn't know, because everybody will be back in a moment.
   async stop() {
-    const all = [...this.rooms.values()].flatMap(h => [...h.lines])
-    for (const l of all) l.close(RESTART, 'restart')
-    await Promise.allSettled(all.flatMap(l => l.turn ?? []))
+    const all = [...this.open.values()].flatMap(here => [...here.connections])
+    for (const connection of all) {
+      this.drop(connection)
+      connection.close(RESTARTING, 'restarting')
+    }
+    await Promise.allSettled(all.flatMap(connection => connection.doing ?? []))
   }
 }

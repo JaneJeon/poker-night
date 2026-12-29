@@ -1,6 +1,5 @@
 // The server: pages, new rooms and connections. It holds nothing that matters. Rooms are in Redis (REDIS_URL), so any number of these can
 // run side by side and any of them can stop at any moment. People need no account: a browser has a secret token, and the token owns a seat.
-import { createHash, randomBytes } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { serve, upgradeWebSocket } from '@hono/node-server'
 import { getConnInfo } from '@hono/node-server/conninfo'
@@ -9,112 +8,88 @@ import { Hono, type Context } from 'hono'
 import { compress } from 'hono/compress'
 import { getCookie, setCookie } from 'hono/cookie'
 import { WebSocketServer } from 'ws'
-import { Hub, type Line } from './hub.ts'
+import { Hub, type Connection } from './hub.ts'
+import { idOf, keyAfter, newKey } from './links.ts'
 import { openRedis } from './redis.ts'
 import { newId, Room } from './room.ts'
 import { Memory } from './store.ts'
 
-const KEY = process.env.TABLE_KEY ?? ''
-const DIST = `${import.meta.dirname}/../dist` // what Vite makes: the page, and everything it needs under names that change when they do
-// A room's link is the only key to it. In the store a room goes by a fingerprint of that key, so nobody can read links there.
-const roomId = (key: string) =>
-  createHash('sha256').update(key).digest('hex').slice(0, 40)
-const FAMILY = KEY ? roomId(KEY) : ''
-const store = process.env.REDIS_URL
-  ? await openRedis(process.env.REDIS_URL, [FAMILY])
-  : new Memory()
-if (!process.env.REDIS_URL)
-  console.log('no REDIS_URL: rooms are only in the memory of this process')
-const hub = new Hub(
-  store,
-  KEY ? { [FAMILY]: () => Object.assign(new Room(), { log: true }) } : {}
-)
+const DIST = `${import.meta.dirname}/../dist` // what Vite makes: the page, and all it needs under names that change when they do
+const TABLE_KEY = process.env.TABLE_KEY ?? '' // the link of the room that is always there
+const TOKEN = /^[0-9a-f]{32}$/
+const YEAR = 365 * 86400
+const MOST_CONNECTIONS = 24 // to one room
+const MOST_KNOWN_ROOMS = 12
+const LONGEST_MESSAGE = 2048
+const ASK_EVERY = 30_000
 
-const headers = {
-  // The link is the key to the table, so it must not travel to other sites or into search results.
+const HEADERS = {
   'cache-control': 'no-store',
+  // The link is the key to the table, so it must not travel to other sites or into search results.
   'referrer-policy': 'no-referrer',
   'x-robots-tag': 'noindex, nofollow',
   'x-content-type-options': 'nosniff',
-  'content-security-policy':
-    "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+  'content-security-policy': [
+    "default-src 'none'",
+    "script-src 'self'",
+    "style-src 'self' 'unsafe-inline'",
+    "font-src 'self'",
+    "connect-src 'self'",
+    "img-src 'self' data:",
+    "base-uri 'none'",
+    "form-action 'none'",
+    "frame-ancestors 'none'"
+  ].join('; ')
 }
-let page = '' // read once, the first time someone asks
+
+const NOT_FOUND = `<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width"><title>Poker night</title>
+<p style="font:500 20px sans-serif;text-align:center;margin-top:40vh"><a href="/" style="color:#17181c">포커 한판 · Poker night</a>`
+
+const newToken = () => crypto.randomUUID().replaceAll('-', '')
+const permanent = TABLE_KEY ? { [idOf(TABLE_KEY)]: () => new Room() } : {}
+const store = process.env.REDIS_URL
+  ? await openRedis(process.env.REDIS_URL, Object.keys(permanent))
+  : new Memory()
+if (!process.env.REDIS_URL)
+  console.log('no REDIS_URL: rooms are only in the memory of this process')
+const hub = new Hub(store, { permanent, links: { idOf, keyAfter } })
+
+// ---- pages
+
 // Safari forgets what a page has written down after a week without a visit, but not what a server has told it to keep. So the token that
 // owns somebody's seat is also in a cookie, and every visit makes it last another year.
-async function thePage(c: Context, status: 200 | 404 = 200) {
-  page ||= await readFile(`${DIST}/index.html`, 'utf8')
-  const known = getCookie(c, 'me')
-  const token =
-    known && /^[0-9a-f]{32}$/.test(known)
-      ? known
-      : randomBytes(16).toString('hex')
-  setCookie(c, 'me', token, {
+async function servePage(c: Context, status: 200 | 404 = 200) {
+  const page = await readFile(`${DIST}/index.html`, 'utf8')
+  const kept = getCookie(c, 'me') ?? ''
+  setCookie(c, 'me', TOKEN.test(kept) ? kept : newToken(), {
     path: '/',
-    maxAge: 31536000,
+    maxAge: YEAR,
     sameSite: 'Lax',
     secure: c.req.header('x-forwarded-proto') === 'https'
   })
   // Whoever makes a link preview fetches the picture from somewhere else, so it needs the whole address.
   const host = (c.req.header('host') ?? '').replace(/[^\w.:-]/g, '')
-  return c.html(
-    page.replace(
-      'property="og:image" content="/',
-      () => `property="og:image" content="https://${host}/`
-    ),
-    status,
-    headers
+  const html = page.replace(
+    'property="og:image" content="/',
+    `property="og:image" content="https://${host}/`
   )
-}
-// Only our own pages may talk to us from a browser.
-const ours = (c: Context) => {
-  const from = c.req.header('origin')
-  return !from || URL.parse(from)?.host === c.req.header('host')
-}
-// Who is asking. The host's own front door writes the real address here, over whatever the caller claimed.
-const from = (c: Context) => {
-  const a = c.req.header('x-real-ip') ?? getConnInfo(c).remote.address ?? ''
-  return a.includes(':') && !a.includes('.')
-    ? a.split(':').slice(0, 4).join(':')
-    : a
+  return c.html(html, status, HEADERS)
 }
 
-const connect = upgradeWebSocket(c => {
-  const id = c.get('id') as string
-  const token = c.req.query('me')!
-  let line: Line
-  return {
-    onOpen(_, ws) {
-      line = {
-        id,
-        token,
-        name: newId(),
-        send: t => ws.send(t),
-        close: (code, why) => ws.close(code, why)
-      }
-      void hub.enter(line)
-    },
-    onMessage(e) {
-      void hub.hear(line, e.data as string)
-    },
-    onClose() {
-      void hub.exit(line, stopping)
-    }
-  }
-})
-
-const app = new Hono<{ Variables: { id: string } }>({ strict: false })
+const app = new Hono({ strict: false })
 app.onError((e, c) => {
-  console.error('request', c.req.path.split('/')[1], e.message)
-  return c.text('One moment, please.', 503, headers)
+  console.error('request', c.req.method, e.message)
+  return c.text('One moment, please.', 503, HEADERS)
 })
+app.notFound(c => c.html(NOT_FOUND, 404, HEADERS))
+
 app.get('/health', async c => {
-  if (!KEY) return c.text('TABLE_KEY is not set', 500, headers)
+  if (!TABLE_KEY) return c.text('TABLE_KEY is not set', 500, HEADERS)
   // Rooms would be gone with every restart.
   if (!process.env.REDIS_URL)
-    return c.text('REDIS_URL is not set', 500, headers)
-  await store.load(FAMILY)
-  return c.text('ok', 200, headers)
+    return c.text('REDIS_URL is not set', 500, HEADERS)
+  await store.load(idOf(TABLE_KEY))
+  return c.text('ok', 200, HEADERS)
 })
 app.use(
   '/assets/*',
@@ -125,64 +100,121 @@ app.use(
       c.header('cache-control', 'public, max-age=31536000, immutable')
   })
 )
+
+// ---- rooms
+
+function isFromOurPage(c: Context) {
+  const origin = c.req.header('origin')
+  if (!origin) return true // not a browser
+  return URL.parse(origin)?.host === c.req.header('host')
+}
+
+// The host's own front door writes the real address here, over whatever the caller claimed. One house has many version 6 addresses, all
+// with the same first half.
+function addressOf(c: Context) {
+  const seen = getConnInfo(c).remote.address ?? ''
+  const address = c.req.header('x-real-ip') ?? seen
+  const isVersion6 = address.includes(':') && !address.includes('.')
+  return isVersion6 ? address.split(':').slice(0, 4).join(':') : address
+}
+
 app.post('/rooms', async c => {
-  if (!ours(c)) return c.text('no', 403, headers)
-  const fresh = randomBytes(16).toString('base64url')
-  const no = await store.make(roomId(fresh), new Room().text(), from(c))
-  return c.json(no ? { no } : { key: fresh }, no ? 429 : 201, {
-    'cache-control': 'no-store'
-  })
+  if (!isFromOurPage(c)) return c.text('no', 403, HEADERS)
+  const key = newKey()
+  const refusal = await store.make(idOf(key), new Room().text(), addressOf(c))
+  return refusal
+    ? c.json({ no: refusal }, 429, { 'cache-control': 'no-store' })
+    : c.json({ key }, 201, { 'cache-control': 'no-store' })
 })
+
+// The title screen asks what has become of the rooms it knows. Their links come in the body, because an address ends up in logs.
+app.post('/rooms/known', async c => {
+  const length = Number(c.req.header('content-length') ?? Infinity)
+  if (!isFromOurPage(c) || length > 1000) return c.text('no', 403, HEADERS)
+  const keys = await c.req.json<unknown>().catch(() => null)
+  if (!Array.isArray(keys)) return c.text('no', 400, HEADERS)
+  const rooms = await Promise.all(
+    keys.slice(0, MOST_KNOWN_ROOMS).map(key => hub.look(idOf(String(key))))
+  )
+  const states = rooms.map(room =>
+    !room ? 'gone' : room.isOver() ? 'over' : 'open'
+  )
+  return c.json(states, 200, { 'cache-control': 'no-store' })
+})
+
 app.get(
   '/ws/:key',
   async (c, next) => {
-    if (!ours(c)) return c.text('no', 403, headers)
-    const id = roomId(c.req.param('key'))
-    if (!/^[0-9a-f]{32}$/.test(c.req.query('me') ?? ''))
-      return c.text('no', 400, headers)
-    if (hub.count(id) >= 24) return c.text('busy', 503, headers)
-    c.set('id', id)
+    if (!isFromOurPage(c)) return c.text('no', 403, HEADERS)
+    if (!TOKEN.test(c.req.query('me') ?? '')) return c.text('no', 400, HEADERS)
+    if (hub.count(idOf(c.req.param('key'))) >= MOST_CONNECTIONS)
+      return c.text('busy', 503, HEADERS)
     await next()
   },
-  connect
+  upgradeWebSocket(c => {
+    let connection: Connection
+    return {
+      onOpen(_, socket) {
+        connection = {
+          room: idOf(c.req.param('key')!),
+          key: c.req.param('key')!,
+          token: c.req.query('me')!,
+          name: newId(),
+          send: text => socket.send(text),
+          close: (code, why) => socket.close(code, why)
+        }
+        void hub.enter(connection)
+      },
+      onMessage(e) {
+        void hub.receive(connection, e.data as string)
+      },
+      onClose() {
+        if (!stopping) void hub.exit(connection)
+      }
+    }
+  })
 )
+
 app.on(['POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'], '*', c =>
-  c.text('no', 405, headers)
+  c.text('no', 405, HEADERS)
 )
+
+// ---- addresses of the page
+
 app.use(compress())
-app.get('/t/:key/practice', c => {
-  for (const [k, v] of Object.entries(headers)) c.header(k, v)
-  return c.redirect('/solo' + new URL(c.req.url).search, 302)
+app.get('/', c => servePage(c))
+app.get('/solo', c => servePage(c))
+app.get('/t/:key', async c => {
+  const room = await hub.look(idOf(c.req.param('key')))
+  return servePage(c, room ? 200 : 404)
 })
-app.get('/t/:key', async c =>
-  thePage(c, (await hub.look(roomId(c.req.param('key')))) ? 200 : 404)
-)
-app.get('/', c => thePage(c)).get('/solo', c => thePage(c))
-app.notFound(c =>
-  c.html(
-    '<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width"><title>Poker night</title><p style="font:500 20px sans-serif;text-align:center;margin-top:40vh"><a href="/" style="color:#17181c">포커 한판 · Poker night</a>',
-    404,
-    headers
-  )
-)
+app.get('/t/:key/practice', c => {
+  for (const [name, value] of Object.entries(HEADERS)) c.header(name, value)
+  return c.redirect('/solo' + new URL(c.req.url).search)
+})
+
+// ---- running
 
 // A phone that goes without a word never closes its connection. So all of them are asked twice a minute, and one that hasn't answered
 // by the next time is closed from here.
-const sockets = new WebSocketServer({ noServer: true, maxPayload: 2048 })
+const sockets = new WebSocketServer({
+  noServer: true,
+  maxPayload: LONGEST_MESSAGE
+})
 const silent = new WeakSet<object>()
-sockets.on('connection', ws => {
-  ws.on('pong', () => silent.delete(ws))
+sockets.on('connection', socket => {
+  socket.on('pong', () => silent.delete(socket))
 })
 setInterval(() => {
-  for (const ws of sockets.clients) {
-    if (silent.has(ws)) {
-      ws.terminate()
+  for (const socket of sockets.clients) {
+    if (silent.has(socket)) {
+      socket.terminate()
       continue
     }
-    silent.add(ws)
-    ws.ping()
+    silent.add(socket)
+    socket.ping()
   }
-}, 30e3)
+}, ASK_EVERY)
 
 const server = serve(
   {
@@ -190,18 +222,18 @@ const server = serve(
     port: Number(process.env.PORT ?? 3000),
     websocket: { server: sockets }
   },
-  at => console.log(`open on port ${at.port}`)
+  ({ port }) => console.log(`open on port ${port}`)
 )
-// Told to stop: take nobody new, send everyone to the server that comes after this one, finish what was being done, and go.
+
 let stopping = false
+
+// Takes nobody new, sends everyone to the server that comes after this one, finishes what was being done, and goes.
 async function stop() {
   if (stopping) return
   stopping = true
-  const closed = new Promise(go => server.close(go))
-  await Promise.race([
-    Promise.all([hub.stop(), closed]),
-    new Promise(go => setTimeout(go, 5000))
-  ])
+  const closed = new Promise(done => server.close(done))
+  const tooLong = new Promise(done => setTimeout(done, 5000))
+  await Promise.race([Promise.all([hub.stop(), closed]), tooLong])
   process.exit(0)
 }
 process.on('SIGTERM', () => void stop())

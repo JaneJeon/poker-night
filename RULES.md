@@ -2,8 +2,6 @@
 
 Seven card poker the way one family plays it at home. `src/engine.ts` is the truth; this page says the same in words. If the two ever differ, the engine is right and this page needs fixing.
 
-Rows that end in "Not built yet" say what has been decided and the engine does not do so far. They are the only places where this page is ahead of the engine.
-
 ## The house rules
 
 | Rule | How it goes |
@@ -42,7 +40,7 @@ Rows that end in "Not built yet" say what has been decided and the engine does n
 | "Nobody goes all in" in round 1 | Nobody can bet more than the player with the fewest chips could call and still keep one. |
 | "No black" in round 1, when nobody can change a black any more | Then only the reds and whites you have can go in. |
 | Someone has fewer chips than the bet (round 2 and 3) | They put in what they have and are all in. They can win from each person only as much as they put in themselves. The rest is a side pot for the others. |
-| Chips nobody matched | Go straight back to whoever bet them. |
+| Chips nobody matched | Go straight back to whoever bet them as soon as that round of betting is over, from where they stand. They never join the pile. |
 | Everyone is all in, or only one person still has chips | Every card is turned face up. The dealer still deals the cards to come, one round at a time. |
 | The end | After the last bet, everybody's cards turn over at once. The winner has the chips at once. The cards stay to be looked at until the next deal. |
 | Everyone else folded | The one left wins. No cards are shown. |
@@ -53,10 +51,11 @@ Rows that end in "Not built yet" say what has been decided and the engine does n
 | Leaving | Your place and your chips stay, and the link brings you back. Going back, closing the page and a dead phone lay down nothing. "Fold and leave" in the menu lays down your cards if you hold any; what you put in stays in the pile, and if you are all in your cards stay in the hand. Chips of someone who went early stay where they are until somebody new needs the place. |
 | Looking at your hidden cards | Lift the near edge. The others see that you are looking, not what you see. |
 | Someone's phone has dropped off | After a few seconds the others can go on without them, with two taps. That is a check if checking is free, and a fold if not. While choosing two, it is a fold. |
+| Someone takes their place back in another browser during a hand | They play on at once. The hidden cards they had already been dealt stay face down there until the hand is over, because anybody with the link could say "that's me". The browser they were dealt to still shows them. Whoever had not chosen their two yet cannot choose, and the others can go on without them at once. |
 | A hand nobody came back to | Everyone takes back what they put in. |
-| A place is needed and its person is not there | Anyone at the table can free it, as long as that person holds no cards. Their small chips are first exchanged for big ones with the others, because the table needs the small ones. Then their chips are counted, written down and put in the case. If they come back they get exactly that back, not a new 300. *Not built yet.* |
+| All four places are taken, somebody new comes, and one of the four is not there | Anyone at the table can free that place, as long as its person holds no cards. Their small chips are first exchanged for big ones with the others, because the table needs the small ones. Then their chips are counted, written down and put in the case. If somebody with the same name sits down again, they get exactly that back, not a new 300. The table goes by the name alone. |
 | Someone else sits in a place another person had | They are a new person: their own name, 300 from the case. They never get the other person's chips or score. |
-| The scores | One line each for this room: took 300, lent or borrowed, has now or got up with. Up or down is what you have, plus what you lent, less 300. Nobody writes it, and nobody hands borrowed chips back during play. One room never touches another. *Not built yet.* |
-| The room is sealed | After six hours with nobody there, or by "Start over", which is only offered while one person has every chip. A hand still running is given back. Every chip is counted and goes back to the case, borrowing is settled, and from then on nothing in the room can change. Its link shows how it ended and leads to one new room, the same for everyone, where each person who sits down gets 300. *Not built yet.* |
+| The scores | One line each for this room: took 300, lent or borrowed, has now or got up with. Up or down is what you have, plus what you lent, less 300. Nobody writes it, and nobody hands borrowed chips back during play. One room never touches another. |
+| The room is sealed | After six hours with nobody there, or by "Start over", which is only offered while one person has every chip. A hand still running is given back. Every chip is counted and goes back to the case, borrowing is settled, and from then on nothing in the room can change. Its link shows how it ended and leads to one new room, the same for everyone, where each person who sits down gets 300. |
 | How many people | Two to four. |
 | Single player | The same rules, against three bots. |

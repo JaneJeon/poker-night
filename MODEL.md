@@ -21,7 +21,7 @@ Everything else on this page follows from these. For a case nobody listed, use t
 5. **A hand does what a hand could do.** One hand: pick up from the top, carry, put down, turn over, lift an edge. Only the owner's hand moves a thing. What cannot be done is not offered. If you try something the house rules forbid, the thing goes back where it was and you are told why in the words someone at the table would use. The app moves things only as the dull half of something a person said: dealing out, pushing the pile over, stacking winnings.
 6. **What is awaited is the thing itself, missing.** An outline of exactly that thing, in exactly the place it will lie.
 7. **Words are what someone would say aloud at the table.** "Call." "Raise to 12." "Pair of nines." Never how the app works. The app does not think for the players: during a hand it names no hand and marks no card. An act is named whole: an exchange is an exchange.
-8. **A finger and a mouse are the same hand.** Same places, same moves, same results. They differ only in how you choose how many. A held thing stays visible the whole time. The place that answers is the place the held thing is over, not the place the fingertip or the arrow is.
+8. **A finger and a mouse are the same hand.** Same places, same moves, same results. With both you take everything above the point you grip: the mouse points at it, the finger runs down the stack to it. How long you hold changes nothing. A held thing stays visible the whole time. The place that answers is the place the held thing is over, not the place the fingertip or the arrow is.
 9. **What is dragged is the thing itself.** It leaves its place when you take it and is in your hand the whole way. Never a copy, a ghost, or a mere signal to "move this from here to there". This holds for chips, cards, the top card of the deck when you deal, cards thrown in to fold, and the things in the case on the title.
 
 ## The signs
@@ -130,7 +130,7 @@ A person is **here** or **not here**. The browser's back, closing the page and a
 | Sit down, also late | A free one becomes yours. Cards from the next deal | 300 from the case | A new line: took 300 |
 | Go back, close the page, lose the connection | Stays yours | Stay | Nothing |
 | "Fold and leave" | Stays yours. Your cards are folded, unless you are all in | Stay | Nothing |
-| Come back, on any device ("That's me") | Your own | As they lie | Nothing |
+| Come back, on any device ("That's me") | Your own. During a hand, hidden cards show only in the browser they were dealt to | As they lie | Nothing |
 | Lend, to someone with no chips | | From your stacks to their outline. Never handed back during play | Both lines: lent, borrowed |
 | Lose everything | Stays yours, with the outline of a stack | | Your line shows it |
 | Free the place of someone not here (anyone at the table, while that person holds no cards) | Free | Small ones exchanged first, then all to the case | Their line: got up with 420 |
@@ -151,9 +151,11 @@ A room is sealed in one of two ways, and no other: six hours with nobody there, 
 
 The link of a sealed room shows how it ended: the paper, as it was sealed. From there one way leads on, to one new room. Everyone who follows the old link lands in that same new room, which has its own paper and 300 for each person who sits down.
 
-## The table's corner
+## The strip and the corner
 
-**An action belongs to the thing it acts on.** What acts on a chip, a card or a place is done there. The corner holds only what belongs to the table as a whole: the paper, "Send the link", the order of hands, the language, and, set apart, "Fold and leave". There is no sitting out and no ending the room for everyone.
+**What is about the table and not on it stands in the strip, never on the cloth.** The strip runs along the edge of the screen, on a phone along the top. It holds the word for the round, "Send the link" while somebody could still come, and the sign for the corner: three lines, with no word, because everybody knows that sign. The cloth is left to the things and the words that label them.
+
+**An action belongs to the thing it acts on.** What acts on a chip, a card or a place is done there. The corner opens from the three lines. It holds only what belongs to the table as a whole: the paper, "Send the link", the order of hands, the language, and, set apart, "Fold and leave". There is no sitting out and no ending the room for everyone.
 
 ## The screens, and every way between them
 
@@ -179,7 +181,7 @@ The link of a sealed room shows how it ended: the paper, as it was sealed. From 
 
 - **Turn.** The table waiting for one person to bet. The lit name. For you: the lit line and the buttons. Dealing is not a turn: the deck is loose and the button says "Deal". Choosing two is not a turn: two outlines wait.
 - **First.** A small flat label by the name of who starts the betting, with a plain edge. From the card landing until the next deal.
-- **Round.** The cards show it: three open, four open, a third hidden card. The word for it ("Round 1", "Last round") is something the dealer would say, and stands by the heap. No counter, no squares.
+- **Round.** The cards show it: three open, four open, a third hidden card. The word for it ("Round 1", "Last round") is something the dealer would say. It is about the table and labels no one thing on it, so it stands in the strip. No counter, no squares.
 - **What it costs you.** The outline of the very chips "Call" would pay, colour by colour, on your bet spot.
 - **Exchange.** One act, two halves, both shown before and while it happens, on a real stack or the heap. The word is "Exchange", with whom.
 - **Winner.** Where the pile went. First the counting cards of every shown hand are lifted and the rest shaded. Then the pile goes.
@@ -195,7 +197,7 @@ The link of a sealed room shows how it ended: the paper, as it was sealed. From 
 | Checked | Nothing: no chip moved. It stands by the name until the next bet or card |
 | Folded | The folded cards |
 | 1st, Away | The name |
-| Round 1, Round 2, Last round | The heap |
+| Round 1, Round 2, Last round | Nothing on the cloth: the round is about the whole table, so it stands in the strip |
 | Your turn | Your place: it is your lit name |
 | Pick two, Show these two | The two spots and the cards in them |
 | Fold, Check, Call 4, Raise to 12, All in | What you would say. Buttons are your voice, not things |

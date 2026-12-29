@@ -55,7 +55,7 @@ export default defineConfig(
       'no-sequences': 'error',
       '@typescript-eslint/no-unused-vars': [
         'error',
-        { argsIgnorePattern: '^_' }
+        { argsIgnorePattern: '^_', ignoreRestSiblings: true }
       ],
       'one-var': ['error', 'never']
     }
@@ -68,12 +68,24 @@ export default defineConfig(
   ...onlyWhatComesBefore,
   {
     // Longer than one file should be.
-    files: ['src/engine.ts', 'test/engine.test.ts', 'test/rooms.test.ts'],
+    files: [
+      'src/engine.ts',
+      'test/engine.test.ts',
+      'test/rooms.test.ts',
+      'e2e/moments.ts'
+    ],
     rules: { 'max-lines': 'off' }
   },
   {
     // What a phone says has no type yet. The rules look at it before they use it.
-    files: ['src/room.ts', 'test/rooms.test.ts'],
+    files: [
+      'src/room.ts',
+      'src/hub.ts',
+      'src/solo.ts',
+      'test/table.ts',
+      'test/rooms.test.ts',
+      'test/sealing.test.ts'
+    ],
     rules: {
       '@typescript-eslint/no-explicit-any': 'off',
       '@typescript-eslint/no-unsafe-argument': 'off',

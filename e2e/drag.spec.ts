@@ -12,7 +12,8 @@ for (const SEED of SEEDS)
   test(
     `chips dragged every which way, seed ${SEED}`,
     { tag: ['@laptop', '@firefox'] },
-    async ({ page }, info) => {
+    async ({ page, viewport }, info) => {
+      const { width } = viewport!
       test.setTimeout(60_000 + N * 25_000)
       let seed = SEED
       const rnd = (n: number) => {
@@ -83,8 +84,8 @@ for (const SEED of SEEDS)
         home: async () => mid(await box('.purse')),
         cards: async () => mid(await box('.me .pub')),
         buttons: async () => mid(await box('.keys button')),
-        'off the page': () => [1100, 300],
-        menu: () => [1005, 35],
+        'off the page': () => [width + 60, 300],
+        menu: () => [width - 35, 35],
         'just a little': null
       }
       // Until it's your turn: pick two cards if that's what is asked, or press the button.
@@ -148,6 +149,7 @@ for (const SEED of SEEDS)
           await page.mouse.move(520, 400, { steps: 3 })
         await page.waitForTimeout(350)
         await expect(page.locator('[data-fly], .hold')).toHaveCount(0)
+        await page.waitForTimeout(80)
         const now = await look()
         const what = `${i} ${staged ? 'staged' : 'stack'} → ${name}${fast ? ' (fast)' : ''}`
         steps.push(

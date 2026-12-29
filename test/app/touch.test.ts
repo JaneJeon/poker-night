@@ -72,26 +72,54 @@ describe('a finger on your stacks', () => {
     expect(worth(t.chips(`stacks:${ME}`))).toBe(worth(before) - 1)
   })
 
-  it('finger.hold-brings-more: one more joins while it stays, and none once it moves', () => {
+  it('finger.deeper-brings-more: everything above the deepest point comes along', () => {
     const t = sitAt('your turn, nothing bet', 'finger')
     const from = t.top('white')
     t.touch.down(t.at(from))
-    vi.advanceTimersByTime(330 + 2 * 130)
-    expect(t.chips('fingers')).toEqual([0, 0, 4])
-    t.touch.move(t.at({ x: from.x + 20, y: from.y }))
-    vi.advanceTimersByTime(1000)
+    t.touch.move(t.at({ x: from.x, y: from.y + 12 }))
+    expect(t.chips('fingers')).toEqual([0, 0, 2])
+    t.touch.move(t.at({ x: from.x, y: from.y + 12 + 7 * 2 }))
     expect(t.chips('fingers')).toEqual([0, 0, 4])
   })
 
-  it('finger.hold-ends-with-stack: it takes from that stack and no other', () => {
+  it('finger.only-deepest-counts: going up again lifts them and gives none back', () => {
     const t = sitAt('your turn, nothing bet', 'finger')
-    const high = stackFromTop(t.state().things, ME, 'white', 0).length
+    const from = t.top('white')
+    t.touch.down(t.at(from))
+    t.touch.move(t.at({ x: from.x, y: from.y + 26 }))
+    t.touch.move(t.at({ x: from.x, y: from.y - 10 }))
+    expect(t.chips('fingers')).toEqual([0, 0, 4])
+    expect(t.state().hand!.moved).toBe(true)
+  })
+
+  it('finger.holding-still-changes-nothing: however long it rests', () => {
+    const t = sitAt('your turn, nothing bet', 'finger')
     t.touch.down(t.at(t.top('white')))
     vi.advanceTimersByTime(10_000)
+    expect(t.chips('fingers')).toEqual([0, 0, 1])
+  })
+
+  it('finger.takes-from-one-stack: below its bottom chip nothing more comes', () => {
+    const t = sitAt('your turn, nothing bet', 'finger')
+    const high = stackFromTop(t.state().things, ME, 'white', 0).length
+    const from = t.top('white')
+    t.touch.down(t.at(from))
+    for (let y = from.y; y < 728; y += 5) t.touch.move(t.at({ x: from.x, y }))
     expect(t.chips('fingers')).toEqual([0, 0, high])
   })
 
-  it('finger.let-go-lays-out: on your turn a tap lays a chip on the cloth', () => {
+  it('finger.let-go-on-stack-is-back: several gripped and let go are back in the stack', () => {
+    const t = sitAt('your turn, nothing bet', 'finger')
+    const before = t.state().things
+    const from = t.top('white')
+    const deep = { x: from.x, y: from.y + 26 }
+    t.touch.down(t.at(from))
+    t.touch.move(t.at(deep))
+    t.touch.up(t.at(deep))
+    expect(t.state().things).toEqual(before)
+  })
+
+  it('finger.tap-lays-out: on your turn a tap lays a chip on the cloth', () => {
     const t = sitAt('your turn, nothing bet', 'finger')
     const from = t.top('white')
     t.touch.down(t.at(from))

@@ -1,13 +1,14 @@
 import { defineConfig, devices } from '@playwright/test'
 
 const port = 3200
+// An iPhone 17 and a MacBook Air, with what their browsers leave of the screen.
 const phone = {
-  viewport: { width: 440, height: 728 },
+  viewport: { width: 402, height: 681 },
   deviceScaleFactor: 2,
   hasTouch: true,
   isMobile: true
 }
-const laptop = { viewport: { width: 1040, height: 728 }, deviceScaleFactor: 1 }
+const laptop = { viewport: { width: 1470, height: 800 }, deviceScaleFactor: 1 }
 
 // Every browser on an iPhone is WebKit. The tag on a test says where it runs.
 export default defineConfig({
@@ -39,12 +40,25 @@ export default defineConfig({
       name: 'firefox',
       grep: /@firefox/,
       use: { ...devices['Desktop Firefox'], ...laptop }
+    },
+    // The only one of the three that a test can drag a finger in.
+    {
+      name: 'finger',
+      grep: /@finger/,
+      use: { ...devices['Desktop Chrome'], ...phone }
     }
   ],
   // The app as it ships: what `npm run build` made, served the way the host serves it.
-  webServer: {
-    command: 'npm start',
-    url: `http://localhost:${port}/`,
-    env: { TABLE_KEY: 'dev', PORT: String(port) }
-  }
+  webServer: [
+    {
+      command: 'npm start',
+      url: `http://localhost:${port}/`,
+      env: { TABLE_KEY: 'dev', PORT: String(port) }
+    },
+    // The parts page isn't in a build (e2e/things.spec.ts). A dev server that runs already doesn't get in the way.
+    {
+      command: 'npm run dev:client -- --port 3201 --strictPort --bypass-lock',
+      url: 'http://localhost:3201/part'
+    }
+  ]
 })

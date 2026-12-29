@@ -10,7 +10,7 @@ Each line is one sentence that can be checked, with a name that stays the same. 
 - **D** in the last column: derived from the model, and nobody has confirmed it. Lines without it were decided by the owner, or come from `RULES.md`.
 - "Your bet spot", "the cloth", "the heap", "a won heap" and the other places are defined in `MODEL.md`.
 
-Sections: [Always](#always) · [Arriving](#arriving) · [The corner](#the-tables-corner) · [Waiting](#waiting-before-a-hand) · [Dealt four](#dealt-four) · [A card is dealt](#a-card-is-dealt) · [Your turn](#your-turn) · [Taking chips](#taking-carrying-and-putting-down-chips) · [Somebody else's turn](#somebody-elses-turn) · [Owing](#owing) · [Exchanging](#exchanging) · [All in](#all-in) · [The end](#the-end) · [Out of chips](#out-of-chips) · [Leaving](#leaving) · [The paper and sealing](#the-paper-and-sealing) · [Coming back](#coming-back-after-looking-away) · [Lost connection](#a-lost-connection)
+Sections: [Always](#always) · [Arriving](#arriving) · [The strip and the corner](#the-strip-and-the-corner) · [Waiting](#waiting-before-a-hand) · [Dealt four](#dealt-four) · [A card is dealt](#a-card-is-dealt) · [Your turn](#your-turn) · [Taking chips](#taking-carrying-and-putting-down-chips) · [Somebody else's turn](#somebody-elses-turn) · [Owing](#owing) · [Exchanging](#exchanging) · [All in](#all-in) · [The end](#the-end) · [Out of chips](#out-of-chips) · [Leaving](#leaving) · [The paper and sealing](#the-paper-and-sealing) · [Coming back](#coming-back-after-looking-away) · [Lost connection](#a-lost-connection)
 
 ## Always
 
@@ -53,11 +53,12 @@ True at every moment, on every screen.
 | `act.not-offered-if-impossible` | A button is there only while what it says can be said now. | both | |
 | `act.forbidden-goes-back-with-why` | A thing put where the house rules forbid it goes back where it was, and the reason stands by it in table words until you touch something else. | both | |
 | `button.must-have-stood` | A press counts only on a button that was there when the finger or the mouse button went down. | both | D |
+| `press.down-at-once-and-until-done` | Whatever can be pressed goes down the moment it is touched, comes up again if the finger slides off it, and stays down until what it does can be seen. | both | |
 | `keys.say-what-buttons-say` | A key does exactly what the button it stands for would do, and nothing when that button is not there. | mouse | D |
 
 ## Arriving
 
-The screens are the title, a room's door, a table (a room's, or the single player one) and the table's corner. `MODEL.md` lists every way between them.
+The screens are the title, a room's door, a table (a room's, or the single player one) with its strip and corner. `MODEL.md` lists every way between them.
 
 | Name | Expectation | With | |
 |---|---|---|---|
@@ -70,7 +71,7 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 | `name.always-fits` | A name is short enough to be shown whole wherever it stands. | both | D |
 | `name.one-of-each` | No two places in a room carry the same name. | both | D |
 | `room.make-gives-link` | "Make a room" puts you at a new table with the deck, and the address shown is the room's link. | both | D |
-| `room.alone-shows-send` | While you are alone in a room, "Send the link" stands on the table itself. | both | D |
+| `room.alone-shows-send` | While you are alone in a room, "Send the link" stands in the strip, without anything having to be opened. | both | |
 | `room.send-answers` | "Send the link" opens the phone's share sheet, or copies the link where there is none or it fails, and says that it was copied. | both | D |
 | `room.link-has-no-names` | The link and what a chat app shows for it contain no name and nothing about the people. | both | |
 | `room.link-leads-to-door` | Opening a link where you have no place shows that room's door: who sits there, who is not here, and whether a place is free. | both | D |
@@ -82,16 +83,19 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 | `place.sit-mid-hand-waits` | Someone who sits down during a hand gets cards from the next deal, and the running hand is not changed. | both | D |
 | `place.no-second-helping` | Nobody gets a second 300 from the case in one room. | both | |
 | `place.take-back-when-not-here` | At the door, a place whose person is not here can be sat in under its name ("That's me"), with everything that lies there. | both | |
+| `place.cards-stay-hidden` | A place taken back in another browser during a hand shows the hidden cards it was dealt before face down until the hand is over. The browser they were dealt to still shows them. | both | |
 | `door.two-ways-in` | The door tells "That's me" at a named place apart from sitting down as a new person. | both | D |
 | `place.newest-device-wins` | When a place is taken back, the device that held it before shows the door. | both | D |
 | `place.one-person-one-place` | The same person on two tabs or devices is one place seen twice. | both | D |
 | `solo.not-a-room` | Single player has no link and no paper, nobody can join it, and it can be started afresh from its corner. | both | |
 | `reload.stays` | Reloading shows the same screen, with your place and everything said as it was. | both | |
 
-## The table's corner
+## The strip and the corner
 
 | Name | Expectation | With | |
 |---|---|---|---|
+| `strip.holds-what-is-about-the-table` | The word for the round, "Send the link" and the sign for the corner stand in the strip along the edge, and none of them on the cloth. | both | |
+| `strip.corner-is-three-lines` | The corner opens from a sign of three lines with no word on it. | both | |
 | `corner.what-it-holds` | A room's corner holds the paper, "Send the link", the order of hands, the language, and, set apart, "Fold and leave". | both | |
 | `corner.solo` | The single player table's corner holds the order of hands, the language, "Start afresh" and "Fold and leave". | both | D |
 | `corner.nothing-else` | Nothing that acts on a chip, a card or one person's place is in the corner. | both | |
@@ -144,7 +148,7 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 | `first.label-by-name` | A flat "1st" stands by the name of whoever starts the betting, from the card landing until the next deal. | both | |
 | `first.no-object` | Nothing that looks like an object marks who is first. | both | |
 | `round.shows-in-cards` | Three open cards mean the first round, four the second, and a third hidden card the last. | both | |
-| `round.word-by-heap` | The word for the round stands by the heap and reads as easily on a phone as on a laptop. | both | |
+| `round.word-in-strip` | The word for the round stands in the strip and reads as easily on a phone as on a laptop. | both | |
 | `round.no-counter` | No squares, dots or other counter show the round. | both | |
 | `card.last-is-hidden` | The last card lies face down, and only its owner sees it, by lifting the near edge. | both | |
 | `peek.others-see-looking` | When someone lifts the edge of their hidden cards, the others see that they look and not what they see. | both | |
@@ -188,26 +192,28 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 | `cloth.only-on-turn` | The cloth takes chips only on your turn, and only chips that may be bet now. | both | D |
 | `cloth.has-one-number` | The chips on your cloth show one number, their worth. | both | |
 | `cloth.apart-from-bet-spot` | Your cloth and your bet spot are two places that cannot be mistaken for each other. | both | |
-| `cloth.carried-as-one` | Dragging from the cloth carries everything on it, all colours, and it can go only to your bet spot, the heap, or home. | both | D |
+| `cloth.carried-as-one` | What lies on the cloth is one bet: touch it anywhere and drag, and all of it comes along, all colours, and it can go only to your bet spot, the heap, or home. | both | |
 | `cloth.to-spot-says-it` | Putting the cloth's chips on your bet spot or the heap says the same as the main button. | both | |
 | `cloth.empties-when-turn-ends` | When your turn ends by anything other than betting those chips, every chip on your cloth goes back to its stack, seen moving. | both | D |
 | `unsaid.others-see-lifted` | Chips another person has taken up show as lifted on that person's own stacks, and their number does not change. | both | |
 | `unsaid.untouched-by-others` | What you hold is not moved by anything another person does, unless their act needs those very chips; then yours go home first. | both | D |
-| `finger.touch-brings-one` | Touching one of your stacks brings its top chip up above the fingertip, with the number 1, at once. | finger | D |
-| `finger.hold-brings-more` | While the finger stays, one more chip joins about every 130 ms. | finger | D |
-| `finger.hold-pauses-at-owed` | The count pauses once when it reaches the number of chips of that colour in the outline of what you owe. | finger | D |
-| `finger.hold-ends-with-stack` | A hold takes only from the stack touched and stops when that stack is empty. | finger | D |
-| `finger.let-go-lays-out` | Letting go without having moved lays the chips on your cloth on your turn, and puts them back when it is not. | finger | D |
-| `finger.move-carries` | Moving the finger carries the chips it holds. | finger | D |
+| `finger.touch-brings-one` | Touching one of your stacks brings its top chip up above the fingertip, with the number 1, at once. | finger | |
+| `finger.deeper-brings-more` | Running the finger down the stack brings one more chip for each chip it passes, so the fingers hold everything above the deepest point reached. | finger | |
+| `finger.only-deepest-counts` | Going back up gives no chip back: only the deepest point counts, and moving up is lifting. | finger | |
+| `finger.holding-still-changes-nothing` | However long the finger rests, the number of chips it holds stays the same. | finger | |
+| `finger.takes-from-one-stack` | A grip takes only from the stack touched, and below its bottom chip nothing more comes. | finger | |
+| `finger.let-go-lays-out` | Letting go on the stack, after a tap or a run down it, lays the chips on your cloth on your turn, and puts them back when it is not. | finger | |
+| `finger.move-carries` | Moving the finger away from the stack carries the chips it holds. | finger | |
 | `finger.wobble-is-not-a-move` | A finger that shifts less than a quarter of a chip's width has not moved. | finger | D |
-| `finger.cloth-tap-gives-one-back` | A tap on a stack on your cloth sends its top chip back to the stack it came from. | finger | D |
-| `finger.fast-taps-all-count` | Five quick taps on a stack lay out five chips, also while the earlier ones are still moving. | finger | D |
+| `finger.cloth-tap-gives-one-back` | A tap on a chip on your cloth sends that one chip back to the stack it came from. | finger | |
+| `finger.fast-taps-all-count` | Each tap on a stack lays out one chip: five quick taps lay out five, also while the earlier ones are still moving. | finger | |
 | `finger.one-hand` | While one finger is down, any other finger does nothing, and nothing zooms or scrolls. | finger | D |
 | `finger.answer-is-above` | Everything that answers a touch on your stacks lies above the fingertip, never beside or below it, so either hand sees it. | finger | D |
 | `finger.no-browser-gestures` | A long press opens no menu, selects no text and magnifies nothing, and no drag starts the browser's back swipe or reload. | finger | D |
 | `finger.top-thing-gets-touch` | A touch takes the thing that is on top under it and never reaches through to a thing beneath. | both | D |
 | `mouse.point-parts-stack` | Pointing into a stack parts it at that chip, with the wider gap only there and no sideways shift. | mouse | |
 | `mouse.click-takes-from-there-up` | A click takes that chip and all above it to the cloth on your turn. | mouse | |
+| `grip.same-rule-for-both` | With a finger as with a mouse, what you take is everything above the point you grip. | both | |
 | `mouse.drag-carries` | Dragging from a stack carries that chip and all above it. | mouse | |
 | `pointer.decided-per-touch` | Whether a touch is a finger or a mouse is decided each time it goes down, not once for the device. | both | D |
 
@@ -216,6 +222,7 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 | Name | Expectation | With | |
 |---|---|---|---|
 | `other.one-name-lit` | Exactly one name is lit: the person the table waits for. | both | |
+| `others.as-big-as-the-room-allows` | The other people's cards, numbers and chips are as big as the number of people sitting allows: with fewer people each gets more room. | both | |
 | `other.bet-by-their-chips` | What someone bet this round stands on their bet spot, by their chips and not by their cards, with the word for it on it. | both | |
 | `other.word-is-what-was-said` | The word on a bet is the one the person pressed: "Raise to 12" becomes "Raised to 12". | both | |
 | `other.checked-by-name` | "Checked" stands by the name, and goes with the next bet or card. | both | |

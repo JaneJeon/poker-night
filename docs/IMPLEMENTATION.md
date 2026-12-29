@@ -19,8 +19,9 @@ Why this way: there is one source of truth, a late or lost message cannot leave 
 
 - **After a save the room's name and version are published.** Every server that has somebody in that room loads it and sends each person their view.
 - **Published news may get lost, so nothing depends on it.** Every phone says hello every four seconds. The answer to that compares the version and who is there with what this phone was told last, and sends the table if either is different.
-- **Who is there** is in Redis too: when each connection was last heard. Silent for ten seconds means gone. Nothing is counted down anywhere. "Gone long enough to be passed over" and "a new evening after six hours" are worked out from times in the state, when somebody asks.
-- **Every act has a name of its own** (`i`), and the room remembers the last one of each browser (`got`). If the line breaks before the answer, the browser says it again on the next line, and it still counts once.
+- **Who is there** is in Redis too: when each connection was last heard. Silent for ten seconds means gone. Nothing is counted down anywhere. "Gone long enough to be passed over" and "nobody has been here for six hours" are worked out from times in the state, when somebody asks.
+- **Every act has a name of its own** (`i`), and the room remembers the last one of each browser (`lastRequestOf`). If the line breaks before the answer, the browser says it again on the next line, and it still counts once.
+- **A sealed room refuses every act** in one place, `take` in `src/room.ts`, and is never written again. The link of the next room is worked out from its own link (`keyAfter` in `src/links.ts`), so every server leads to the same one and none of them has to store it.
 - **When a server stops** it closes its lines with 1012 and doesn't mark anybody as gone. Browsers come straight back. Only a gap of more than two seconds is mentioned to anyone.
 - **Single player** is this same code in the page (`src/solo.ts`), with the browser's own storage in the place of Redis.
 
@@ -32,6 +33,8 @@ Why this way: there is one source of truth, a late or lost message cannot leave 
 | `src/room.ts` | One room at one moment: who sits where, who is there, who may deal, what each may see, and what each act does. No network, no store, no timers. |
 | `src/store.ts`, `src/redis.ts` | Where rooms are kept: one small interface, in memory (or the browser's storage) and in Redis. |
 | `src/hub.ts` | Joins connections to rooms: load, change, save, tell everyone. |
+| `src/ending.ts` | Sealing a room nobody has been in for six hours, and leading people to the next one. |
+| `src/links.ts` | Links: a new one, the room it belongs to, and the one after it. |
 | `src/server.ts` | HTTP: the page, new rooms and their limits, headers, connections, stopping. |
 | `src/solo.ts`, `src/bot.ts` | Single player: the bots, and all of the above in the page. A bot is handed the same view a person gets, so it cannot see hidden cards. |
 | `src/client.ts` | One function, `client()`, that is everything in the browser: words in both languages, drawing, movement, sound, pacing, taking hold of things. |
@@ -62,14 +65,15 @@ Why this way: there is one source of truth, a late or lost message cannot leave 
 
 ## Chips are real
 
-The engine has no "add 20 to someone's balance". Chips lie in a person's `has` or in the `pot`, and every move takes from one place and puts into another (`lay`, `trade`, `give`, `pay`). New chips come out of the case only when someone sits down or a new evening starts.
+The engine has no "add 20 to someone's balance". Chips lie in a person's `has` or in the `pot`, and every move takes from one place and puts into another (`lay`, `trade`, `give`, `pay`). New chips come out of the case only when someone sits down.
 
 That is why:
 
 - **Paying needs the right chips.** `exact` counts an amount out of what someone has, or says it cannot be done. `pays` and `puts` also allow a chip that is too big if the pile can give change.
 - **An exchange needs another holder.** `swap` trades with a person or the pile at fixed rates (`SWAPS`). `changer` picks who. `needs` says which chip has to be broken first.
 - **Splitting a pile is counted out of the pile itself** (`count`), with an exchange first if the chips there cannot make the amount.
-- **Lending** moves chips from one person to another and the scores remember it.
+- **Lending** moves chips from one person to another and the paper remembers it.
+- **The paper** (`paper`) is worked out from the table every time. Only what the table no longer shows is written down: who lent whom, and the chips of people whose place was freed (`putAway`).
 
 The client follows the same rule on screen. It never draws a number that the chips beside it do not add up to, and a number changes when the chips arrive, not before.
 
