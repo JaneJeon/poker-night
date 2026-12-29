@@ -1,6 +1,6 @@
 # What a person expects, moment by moment
 
-`MODEL.md` says what lies on the table and which moves exist. This page walks an evening and says, for each moment, what a person expects to see, to be able to do, and to happen when they do it.
+`MODEL.md` says what lies on the table and which moves exist. This page walks a room from arriving to sealing and says, for each moment, what a person expects to see, to be able to do, and to happen when they do it.
 
 Each line is one sentence that can be checked, with a name that stays the same. A test that checks a line carries its name. `docs/GAPS.md` lists the lines the app breaks.
 
@@ -10,7 +10,7 @@ Each line is one sentence that can be checked, with a name that stays the same. 
 - **D** in the last column: derived from the model, and nobody has confirmed it. Lines without it come from what the person this is for has said or decided, or from `RULES.md`.
 - "Your bet spot", "the cloth", "the heap", "a won heap" and the other places are defined in `MODEL.md`.
 
-Sections: [Always](#always) · [Arriving](#arriving) · [The corner](#the-tables-corner) · [Waiting](#waiting-before-a-hand) · [Dealt four](#dealt-four) · [A card is dealt](#a-card-is-dealt) · [Your turn](#your-turn) · [Taking chips](#taking-carrying-and-putting-down-chips) · [Somebody else's turn](#somebody-elses-turn) · [Owing](#owing) · [Exchanging](#exchanging) · [All in](#all-in) · [The end](#the-end) · [Out of chips](#out-of-chips) · [Leaving](#leaving) · [The evening and the paper](#the-evening-and-the-paper) · [Coming back](#coming-back-after-looking-away) · [Lost connection](#a-lost-connection)
+Sections: [Always](#always) · [Arriving](#arriving) · [The corner](#the-tables-corner) · [Waiting](#waiting-before-a-hand) · [Dealt four](#dealt-four) · [A card is dealt](#a-card-is-dealt) · [Your turn](#your-turn) · [Taking chips](#taking-carrying-and-putting-down-chips) · [Somebody else's turn](#somebody-elses-turn) · [Owing](#owing) · [Exchanging](#exchanging) · [All in](#all-in) · [The end](#the-end) · [Out of chips](#out-of-chips) · [Leaving](#leaving) · [The paper and sealing](#the-paper-and-sealing) · [Coming back](#coming-back-after-looking-away) · [Lost connection](#a-lost-connection)
 
 ## Always
 
@@ -19,7 +19,7 @@ True at every moment, on every screen.
 | Name | Expectation | With | |
 |---|---|---|---|
 | `chip.one-place` | Every chip is in exactly one of the places in `MODEL.md`, and is drawn exactly once. | both | |
-| `chip.count-is-constant` | The chips on the table add up to 300 for each person who sat down this evening, less what left with people who went, and never change otherwise. | both | |
+| `chip.count-is-constant` | The chips on the table add up to 300 for each person who sat down in the room, less what was put away for freed places, and never change otherwise. | both | |
 | `chip.moves-from-where-it-is` | A chip that moves starts where it lay and ends where it will lie, on one path, and is at no moment shown twice or not at all. | both | |
 | `chip.only-listed-moves` | Every move of a chip is one of the moves listed in `MODEL.md`. | both | D |
 | `heap.number-is-the-heap` | The number by the heap counts the heap alone, on every device, and no total of the pile is shown during a round. | both | |
@@ -63,7 +63,7 @@ The screens are the title, a room's door, a table (a room's, or the practice tab
 |---|---|---|---|
 | `title.is-their-case` | The title shows the family's own open case, with "Make a room", the practice table, and each room this device still has a place in. | both | |
 | `title.case-can-be-touched` | A chip lifted out of the case comes with the hand and drops back when let go. | both | |
-| `title.lists-your-rooms` | A room you left or closed this evening stands on the title with the names at it, and one tap brings you back to your place. | both | D |
+| `title.lists-your-rooms` | A room this device has a place in stands on the title with the names at it, and one tap brings you back to your place. | both | D |
 | `language.before-sitting` | The title and the door can be read in Korean or English before you have a name or a place, starting in the browser's language. | both | D |
 | `language.only-your-screen` | Changing the language changes your screen and nobody else's. | both | |
 | `name.asked-once` | Your name is asked once, when you first make or sit in a room, and this device remembers it. | both | D |
@@ -79,7 +79,7 @@ The screens are the title, a room's door, a table (a room's, or the practice tab
 | `room.full-says-so` | At the door of a full room you are told the table is full and who sits there, and you see nothing of the game. | both | D |
 | `place.sit-brings-300` | Sitting down in a free place brings 4 black, 8 red and 20 white from the case to it, and you see them arrive. | both | |
 | `place.sit-mid-hand-waits` | Someone who sits down during a hand gets cards from the next deal, and the running hand is not changed. | both | D |
-| `place.no-second-helping` | Nobody gets a second 300 from the case in one evening. | both | |
+| `place.no-second-helping` | Nobody gets a second 300 from the case in one room. | both | |
 | `place.take-back-when-not-here` | At the door, a place whose person is not here can be sat in under its name ("That's me"), with everything that lies there. | both | |
 | `door.two-ways-in` | The door tells "That's me" at a named place apart from sitting down as a new person. | both | D |
 | `place.newest-device-wins` | When a place is taken back, the device that held it before shows the door. | both | D |
@@ -95,7 +95,7 @@ The screens are the title, a room's door, a table (a room's, or the practice tab
 | `corner.practice` | The practice table's corner holds the order of hands, the language, "Start afresh" and "Fold and leave". | both | D |
 | `corner.nothing-else` | Nothing that acts on a chip, a card or one person's place is in the corner. | both | |
 | `corner.never-covers-you` | The open corner covers neither your own place nor your buttons, and what is said on the table goes on showing. | both | D |
-| `corner.no-finish-for-all` | Nothing in the corner ends the evening for everyone. | both | |
+| `corner.no-finish-for-all` | Nothing in the corner ends the room for everyone. | both | |
 | `corner.no-sit-out` | Nothing offers to sit out. | both | |
 
 ## Waiting, before a hand
@@ -312,37 +312,38 @@ The screens are the title, a room's door, a table (a room's, or the practice tab
 | `free.at-their-place` | Freeing a place is offered at the place of someone who is not here, to anyone at the table, only while that person holds no cards. | both | D |
 | `free.chips-to-case` | Freeing exchanges that person's small chips for big ones with the others, both halves seen, and then their stacks go to the case. | both | |
 | `free.line-stays` | After a place is freed, that person's line is still on the paper, with what they got up with. | both | D |
-| `free.back-with-what-they-had` | Someone whose place was freed and who sits down again the same evening gets what they got up with, and their line goes on. | both | D |
+| `free.back-with-what-they-had` | Someone whose place was freed and who sits down again gets what they got up with, and their line goes on. | both | D |
 | `free.newcomer-is-new` | Someone who sits where another person sat gets their own name, their own line and 300, and nothing of the other's. | both | D |
 | `door.updates-by-itself` | Someone waiting at the door of a full room sees a place become free without reloading. | both | D |
 | `back.from-door-is-title` | The browser's back from a door shows the title. | both | D |
-| `room.outlives-leaving` | The link keeps working whoever has left, and after a session has closed. | both | D |
+| `room.outlives-leaving` | The link keeps working whoever has left. | both | D |
 
-## The evening and the paper
+## The paper and sealing
 
 | Name | Expectation | With | |
 |---|---|---|---|
-| `chips.table-equals-case` | The chips on the table are 300 for each line opened this evening, less what went back to the case for freed places. | both | |
-| `paper.adds-up-to-zero` | Between hands, the ups and downs on tonight's sheet add up to zero. | both | D |
-| `paper.one-line-each` | Each person who sat down this evening has exactly one line, also if they left, were freed, or changed device. | both | D |
+| `chips.table-equals-case` | In an open room the chips on the table are 300 for each line on the paper, less what went back to the case for freed places. | both | |
+| `paper.adds-up-to-zero` | Between hands, and for good once the room is sealed, the ups and downs on the paper add up to zero. | both | |
+| `paper.one-line-each` | Each person who sat down in the room has exactly one line, also if they left, were freed, or changed device. | both | D |
 | `paper.line-says` | A line says the name, whether they are here, what they have now or got up with, what they lent or borrowed, and how far they are up or down. | both | D |
 | `paper.writes-itself` | Nobody types, counts or confirms anything for the paper. | both | |
-| `paper.live-in-corner` | Tonight's sheet stands in the corner all evening and is right at every moment. | both | D |
-| `paper.this-session-only` | The paper shows this session and nothing from an earlier one or from another room. | both | |
-| `lend.never-handed-back` | Nothing offers to hand borrowed chips back during play; a loan is settled on the paper only. | both | |
-| `early.chips-stay` | The chips of someone who went early stay at their place until somebody new needs it. | both | |
+| `paper.live-in-corner` | The paper stands in the corner as long as the room is open and is right at every moment. | both | D |
+| `paper.this-room-only` | The paper shows this room and nothing from any other. | both | |
 | `paper.nobody-owes` | Nothing on the paper says one person owes another; a loan shows on both lines and in up or down. | both | D |
 | `paper.same-for-everyone` | Everyone in the room reads the same paper. | both | D |
-| `evening.closes-after-six-quiet-hours` | Six hours after the last hand was dealt the evening closes by itself. | both | |
-| `evening.midnight-means-nothing` | An evening that runs past midnight is one evening and one sheet. | both | D |
-| `evening.unfinished-hand-given-back` | A hand still running when the evening closes is given back first: everyone takes back what they put in. | both | |
-| `evening.close-puts-chips-away` | At a close every chip goes to the case and the paper starts empty. | both | |
-| `evening.close-seats-who-is-here` | At a close people who are here keep their place and get 300 and a new line, and the places of people not here are freed. | both | D |
-| `evening.start-over-when-one-has-all` | While one person has every chip on the table, everyone here has "Start over" beside the outlines for lending. | both | |
-| `evening.start-over-is-a-close` | "Start over" does exactly what a close does, with one press. | both | |
-| `evening.start-over-not-otherwise` | "Start over" is not there while a second person has a chip, also one who is not here. | both | D |
-| `evening.no-other-close` | Nothing else closes an evening: no button, no leaving, no midnight. | both | |
-| `room.starts-clean-after-close` | The same link after a close is a clean session: whoever sits down gets 300 and a new line, and nothing from before is shown. | both | |
+| `lend.never-handed-back` | Nothing offers to hand borrowed chips back during play; a loan is settled on the paper when the room is sealed. | both | |
+| `early.chips-stay` | The chips of someone who went early stay at their place until somebody new needs it. | both | |
+| `seal.after-six-hours-empty` | A room where nobody has been for six hours is sealed by itself. | both | |
+| `seal.midnight-means-nothing` | A room that runs past midnight is one room and one paper. | both | D |
+| `seal.unfinished-hand-given-back` | A hand still running when the room is sealed is given back first: everyone takes back what they put in. | both | |
+| `seal.counts-and-settles` | At sealing every chip is counted onto its owner's line and goes to the case, and each line shows its final up or down with borrowing settled. | both | |
+| `seal.start-over-when-one-has-all` | While one person has every chip on the table, everyone here has "Start over" beside the outlines for lending. | both | |
+| `seal.start-over-seals` | "Start over" seals the room with one press. | both | |
+| `seal.start-over-not-otherwise` | "Start over" is not there while a second person has a chip, also one who is not here. | both | D |
+| `seal.no-other-way` | Nothing else seals a room: no other button, no leaving, no midnight. | both | |
+| `room.sealed-stays-as-it-ended` | A sealed room never changes again: its link shows the paper as it was sealed, to anyone, every time. | both | |
+| `room.sealed-leads-to-one-next-room` | A sealed room offers one way on, and everyone who takes it lands in the same new room, with its own paper and 300 for each who sits down. | both | |
+| `room.sealed-shows-to-those-there` | People who are at the table when it is sealed see how it ended and go on to the next room by their own tap. | both | D |
 | `room.rooms-are-separate` | Nothing done in one room shows in or changes another. | both | |
 | `name.can-be-put-right` | A wrong name can be put right at your own place, and your line keeps going. | both | D |
 | `place.wrong-person-steps-out` | Someone who took a place that is not theirs can step out again, and the place waits for its person as it was. | both | D |

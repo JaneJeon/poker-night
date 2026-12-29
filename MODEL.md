@@ -1,10 +1,8 @@
 # The table: what lies on it and what people expect of it
 
-Last change folded in: 29 December 2026. Chips and cards have places and a list of moves, said and unsaid are told apart, a finger and a mouse are one hand, rooms, people and the screens are in.
-
 This page is the model. Three pages hang on it:
 
-- `docs/EXPECTATIONS.md`: the model walked through an evening, as named sentences a test can check.
+- `docs/EXPECTATIONS.md`: the model walked through a room from arriving to sealing, as named sentences a test can check.
 - `docs/GAPS.md`: where the app, or the current plan for it, breaks those sentences.
 - `RULES.md`: the game itself.
 
@@ -59,7 +57,7 @@ These are all the moves there are. Anything else is a fault.
 
 | Move | When, and whose hand |
 |---|---|
-| Case to stacks | Someone sits down: 300, once an evening. Or someone whose place was freed comes back: what they got up with |
+| Case to stacks | Someone sits down: 300, once in a room. Or someone whose place was freed comes back: what they got up with |
 | Stacks to fingers | The owner touches their own stack, any time |
 | Fingers to the stack they came from | Let go where nothing takes them, or over your own stacks |
 | Fingers to cloth, cloth to fingers | Only on your turn, only chips that may be bet now |
@@ -72,7 +70,7 @@ These are all the moves there are. Anything else is a fault.
 | Bet spot to its owner's stacks | Chips nobody matched, before the hands are read |
 | Heap to won heap | At the end, after the hands can be read |
 | Won heap to its owner's stacks | The winner touches it, or the next deal |
-| Stacks to case | A place is freed, or the evening closes |
+| Stacks to case | A place is freed, or the room is sealed |
 
 Never: taken from the middle of a stack. Moved by anyone but the owner. Left lying in the heap as this round's bet. Exchanged with a bet spot. A stack moving over because its neighbour emptied.
 
@@ -101,25 +99,30 @@ Never: turned twice for one act. Reordered. Lifted during play for any reason bu
 
 The deck lies with the dealer for the whole hand, then goes to the winner. It is one size and always wholly on the cloth.
 
-## The room, the evening and the paper
+## The room and its paper
 
 At home there is a case, a table and a piece of paper. The app has the same three, and does the dull parts by itself: counting, writing, and putting chips away.
 
-| Thing | What it is | How long it lasts |
-|---|---|---|
-| **Room** | The link, four places and the paper. A room is one session: nothing is carried from one into the next, and no room touches another | Until it closes. Then the same link starts clean |
-| **Evening** | The room's one session: the time chips are out of the case | Until every chip is back in the case: after six quiet hours, or "Start over". Midnight means nothing |
-| **Paper** | One line per person per evening: took 300, lent or borrowed, has now, or "got up with 420" if their chips were put back. Up or down is has, plus lent, less 300 | This session only |
-| **Person** | A name on the room's paper. A device only remembers which name is you | As long as the session |
-| **Place** | One of four sides of the table. It holds one person's chips and cards | Theirs until it is freed or the evening closes |
+| Thing | What it is |
+|---|---|
+| **Room** | One session of play: a link, four places and one paper. It is open, and then it is sealed. No room touches another |
+| **Paper** | One line per person: took 300, lent or borrowed, has now, or "got up with 420" if their chips were put back. Up or down is has, plus lent, less 300 |
+| **Person** | A name on the room's paper. A device only remembers which name is you |
+| **Place** | One of four sides of the table. It holds one person's chips and cards, and is theirs until it is freed or the room is sealed |
 
-Three things are always true.
+Three things are always true in an open room.
 
-- The chips on the table are 300 for each line opened this evening, less what was put back in the case for people whose place was freed.
-- Between hands, the lines of a sheet add up to zero.
-- A person has one line an evening and one place, and takes 300 from the case once.
+- The chips on the table are 300 for each line on the paper, less what was put back in the case for people whose place was freed.
+- Between hands, the lines add up to zero.
+- A person has one line and one place, and takes 300 from the case once.
 
-A person is **here** or **not here**. The browser's back, closing the page and a dead phone are the same: nothing at their place moves, they get no cards at the next deal and pay no ante, and if the table waits for them during a hand the others can go on without them, as `RULES.md` says. "Away" is a plain label by the name. "Fold and leave" in the corner is the one way of going that does something: it lays down your cards if you hold any, and then you are not here like anyone else.
+### Here and not here
+
+A person is **here** or **not here**. The browser's back, closing the page and a dead phone are the same: nothing at their place moves, they get no cards at the next deal and pay no ante, and if the table waits for them during a hand the others can go on without them, as `RULES.md` says. "Away" is a plain label by the name.
+
+"Fold and leave" in the corner is the one way of going that does something: it lays down your cards if you hold any. After it you are not here, like anyone else.
+
+### What each act does
 
 | Act | Place | Chips | Paper |
 |---|---|---|---|
@@ -128,24 +131,30 @@ A person is **here** or **not here**. The browser's back, closing the page and a
 | Go back, close the page, lose the connection | Stays yours | Stay | Nothing |
 | "Fold and leave" | Stays yours. Your cards are folded | Stay | Nothing |
 | Come back, on any device ("That's me") | Your own | As they lie | Nothing |
-| Lend, to someone with no chips | | From your stacks to their outline. Never handed back during play | Both lines: lent, borrowed. Settled on the paper only |
+| Lend, to someone with no chips | | From your stacks to their outline. Never handed back during play | Both lines: lent, borrowed |
 | Lose everything | Stays yours, with the outline of a stack | | Your line shows it |
 | Free the place of someone not here (anyone at the table, while that person holds no cards) | Free | Small ones exchanged first, then all to the case | Their line: got up with 420 |
-| Come back after your place was freed, the same evening | A free one | 420 from the case | The same line goes on |
+| Come back after your place was freed | A free one | 420 from the case | The same line goes on |
 | Someone else sits where a person sat before | Theirs | 300 from the case | A new line. Never the old one |
 | The last person leaves | All stay | Stay | Nothing |
-| The evening closes | People here keep theirs. The others' are freed | An unfinished hand is given back first. Then all to the case, and 300 to each person here | The paper starts empty. Nothing of the closed session is kept or shown |
-| "Start over" (only while one person has every chip, anyone here, one press) | As at a close | As at a close | As at a close |
-| Come back after the session closed | A free one | 300 from the case | A new line. Nothing from before |
+| The room is sealed | Nobody's any more | An unfinished hand is given back first. Then every chip is counted and goes to the case | Borrowing is settled, each line gets its final up or down, the lines add up to zero, and nothing on it can change again |
 
-Never: a second 300 in one session. Anything carried from a closed session into the next, or from one room into another. Chips or a line passed on to another person. A sheet that does not add up. An evening closed by a button while two people still have chips.
+Never: a second 300 in one room. Chips or a line passed on to another person. Anything carried from one room into another. A paper that does not add up. A sealed room that changes.
 
 - The practice table is not a room. It has no link, no paper, and nobody else can come to it.
-- Nobody owes anybody outside their line: a loan is part of up or down.
+- Nobody owes anybody outside their line: a loan is part of up or down, and is settled when the room is sealed.
 
-**An action belongs to the thing it acts on.** What acts on a chip, a card or a place is done there. The table's corner holds only what belongs to the table as a whole: the paper, "Send the link", the order of hands, the language, and, set apart, "Fold and leave". There is no sitting out and no ending the evening for everyone.
+### Sealing
 
-The screens, and every way between them:
+A room is sealed in one of two ways, and no other: six hours with nobody there, or "Start over", which anyone here can press while one person has every chip.
+
+The link of a sealed room shows how it ended: the paper, as it was sealed. From there one way leads on, to one new room. Everyone who follows the old link lands in that same new room, which has its own paper and 300 for each person who sits down.
+
+## The table's corner
+
+**An action belongs to the thing it acts on.** What acts on a chip, a card or a place is done there. The corner holds only what belongs to the table as a whole: the paper, "Send the link", the order of hands, the language, and, set apart, "Fold and leave". There is no sitting out and no ending the room for everyone.
+
+## The screens, and every way between them
 
 | From | By | To |
 |---|---|---|
@@ -154,6 +163,8 @@ The screens, and every way between them:
 | Title | The practice table | The practice table |
 | A link, with no place there | | That room's door |
 | A link, with a place there | | Your place at that table |
+| A link to a sealed room | | How it ended |
+| How it ended | The one way on | The next room: your place if you have one, else its door |
 | Door | Sitting down, or taking back your place | The table |
 | Door | Back | Title |
 | Table | Back | Title. You are not here; nothing at your place moves |
@@ -161,6 +172,7 @@ The screens, and every way between them:
 | Table | Reload | The same table |
 | Table | Closing the page | Nothing on screen. You are not here |
 | Table | Opening or closing the corner | The same table, with or without the corner over part of it |
+| Table | The room is sealed while you are there | How it ended |
 
 ## Not things, and how each shows
 
@@ -209,7 +221,3 @@ When something looks wrong, find its sentence in `docs/EXPECTATIONS.md`.
 - There is one and the app breaks it: the app is wrong. It goes in `docs/GAPS.md` under that name.
 - There is none: derive it. Which thing is it? Which place is it in, and which moves lead out of that place? Whose hand? Said or unsaid? If it were missing, what outline would stand there? Would someone at the table say that word? Add the sentence, marked as derived.
 - There is one, the app follows it, and it still feels wrong at a real table: the model is wrong. Change this page first, then the sentence, then the app.
-
-## Why this page grew
-
-It was shorter. It grew by the two lists of moves, the section on the room, the evening and the paper, and the table of screens, because "which moves exist", "what does away mean" and "where does Leave take you" were being decided in code. The walk through an evening moved out to `docs/EXPECTATIONS.md`.

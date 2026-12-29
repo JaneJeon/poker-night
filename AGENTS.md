@@ -8,7 +8,7 @@ The whole design rests on one idea: **the family already knows what a chip, a ca
 
 1. `MODEL.md`: what lies on the table, what people expect of each thing, the four signs, every word and the thing it labels. **Read it before any code.** Code read first makes you think in data, and the people at the table think in things.
 2. `RULES.md`: the house rules.
-3. `docs/EXPECTATIONS.md`: the model walked through an evening, as named sentences. A test that checks one carries its name.
+3. `docs/EXPECTATIONS.md`: the model walked through a room from arriving to sealing, as named sentences. A test that checks one carries its name.
 4. `docs/GAPS.md`: which of those sentences the app breaks, worst first.
 5. `docs/CRITIQUE.md`: how to judge a design here.
 6. `docs/PROCESS.md`: how to work so the same mistakes do not come back.

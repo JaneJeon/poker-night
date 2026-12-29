@@ -12,7 +12,7 @@ Not checked in any still: whether a dragged chip or card is the thing itself the
 
 ---
 
-## 1. One person has every chip and the evening stops (app)
+## 1. One person has every chip and the game stops (app)
 
 - **Breaks:** `out.one-has-everything`, `end.something-to-do`, `word.never-overlaps`, `out.name-not-grey`
 - **Where:** P19.
@@ -96,7 +96,7 @@ Not checked in any still: whether a dragged chip or card is the thing itself the
 ## 15. Where chips go when they leave the table (plan)
 
 - **Breaks:** `chip.only-listed-moves`, `chip.count-is-constant`, `place.no-second-helping`, `free.back-with-what-they-had`
-- **Where:** the plan says a chip leaves the case only when somebody sits down. It does not say chips go back when somebody leaves or a new evening starts, nor that coming back is not sitting down.
+- **Where:** the plan says a chip leaves the case only when somebody sits down. It does not say chips go back when a place is freed or the room is sealed, nor that coming back is not sitting down.
 
 ## 16. Small things
 
@@ -127,25 +127,25 @@ Each needs two frames, before and after one act.
 - While carrying, is the sign on the place itself? (`chip.outline-where-it-can-go`)
 - Does a card dragged to a spot leave the others still? (`pick.others-hold-still`)
 
-## The room, the evening and the paper, against what is built
+## The room and its paper, against what is built
 
 Judged from `src/room.ts` and `src/engine.ts` on the branch `arriving`, read on 29 December. Smallest change first.
 
 1. **A freed person vanishes from the paper.** `leave` in the engine, which `remove` calls, deletes the player. Their result is gone from the night's rows, the sheet no longer adds up, and sitting down again gives a fresh 300. Keep their line on the table (name, what they got up with, lent) and count it in the night's rows. Breaks `free.line-stays`, `paper.adds-up-to-zero`, `chips.table-equals-case`.
 2. **Sitting down again is a second helping.** `sit` always gives 300. With a kept line of that name it gives back what they got up with. Breaks `free.back-with-what-they-had`, `place.no-second-helping`.
-3. **A close hands 300 to everyone seated**, also to people who have not been there for a week, and their places stay taken. `endNight` needs to know who is here: 300 and a new line for them, the others freed. Breaks `evening.close-seats-who-is-here`.
-4. **"night" can be sent at any moment between hands.** Allow it only while one person has every chip. Breaks `evening.no-other-close`, `evening.start-over-not-otherwise`.
+3. **A room is not sealed, it is reset.** `endNight` writes the night's rows and hands 300 to everyone seated in the same room. Sealing has to end the room instead: count, settle, freeze, and name one next room that every follower of the old link reaches. Breaks `room.sealed-stays-as-it-ended`, `room.sealed-leads-to-one-next-room`, `seal.counts-and-settles`. This is the largest of the seven.
+4. **"night" can be sent at any moment between hands.** Allow it only while one person has every chip. Breaks `seal.no-other-way`, `seal.start-over-not-otherwise`.
 5. **Sitting out is still a message** (`away`). Remove it. Breaks `corner.no-sit-out`.
 6. **Every way of going must not fold.** Only "Fold and leave" in the corner lays down your cards. The browser's back, closing the page and a lost connection must send nothing that folds. Check which message each of them sends. `leave.moves-nothing`, `leave.fold-and-leave-folds`.
-7. **The view has no paper.** The corner needs, per line: here or not, has now or got up with, lent, up or down. Only the kept lines of 1 are new data. The rows of a closed night (`last`) are no longer shown and can go. Breaks `paper.line-says`, `paper.live-in-corner`.
+7. **The view has no paper.** The corner needs, per line: here or not, has now or got up with, lent, up or down. Only the kept lines of 1 are new data. The rows of a closed night (`last`) become the sealed paper. Breaks `paper.line-says`, `paper.live-in-corner`.
 
 **Can wait**
 
 - Putting a name right at your own place (`name.can-be-put-right`). Today a wrong name means stepping out.
-- A test that carries `paper.adds-up-to-zero` and `chips.table-equals-case` after every act of a played evening. Cheap, and it would have caught 1 and 2.
+- A test that carries `paper.adds-up-to-zero` and `chips.table-equals-case` after every act of a played room. Cheap, and it would have caught 1 and 2.
 - `stacks` on a player is always 1 once 2 is in; it can go.
 
-**Settled on 29 December:** a room is one session and nothing carries over; a loan is settled on the paper only; chips of someone who went early stay until the place is needed.
+**Settled on 29 December:** a room is one session with one paper, sealed when it is over, and nothing carries into another room; a loan is settled on the paper only; chips of someone who went early stay until the place is needed.
 
 ## The room side, against the plan for it
 
@@ -157,5 +157,5 @@ Not ranked against the list above. Each is a hole in the plan of 29 December for
 - **Language is needed before the corner exists.** `language.before-sitting`.
 - **Alone in a new room there is nothing to do.** `room.alone-shows-send`.
 - **The corner can hide your turn.** `corner.never-covers-you`.
-- **"Start over" while someone not here still has chips.** `evening.start-over-not-otherwise`.
-- **Today's app** still has "Finish for everyone" and leaving that takes your chips at once (`RULES.md` says so too). `corner.no-finish-for-all`, `leave.moves-nothing`, `paper.this-session-only`. `RULES.md` now says the new way; the engine does not yet.
+- **"Start over" while someone not here still has chips.** `seal.start-over-not-otherwise`.
+- **Today's app** still has "Finish for everyone" and leaving that takes your chips at once (`RULES.md` says so too). `corner.no-finish-for-all`, `leave.moves-nothing`, `paper.this-room-only`. `RULES.md` now says the new way; the engine does not yet.
