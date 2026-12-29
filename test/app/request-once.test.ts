@@ -7,6 +7,7 @@ import { take } from '../../src/app/things/hand.ts'
 import { chipsIn, count } from '../../src/app/things/thing.ts'
 import { localExchange } from '../../src/app/talk/local-exchange.ts'
 import { roomWith } from '../exchange-fixture.ts'
+import { returnRequest } from '../return-proof.ts'
 
 const fresh = () => roomWith([4, 8, 20], [4, 8, 20], [4, 8, 20])
 
@@ -122,7 +123,7 @@ test('place.one-person-one-place: an old occupant answer cannot disturb a replac
     table.hear(saidTo('0', room.t))
     const { quote } = redOffer(table)
     expect(table.sendExchange(quote)).toBe(true)
-    room.take('0', { t: 'notme', i: 'leave' })
+    room.take('0', { ...returnRequest(room, '0', 'notme', '0'), i: 'leave' })
     room.take('0', { t: 'sit', name: 'New person', i: 'sit' })
     const replacement = room.playerOf['0']
     table.hear(saidTo(replacement, room.t))
