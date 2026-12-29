@@ -10,7 +10,6 @@ import {
   type Page
 } from '@playwright/test'
 import { middle } from './hand.ts'
-import { pressNewRoom, test as base } from './room-creation.ts'
 import { replacementPort, replacementRedisPort } from '../test/ports.ts'
 import {
   watchReplacement,
@@ -20,6 +19,7 @@ import {
   replacementTiming,
   checkReplacements
 } from './replacement.ts'
+import { pressNewRoom, test as base } from './room-creation.ts'
 
 const PHONE: BrowserContextOptions = {
   viewport: { width: 402, height: 681 },

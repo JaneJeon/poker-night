@@ -13,7 +13,7 @@ import { open as playAlone } from './solo.ts'
 import { readGrip } from './grip.ts'
 import { reconcileRoomHistory, type KnownRoom } from './room-history.ts'
 
-import { addStacks, checkedSource, chooseExchangeStacks, chooseStacks, countAt, packed, removeStacks, recipientAvoid, sourceFor, stackLayout, type StackLayout } from './stack-layout.ts'
+import { STACK_HEIGHT, addStacks, checkedSource, chooseExchangeStacks, chooseStacks, countAt, packed, removeStacks, recipientAvoid, sourceFor, stackLayout, type StackLayout } from './stack-layout.ts'
 
 export function client() {
   type Any = any
@@ -223,7 +223,7 @@ export function client() {
   // Someone's own chips: stacks of ten, side by side, and what's left over in a last short one. In front of you every colour keeps
   // its place, even when it's gone, so red is always where red was. With many stacks they stand closer together. A chip never
   // gets smaller, and a stack never gets higher.
-  const HIGH10 = 10
+  const HIGH10 = STACK_HEIGHT
   const shape = (c: Mix, most = 5, columns?: StackLayout) => { const n = stackLayout(c,columns).reduce((n, m) => n + m.length, 0); return `--over:${n > most ? ((n - most) / (n - 1)).toFixed(3) : 0}` }
   // With a lot of chips they stand in two rows, whites in front and the big ones behind, as people build them up. Side by side they'd be
   // so close together that nobody could tell one stack from the next.
@@ -246,12 +246,18 @@ export function client() {
   // `less`: chips that belong to a stack and are somewhere else just now, in your fingers or in front of you. They're missing from
   // the very stack they came off, and an empty stack keeps its place.
   function stock(c: Mix, up: Lift = {}, mine = false, soon: Mix = NONE, less: Lift = {}, columns?: StackLayout) {
-    const current = stackLayout(c,columns), planned = addStacks(current,soon)
+    const current = stackLayout(c, columns), planned = addStacks(current, soon)
     return KINDS.map((k, j) => {
       if (!planned[j].length) return mine && planned.slice(j).some(row => row.length) ? `<i data-k="${k}" class="spare0"></i>` : ''
-      return `<span data-k="${k}">${planned[j].map((size,i) => {
-        const n = size - (less[k + i] ?? 0), r = Math.max(0, Math.min(n, (current[j][i] ?? 0) - (less[k+i]??0))), u = up[k + i] ?? 0, pic = !n || r < n ? partly(k, r, n, i + 3, ' data-aim') : stack(k, n, i + 3, '', mine, u)
-        return mine && !n ? `<span data-k="${k+i}" class="slot empty" data-arg="${k}" data-col="${k+i}" style="--n0:0;--u:0" aria-hidden="true">${pic}</span>` : mine ? `<button data-k="${k + i}" class="slot ${u ? 'pick' : ''}" data-do="add" data-arg="${k}" data-col="${k + i}" style="--n0:${n};--u:${u}" aria-label="${T.chip[k]} ${VAL[k]}, ×${n}">${pic}${u ? tagged(u, k) : ''}</button>` : `<i data-k="${k + i}" class="col ${u ? 'pick' : ''}">${pic}</i>`
+      return `<span data-k="${k}">${planned[j].map((size, i) => {
+        const n = size - (less[k + i] ?? 0), r = Math.max(0, Math.min(n, (current[j][i] ?? 0) - (less[k + i] ?? 0))), u = up[k + i] ?? 0, pic = !n || r < n ? partly(k, r, n, i + 3, ' data-aim') : stack(k, n, i + 3, '', mine, u)
+        if (mine && !n) {
+          // A valid grip can empty its own source before Interact starts moving. Keep that button's geometry until release.
+          const source = grip?.kind === 'chip' && grip.col === k + i && grip.b.matches('.slot') && ui.hand?.cols[k + i]
+          const tag = source ? 'button' : 'span'
+          return `<${tag} data-k="${k + i}" class="slot empty" data-arg="${k}" data-col="${k + i}" style="--n0:0;--u:0" aria-hidden="true"${source ? ' tabindex="-1"' : ''}>${pic}</${tag}>`
+        }
+        return mine ? `<button data-k="${k + i}" class="slot ${u ? 'pick' : ''}" data-do="add" data-arg="${k}" data-col="${k + i}" style="--n0:${n};--u:${u}" aria-label="${T.chip[k]} ${VAL[k]}, ×${n}">${pic}${u ? tagged(u, k) : ''}</button>` : `<i data-k="${k + i}" class="col ${u ? 'pick' : ''}">${pic}</i>`
       }).join('')}</span>`
     }).join('')
   }
@@ -365,14 +371,20 @@ export function client() {
   // What somebody just won lies beside their stacks as it lay in the middle, with what it is. At the next deal it's put away. You can
   // put yours into your stacks earlier with a touch: when you've won everything, there's no next deal until you've lent somebody some.
   const stacked = (id: string) => S.hand?.over?.stacked?.includes(id) || (id === S.me && ui.stacked === S.hand?.no)
-  function wonBy(id: string): Mix {
+  function uncollected(p: Any): Mix {
     const over = S.hand?.over
-    const player = S.players.find((p: Any) => p.id === id)
-    if (!over || over.still || !player || stacked(id)) return NONE
-    const chips = over.got?.[id] ?? NONE
-    return chips.every((n: number, i: number) => n <= player.has[i]) ? chips : NONE
+    if (!over || over.still || !p || over.stacked?.includes(p.id)) return NONE
+    const chips = over.got?.[p.id] ?? NONE
+    return chips.every((n: number, i: number) => n <= p.has[i]) ? chips : NONE
   }
-  const columnsOf = (p: Any): StackLayout => stackLayout(plus(p.has,wonBy(p.id),-1),S.stackSources ? p.columns : undefined)
+  function wonBy(id: string): Mix {
+    return stacked(id) ? NONE : uncollected(S.players.find((p: Any) => p.id === id))
+  }
+  const columnsOf = (p: Any): StackLayout => {
+    const heap = uncollected(p), layout = stackLayout(plus(p.has, heap, -1), S.stackSources ? p.columns : undefined)
+    // Use the same columns for local collection and its accepted answer.
+    return stacked(p.id) && worth(heap) ? addStacks(layout, heap) : layout
+  }
   const currentSource = (layout: StackLayout, take: Lift) => sourceFor(layout,take,S.stackGeneration)
   function won(id: string) {
     const over = S.hand?.over, gain = over?.gain[id]
@@ -519,14 +531,16 @@ export function client() {
     if (!o) Object.assign(ui, { bag: NONE, lift: {}, out: {}, fore: NONE, x: 0 })
     // What you let go of over somebody or over the pile is on its way. It's theirs as soon as your chips say so.
     // And what you still hold goes home first when your own chips change under you, or when it was a bet and your turn is over.
-    const h0 = ui.hand, columns = columnsOf(me), changed = (cols: Lift) => !!ui.had && Object.keys(cols).some(k => countAt(ui.had,k) !== countAt(columns,k))
+    const columns = columnsOf(me)
+    cancelStaleGrip(columns)
+    const h0 = ui.hand, changed = (cols: Lift) => !!ui.had && Object.keys(cols).some(k => countAt(ui.had,k) !== countAt(columns,k))
     if (h0) {
       const hasChanged=h0.has.join()!==me.has.join(), quoted=h0.request || grip?.locked?.quote
       const sourceChanged=changed(h0.front?ui.out:h0.cols)
       const accepted=h0.request && (S.got===h0.request || (S.got===undefined && !ui.sent))
       if (sourceChanged || (hasChanged && ((h0.done && (!quoted || accepted)) || (!S.stackSources && !quoted))) || (h0.done && now>h0.until && (!h0.request || !ui.sent)) || (h0.front && !h0.done && !o)) {
         ui.hand=null
-        if(grip?.kind==='chip'||grip?.kind==='fore') { grip=null;flag('') }
+        if(grip?.kind==='chip'||grip?.kind==='fore') { if (grip.on) { grip=null;flag('') } else stopPreparedGrip() }
       } else if(hasChanged) h0.has=me.has
     }
     if(o && changed(both(ui.out,ui.lift))) Object.assign(ui,{bag:NONE,lift:{},out:{},fore:NONE,x:0})
@@ -700,19 +714,32 @@ export function client() {
   // ------------------------------------------------------------------ keeping the page in step
   // Turns new HTML into the smallest change to what's on screen, so cards slide in once and stay.
   let added: Any[] = []
+  type CardTurn = { old: Element; showing: Animation; hidden: Animation[] }
+  const cardTurns = new WeakMap<Element, CardTurn>()
+  const faceUp = (card: Any) => !card.firstElementChild.matches('.back') || !!card.querySelector('button')
+  function finishTurn(card: Element, turn: CardTurn) {
+    if (cardTurns.get(card) !== turn) return
+    cardTurns.delete(card)
+    for (const animation of turn.hidden) animation.cancel()
+    turn.showing.cancel()
+    turn.old.remove()
+  }
   function morph(from: Any, to: Any) {
     if (from.nodeType !== to.nodeType || from.nodeName !== to.nodeName) { from.replaceWith(to); added.push(to); return }
     if (from.nodeType === 3) { if (from.data !== to.data) from.data = to.data; return }
+    // A card halfway through a turn still shows its old side. That side belongs to its animation, not the new HTML.
+    const turn = cardTurns.get(from), keep = turn && faceUp(from) === faceUp(to) ? turn.old : null
+    if (turn && !keep) finishTurn(from, turn)
     if (down.has(from)) to.classList.add('pressed')
     for (const a of [...from.attributes]) if (!to.hasAttribute(a.name) && a.name !== 'open') from.removeAttribute(a.name)
     for (const a of [...to.attributes]) if (from.getAttribute(a.name) !== a.value && !(a.name === 'value' && from.nodeName === 'INPUT')) from.setAttribute(a.name, a.value)
     const old = new Map([...from.childNodes].filter((n: Any) => n.dataset?.k).map((n: Any) => [n.dataset.k, n]))
     let at = from.firstChild
     for (const next of [...to.childNodes] as Any[]) {
-      const same: Any = next.dataset?.k ? old.get(next.dataset.k) : at && !at.dataset?.k ? at : null
+      const same: Any = next.dataset?.k ? old.get(next.dataset.k) : at && at !== keep && !at.dataset?.k ? at : null
       if (same) { if (same === at) at = at.nextSibling; else from.insertBefore(same, at); morph(same, next) } else { from.insertBefore(next, at); added.push(next) }
     }
-    while (at) { const n = at.nextSibling; at.remove(); at = n }
+    while (at) { const n = at.nextSibling; if (at !== keep) at.remove(); at = n }
   }
   // ------------------------------------------------------------------ things moving on the table
   // Where everything was before a change and after it. Whatever moved, slides: chips from your stacks to the
@@ -943,9 +970,14 @@ export function client() {
         const at = (p: number, d: number) => `translate(${((a.x - z.x) * p).toFixed(1)}px,${((a.y - z.y) * p).toFixed(1)}px) scale(${(1 + (a.w / z.w - 1) * p).toFixed(3)}) perspective(800px) rotateY(${d}deg)`, ms = flip ? 560 : 420
         if (flip && !calm.matches) {
           const c = +k.slice(1), red = (c & 3) === 1 || (c & 3) === 2
+          const earlier = cardTurns.get(li)
+          if (earlier) finishTurn(li, earlier)
           li.insertAdjacentHTML('beforeend', `<span class="card old ${before ? (red ? 'r' : 'k') : 'back'}">${before ? face(c) : back}</span>`)
-          li.lastElementChild!.animate([{ opacity: 1 }, { opacity: 1 }], { duration: ms / 2 }).onfinish = (x: Any) => x.target.effect.target.remove()
-          for (const e of [...li.children].slice(0, -1)) hide(e, ms / 2)
+          const old = li.lastElementChild!, showing = old.animate([{ opacity: 1 }, { opacity: 1 }], { duration: ms / 2 })
+          const hidden = [...li.children].slice(0, -1).map(e => hide(e, ms / 2))
+          const turn = { old, showing, hidden }
+          cardTurns.set(li, turn)
+          showing.onfinish = () => finishTurn(li, turn)
         }
         move(li, flip ? [{ transform: at(1, 0), easing: 'ease-in' }, { transform: at(0.5, 90), offset: 0.499, easing: 'linear' }, { transform: at(0.5, -90), offset: 0.5, easing: 'ease-out' }, { transform: at(0, 0) }] : [{ transform: at(1, 0) }, { transform: at(0, 0) }], { duration: ms, easing: flip ? 'linear' : 'cubic-bezier(.3,.7,.3,1)' })
         landed = Math.max(landed, ms); if (flip) { hear(z.x); flick(ms * 0.55 + Math.random() * 90) }
@@ -998,6 +1030,7 @@ export function client() {
     T = W[lang]
     doc.documentElement.lang = lang
     const seated = S?.me && S.players.some((p: Any) => p.id === S.me), t = doc.createElement('div')
+    if ((!seated || S.sealed) && grip && !grip.on && (grip.kind === 'won' || grip.source)) { stopPreparedGrip(); drawHand() }
     t.innerHTML = !S ? (key || solo ? `<main class="cloth door"><p class="patch">${ui.slow ? T.opening : ''}</p></main>` : title()) : S.sealed ? ended() : seated ? table() : ui.sent && !S.players.length ? '<main class="cloth door"></main>' : outside()
     const was = !recovered && ui.lie && Object.assign(ui.lie, { on: lie().on }), at0 = !recovered && seated && ledger.size ? where() : new Map<number, Any>(), here0 = ui.here as string[] | undefined
     const own = ui.own
@@ -1146,6 +1179,7 @@ export function client() {
     for (const anim of root.getAnimations({subtree:true})) anim.cancel()
     for (const anim of air.getAnimations({subtree:true})) anim.cancel()
     air.replaceChildren()
+    if (grip && !grip.on) stopPreparedGrip()
     grip=null; over0=null; peel=null; letUp(); down.clear(); moved=true; flag('')
     Object.assign(ui,{bag:NONE,lift:{},out:{},fore:NONE,x:0,hand:null, card:null,sel:[],up:false,thrown:'',top:null,stacked:undefined,had:undefined,own:false})
     still=0; clearTimeout(ui.calmed)
@@ -1977,41 +2011,75 @@ export function client() {
   }
   // It comes along, and the others go into your stacks.
   function pullFromWon(g: Any, x: number, y: number) {
-    g.fromWon = ui.stacked = S.hand.no
+    const row = KINDS.indexOf(g.k), before = myColumns()[row]
+    ui.stacked = g.fromWon
     ui.own = true
     draw()
-    const col = `${g.k}${myColumns()[KINDS.indexOf(g.k)].findLastIndex(n=>n>0)}`
+    const collected = myColumns()[row]
+    const col = `${g.k}${collected.findLastIndex((n, i) => n > (before[i] ?? 0))}`
     const w = slotOf(col).querySelector('.stack')!.getBoundingClientRect().width
     Object.assign(g, { kind: 'chip', col, n: 1, w })
     pick0(g, { [col]: 1 }, x, y)
     // Everyone sees the rest go into your stacks. The act on release repeats this if the line was lost.
     shout({ t: 'stack', no: g.fromWon })
   }
-  function take(e: PointerEvent) {
+  // The chips the owner pointed at, including any they have already laid out or lifted.
+  function rememberGripSource(g: Any, cols: Lift) {
+    const layout = myColumns()
+    g.source = { me: S.me, no: S.hand?.no, generation: S.stackGeneration, columns: Object.keys(cols).map(col => ({ col, size: countAt(layout, col), out: ui.out[col] ?? 0, ...(g.mouse && g.kind === 'chip' ? { lift: ui.lift[col] ?? 0 } : {}) })) }
+  }
+  // Stop a prepared gesture before an invalid source leaves the table. Staged chips have their own recovery.
+  function stopPreparedGrip() {
+    const g = grip
+    grip = null; moved = true; over0 = null; flag('')
+    if (g.path) ui.hand = null
+    g.interaction?.stop()
+  }
+  function cancelStaleGrip(layout?: StackLayout) {
+    const g = grip
+    if (!g || g.on) return false
+    if (g.kind === 'won') {
+      if (g.fromWon === S.hand?.no && wonBy(S.me)[KINDS.indexOf(g.k)]) return false
+    } else {
+      const source = g.source
+      if (!source) return false
+      const owner = S.players.find((p: Any) => p.id === S.me)
+      const columns = layout ?? (owner && columnsOf(owner))
+      const stale = !columns || source.me !== S.me || source.no !== S.hand?.no || source.generation !== S.stackGeneration || (g.kind === 'fore' && Object.keys(ui.out).length !== source.columns.length) || source.columns.some((s: Any) => countAt(columns, s.col) !== s.size || (ui.out[s.col] ?? 0) !== s.out || (s.lift != null && (ui.lift[s.col] ?? 0) !== s.lift))
+      if (!stale) return false
+    }
+    stopPreparedGrip()
+    return true
+  }
+  function take(e: PointerEvent, interaction: Any) {
     moved = false
     const b = e.button || grip ? null : ((e.target as HTMLElement).closest('.slot,.fore button,.me .fore,.me button.won,[data-do=mark],button.deck,.me .pub') as HTMLElement | null)
     const kind = !b ? '' : b.matches('.slot') ? 'chip' : b.matches('.won') ? 'won' : b.closest('.fore') ? 'fore' : b.dataset.do === 'mark' ? 'card' : b.matches('.deck') ? 'deck' : 'fold'
     if (!b || ui.sent || ui.hand || !online || busy() || (kind === 'fold' && !S.options) || (kind === 'fore' && !worth(ui.fore))) return
-    const g: Any = (grip = { b, id: e.pointerId, x: e.clientX, y: e.clientY, k: b.dataset.arg, kind, mouse: e.pointerType === 'mouse' })
-    if (kind === 'fore') g.w = b.querySelector('.stack')!.getBoundingClientRect().width
-    if (kind === 'won') g.k = chipAt0(b, e.clientX, e.clientY)
+    const g: Any = (grip = { b, id: e.pointerId, x: e.clientX, y: e.clientY, k: b.dataset.arg, kind, mouse: e.pointerType === 'mouse', interaction })
+    if (kind === 'fore') { g.w = b.querySelector('.stack')!.getBoundingClientRect().width; rememberGripSource(g, ui.out) }
+    if (kind === 'won') { g.k = chipAt0(b, e.clientX, e.clientY); g.fromWon = S.hand.no }
     if (kind !== 'chip') return
     if (!count0(b)) return void (grip = null)
     g.col = b.dataset.col; g.w = b.querySelector('.stack')!.getBoundingClientRect().width
     if (g.mouse) {
       if (!over0) over0 = { col: g.col, n: null, open: true }
       g.n = over0.n = able(b, deep(b, e.clientY)); paint(b, g.n)
+      g.cols = S.options && lift1(b) > 0 ? { ...ui.lift, [g.col]: g.n } : { [g.col]: g.n }
+      rememberGripSource(g, g.cols)
       return
     }
     g.path = [{ x: e.clientX, y: e.clientY }]
     g.chips = count0(b)
     g.n = 1
+    rememberGripSource(g, { [g.col]: 1 })
     pick0(g, { [g.col]: 1 }, e.clientX, e.clientY - ABOVE)
   }
   function pull(e: PointerEvent) {
     const g = grip
     if (!g || e.pointerId !== g.id) return
     if (!g.on) {
+      if (cancelStaleGrip()) { draw(); return }
       if (g.path) {
         if (!deepen(g, e)) return
       } else if (Math.hypot(e.clientX - g.x, e.clientY - g.y) < (g.mouse ? (g.kind === 'chip' ? 5 : 8) : Math.max(10, (g.w ?? 0) / 4))) return
@@ -2021,7 +2089,7 @@ export function client() {
       else if (g.kind === 'won') pullFromWon(g, e.clientX, e.clientY)
       else if (g.kind === 'chip') {
         // On your turn everything the mouse holds comes along. Otherwise it's just what you took hold of here.
-        if (g.mouse) { const col = g.col, lifted = S.options && lift1(g.b) > 0; over0 = null; pick0(g, lifted ? { ...ui.lift, [col]: g.n } : { [col]: g.n }, e.clientX, e.clientY) }
+        if (g.mouse) { over0 = null; pick0(g, g.cols, e.clientX, e.clientY) }
       } else if (g.kind === 'card') { const li = g.b.closest('li'); g.c = +g.k; li.classList.add('drag') }
       else if (g.kind === 'deck') {
         // The loose card on top is what you take. It's off the deck now, and it's the first one that's dealt.
@@ -2048,6 +2116,7 @@ export function client() {
   function letGo(e: PointerEvent, off = false) {
     const g = grip
     if (!g || e.pointerId !== g.id) return
+    if (!g.on && cancelStaleGrip()) { draw(); return }
     grip = null
     if (g.path && ui.hand && !g.on) {
       // A tap lays the top chip in front of you when it's your turn. More than one that you gripped and didn't lift off stay in the stack.
@@ -2113,7 +2182,7 @@ export function client() {
   doc.addEventListener('touchstart', e => { if (e.cancelable && (e.target as HTMLElement).closest('.slot,.fore button,.choosing button.card')) e.preventDefault() }, { passive: false })
   for (const k of ['pointerdown', 'pointercancel', 'blur']) addEventListener(k, () => { broke0 = k !== 'pointerdown' }, true)
   const as = (g: Any, e: Any) => ({ pointerId: g?.id, pointerType: g?.mouse === false ? 'touch' : 'mouse', clientX: e.clientX, clientY: e.clientY }) as PointerEvent
-  const held = (what: string, down: Any, on: Any, up: Any) => interact(what).draggable({ autoScroll: false, listeners: { move: on, end: (e: Any) => up(e, broke0) } }).styleCursor(false).preventDefault('never').on('down', (e: Any) => down(e.originalEvent ?? e))
+  const held = (what: string, down: Any, on: Any, up: Any) => interact(what).draggable({ autoScroll: false, listeners: { move: on, end: (e: Any) => up(e, broke0) } }).styleCursor(false).preventDefault('never').on('down', (e: Any) => down(e.originalEvent ?? e, e.interaction))
   held('.slot,.me .fore,.me button.won,[data-do=mark],button.deck,.me .pub', take, (e: Any) => pull(as(grip, e)), (e: Any, off: boolean) => letGo(as(grip, e), off))
   held('.touch', lift, (e: Any) => curl(as(peel, e)), (e: Any, off: boolean) => flat(as(peel, e), off))
   // The one thing it can't know: the button was let go where no page hears it. The next time the mouse comes by, what you carried goes back.
@@ -2149,7 +2218,7 @@ export function client() {
     const b = (KEYS[k] ? root.querySelector(KEYS[k]) : null) as HTMLButtonElement | null
     if (b) { e.preventDefault(); moved = false; b.click() }
     else if (n >= 0 && root.querySelector('.choosing') && !(S.hand.seats.find((s: Any) => s.id === S.me)?.ready) && faces()[n] != null) go.mark(String(faces()[n]))
-    else if (k === 'ArrowUp' && S?.options) { e.preventDefault(); const l = root.querySelectorAll('.slot[data-arg=w][data-do=add]'); if (l.length) go.add('w', l[l.length - 1]) }
+    else if (k === 'ArrowUp' && S?.options) { e.preventDefault(); const next = [...root.querySelectorAll<HTMLElement>('.slot[data-arg=w]')].findLast(b => count0(b) > lift1(b)); if (next) go.add('w', next) }
     else if (k === 'ArrowDown' && ui.bag[2]) { e.preventDefault(); go.take('w') }
   })
   // The ring round whatever has the focus is only for people moving about with Tab.
