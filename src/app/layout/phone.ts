@@ -30,17 +30,20 @@ export function phone({ width, height }: Screen, people: string[]): Layout {
     columns: HAS
   }
   const card = 84 * s
+  const twoSeats = others.length <= 1
+  // Leave a full second row of chips when two people share the table.
+  const cardsY = fromBottom(twoSeats ? 365 : 290)
   const cards = (x: number, step: number): CardGround => ({
     is: 'cards',
     size: card,
     x,
-    y: fromBottom(290),
+    y: cardsY,
     step: card * step
   })
-  const laneTop = fromBottom(425)
-  const paidFloor = fromBottom(320)
+  const laneTop = fromBottom(twoSeats ? 398 : 425)
+  const paidFloor = fromBottom(twoSeats ? 378 : 320)
   const ownFloor = stacks.floor
-  const betX = 114 * s
+  const betX = (twoSeats ? 174 : 114) * s
   const clothX = fromRight(210)
   const mine = {
     name: { x: 14 * s, y: laneTop, width: 180 * s, height: 30 * s },
@@ -68,12 +71,17 @@ export function phone({ width, height }: Screen, people: string[]): Layout {
     word: { x: betX, y: paidFloor + 2 * s, width: 200 * s, height: 20 * s },
     won: { is: 'heap', size: 32 * s, x: clothX + 81 * s, y: ownFloor - 34 * s },
     wonWord: { x: clothX, y: ownFloor + 2 * s, width: 185 * s, height: 26 * s },
-    handName: { x: clothX, y: laneTop, width: 190 * s, height: 27 * s },
+    handName: {
+      x: clothX,
+      y: laneTop - (twoSeats ? 18 : 0) * s,
+      width: 190 * s,
+      height: 27 * s
+    },
     deck: {
       is: 'cards',
       size: card,
       x: fromRight(98),
-      y: fromBottom(290),
+      y: cardsY,
       step: 0
     },
     hand: cards(fromRight(298), 0.42),
@@ -115,7 +123,7 @@ export function phone({ width, height }: Screen, people: string[]): Layout {
 function row(width: number, top: number, s: number, people: number): Seat {
   const roomy = people <= 2
   const alone = people <= 1
-  const floor = top + (alone ? 66 : 62) * s
+  const floor = top + (alone ? 121 : 62) * s
   const chips = (alone ? 34 : roomy ? 28 : 23.5) * s
   const stacksX = 14 * s
   const betX = (alone ? 110 : roomy ? 14 : 184) * s
@@ -128,7 +136,7 @@ function row(width: number, top: number, s: number, people: number): Seat {
     is: 'cards',
     size: card,
     x,
-    y: top + 2 * s,
+    y: top + (alone ? 15 : 2) * s,
     step
   })
   const nameWidth = (roomy ? 132 : 110) * s
@@ -169,7 +177,7 @@ function row(width: number, top: number, s: number, people: number): Seat {
     },
     handName: {
       x: cardsX,
-      y: top + card * 1.4,
+      y: top + card * 1.4 + (alone ? 18 : 0) * s,
       width: width - cardsX - 6 * s,
       height: 14 * s
     },
@@ -177,7 +185,7 @@ function row(width: number, top: number, s: number, people: number): Seat {
       is: 'cards',
       size: card,
       x: (alone ? 14 : roomy ? 146 : 123) * s,
-      y: alone ? top + 89 * s : top + 2 * s,
+      y: alone ? top + 148 * s : top + 2 * s,
       step: 0
     },
     hand: cards(cardsX + 3 * step),
