@@ -632,7 +632,7 @@ export function client() {
   // move, nothing can put one in two places, and none comes from nowhere: only when there's no chip left over does one come out of the case.
   type Spot = { key: string; g: string; k: string; e: Any; id?: number }
   let ledger = new Map<string, number>(), chips = 0
-  const colour = new Map<number, string>(), flying = new Map<number, { e: Any; to: Any; until: number }>(), shown = new Map<string, number>()
+  const colour = new Map<number, string>(), flying = new Map<number, { e: Any; to: Any; a: Animation; end: number }>(), shown = new Map<string, number>()
   // Every spot a chip can lie in, as it's drawn right now. `g` is whose it is or what: s: somebody's stacks, f what's in front of you,
   // h your fingers, b: a bet, heap, w: what somebody has just won.
   function lying(): Spot[] {
@@ -652,8 +652,8 @@ export function client() {
   const seat0 = (e: Any) => spot(e.firstElementChild)! // its body: the pattern on it reaches further in the browser's sums
   // Where every chip is at this moment, also while it's in the air.
   function where() {
-    const at = new Map<number, Any>(), now = performance.now()
-    for (const s of lying()) { const id = ledger.get(s.key); if (id != null) { const f = flying.get(id); at.set(id, f && f.until > now && f.e.isConnected ? spot(f.e.querySelector('g.c').firstElementChild) : seat0(s.e)) } }
+    const at = new Map<number, Any>()
+    for (const s of lying()) { const id = ledger.get(s.key); if (id != null) { const f = flying.get(id); at.set(id, f?.e.isConnected ? spot(f.e.querySelector('g.c').firstElementChild) : seat0(s.e)) } }
     return at
   }
   // How near two places are: a chip that's needed somewhere comes from the nearest place that has one over.
@@ -667,6 +667,8 @@ export function client() {
     if (p === 'b') return q === 'heap' ? 2 : q === 'w' ? 4 : q === 's' ? (x === y ? 5 : 7) : 8
     return q === 'w' ? 3 : q === 's' ? 5 : 6 // the heap
   }
+  // While it's on its way, what's drawn at the other end isn't to be seen. That ends when it arrives, not when a clock says so.
+  const away = (e: Any, trip: Animation) => { const a = e.animate([{ opacity: 0 }, { opacity: 0 }], { duration: 1e5 }); trip.finished.then(() => a.cancel(), () => a.cancel()) }
   function moveChips(was: Map<number, Any>, out0: string[]) {
     const now = lying(), left = new Map(ledger), next = new Map<string, number>(), open: Spot[] = [], t0 = performance.now(), due = new Map<string, number>()
     for (const s of now) { const id = ledger.get(s.key); if (id != null && colour.get(id) === s.k) { s.id = id; next.set(s.key, id); left.delete(s.key) } else open.push(s) }
@@ -689,7 +691,7 @@ export function client() {
       const same = a.slice(2) === b.slice(2), far = Math.hypot(z.x - from.x, z.y - from.y), give = trips.some(t => t.a === b)
       // Change comes back after what you put in.
       const wait = (a === 'heap' || a[0] === 'b') && b[0] === 's' && give ? 240 : 0
-      const ms = b === 'h' ? 110 : a === 'h' ? 150 : a === b ? 220 : a === 'f' || b === 'f' ? 240 : b[0] === 'w' ? 900 : a[0] === 'b' ? 320 : same ? 320 : Math.round(Math.min(820, Math.max(400, 340 + far * 0.6)))
+      const ms = b === 'h' ? 110 : a === 'h' ? Math.round(Math.min(600, 130 + far * 0.65)) : a === b ? 220 : a === 'f' || b === 'f' ? 240 : b[0] === 'w' ? 900 : a[0] === 'b' ? 320 : same ? 320 : Math.round(Math.min(820, Math.max(400, 340 + far * 0.6)))
       const first = !now.some(s => s.g === b && s.k === k && !l.some(x => x.to === s))
       l.forEach(({ id, to }, i) => {
         const p = was.get(id) ?? from, end = wait + ms, svg = to.e.closest('svg')
@@ -700,8 +702,9 @@ export function client() {
           const q = seat0(to.e)
           air.insertAdjacentHTML('beforeend', `<svg class="stack" viewBox="0 0 100 69" aria-hidden="true" data-fly="${id}">${i ? '' : '<ellipse cx="53" cy="43" rx="57" ry="34" fill="url(#shade)"/>'}${to.e.outerHTML.replace(/translate\([^)]*\)/, 'translate(0,0)').replace(/ data-id="\d+"/, '')}</svg>`)
           const e = air.lastElementChild as Any, put = (p: Any) => `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) scale(${(p.w / 40).toFixed(3)})`
-          e.animate([{ transform: put(p) }, { transform: put(q) }], { duration: ms, delay: wait, easing: a === 'h' ? 'cubic-bezier(.3,.7,.3,1)' : 'cubic-bezier(.4,.05,.2,1)', fill: 'both' }).onfinish = () => { e.remove(); if (flying.get(id)?.e === e) flying.delete(id) }
-          flying.set(id, { e, to: to.e, until: t0 + end }); hide(to.e, end)
+          const trip = e.animate([{ transform: put(p) }, { transform: put(q) }], { duration: ms, delay: wait, easing: a === 'h' ? 'cubic-bezier(.3,.7,.3,1)' : 'cubic-bezier(.4,.05,.2,1)', fill: 'both' })
+          trip.onfinish = () => { e.remove(); if (flying.get(id)?.e === e) flying.delete(id) }
+          flying.set(id, { e, to: to.e, a: trip, end }); away(to.e, trip)
         }
         seen.set(svg, Math.min(seen.get(svg) ?? 1e9, end))
       })
@@ -712,9 +715,9 @@ export function client() {
       due.set(b, Math.max(due.get(b) ?? 0, end)); if (a !== b) landed = Math.max(landed, end)
     }
     // A stack that isn't there yet throws no shadow.
-    for (const [svg, end] of seen) if ([...svg.querySelectorAll('g.c')].every((e: Any) => { const f = flying.get(+e.dataset.id); return f && f.until > t0 + 5 })) { const s = svg.querySelector('ellipse'); if (s) hide(s, end) }
+    for (const [svg, end] of seen) if ([...svg.querySelectorAll('g.c')].every((e: Any) => { const f = flying.get(+e.dataset.id); return !!f })) { const s = svg.querySelector('ellipse'); if (s) hide(s, end) }
     // Drawn anew while one is still on its way: the drawing goes on waiting for it.
-    for (const s of now) { const f = flying.get(s.id!); if (f && f.until > t0 && f.to !== s.e) { hide(s.e, f.until - t0); f.to = s.e } }
+    for (const s of now) { const f = flying.get(s.id!); if (f && f.to !== s.e) { away(s.e, f.a); f.to = s.e } }
     // A number counts the chips it lies next to, so it changes when they arrive and not before.
     const nums: [string, Any][] = [...S.players.map((p: Any) => ['s:' + p.id, root.querySelector(p.id === S.me ? '.purse .n' : `.rival[data-id="${p.id}"] .own .n`)]), ['heap', root.querySelector('.sum span')]] as Any
     for (const [g, e] of nums) {

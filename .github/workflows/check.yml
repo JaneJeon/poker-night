@@ -1,7 +1,7 @@
 # Everything here runs by itself on every push and every pull request, so nobody has to remember to. The host only puts a version
 # of main live once this has passed.
 name: check
-on: { push: { branches: [main] }, pull_request: {} }
+on: { push: { branches: [master] }, pull_request: {} }
 concurrency: { group: "check-${{ github.ref }}", cancel-in-progress: true }
 jobs:
   check:
@@ -19,11 +19,22 @@ jobs:
       - run: bunx playwright install --with-deps webkit firefox
       - name: Nothing is cut off and nothing lies on top of something else, in any moment on any screen
         run: bun test/moments.ts > moments.json && node test/fit.mjs dist/page.html moments.json
+      - name: Every chip is in one place and moves only from where it is, with a mouse and with a finger
+        if: ${{ !cancelled() }}
+        run: |
+          bun test/part.ts quick.html QUICK; bunx playwright install --with-deps chromium
+          bad=0; for b in webkit firefox; do for s in 1 2 3 4; do URL=file://$PWD/quick.html B=$b SEED=$s N=25 PIC=things-$b-$s.png node test/things.mjs || bad=1; done; done
+          for s in 1 2 3 4; do URL=file://$PWD/quick.html B=chromium TOUCH=1 SEED=$s N=25 PIC=things-touch-$s.png node test/things.mjs || bad=1; done; exit $bad
       - name: Whole hands, in the browser every iPhone has and in Firefox
+        if: ${{ !cancelled() }}
         run: |
           TABLE_KEY=dev DATA_DIR=$RUNNER_TEMP/data PORT=3000 bun dist/index.tsx & sleep 2
           for b in webkit firefox; do B=$b HANDS=2 node test/play.mjs; done
       - name: Chips dragged every which way
+        if: ${{ !cancelled() }}
         run: |
           bun test/part.ts part.html
           for b in webkit firefox; do B=$b URL=file://$PWD/part.html N=12 node test/drag.mjs; done
+      - uses: actions/upload-artifact@v4
+        if: ${{ failure() }}
+        with: { name: pictures, path: "*.png", if-no-files-found: ignore }
