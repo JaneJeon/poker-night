@@ -1,0 +1,98 @@
+import { afterAll, beforeAll, expect, test } from 'vitest'
+import * as E from '../src/engine.ts'
+import { Hub } from '../src/hub.ts'
+import { openRedis as openStore } from '../src/redis.ts'
+import { Room } from '../src/room.ts'
+import { closeEverything, openRedis, type Redis } from './table.ts'
+
+let redis: Redis
+let redisUrl: string
+
+beforeAll(async () => {
+  const opened = await openRedis()
+  redis = opened.redis
+  redisUrl = opened.redisUrl
+})
+afterAll(() => {
+  redis?.destroy()
+  closeEverything()
+})
+
+test.each([1, 2])(
+  'exchange: retries the same quote after losing Redis CAS to %i red exchanges',
+  async count => {
+    const store = await openStore(redisUrl)
+    try {
+      const id = 'exchange-cas-' + count
+      const room = new Room()
+      const mixes: E.Chips[] = [
+        [1, 8, 0],
+        [0, 5, 20],
+        [0, 0, 20]
+      ]
+      for (const [n, has] of mixes.entries()) {
+        const seat = String(n)
+        E.sit(room.t, seat, seat)
+        room.playerOf[seat] = seat
+        Object.assign(E.player(room.t, seat), { has, chips: E.worth(has) })
+      }
+      expect(await store.save(id, 0, room.text())).toBe(true)
+      let conflict = true
+      let attempts = 0
+      let intervening = ''
+      const hub = new Hub({
+        ...store,
+        async save(key, version, text) {
+          attempts++
+          if (conflict) {
+            conflict = false
+            const other = new Room((await store.load(key))!)
+            for (let i = 0; i < count; i++)
+              other.take('2', { t: 'swap', with: '1', k: 2, i: 'third-' + i })
+            intervening = other.text()
+            expect(await store.save(key, version, intervening)).toBe(true)
+          }
+          return store.save(key, version, text)
+        }
+      })
+      const quote = {
+        t: 'exchange',
+        with: '1',
+        c: [1, 0, 0],
+        back: [0, 4, 10],
+        no: null,
+        i: 'quoted'
+      }
+      const exchange = () => hub.change(id, current => current.take('0', quote))
+      if (count === 1) {
+        const accepted = (await exchange())!
+        expect(attempts).toBe(2)
+        expect(accepted.v).toBe(3)
+        expect(accepted.t.players.map(p => p.has)).toEqual([
+          [0, 12, 10],
+          [1, 0, 20],
+          [0, 1, 10]
+        ])
+        expect(accepted.t.news).toMatchObject({
+          n: 5,
+          c: quote.c,
+          back: quote.back
+        })
+        expect(E.total(accepted.t)).toEqual(E.total(room.t))
+        const saved = await store.load(id)
+        await exchange()
+        expect(attempts).toBe(2)
+        expect(await store.load(id)).toEqual(saved)
+      } else {
+        await expect(exchange()).rejects.toThrow('none')
+        expect(attempts).toBe(1)
+        expect(await store.load(id)).toMatchObject({
+          v: 2,
+          text: intervening
+        })
+      }
+    } finally {
+      store.close()
+    }
+  }
+)

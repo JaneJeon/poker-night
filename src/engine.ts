@@ -8,7 +8,12 @@
 // A card is 0..51. card >> 2 is the rank (0 = two, 12 = ace). card & 3 is the suit, numbered
 // weakest to strongest in the Korean order: 0 club, 1 heart, 2 diamond, 3 spade.
 
-import { SWAPS, gives } from './exchange.ts'
+import {
+  SWAPS,
+  gives,
+  exchangeChoices,
+  type ExchangeQuote
+} from './exchange.ts'
 
 export const ANTE = 1
 export const OPEN_CAP = 4 // most you can open with in the first round of betting; raises can be any size
@@ -402,23 +407,28 @@ export interface Change {
   who: string
   give: Chips
   get: Chips
+  fromBets?: true
+  canQuote?: false
 } // which of SWAPS, with whom ('pot' or a player), what goes over and what comes back
 // In round 1 no black goes into the pile, so there a person has to change it. Only if nobody at the table can, it may.
 const barred = (t: Table, id: string) =>
   t.hand!.street < 2 && t.players.some(q => q.id !== id && gives(q.has, 0))
 // What lies in the middle and isn't somebody's bet of this round. Bets stand on their owner's side until the next card, and nobody
 // takes change out of another person's bet.
-function loose(h: Hand): Chips {
-  let left = h.pot
+function splitBets(h: Hand, pot = h.pot) {
+  let left = pot
+  let complete = true
   for (const s of h.seats)
     if (s.bet > 0) {
       const p = s.put ?? NONE
       const lies = p.every((n, i) => n >= 0 && n <= left[i])
       const own = lies && worth(p) === s.bet ? p : exact(left, s.bet)
       if (own) left = plus(left, own, -1)
+      else complete = false
     }
-  return left
+  return { left, complete }
 }
+const loose = (h: Hand) => splitBets(h).left
 function offer(t: Table, id: string, k: number, who: string): Change | null {
   const [give] = SWAPS[k]
   const pile = who === 'pot'
@@ -428,10 +438,19 @@ function offer(t: Table, id: string, k: number, who: string): Change | null {
   // Only when nobody else at the table could change it are the bets touched as well. Otherwise somebody would be stuck.
   const nobodyElse =
     pile && !t.players.some(q => q.id !== id && gives(q.has, k))
-  const get =
-    gives(pile ? loose(t.hand!) : stacks(t, who), k) ??
-    (nobodyElse ? gives(t.hand!.pot, k) : null)
-  return get && { k, who, give, get }
+  const get = gives(pile ? loose(t.hand!) : stacks(t, who), k)
+  if (get) return { k, who, give, get }
+  const fromBets = nobodyElse ? gives(t.hand!.pot, k) : null
+  return (
+    fromBets && {
+      k,
+      who,
+      give,
+      get: fromBets,
+      fromBets: true,
+      ...(!betsFit(t.hand!, give, fromBets) ? { canQuote: false as const } : {})
+    }
+  )
 }
 // Who would change it: the pile if it can, else whoever has the most of what's needed, and whoever is just thinking about a bet last.
 export function changer(t: Table, id: string, k: number): Change | null {
@@ -466,6 +485,67 @@ export function swap(
   trade(t, id, c!.who, c!.give, c!.get)
   say(t, 'swap', id, { to: c!.who, c: c!.give, back: c!.get })
   return c!
+}
+
+const sameChips = (a: Chips, b: Chips) => a.every((n, i) => n === b[i])
+const validMix = (x: unknown): x is Chips =>
+  Array.isArray(x) &&
+  x.length === 3 &&
+  [0, 1, 2].every(i => Number.isSafeInteger(x[i]) && x[i] >= 0)
+
+// A bet-funded exchange must leave every bet representable by the chips in the pot.
+const betsFit = (h: Hand, give: Chips, get: Chips) =>
+  splitBets(h, plus(plus(h.pot, give), get, -1)).complete
+
+// A quoted exchange is one trade. Recheck the promised mix among the currently legal choices,
+// without re-ranking them by the sender's shortage.
+export function exchange(t: Table, id: string, quote: ExchangeQuote) {
+  const { with: who, c: give, back: get, no, fromWon, fromBets } = quote
+  must(
+    typeof who === 'string' &&
+      validMix(give) &&
+      validMix(get) &&
+      give.filter(n => n > 0).length === 1 &&
+      worth(give) > 0 &&
+      worth(give) === worth(get) &&
+      (fromWon === undefined || fromWon === true) &&
+      (fromBets === undefined || fromBets === true) &&
+      (!fromBets || who === 'pot') &&
+      (!fromWon || !fromBets),
+    'bad'
+  )
+  must(no === (t.hand?.no ?? null), 'late')
+  const p = player(t, id)
+  must(who !== id, 'none')
+  if (fromWon) {
+    const got = t.hand?.over?.got?.[id]
+    must(
+      got && give.reduce((n, c) => n + c, 0) === 1 && theirs(got, give),
+      'late'
+    )
+  }
+  const own = fromWon ? p.has : stacks(t, id)
+  must(theirs(own, give), 'none')
+  const matches = (has: Chips) =>
+    exchangeChoices(give, has, own).some(c => sameChips(c.get, get))
+  if (who === 'pot') {
+    must(playing(t), 'none')
+    must(!give[0] || !barred(t, id), 'none')
+    const h = t.hand!
+    if (fromBets) {
+      const k = SWAPS.findIndex(([c]) => sameChips(c, give))
+      const offered = k >= 0 ? offer(t, id, k, 'pot') : null
+      must(
+        offered?.fromBets &&
+          sameChips(offered.get, get) &&
+          betsFit(h, give, get),
+        'none'
+      )
+    } else must(matches(loose(h)) && betsFit(h, give, get), 'none')
+  } else must(matches(stacks(t, who)), 'none')
+  if (fromWon) stackWinnings(t, id)
+  trade(t, id, who, give, get)
+  say(t, 'swap', id, { to: who, c: give, back: get })
 }
 
 // How somebody can put in exactly n with what they have: with the right chips, or with one that's too big and the change out of
