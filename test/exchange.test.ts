@@ -3,16 +3,7 @@ import * as E from '../src/engine.ts'
 import { planExchange, type ExchangePlan } from '../src/exchange.ts'
 import { Room, type Message } from '../src/room.ts'
 
-function roomWith(...mixes: E.Chips[]) {
-  const room = new Room(undefined, 1)
-  mixes.forEach((has, i) => {
-    const id = String(i)
-    E.sit(room.t, id, id)
-    room.playerOf[id] = id
-    Object.assign(E.player(room.t, id), { has, chips: E.worth(has) })
-  })
-  return room
-}
+import { roomWith } from './exchange-fixture.ts'
 
 const cases: {
   c: E.Chips
@@ -130,6 +121,31 @@ test('exchange.both-halves-before: a black pulled off the won heap returns four 
 
   const plan = planExchange(held, E.stacks(t, '1'), own)!
   expect(plan).toEqual({ get: [0, 4, 10], by: [0] })
+  const atomic = new Room({ text: room.text(), v: 1, heard: {} })
+  const quote = {
+    t: 'exchange',
+    from: id,
+    seq: 0,
+    with: '1',
+    c: held,
+    back: plan.get,
+    no: h.no,
+    fromWon: true,
+    i: 'won'
+  }
+  const beforeRefusal = atomic.text()
+  expect(() => atomic.take(id, { ...quote, back: [0, 3, 20] })).toThrow('none')
+  expect(atomic.text()).toBe(beforeRefusal)
+  expect(atomic.take(id, quote)).toBe(true)
+  expect(atomic.t.hand!.over!.stacked).toEqual([id])
+  expect(E.stacks(atomic.t, id)).toEqual(
+    E.plus(E.plus(own, held, -1), plan.get)
+  )
+  const next = new Room({ text: room.text(), v: 1, heard: {} })
+  E.deal(next.t, () => 0, 1, id, [id, '1'])
+  const beforeLate = next.text()
+  expect(() => next.take(id, quote)).toThrow('late')
+  expect(next.text()).toBe(beforeLate)
   for (const k of plan.by) {
     const message = { t: 'swap', with: '1', k, fromWon: h.no }
     messages.push(message)
@@ -157,4 +173,48 @@ test('exchange.not-possible-goes-back: the heap does not offer a black exchange 
   t.hand!.pot = [0, 5, 0]
   expect(E.changer(t, '0', 0)?.get).toEqual([0, 4, 10])
   expect(() => room.take('0', { t: 'swap', with: 'pot', k: 0 })).toThrow('none')
+  const saved = room.text()
+  expect(() =>
+    room.take('0', {
+      t: 'exchange',
+      from: '0',
+      seq: 0,
+      with: 'pot',
+      c: [1, 0, 0],
+      back: [0, 5, 0],
+      no: t.hand!.no,
+      i: 'pot'
+    })
+  ).toThrow('none')
+  expect(room.text()).toBe(saved)
 })
+
+test.each(cases)(
+  'exchange.both-halves-move: $c for chips in $has is one act',
+  ({ c, has, own, plan }) => {
+    if (!plan) return
+    const room = roomWith(own, has)
+    const n = room.t.news!.n
+    const total = E.total(room.t)
+    expect(
+      room.take('0', {
+        t: 'exchange',
+        from: '0',
+        seq: 0,
+        with: '1',
+        c,
+        back: plan.get,
+        no: null,
+        i: 'quoted'
+      })
+    ).toBe(true)
+    expect(E.player(room.t, '0').has).toEqual(
+      E.plus(E.plus(own, c, -1), plan.get)
+    )
+    expect(E.player(room.t, '1').has).toEqual(
+      E.plus(E.plus(has, plan.get, -1), c)
+    )
+    expect(room.t.news!.n).toBe(n + 1)
+    expect(E.total(room.t)).toEqual(total)
+  }
+)

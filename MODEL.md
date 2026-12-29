@@ -53,6 +53,8 @@ Black is 50, red is 10, white is 1. A colour stands in stacks of ten at most, ea
 
 The other people see less of your unsaid chips than you do: for them, what is in your fingers or on your cloth shows as lifted on your own stacks. So your stacks' number and theirs for you can differ, and each is right for the screen it is on.
 
+A change with the loose heap leaves the chips on every paid bet spot where they are.
+
 These are all the moves there are. Anything else is a fault.
 
 | Move | When, and whose hand |
@@ -183,7 +185,7 @@ The link of a sealed room shows how it ended: the paper, as it was sealed. From 
 - **First.** A small flat label by the name of who starts the betting, with a plain edge. From the card landing until the next deal.
 - **Round.** The cards show it: three open, four open, a third hidden card. The word for it ("Round 1", "Last round") is something the dealer would say. It is about the table and labels no one thing on it, so it stands in the strip. No counter, no squares.
 - **What it costs you.** The outline of the very chips "Call" would pay, colour by colour, on your bet spot.
-- **Exchange.** One act, two halves, both shown before and while it happens, on a real stack or the heap. The chips shown coming back are the very colours and counts the exchange delivers. The word is "Exchange", with whom.
+- **Exchange.** One act, two halves, both shown before and while it happens, on a real stack or the heap. The chips shown coming back are the very colours and counts the exchange delivers. If those chips can no longer come back, the exchange is off and the chips go home. The word is "Exchange", with whom.
 - **Winner.** Where the pile went. First the counting cards of every shown hand are lifted and the rest shaded. Then the pile goes.
 - **Out of chips.** No stacks. An outline of a stack stands where they stood.
 
