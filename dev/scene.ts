@@ -73,7 +73,8 @@ function youDo(t: E.Table, m: Message): E.Table {
   return m.t === 'reset' ? yourTurn() : t
 }
 
-export function sit(tell: (text: string) => void) {
+// `quick`: the others don't take their time.
+export function sit(tell: (text: string) => void, quick = false) {
   let t = yourTurn()
   let timer: ReturnType<typeof setTimeout> | undefined
 
@@ -98,7 +99,7 @@ export function sit(tell: (text: string) => void) {
         otherMoves(t, who)
         show()
       },
-      hand.street ? 1500 : 700
+      quick ? 60 : hand.street ? 1500 : 700
     )
   }
 

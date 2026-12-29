@@ -61,8 +61,11 @@ async function playUntil(pages: Page[], done: () => Promise<boolean>) {
   await expect(async () => {
     for (const page of pages) {
       const fan = page.locator('.choosing .fan [data-do=mark]')
-      if ((await fan.count()) && !(await page.locator('.bar.wait').count()))
-        for (let i = 0; i < 2; i++) await fan.first().click({ timeout: 1000 })
+      const chosen = page.locator('.choosing .pub .sel')
+      const mayChoose =
+        (await fan.count()) && !(await page.locator('.bar.wait').count())
+      if (mayChoose && (await chosen.count()) < 2)
+        await fan.first().click({ timeout: 1000 })
       const button = page.locator('.bar:not(.wait) .keys .go:enabled')
       if (await button.count()) await button.click({ timeout: 1000 })
     }
@@ -184,7 +187,10 @@ test.describe('two people', { tag: '@phone' }, () => {
       REDIS_URL: process.env.TEST_REDIS_URL ?? `redis://localhost:${redisPort}`
     }
     const serve = async () => {
-      const server = spawn('node', ['src/server.ts'], { env })
+      const server = spawn('node', ['src/server.ts'], {
+        env,
+        stdio: ['ignore', 'ignore', 'inherit']
+      })
       const ready = async () => (await fetch(home + '/health')).ok
       await expect.poll(() => ready().catch(() => false)).toBe(true)
       return server

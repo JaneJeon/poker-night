@@ -148,6 +148,7 @@ for (const SEED of SEEDS)
           await page.mouse.move(520, 400, { steps: 3 })
         await page.waitForTimeout(350)
         await expect(page.locator('[data-fly], .hold')).toHaveCount(0)
+        await page.waitForTimeout(80)
         const now = await look()
         const what = `${i} ${staged ? 'staged' : 'stack'} → ${name}${fast ? ' (fast)' : ''}`
         steps.push(

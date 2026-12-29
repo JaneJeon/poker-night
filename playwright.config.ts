@@ -39,12 +39,25 @@ export default defineConfig({
       name: 'firefox',
       grep: /@firefox/,
       use: { ...devices['Desktop Firefox'], ...laptop }
+    },
+    // The only one of the three that a test can drag a finger in.
+    {
+      name: 'finger',
+      grep: /@finger/,
+      use: { ...devices['Desktop Chrome'], ...phone }
     }
   ],
   // The app as it ships: what `npm run build` made, served the way the host serves it.
-  webServer: {
-    command: 'npm start',
-    url: `http://localhost:${port}/`,
-    env: { TABLE_KEY: 'dev', PORT: String(port) }
-  }
+  webServer: [
+    {
+      command: 'npm start',
+      url: `http://localhost:${port}/`,
+      env: { TABLE_KEY: 'dev', PORT: String(port) }
+    },
+    // The parts page isn't in a build (e2e/things.spec.ts).
+    {
+      command: 'npm run dev:client -- --port 3201 --strictPort',
+      url: 'http://localhost:3201/part'
+    }
+  ]
 })
