@@ -277,7 +277,7 @@ for (const kind of ['memory', 'redis']) describe(`the store: ${kind}`, () => {
     expect((await Promise.all([s.save(id, 1, 'x'), s.save(id, 1, 'y'), s.save(id, 1, 'z')])).filter(Boolean).length).toBe(1)
   })
   test('knows who was heard, and tells everyone what changed', async () => {
-    const got: any[] = []; s.listen((i, m) => { if (i === id) got.push(m) })
+    const got: any[] = []; s.listen((i, m) => { if (i === id && (m as { v?: number }).v !== 2) got.push(m) }) // 2 was saved by the test before; its message may still be on the way
     await s.hear(id, 'a 1'); await s.hear(id, 'a 2'); expect(Object.keys((await s.hear(id, 'b 3'))!.heard).sort()).toEqual(['a 1', 'a 2', 'b 3'])
     expect(Object.keys((await s.hear(id, 'a 1', true))!.heard).sort()).toEqual(['a', 'a 2', 'b 3'])
     await s.save(id, 2, 'more'); s.shout(id, { say: { x: 1 }, from: 'me' }); await until(() => got.length === 2); expect(got).toEqual([{ v: 3 }, { say: { x: 1 }, from: 'me' }])
