@@ -1,6 +1,6 @@
 // Rooms, the way they run live: several servers at once, on one real Redis. TEST_REDIS_URL says which, and every room in it is deleted.
 // Without it a `redis-server` is started here. With neither there is nothing to test, so this fails instead of looking fine.
-import { spawn, type ChildProcess } from 'node:child_process'
+import { execFileSync, spawn, type ChildProcess } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { createClient } from '@redis/client'
@@ -179,6 +179,9 @@ async function play(all: Phone[], stop: (v: any) => boolean) {
 let a: Server
 let b: Server
 beforeAll(async () => {
+  // The page the servers hand out. Vitest sets NODE_ENV to test, and a build for that still has the parts page in it.
+  const env = { ...process.env, NODE_ENV: 'production' }
+  execFileSync('npm', ['run', 'build'], { cwd: ROOT, env })
   if (!url) {
     const at = 4600 + Math.floor(Math.random() * 300)
     redis = spawn(
