@@ -30,7 +30,7 @@ jobs:
     env:
       HUSKY: '0'
       # A pull request is looked at as merged, so the commit before is the branch it goes into.
-      BEFORE: ${{ github.event_name == 'push' && github.event.before || 'HEAD^1' }}
+      BEFORE: ${{ github.event_name == 'push' && github.event.before || 'HEAD^2' }}
     outputs:
       changed: ${{ steps.compare.outputs.changed }}
     steps:
