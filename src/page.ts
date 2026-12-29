@@ -164,7 +164,7 @@ h2{font-weight:600}.n{font-size:var(--num);font-weight:600;color:var(--soft)}.pu
 .rival .put{flex:1;min-width:0}
 .rival .hand{grid-area:1/3/3/4;align-self:center;justify-self:end}
 /* a very big heap is no wider than its place either */
-.won.big{--w:calc(var(--wr)*.42)}
+.won.big{--w:calc(var(--wr)*.34)}
 /* seven open cards are wider than any hand in play, and nobody bets any more then: they take a little of the bet's place */
 .rival:has(.told) :is(.line,.lane){padding-right:calc(var(--cw)*.18)}
 }
