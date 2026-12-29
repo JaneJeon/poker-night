@@ -1,5 +1,6 @@
 // While you carry chips: which places would take them, and what would happen there.
 import { plus, worth, type Chips, type Move } from '../../engine.ts'
+import { gives } from '../../exchange.ts'
 import { exchangeFor } from './exchange.ts'
 import { limitFor, type Reason } from './limits.ts'
 import type { ChipPlace } from './place.ts'
@@ -38,6 +39,13 @@ export function offerAt(
   if (place === 'heap') {
     if (table.options && !keepExchange)
       return bet(table, plus(held, onCloth(things)))
+    if (
+      held[0] &&
+      table.hand &&
+      table.hand.street < 2 &&
+      table.players.some(p => p.id !== me && gives(p.has, 0))
+    )
+      return { does: 'nothing', why: null }
     return table.hand && !table.hand.over
       ? exchange('heap', 'pot', things, held, me)
       : { does: 'nothing', why: null }

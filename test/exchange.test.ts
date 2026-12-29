@@ -1,0 +1,180 @@
+import { expect, test } from 'vitest'
+import * as E from '../src/engine.ts'
+import { planExchange, type ExchangePlan } from '../src/exchange.ts'
+import { Room } from '../src/room.ts'
+import { exchangeFor } from '../src/app/things/exchange.ts'
+import { offerAt } from '../src/app/things/offers.ts'
+import { take } from '../src/app/things/hand.ts'
+import { createTable } from '../src/app/state/play.ts'
+import type { Said } from '../src/app/things/said.ts'
+import { chipsIn, count } from '../src/app/things/thing.ts'
+
+function roomWith(...mixes: E.Chips[]) {
+  const room = new Room()
+  mixes.forEach((has, i) => {
+    const id = String(i)
+    E.sit(room.t, id, id)
+    room.playerOf[id] = id
+    Object.assign(E.player(room.t, id), { has, chips: E.worth(has) })
+  })
+  return room
+}
+
+const cases: {
+  c: E.Chips
+  has: E.Chips
+  own: E.Chips
+  plan: ExchangePlan | null
+}[] = [
+  {
+    c: [1, 0, 0],
+    has: [0, 4, 20],
+    own: [1, 8, 0],
+    plan: { get: [0, 4, 10], by: [0] }
+  },
+  {
+    c: [1, 0, 0],
+    has: [0, 5, 20],
+    own: [1, 8, 0],
+    plan: { get: [0, 4, 10], by: [0, 1] }
+  },
+  {
+    c: [1, 0, 0],
+    has: [0, 6, 20],
+    own: [1, 0, 20],
+    plan: { get: [0, 5, 0], by: [0] }
+  },
+  {
+    c: [1, 0, 0],
+    has: [0, 3, 20],
+    own: [1, 8, 0],
+    plan: { get: [0, 3, 20], by: [0] }
+  },
+  {
+    c: [1, 0, 0],
+    has: [0, 0, 50],
+    own: [1, 8, 0],
+    plan: { get: [0, 0, 50], by: [0] }
+  },
+  { c: [1, 0, 0], has: [0, 3, 10], own: [1, 8, 0], plan: null },
+  {
+    c: [2, 0, 0],
+    has: [0, 8, 20],
+    own: [2, 0, 0],
+    plan: { get: [0, 8, 20], by: [0, 0] }
+  },
+  {
+    c: [0, 5, 0],
+    has: [1, 0, 50],
+    own: [0, 5, 0],
+    plan: { get: [0, 0, 50], by: [1, 1, 1, 1, 1] }
+  },
+  {
+    c: [0, 5, 0],
+    has: [1, 0, 50],
+    own: [0, 5, 20],
+    plan: { get: [1, 0, 0], by: [3] }
+  },
+  {
+    c: [0, 0, 20],
+    has: [0, 2, 0],
+    own: [0, 0, 20],
+    plan: { get: [0, 2, 0], by: [2, 2] }
+  }
+]
+
+test.each(cases)(
+  'exchange.both-halves-before: the shown return is exactly what the room gives for $c from $has',
+  ({ c, has, own, plan }) => {
+    expect(planExchange(c, has, own)).toEqual(plan)
+    expect(exchangeFor(c, E.plus(own, c, -1), has)).toEqual(
+      plan && { gets: plan.get, swaps: plan.by }
+    )
+    if (!plan) return
+    const room = roomWith(own, has)
+    const before = E.total(room.t)
+    for (const k of plan.by)
+      expect(room.take('0', { t: 'swap', k, with: '1' })).toBe(true)
+    expect(E.player(room.t, '0').has).toEqual(
+      E.plus(E.plus(own, c, -1), plan.get)
+    )
+    expect(E.player(room.t, '1').has).toEqual(
+      E.plus(E.plus(has, plan.get, -1), c)
+    )
+    expect(E.total(room.t)).toEqual(before)
+  }
+)
+
+test('exchange.both-halves-before: the React owner sees the exact return while offering a black from a collected won heap', () => {
+  const room = roomWith([1, 8, 1], [0, 4, 21], [1, 0, 1])
+  const t = room.t
+  E.deal(t, () => 0, 0, '0', ['0', '1', '2'])
+  const h = t.hand!
+  for (const s of h.seats) E.pick(t, s.id, s.down.slice(0, 2))
+  E.nextCard(t)
+  const turn = () => h.seats[h.turn].id
+  while (!h.due)
+    E.act(t, turn(), turn() === '1' ? { k: 'fold' } : { k: 'check' })
+  E.nextCard(t)
+  E.act(t, turn(), { k: 'raise', to: 50, c: [1, 0, 0] })
+  E.act(t, turn(), { k: 'call', c: [1, 0, 0] })
+  while (!h.over) {
+    if (h.due) E.nextCard(t)
+    else E.act(t, turn(), { k: 'check' })
+  }
+  const id = h.over.win
+  expect(h.over.got[id]).toEqual([2, 0, 3])
+  expect(E.stacks(t, '1')).toEqual([0, 4, 20])
+  E.stackWinnings(t, id)
+  const said: Said = structuredClone({
+    ...E.view(t, id, () => true),
+    me: id,
+    deal: false,
+    skipIn: {}
+  })
+  const table = createTable()
+  table.hear(said)
+  const chips = chipsIn(table.store.getState().things, `stacks:${id}`, 'black')
+  const things = take(table.store.getState().things, [chips.at(-1)!])
+  expect(count(chipsIn(things, 'fingers'))).toEqual([1, 0, 0])
+  const quote = offerAt('stacks:1', said, things)
+  expect(quote).toMatchObject({
+    does: 'exchange',
+    gets: [0, 4, 10],
+    swaps: [0]
+  })
+  if (quote.does !== 'exchange') throw Error('exchange missing')
+  const before = E.total(t)
+  const own = E.player(t, id).has
+  for (const k of quote.swaps)
+    room.take(id, { t: 'swap', with: '1', k, fromWon: h.no })
+  expect(E.stacks(t, id)).toEqual(
+    E.plus(E.plus(own, [1, 0, 0], -1), quote.gets)
+  )
+  expect(E.stacks(t, '1')).toEqual([1, 0, 10])
+  expect(E.total(t)).toEqual(before)
+})
+
+test('exchange.not-possible-goes-back: the React heap does not promise black change when another person can change it in round 1', () => {
+  const room = roomWith([1, 0, 1], [0, 4, 21])
+  const t = room.t
+  E.deal(t, () => 0, 0, '0', ['0', '1'])
+  t.hand!.pot = [0, 5, 0]
+  const said: Said = structuredClone({
+    ...E.view(t, '0', () => true),
+    me: '0',
+    deal: false,
+    skipIn: {}
+  })
+  const table = createTable()
+  table.hear(said)
+  const initial = table.store.getState().things
+  const things = take(initial, [chipsIn(initial, 'stacks:0', 'black')[0]])
+  expect(offerAt('heap', said, things).does).toBe('nothing')
+  expect(offerAt('stacks:1', said, things)).toMatchObject({
+    does: 'exchange',
+    gets: [0, 4, 10],
+    swaps: [0]
+  })
+  expect(() => room.take('0', { t: 'swap', with: 'pot', k: 0 })).toThrow('none')
+})
