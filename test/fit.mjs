@@ -15,6 +15,8 @@ const measure = () => {
   const off = r => Math.max(-r.left, r.right - W, -r.top, r.bottom - H)
   for (const [k, e, r] of [...things, ...words]) if (off(r) > 1.5) out.push(`${k} "${name(e)}" sticks out by ${Math.round(off(r))}`)
   for (const e of q('.keys button,.seat button,.ways button')) { const r = range(e), o = e.getBoundingClientRect(); if (Math.max(o.left - r.left, r.right - o.right) > 1) out.push(`button "${name(e)}" is too small for its text`) }
+  // whoever types their name can see it
+  for (const e of q('#name')) { const r = e.getBoundingClientRect(); if (r.width < Math.min(W * .5, 220)) out.push(`the name field is only ${Math.round(r.width)} wide`) }
   // a card or a chip you're meant to touch is big enough to touch, and nobody's cards are too small to read
   for (const e of q('.me .cards li')) { const r = e.lastElementChild?.getBoundingClientRect(), w = e.lastElementChild?.offsetWidth; if (r && w && w < Math.min(W * .17, 84)) { out.push(`your cards are only ${w} wide`); break } }
   for (const e of q('.rival .card')) if (e.offsetWidth < 38) { out.push(`somebody's cards are only ${e.offsetWidth} wide`); break }
