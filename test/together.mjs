@@ -126,10 +126,6 @@ async function sitDown(page, name) {
 const pressIfThere = (page, what) =>
   succeeds(page.locator(what).first().click({ timeout: 1500 }))
 
-// Without waiting for it: it's there or it isn't.
-const pressIfHere = async (page, what) =>
-  (await count(page, what)) && pressIfThere(page, what)
-
 async function carry(page, from, to) {
   const middle = async what => {
     const box = await page.locator(what).first().boundingBox()
@@ -150,17 +146,18 @@ async function chooseTwo(page) {
 
 const GO_ON = '.keys .go:enabled:not([data-do=reset])'
 
-// Everybody presses whatever is the thing to do, until it's how it should be.
-async function playUntil(pages, isReached) {
+// Everybody presses whatever is the thing to do, or what they'd rather do when that's there, until it's how it should be.
+async function playUntil(pages, isReached, rather = GO_ON) {
   const end = Date.now() + 60_000
   while (Date.now() < end) {
     if (await isReached()) return true
     for (const page of pages) {
       if (await count(page, '.bar.wait')) continue
       if (await count(page, '.choosing .fan')) await chooseTwo(page)
-      if (!(await count(page, GO_ON))) continue
+      const choice = (await count(page, rather)) ? rather : GO_ON
+      if (!(await count(page, choice))) continue
       await wait(380)
-      await pressIfThere(page, GO_ON)
+      await pressIfThere(page, choice)
     }
     await wait(120)
   }
@@ -293,13 +290,13 @@ async function winEverythingAndLend(mom, dad) {
   const winnersHeap = '.me button.won .heap'
   const hasEverything = async page =>
     (await count(page, winnersHeap)) && (await count(page, '.keys [data-do=reset]'))
-  const goAllIn = async () => {
-    for (const page of people) await pressIfHere(page, '.keys [data-do=push]')
-    return (await hasEverything(mom)) || (await hasEverything(dad))
-  }
-  must(await playUntil(people, goAllIn), 'nobody ever wins every chip')
+  const isOver = async () =>
+    (await hasEverything(mom)) || (await hasEverything(dad))
+  if (!(await playUntil(people, isOver, '.keys [data-do=push]')))
+    throw new Error('nobody ever wins every chip')
   const [winner, loser] = (await hasEverything(mom)) ? [mom, dad] : [dad, mom]
   await photograph(winner, 'has-everything')
+  must(!(await count(loser, '.purse .slot')), 'the loser still has chips')
 
   await carry(winner, winnersHeap, '.rival .own')
   must(await appears(loser, '.purse .slot'), 'a chip pulled off the heap isn’t lent')
