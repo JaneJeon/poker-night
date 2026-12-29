@@ -33,7 +33,7 @@ export function buttons(s: Now): Button[] {
   if (!table || s.quiet) return []
   if (table.deal) {
     const is = between(table) && table.hands ? 'next hand' : 'deal'
-    return [{ is, says: { t: 'deal' }, side: 'middle' }]
+    return [{ is, says: { t: 'deal', v: table.v }, side: 'middle' }]
   }
   const chosen = cardsIn(s.things, 'spots').map(c => c.face!)
   if (chosen.length === 2 && table.hand) {

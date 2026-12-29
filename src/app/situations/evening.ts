@@ -77,7 +77,14 @@ function* turn(table: E.Table, rng: E.Rng, moment: () => Moment) {
   const { id } = hand.seats[hand.turn]
   const style = STYLES[Number(id.slice(1)) % STYLES.length]
   const want =
-    wild(table, id, rng) ?? decide(saidTo(id, table), id, style, rng, 12)
+    wild(table, id, rng) ??
+    decide(
+      E.view(table, id, () => true),
+      id,
+      style,
+      rng,
+      12
+    )
   let next = carry(table, id, want)
   while (next.change) {
     if (!change(table, id, next.change.k)) return

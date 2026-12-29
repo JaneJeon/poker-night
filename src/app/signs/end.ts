@@ -20,7 +20,8 @@ export function shown(said: Said): Record<string, ShownHand> {
   for (const who of over.shown) {
     const seat = hand.seats.find(s => s.id === who)!
     const best = over.best[who]
-    const all = [...(seat.down ?? []), ...seat.up]
+    const down = (seat.down ?? []).filter(card => card !== null)
+    const all = [...down, ...seat.up]
     out[who] = {
       best,
       lifted: all.filter(card => best.cards.includes(card)),

@@ -31,12 +31,12 @@ export function practice(hears: Hears): Talk {
     const bot = nextBot()
     if (bot) timer = setTimeout(() => attempt(bot.does), bot.takes)
   }
-  const attempt = (act: () => void, refused?: () => void) => {
+  const attempt = (act: () => void, refused?: (why: string) => void) => {
     try {
       act()
     } catch (e) {
       if (!(e instanceof E.Nope)) throw e
-      return refused?.()
+      return refused?.(e.message)
     }
     tell()
   }
@@ -80,6 +80,7 @@ export function practice(hears: Hears): Talk {
   setTimeout(tell)
   return {
     say: say => attempt(() => take(table, say), hears.refused),
+    show: () => {}, // nobody else is looking
     leave: () => clearTimeout(timer)
   }
 }

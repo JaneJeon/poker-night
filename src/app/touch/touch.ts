@@ -135,7 +135,7 @@ export function createTouch({ table, layout, say }: Hands): Touch {
       return table.move(things, GOES_BACK, { hand: null, over: null }, grip.ids)
     }
     if (grip.is === 'deck') {
-      say({ t: 'deal' })
+      say({ t: 'deal', v: said!.v })
       return table.move(things, GOES_BACK, { hand: null, over: null }, [
         grip.id
       ])

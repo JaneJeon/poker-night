@@ -12,7 +12,13 @@ import { whose, type CardPlace, type ChipPlace } from './place.ts'
 import { chipsIn, count, isCard, type Card, type Things } from './thing.ts'
 
 type View = ReturnType<typeof view>
-export interface Said extends View {
+type HandSeen = NonNullable<View['hand']>
+interface Seat extends Omit<HandSeen['seats'][number], 'down'> {
+  /** Null for somebody else's hidden cards. In your own, null is a card that was dealt to another browser of yours. */
+  down: (number | null)[] | null
+}
+export interface Said extends Omit<View, 'hand'> {
+  hand: (Omit<HandSeen, 'seats'> & { seats: Seat[] }) | null
   me: string | null
   /** Whether you may deal now. */
   deal: boolean

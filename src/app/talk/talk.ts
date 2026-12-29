@@ -1,30 +1,25 @@
 // What you can say to a table. It goes to the server, or to the rules and the bots inside the page, and the table can't tell which.
-import type { Chips, Move } from '../../engine.ts'
+import type { Move } from '../../engine.ts'
+import type { AtTable, Glimpse, InRoom } from '../../wire.ts'
 import type { Said } from '../things/said.ts'
 
-/** The hand and how many decisions it had seen when you said it, so that a late word can't count for something else. */
-export interface When {
-  no: number
-  n: number
-}
-export type Say =
-  | { t: 'deal' }
-  | ({ t: 'pick'; cards: number[] } & When)
-  | ({ t: 'act'; move: Move } & When)
-  | { t: 'swap'; k: number; with: string }
-  | { t: 'lend'; to: string; c: Chips }
+export type Say = AtTable | InRoom
 
 export const act = ({ hand }: Said, move: Move): Say => {
   return { t: 'act', move, no: hand!.no, n: hand!.n }
 }
 
 export interface Hears {
-  /** How the table is now. */
+  /** How the table you sit at is now. */
   said: (said: Said) => void
-  /** What you said doesn't count. The table is as it was. */
-  refused: () => void
+  /** What you said doesn't count, and why. The table is as it was. */
+  refused: (why: string) => void
+  /** What somebody else does with their hands. */
+  glimpse: (who: string, glimpse: Glimpse) => void
 }
 export interface Talk {
   say: (say: Say) => void
+  /** Lets the others see what you do with your hands. Nobody answers, and it may get lost. */
+  show: (glimpse: Glimpse) => void
   leave: () => void
 }
