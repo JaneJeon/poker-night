@@ -51,9 +51,11 @@ Cheapest first.
 | `bun test` | The rules. Then rooms, with the built server running several times on one real Redis: two people acting at once, a server that is killed in the middle of a hand, limits, leaving and coming back. It starts a `redis-server` if there is one, or uses `TEST_REDIS_URL` and deletes everything in it. |
 | `test/part.ts` | Makes one page with a single part of the table (the chips, on your turn) to try by hand. The quickest way to judge how something feels. |
 | `test/drag.mjs` | Drags chips every which way on that page, in Firefox and WebKit. After each drag: nothing hangs in the air, nothing appeared or went, no outline is left behind. |
-| `test/moments.ts` then `test/moments.mjs` | Makes a still of every moment of a hand, laptop and phone. Look at these before anything else when judging a change. |
+| `test/moments.ts` then `test/moments.mjs` | Makes a still of every situation that can happen, laptop and phone. Look at these before anything else when judging a change. |
 | `test/fit.mjs` | Measures every one of those moments on many screens in both languages: nothing cut off, nothing on top of something else. |
 | `test/play.mjs` | Plays whole hands of single player with mouse and space bar and says what went wrong. |
+| `test/asked.ts`, `test/changed.ts` | On every pull request: what the change leaves unanswered, and which stills it changes on which device. |
+| `test/watch.ts` | Every hour: whether the checks still run, and whether what's live is the newest version. |
 | `test/together.mjs` | Two people in two browsers: a room, its link, a hand while the server is replaced, leaving in the middle of one, coming back, another browser, a chat app's browser. |
 
 How to run each is in the first lines of the file. The browser tests need Playwright.

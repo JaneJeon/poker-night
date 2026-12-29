@@ -1,100 +1,63 @@
-# How to work on this so the same mistakes do not come back
+# How a mistake is kept from coming back
 
-Second order. `docs/CRITIQUE.md` says how to judge the table. This page says how to notice when that judging is failing, and what to do about it. It was written after two days in which the person it's for had to find nearly every fault themselves.
+`docs/CRITIQUE.md` says how to judge the table. This page says what makes sure that every change is judged, in every situation, and how anyone would notice if that stopped.
 
-## The mistakes that repeat
+## Why a rule needs something that holds it
 
-There are three kinds. When something is reported, first say which kind it is.
+**A rule that's only written down doesn't act.** `MODEL.md` said that who starts is not a thing and gets no mark of its own. Two hours later there was a brass coin for it on the table. Nothing had compared the two. The rule that chips are never made has held, because `src/engine.ts` has no way to make one.
 
-**A. Something that is not a thing gets drawn as one, or gets its own mark.**
-An object for "change". A spotlight. Boxes with labels beside them. Squares for the round. A coin for who starts.
-What they share: a new fact came up and got a new mark. Nobody asked which thing already on the table shows it.
+**Whoever builds a thing looks where they were thinking.** The moments picked by hand had four people, all of them there, on a laptop with a mouse. That's how the work was imagined, so the check had the same gaps as the work. Nobody had seen somebody alone at the table, a lost line, or the deck in your hands after you've folded.
 
-**B. A thing does something no thing can do.**
-Chips from nowhere. Cards whose faces show while backs are being dealt. Cards laid face down and then flipped. Taking from the middle of a stack. A deck off the screen. A place that moves.
-What they share: it was built from what the program knows (a number changed) and not from what a hand did (who moved what, from where).
+So the rules below are held by something that runs by itself, and what it looks at is generated wherever that's possible.
 
-**C. A moment was never looked at as a moment.**
-Two presses to start. A still screen with nothing to do. Chips moving before anyone knows who won. Out of chips and no way on. "Your turn" for a dealer who had folded.
-What they share: the actions were designed. The still table between actions was not.
+## The kinds of mistake
 
-Under all three: we looked from inside the program. The people it's for look from the kitchen table.
+When something is wrong, say which kind it is. A new kind gets a name and a row here.
 
-## What let them through
+| Kind | What it is | What catches it by itself | What that doesn't see |
+|---|---|---|---|
+| `mark` | Something is drawn that isn't on a real table, or has to be learned: a coin, squares for the round, zones while dragging | `test/asked.ts` asks what every new look and button is | Whether the answer is a good one. An old look that gets a second meaning |
+| `hand` | A thing does what no thing can do: comes from nowhere, turns twice, is taken from the middle | `test/engine.test.ts` counts every chip after every step | Where chips and cards go on the screen |
+| `moment` | Nobody stood in that moment: what just happened, what now, whose turn, in which order | `test/situations.test.ts` makes sure there's a still of every situation | What the still says to a person. Somebody has to look |
+| `situation` | Right where it was tried, wrong on another device, with other people there, with a finger | `test/changed.ts` notices a change on one device only. `test/fit.mjs` measures every situation on every screen, and lets no fault through that isn't in `test/known.txt` | Whether both are good. Anything about a finger |
+| `lost` | It was right before | `test/asked.ts` asks about every check, named expectation and thing to keep that's gone. The stills before and after are on every pull request | A thing that's gone from the stills and has no name |
+| `likeness` | It doesn't look, sound or read like the real one: chips, cloth, Korean | Nothing. A person with the photographs, or somebody whose language it is | |
 
-- **The sentence got fixed, not what was under it.** One place was named. The same fault stayed in three others.
-- **The work was checked by whoever made it.** If you know what a mark means, it looks clear. Readers were also given captions and the intent, so they were not fresh either.
-- **Real objects were drawn from a general idea of them.** "Poker chips" became shiny stock chips. The real ones are matte. The photographs were there the whole time. The same happened with the cards.
-- **Slow checks were used for cheap questions.** Whole hands were filmed to find what one still, or one question, would have found. This was pointed out, a faster way was promised, and the old habit came back the next day.
-- **"Done" was said about things nobody else could see.** The fix was only in the working files.
-- **A cause was stated without being shown.** A dragging fault was blamed on the browser before anything was measured. It was the layout.
-- **Something was written by hand that a maintained library does.** Dragging was hand-built, with the faults that come from that. Nobody had looked for a library, and nobody said so.
-- **Tests ran on the source and not on the file that ships.** Joining the server files let one function silently replace another of the same name, and a button did nothing while every test passed.
-- **Only one browser was looked at.** Phones mostly run WebKit, which laid things out differently.
-- **What worked was not written down, so it got lost.** An outline that had been praised disappeared in a later change.
-- **The model was written once and then left.** It listed checks that were no longer being run and rules that had changed.
-- **Nobody kept track of what had been asked and not yet answered.** An answer lay finished and unsent for twenty minutes until it was asked for again.
+## The rules
 
-## Why earlier improvements did not stick
+`test/process.test.ts` fails if a rule names nothing that holds it, or if more than three are held by a person.
 
-Several times a better way of working was promised and then not kept. The reasons:
-
-- **They were promises held in the same head that was busy building.** With twenty things open, the old habit wins.
-- **They added work beside the old way.** The old way stayed there and stayed cheaper.
-- **A skipped step left no trace.** So only the person it's for noticed, and late.
-- **The fix to the process was itself a surface fix.** "Improve the process" was answered with one more step. Nobody asked what had let the fault through.
-
-So the rule for rules: **a way of working must sit in the path the work already takes, and must leave a trace when it is done.** If it needs willpower, it is the wrong rule.
-
-## The rules now
-
-Few on purpose. Each says how you would notice it is being skipped.
-
-| Rule | You'd notice it's skipped when |
+| Rule | Held by |
 |---|---|
-| **The model changes first.** Every correction from outside becomes a line in `MODEL.md` or `docs/GAPS.md` before any code changes. | A change to `src/` arrives with no change to either file |
-| **Sweep.** Every fix names at least two other places where the same break was looked for. | A fix has no "also checked" line |
-| **Someone keeps the model who does not write the code.** With more than one agent, one of them only keeps `MODEL.md` and answers each correction with: what is under it, where else it applies, what must not change, and whether it is a repeat. | The builder is deciding what a remark means |
-| **Fresh eyes before "done".** Stills without captions go to a reader with no history (`docs/CRITIQUE.md`). | The report has no line saying what a newcomer took it for |
-| **Cheap before slow.** Paper, then a still, then the parts page, then whole hands. | Whole hands are being played to answer a question about one moment |
-| **Done means live and seen there.** Every claim of done names where it can be seen. | A claim with no place to look |
-| **A cause is shown, not guessed.** Before saying why something is broken, measure it or reproduce it. Say "I have not checked" otherwise. | A sentence that starts "it's probably" followed by a fix |
-| **Library first.** Before writing something general (dragging, sockets, animation), look for a maintained library. If you write your own anyway, say that you looked and why. When swapping one in, compare the feel before and after on the parts page: it must not get worse. | A new general-purpose helper with no note |
-| **Open requests are written down where the asker can see them.** Every question or request that is not answered at once is a line on a task list. | Someone asks "where is the answer to…" |
+| What people see or do changes together with `MODEL.md` or `docs/EXPECTATIONS.md`, or the pull request says where they already say it | `test/asked.ts` |
+| Something new on the screen says which thing, sign, label or button it is | `test/asked.ts` |
+| What's taken out has something that looks after it now | `test/asked.ts` |
+| A repair of something a person had to point out changes something that runs by itself | `test/asked.ts` |
+| What's true on one device is done on the other | `test/changed.ts` |
+| The table is judged in every situation that can happen | `test/situations.test.ts` |
+| Everything goes in through a pull request, and what's live is the newest version and passed its checks | `test/watch.ts` |
+| Every rule here is held by something | `test/process.test.ts` |
+| Something new to look at is shown as a still before it's built | A person |
+| Before anything is called done, somebody with no history looks at the stills (`docs/CRITIQUE.md`) | A person |
 
-## Telling a repeat from something new
+**When a check has to change**, first ask if the mistake can be made impossible by how the code is built. If not, generate the cases. Add a case by hand only when neither works. If something was wrong in a situation that has no still, add the missing question to `QUESTIONS` in `test/situations.ts`, and all the stills that follow from it come by themselves.
 
-When a correction comes in:
+## How the checks are checked
 
-1. Which of A, B or C is it? If it fits, it is a repeat, however new the example looks.
-2. A repeat means a rule above should have caught it. Say which. Then change that rule or remove it. **Do not add a rule on top.**
-3. If it fits none, it is new. Then the model is missing an idea. Add it to `MODEL.md`, and add the kind here.
+Every pull request that repairs something says who found it. If it was a person, it also says which kind it is, and why the check for that kind missed it. Once an hour `test/watch.ts` counts who found the last twenty, and how many were of a kind that's in the table above.
 
-Things the person it's for says out loud are a sample, not the whole. They also drop things without comment. So each remark is the tip of something: ask what one thing would have made it unnecessary to say.
+If a person has to point out the same kind for the third time in two weeks, the check is at the wrong level. The watch then keeps an issue open that says so. The next repair of that kind changes how the thing is built or which cases are generated, not the one case.
 
-When two things they have said pull against each other, do not pick one quietly. Say what each was really about, find what satisfies both, and show a still. Example: "a bet needs chips you can see" pulled against "a chip is with a person or in the pile, never in between". The answer was chips that are in the pile at once but stand on their owner's side of it.
+This can stop working in four ways.
 
-## How to notice the critique itself is failing
+- **The watch doesn't run.** Every pull request asks when it last did, and fails after two days.
+- **Things go in around the questions.** The watch lists every version without a pull request, and every one that went in with questions left to answer.
+- **The questions go soft.** `test/asked.test.ts` asks them about changes that really let something through. They have to catch those every time.
+- **Nobody writes down what a person noticed.** From here that looks the same as success. Only the people who play can tell the difference, so ask them now and then whether the count is right.
 
-- The same kind of fault is found from outside twice. Then the checks are not looking for it. Change a check, do not just fix the fault.
-- A fresh reader's answers match the intent every time. Then the reader was told too much, or is not fresh.
-- All tests pass and something is plainly wrong on the live table. Then a test is running on the wrong thing, or nothing tests that at all. Add the check where the fault was, on the file that ships.
-- Faults are being found in pixels while faults in things and places are still open. Then the order in `docs/CRITIQUE.md` is not being followed.
-- A document here says something the app no longer does. Fix the document in the same change, or it will be built back.
+## What nothing here catches
 
-## When to remove a rule
-
-- It has been skipped twice without anyone noticing. It leaves no trace, so it does not work.
-- It has caught nothing for a long time and costs time on every change.
-- A check now does it by itself.
-
-Keep the list above short. A new rule replaces an old one.
-
-## Working habits that cost the most when missing
-
-- **Version history from the first command.** A large file was once edited by script with no history, and working code was lost.
-- **Look at the real thing before drawing it.** Open the photographs. Write down what is there, including the surface finish and what is absent. Afterwards put the drawing beside the photograph at the same size.
-- **When one thing is corrected, list everything else made the same way and recheck all of it in the same hour.**
-- **No settings to dodge a decision.** If two ways are possible, choose one and own it.
-- **The app sits beside a family phone or video call.** The talk is the evening. So: quiet sounds that a table makes, no pop-ups, no clock, nothing that needs constant attention.
-- **Do not copy what is tedious at a real table**: shuffling time, miscounting, chips falling over, playing out of turn.
+- An answer that's only there to get past the question.
+- A model that's wrong. The checks hold the app to `MODEL.md`, and not `MODEL.md` to a kitchen table.
+- A decision whose reasons have changed. Write the reasons in its issue, so that somebody can see when they're gone.
+- A situation that differs in something `QUESTIONS` doesn't ask about, such as a dark room, large text, or two people on one phone.

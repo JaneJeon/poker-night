@@ -17,12 +17,12 @@ The whole design rests on one idea: **the family already knows what a chip, a ca
 
 1. **Someone says something.** Write one line: which expectation broke. A thing, a sign, a word, or a moment?
 2. **Model first.** Either the model already says it (the app breaks the model: add it to `docs/GAPS.md`) or the model is wrong or silent (change `MODEL.md` before anything else).
-3. **Sweep.** Find the same break in at least two other places. What was pointed at is one example of something wider.
+3. **Which kind is it?** The kinds are in `docs/PROCESS.md`. What was pointed at is one example of something wider: look for it in the stills of every situation, on the laptop and on the phone.
 4. **Decide on paper or on a still**, not in code. If it changes how something looks or lies, show a still before building.
 5. **Build the smallest thing.** How a part feels is tried on the parts page (`test/part.ts`) first.
 6. **Check, cheapest first**: `bun test`, stills of every moment, a fresh reader, the drag test, whole hands. See `docs/CRITIQUE.md`.
-7. **Put it live and look at it there.** Done means live and seen.
-8. **Update** `MODEL.md` and `docs/GAPS.md` in the same change.
+7. **Open a pull request and answer what it asks.** A check reads the change and asks for what's missing. The lines for the answers are in the template.
+8. **Look at it live.** Done means live and seen.
 
 ## Never
 

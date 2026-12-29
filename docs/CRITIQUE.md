@@ -1,6 +1,6 @@
 # How to judge this design
 
-First order: is the table right? (`docs/PROCESS.md` is second order: is our way of judging right?)
+First order: is the table right? (`docs/PROCESS.md` is second order: what makes sure that it's judged at all, and what each kind of mistake is called.)
 
 The test is always the same. A person who has played cards at a kitchen table all their life, and has never seen this app, looks at the screen. Do they know what is going on, and does what they touch do what they thought it would?
 
@@ -63,8 +63,9 @@ Cheapest first. Do not run a slow check to answer a question a cheap one can ans
 | Check | Catches | Blind to |
 |---|---|---|
 | Walk the model on paper as each person at the table (dealer, bettor, folded, back from the kitchen, never seen it) | Missing moments, things that are not things, words with nothing to label | Anything about looks or feel |
-| `bun test` | Wrong rules, chips made or lost | Everything on screen |
-| Stills of every moment (`test/moments.ts`, `test/moments.mjs`), laptop and phone, both languages | Signs with two meanings, words in the wrong place, overlaps, things off the screen, a moment with nothing to do | Movement. Also anything that only shows under a pointer: the four cards in your hand sit low in a still until the pointer is near |
+| `bun test` | Wrong rules, chips made or lost, a situation without a picture | Everything on screen |
+| Stills of every moment (`test/moments.ts`, `test/moments.mjs`), laptop and phone, both languages. One evening picked by hand, then every other situation that can happen: arriving, alone, somebody gone, you folded with the deck (`test/situations.ts`) | Signs with two meanings, words in the wrong place, overlaps, things off the screen, a moment with nothing to do | Movement. Also anything that only shows under a pointer: the four cards in your hand sit low in a still until the pointer is near |
+| The stills before and after a change, side by side (under "Artifacts" of the check `answers` on every pull request) | What else a change changed, what got lost, a change that only reached one device | Whether the new one is better |
 | A fresh reader on those stills | What a newcomer actually believes | Movement, feel |
 | The parts page by hand | How taking, carrying and putting down feel | Everything outside that part |
 | `test/drag.mjs` in Firefox and WebKit | Chips left hanging, lost, doubled; outlines left behind; a place that moved | Whether it feels right |
@@ -74,7 +75,7 @@ Cheapest first. Do not run a slow check to answer a question a cheap one can ans
 
 Known to be unchecked by any of these: real phones (a desktop WebKit is close to an iPhone, not the same), browsers inside messaging apps, how the sounds sound, playing beside a video call, and whether an older person who is not used to computers finds it natural.
 
-Use long names and large amounts in test tables. Short names and small stacks hid several layout faults.
+Look at the generated stills too, not only at the evening picked by hand. They show what nobody had in mind while building: a turn to deal for somebody who has folded, or a table where one person has every chip and nothing is left to do.
 
 ## When a person has to look
 
