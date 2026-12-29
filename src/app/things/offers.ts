@@ -21,13 +21,19 @@ export type Offer =
   | { does: 'nothing'; why: Reason | null }
 
 /** What letting go over this place would do. */
-export function offerAt(place: ChipPlace, table: Said, things: Things): Offer {
+export function offerAt(
+  place: ChipPlace,
+  table: Said,
+  things: Things,
+  keepExchange = false
+): Offer {
   const me = table.me!
   if (place === `stacks:${me}`) return { does: 'home' }
   const held = count(chipsIn(things, 'fingers'))
   if (place === 'cloth') return layOut(table, held, onCloth(things))
   if (place === 'heap') {
-    if (table.options) return bet(table, plus(held, onCloth(things)))
+    if (table.options && !keepExchange)
+      return bet(table, plus(held, onCloth(things)))
     return table.hand && !table.hand.over
       ? exchange('heap', 'pot', things, held, me)
       : { does: 'nothing', why: null }

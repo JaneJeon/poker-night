@@ -17,7 +17,8 @@ import type { ChipPlace } from '../things/place.ts'
 import { seatOf } from '../things/said.ts'
 import { isCard, type Card } from '../things/thing.ts'
 import { heldAt } from '../state/grip.ts'
-import { offerAt, type Offer } from '../things/offers.ts'
+import { offeredAt } from '../state/target.ts'
+import type { Offer } from '../things/offers.ts'
 import type { Hands } from './touch.ts'
 
 const SETTLES = 130 // onto its spot, right under your hand
@@ -26,17 +27,18 @@ const GOES_BACK = 260
 const COMES_BACK = 420
 
 /** Nothing is in your hand any more. */
-const LET_GO = { hand: null, over: null }
+const LET_GO = { hand: null, target: null }
 
 export function dropChips(hands: Hands, place = placeOf(hands)) {
   const { table, say } = hands
-  const { things, table: said, hand } = table.store.getState()
+  const state = table.store.getState()
+  const { things, table: said, hand, target } = state
   const me = said!.me!
   const settles = hand?.moved ? SETTLES : GOES_OVER
-  const offer: Offer = place ? offerAt(place, said!, things) : { does: 'home' }
-  // What came off the cloth can be bet or go home, and nothing else.
-  const cloth = hand?.grip.is === 'cloth'
-  switch (cloth && !mayClothDo(offer) ? 'home' : offer.does) {
+  // A drag needs an offer it actually reached; a tap has a single explicit reversible destination.
+  const offered = place && (!hand?.moved || target?.place === place)
+  const offer: Offer = offered ? offeredAt(state, place) : { does: 'home' }
+  switch (offer.does) {
     case 'lay out':
       return table.move(layOut(things, me), settles, { ...LET_GO })
     case 'home':
@@ -63,8 +65,6 @@ export function dropChips(hands: Hands, place = placeOf(hands)) {
     say({ t: 'lend', to: offer.to, c: offer.chips })
   }
 }
-const mayClothDo = (o: Offer) =>
-  ['bet', 'home', 'lay out', 'nothing'].includes(o.does)
 
 /** The place the chips are over, not the fingertip. */
 function placeOf({ table, layout }: Hands): ChipPlace | null {

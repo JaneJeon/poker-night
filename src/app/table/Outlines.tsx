@@ -7,6 +7,7 @@ import { outlines, type Outline } from '../signs/outlines.ts'
 import { groundOf, type ChipPlace } from '../things/place.ts'
 import { free, HIGH, isChip, KINDS, type Kind } from '../things/thing.ts'
 import { useLayout, useTable } from './context.ts'
+import { offeredAt } from '../state/target.ts'
 import './outlines.css'
 
 const LYING: Around = {
@@ -22,15 +23,15 @@ const A_STACK: Chips = [0, 0, 5]
 /** What isn't here and has its place here: what the table waits for, and where the things you carry could land. */
 export function Outlines() {
   const layout = useLayout()
-  const { table, things, hand, over, quiet } = useTable(
-    useShallow(({ table, things, hand, over, quiet }) => {
-      return { table, things, hand, over, quiet }
+  const { table, things, hand, target, quiet } = useTable(
+    useShallow(({ table, things, hand, target, quiet }) => {
+      return { table, things, hand, target, quiet }
     })
   )
   if (!table) return null
   const awaited = quiet ? [] : outlines(table, things)
-  const carried = landings({ table, things, hand })
-  const betting = !!table.options
+  const carrying = { table, things, hand, target }
+  const carried = landings(carrying)
   // One outline for each ground: as much as is awaited there, or as you carry if that's more.
   const stacks = new Map<ChipPlace, Chips>()
   for (const { place, chips } of [...awaited.flatMap(asChips), ...carried]) {
@@ -38,9 +39,11 @@ export function Outlines() {
     stacks.set(ground, more(stacks.get(ground) ?? NONE, chips))
   }
   const isOver = (ground: ChipPlace) => {
-    if (!over) return false
-    // Chips let go over the heap on your turn are a bet, and lie on your bet spot.
-    const lands = over === 'heap' && betting ? 'cloth' : over
+    if (!target) return false
+    const offer = offeredAt(carrying, target.place)
+    if (offer.does === 'nothing') return false
+    // An already offered exchange stays an exchange even when the turn passes.
+    const lands = offer.does === 'bet' ? 'cloth' : target.place
     return groundOf(lands, table.me) === ground
   }
   return (

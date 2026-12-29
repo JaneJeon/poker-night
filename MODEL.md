@@ -63,7 +63,7 @@ These are all the moves there are. Anything else is a fault.
 | Fingers to cloth, cloth to fingers | Only on your turn, only chips that may be bet now |
 | Cloth, fingers or stacks to bet spot | You say a bet: the button, or putting the chips on your bet spot or the heap. Only on your turn, only an amount the rules allow |
 | Fingers to another person's stacks, and equal worth back from there | An exchange. Any time. Both halves at once |
-| Fingers to the heap, and equal worth back from it | An exchange, when it is not your turn. On your turn chips put on the heap are a bet and go to your bet spot |
+| Fingers to the heap, and equal worth back from it | An exchange, when it is not your turn. On your turn chips put on the heap are a bet and go to your bet spot. If your hand already offered an exchange there, it remains that same offer until you move away, as long as it can still be made. If an offer can no longer be kept, the chips go back. |
 | Fingers to the outline of someone who is out of chips | Lending |
 | Stacks to heap | The ante, when the dealer says "Next hand" |
 | Bet spot to heap | When the next card is dealt, or the last bet is answered |

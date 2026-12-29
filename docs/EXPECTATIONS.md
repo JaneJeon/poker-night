@@ -251,8 +251,9 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 | `exchange.both-halves-move` | On letting go, your chips go there and the others come back to your stacks, both seen moving. | both | |
 | `exchange.from-real-chips` | The chips that come back are chips that lay in that stack or the heap. | both | |
 | `exchange.not-possible-goes-back` | If that holder cannot make the amount, nothing shows there and the chips go back to your stack. | both | |
-| `pile.on-turn-is-a-bet` | On your turn, chips put on the heap or on your bet spot are a bet. | both | |
+| `pile.on-turn-is-a-bet` | On your turn, chips brought to the heap or to your bet spot are a bet. An exchange already offered there remains an exchange until the hand leaves that place. | both | |
 | `pile.off-turn-is-an-exchange` | When it is not your turn, chips put on the heap are an exchange with it. | both | |
+| `drag.offer-stays-the-same` | While the hand remains over a place, the same offer is shown and honoured, or withdrawn if it cannot be kept. A change of turn cannot make an exchange into a bet. | both | |
 | `pile.outline-says-which` | While you carry chips over the heap, what shows there tells which it will be: your bet's outline on your bet spot, or the chips that would come back lifting off the heap. | both | D |
 | `exchange.bet-spot-only-as-last-resort` | An exchange takes chips from a bet spot only when neither the heap nor any other person can make the change, and the bet stays worth what it was. | both | |
 | `exchange.from-stacks-only` | An exchange starts from your stacks, not from your cloth. | both | D |

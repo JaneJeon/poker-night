@@ -2,9 +2,15 @@
 import type { Trip } from '../pace/trips.ts'
 import type { Reason } from '../things/limits.ts'
 import type { ChipPlace } from '../things/place.ts'
+import type { Offer } from '../things/offers.ts'
 import type { Said } from '../things/said.ts'
 import { unpacked, type Kind, type Things } from '../things/thing.ts'
 import type { Hand } from './grip.ts'
+
+export interface DropTarget {
+  place: ChipPlace
+  offer: Offer
+}
 
 export interface TableState {
   /** What the table says, as far as it has been shown. Null until the first word from it. */
@@ -15,8 +21,8 @@ export interface TableState {
   /** What's still on its way. */
   trips: ReadonlyMap<string, Trip>
   hand: Hand | null
-  /** The place the chips you carry are over. */
-  over: ChipPlace | null
+  /** The place the chips you carry are over and the offer made when they arrived there. */
+  target: DropTarget | null
   /** Where a mouse points into one of your stacks. */
   pointed: Pointed | null
   /** Why what you just tried can't be done. It stands there until you touch something else. */
@@ -38,7 +44,7 @@ export const EMPTY: TableState = {
   things: unpacked(),
   trips: new Map(),
   hand: null,
-  over: null,
+  target: null,
   pointed: null,
   why: null,
   said: false

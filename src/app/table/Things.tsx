@@ -30,7 +30,7 @@ const isEverSeen = (t: Thing) =>
 export function Things() {
   const things = useTable(s => s.things)
   const table = useTable(s => s.table)
-  const back = useTable(useShallow(s => comingBack(s, s.over)))
+  const back = useTable(useShallow(s => comingBack(s, s.target?.place ?? null)))
   const ends = table ? Object.values(shown(table)) : []
   const lifted = new Set(ends.flatMap(hand => hand.lifted))
   const shaded = new Set(ends.flatMap(hand => hand.shaded))
