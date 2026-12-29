@@ -295,3 +295,39 @@ for (const seed of SEEDS)
       }
     }
   )
+
+// Moving the mouse a long way between frames is allowed; a chip slipping away from
+// that mouse is still a jump, even though it has not left the player's hand.
+test(
+  'drag.is-the-thing: a chip follows a fast hand',
+  { tag: ['@laptop', '@firefox'] },
+  async ({ page }) => {
+    await openQuick(page, 7920)
+    const hand = mouse(page)
+    const slot = await page
+      .locator('.me .slot[data-col^=w]')
+      .first()
+      .boundingBox()
+    const x = slot!.x + slot!.width / 2
+    const y = slot!.y + slot!.height / 2
+    await hand.down([x, y])
+    await hand.move([x - 20, y - 20])
+    await expect(page.locator('.hold g.c[data-id]').first()).toBeVisible()
+    await page.waitForTimeout(250)
+    await hand.move([20, 300], 1)
+    await page.waitForTimeout(100)
+    expect(await page.evaluate(() => window.follower.wrong())).toEqual([])
+
+    await page.locator('.hold').evaluate(e => {
+      e.style.transform = 'translate(1250px, 300px)'
+    })
+    await expect
+      .poll(async () =>
+        page.evaluate(() =>
+          window.follower.wrong().some(f => f.includes('hand to hand'))
+        )
+      )
+      .toBe(true)
+    await hand.up()
+  }
+)

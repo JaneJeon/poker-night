@@ -46,6 +46,28 @@ export function follow() {
   let chips = new Map<string, Chip>()
   let cards = new Map<string, Card>()
   let myHand = 0
+  type Pointer = Spot & { id: number }
+  let pointer: Pointer | null = null
+  let oldPointer: Pointer | null = null
+  const remember = (e: PointerEvent) => {
+    if (e.isPrimary) pointer = { x: e.clientX, y: e.clientY, id: e.pointerId }
+  }
+  addEventListener('pointerdown', remember, true)
+  addEventListener(
+    'pointermove',
+    e => {
+      if (pointer?.id === e.pointerId) remember(e)
+    },
+    true
+  )
+  for (const type of ['pointerup', 'pointercancel'] as const)
+    addEventListener(
+      type,
+      e => {
+        if (pointer?.id === e.pointerId) pointer = null
+      },
+      true
+    )
 
   const fault = (what: string) => {
     if (!wrong.has(what)) wrong.set(what, act)
@@ -121,7 +143,20 @@ export function follow() {
         continue
       }
       const carried = a.where === 'hand' || b.where === 'hand'
-      const px = distance(a, b)
+      // A hand can move across the table between two frames. While both observations
+      // are in that same moving hand, follow the chip relative to its pointer.
+      const from =
+        a.where === 'hand' &&
+        b.where === 'hand' &&
+        pointer &&
+        oldPointer &&
+        pointer.id === oldPointer.id
+          ? {
+              x: a.x + pointer.x - oldPointer.x,
+              y: a.y + pointer.y - oldPointer.y
+            }
+          : a
+      const px = distance(from, b)
       if (px > 60 + ms * 5 + (carried ? 400 : 0))
         fault(`a ${a.colour} chip jumped ${px} px: ${a.where} to ${b.where}`)
     }
@@ -182,6 +217,7 @@ export function follow() {
     chips = nowChips
     cards = nowCards
     myHand = hand
+    oldPointer = pointer
     requestAnimationFrame(look)
   }
 
