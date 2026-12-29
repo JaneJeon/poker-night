@@ -3,9 +3,12 @@ import * as E from '../../src/engine.ts'
 import { Room } from '../../src/room.ts'
 import { exchangeRequest } from '../../src/app/things/offers.ts'
 import { targetAtPlace, offeredAt } from '../../src/app/state/target.ts'
-import { quoteWithRecipient } from '../../src/app/things/exchange-stacks.ts'
+import {
+  quoteWithRecipient,
+  visibleRecipientHold
+} from '../../src/app/things/exchange-stacks.ts'
 import { comingBack } from '../../src/app/signs/landings.ts'
-import { sourceFor } from '../../src/stack-layout.ts'
+import { sourceFor, packed } from '../../src/stack-layout.ts'
 import { createTable } from '../../src/app/state/play.ts'
 import { gestures, liftedChips } from '../../src/app/state/glimpses.ts'
 import { stackSource } from '../../src/app/things/stack-places.ts'
@@ -21,7 +24,7 @@ import type { Said } from '../../src/app/things/said.ts'
 beforeEach(() => vi.useFakeTimers())
 afterEach(() => vi.useRealTimers())
 
-function start(column = 0) {
+function start(column = 0, fullWhite = false) {
   const t = E.newTable()
   for (const id of ['a', 'b', 'c']) E.sit(t, id, id)
   E.deal(t, () => 0, Date.now(), 'a')
@@ -32,6 +35,16 @@ function start(column = 0) {
   E.nextCard(t)
   const who = h.seats[h.turn].id
   const [other, third] = t.players.filter(p => p.id !== who).map(p => p.id)
+  if (fullWhite)
+    for (const [id, delta] of [
+      [who, 1],
+      [third, -1]
+    ] as const) {
+      const p = E.player(t, id)
+      p.has = E.plus(p.has, [0, 0, 1], delta)
+      p.chips = E.worth(p.has)
+      p.columns = packed(p.has)
+    }
   const said = (id: string): Said =>
     structuredClone({
       ...E.view(t, id, () => true),
@@ -52,15 +65,17 @@ function start(column = 0) {
   const peered = stackFromTop(see().things, who, 'white', column).slice(0, 8)
   const requested = sourceFor(E.columnsOf(t, who), { [`w${column}`]: 8 }, 0)
   mine.move(layOut(take(own(), selection)), 0)
-  heard.glimpse(who, {
-    held: [0, 0, 8],
+  const glimpse = {
+    held: [0, 0, 8] as E.Chips,
     source: requested.take,
     from: requested.from,
     generation: 0,
     no: h.no,
     n: h.n,
-    v: t.v
-  })
+    v: t.v,
+    atNews: t.news?.n ?? 0
+  }
+  heard.glimpse(who, glimpse)
   const update = () => {
     mine.hear(said(who))
     heard.hear(said(other))
@@ -85,6 +100,7 @@ function start(column = 0) {
     selection,
     peered,
     requested,
+    glimpse,
     said,
     update,
     spaces
@@ -219,4 +235,48 @@ test('a real selected source and visible recipient gesture share the same atomic
       .map(c => c.id)
       .sort()
   ).toEqual(returned)
+})
+
+for (const missed of [false, true])
+  test(`a delayed old hint cannot select a restored source (${missed ? 'missed' : 'seen'} intervening change)`, () => {
+    const f = start(1, true)
+    const shown = () => liftedChips(f.see())
+    const hint = () =>
+      visibleRecipientHold(
+        f.see().table!,
+        f.who,
+        f.see().glimpses,
+        f.see().latestNews
+      )
+    expect(shown()).toHaveLength(8)
+    expect(hint()?.take).toEqual({ w1: 8 })
+    E.swap(f.t, f.third, 1, f.who)
+    if (!missed) f.update()
+    E.swap(f.t, f.third, 2, f.who)
+    f.update()
+    expect(E.columnsOf(f.t, f.who)[2]).toEqual([10, 10])
+    expect(shown()).toEqual([])
+    f.heard.glimpse(f.who, f.glimpse)
+    expect(shown()).toEqual([])
+    expect(hint()).toBeUndefined()
+    f.heard.glimpse(f.who, { ...f.glimpse, atNews: f.t.news!.n })
+    expect(shown()).toHaveLength(8)
+    expect(hint()?.atNews).toBe(f.t.news!.n)
+  })
+
+test('an unchanged observed lift stays visible but cannot affect a new exchange until renewed', () => {
+  const f = start(1)
+  E.swap(f.t, f.third, 0, f.who)
+  f.update()
+  expect(liftedChips(f.see())).toHaveLength(8)
+  const hint = () =>
+    visibleRecipientHold(
+      f.see().table!,
+      f.who,
+      f.see().glimpses,
+      f.see().latestNews
+    )
+  expect(hint()).toBeUndefined()
+  f.heard.glimpse(f.who, { ...f.glimpse, atNews: f.t.news!.n })
+  expect(hint()?.take).toEqual({ w1: 8 })
 })

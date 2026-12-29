@@ -39,6 +39,8 @@ export interface TableState {
   peek: number
   /** Brief, unsaid actions seen at somebody else’s place. */
   glimpses: ReadonlyMap<string, Glimpse>
+  /** The latest authoritative news, which may reach us before its animation. */
+  latestNews: number | null
   /** The place the chips you carry are over and the offer made when they arrived there. */
   target: DropTarget | null
   /** Where a mouse points into one of your stacks. */
@@ -66,6 +68,7 @@ export const EMPTY: TableState = {
   hand: null,
   peek: 0,
   glimpses: new Map(),
+  latestNews: null,
   target: null,
   pointed: null,
   why: null,

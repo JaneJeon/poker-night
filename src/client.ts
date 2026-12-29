@@ -7,7 +7,7 @@ import cuts from '../art/cuts.json'
 import recordings from '../art/tape.mp3'
 import { exact, NONE, plus, worth, type Chips as Mix } from './engine.ts'
 import type { Glimpse } from './wire.ts'
-import { AGAIN, LEASE, holdingKey, lookingKey, keyOf, moment, isCurrent, isEmpty } from './glimpse.ts'
+import { AGAIN, LEASE, holdingKey, lookingKey, keyOf, moment, isCurrent, isEmpty, newsMoment, atCurrentNews, missedNews } from './glimpse.ts'
 import { gives, planExchange, exchangeChoices, type ExchangeIntent } from './exchange.ts'
 import { open as playAlone } from './solo.ts'
 import { readGrip } from './grip.ts'
@@ -419,7 +419,7 @@ export function client() {
     const has=won.every((n:number,j:number)=>n<=p.has[j])?plus(p.has,won,-1):p.has
     const columns=stackLayout(has,table.stackSources?p.columns:undefined)
     if(!table.stackSources) return chooseStacks(columns,x.held)
-    if(x.generation!==table.stackGeneration || !x.source || !x.from) return null
+    if(x.generation!==table.stackGeneration || !x.source || !x.from || !Number.isSafeInteger(x.atNews) || x.atNews!>newsMoment(table)) return null
     return checkedSource(columns,x.held,{take:x.source,from:x.from})
   }
   const lifting = (p: Any): Lift => heldLift(S,p,handSeen(p.id,holdingKey(p.id))) ?? {}
@@ -1163,6 +1163,7 @@ export function client() {
   function seeHand(who: string, glimpse: Glimpse) {
     if (!newest?.me || who === newest.me || !newest.players.some((p: Any) => p.id === who && p.on) || !isCurrent(newest, glimpse)) return
     const key = keyOf(who, glimpse)
+    if ('held' in glimpse && newest.stackSources && !atCurrentNews(newest,glimpse.atNews)) return
     if (isEmpty(glimpse)) { if (forgetHand(key) && S?.me) draw(); return }
     if ('held' in glimpse && newest.stackSources && !heldLift(newest,newest.players.find((p: Any)=>p.id===who),glimpse)) return
     const changed = JSON.stringify(seenHands.get(key)) !== JSON.stringify(glimpse)
@@ -1178,7 +1179,7 @@ export function client() {
     for (const p of newest.players) {
       const q = m.players.find((q: Any) => q.id === p.id)
       if (!q?.on || p.on !== q.on) { forgetHand(holdingKey(p.id)); forgetHand(lookingKey(p.id)) }
-      else { const g=seenHands.get(holdingKey(p.id)); if(g && 'held' in g && (m.stackSources ? !heldLift(m,q,g) : g.held.some((n:number,j:number)=>n>0&&p.has[j]!==q.has[j]))) forgetHand(holdingKey(p.id)) }
+      else { const g=seenHands.get(holdingKey(p.id)); if(g && 'held' in g && (m.stackSources ? missedNews(newest,m) || !heldLift(m,q,g) : g.held.some((n:number,j:number)=>n>0&&p.has[j]!==q.has[j]))) forgetHand(holdingKey(p.id)) }
     }
   }
   function play(m: Any) {
@@ -1444,11 +1445,12 @@ export function client() {
     const seat = S.hand?.seats.find((s: Any) => s.id === S.me)
     const up = !doc.hidden && !ui.sent && seat?.ready && !seat.folded && !S.hand.over && !S.hand.faceUp && (peel ? peel.p > 0 : ui.up)
     const lifts = up ? [...faces().keys()].filter(i => faces()[i] != null) : []
-    for (const g of [{ ...moment(S), held,source }, { ...moment(S), lifts }]) {
+    for (const g of [{ ...moment(S), held,source,atNews:newsMoment(S) }, { ...moment(S), lifts }]) {
+      if ('held' in g && !atCurrentNews(newest,g.atNews)) continue
       const key = keyOf(S.me, g), last = sentHands.get(key), empty = isEmpty(g)
       if ((JSON.stringify(last) !== JSON.stringify(g) && (!empty || last)) || (again && !empty)) {
         if (empty) sentHands.delete(key); else sentHands.set(key, g)
-        if ('held' in g) shout({ t: 'hold', x: g.held, source:g.source, ...moment(S) })
+        if ('held' in g) shout({ t: 'hold', x: g.held, source:g.source, atNews:g.atNews, ...moment(S) })
         else shout({ t: 'look', i: g.lifts, ...moment(S) })
       }
     }
@@ -1750,12 +1752,12 @@ export function client() {
   // The recipient's unsaid grip is a preference only while it is still visible and verified.
   function recipientHold(p: Any) {
     const x=handSeen(p.id,holdingKey(p.id)), lift=heldLift(S,p,x)
-    if(!S.stackSources || !lift || !Object.keys(lift).length) return undefined
-    return {...currentSource(columnsOf(p),lift),no:x!.no,n:x!.n,...(x!.v===undefined?{}:{v:x!.v})}
+    if(!S.stackSources || !lift || !Object.keys(lift).length || !x || !('held' in x) || !atCurrentNews(S,x.atNews) || !newest || !atCurrentNews(newest,x.atNews)) return undefined
+    return {...currentSource(columnsOf(p),lift),no:x.no,n:x.n,atNews:x.atNews!,...(x.v===undefined?{}:{v:x.v})}
   }
   function exchangeReturn(p: Any, chips: Mix): Lift {
     const layout=columnsOf(p), hint=recipientHold(p), h=S.hand
-    const avoid=hint ? recipientAvoid(layout,hint,S.stackGeneration,h?.no??0,h?.n??0,S.v) : undefined
+    const avoid=hint ? recipientAvoid(layout,hint,S.stackGeneration,h?.no??0,h?.n??0,S.v,newsMoment(S)) : undefined
     return chooseExchangeStacks(layout,chips,avoid) ?? {}
   }
   function sendExchange(quote: ExchangeIntent) {

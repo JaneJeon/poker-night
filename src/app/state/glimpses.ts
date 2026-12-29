@@ -10,7 +10,10 @@ import {
   keyOf,
   moment,
   isCurrent,
-  isEmpty
+  isEmpty,
+  newsMoment,
+  atCurrentNews,
+  missedNews
 } from '../../glimpse.ts'
 import {
   columnKey,
@@ -110,6 +113,12 @@ export function gestures(store: StoreApi<TableState>) {
     )
       return
     const key = keyOf(who, g)
+    if (
+      'held' in g &&
+      stackEpoch(newest) !== null &&
+      !atCurrentNews(newest, g.atNews)
+    )
+      return
     if (isEmpty(g)) return forget(key)
     if (
       'held' in g &&
@@ -133,6 +142,8 @@ export function gestures(store: StoreApi<TableState>) {
   function hear(said: Said) {
     const old = newest
     newest = said
+    if (store.getState().latestNews !== newsMoment(said))
+      store.setState({ latestNews: newsMoment(said) })
     const hasMovedOn =
       old?.me !== said.me ||
       old?.hand?.no !== said.hand?.no ||
@@ -160,7 +171,7 @@ export function gestures(store: StoreApi<TableState>) {
         if (held && 'held' in held) {
           const invalid =
             stackEpoch(said) !== null
-              ? !liftedFrom(said, p.id, held)
+              ? missedNews(old, said) || !liftedFrom(said, p.id, held)
               : p.has.some((n, i) => next.has[i] !== n)
           if (invalid) forget(holdingKey(p.id))
         }
@@ -189,9 +200,16 @@ export function gestures(store: StoreApi<TableState>) {
       if (stackEpoch(t) !== null && source === null) held = NONE
       const lifts = !s.said && s.peek > 0 ? peekCards(s).map(c => c.spot) : []
       for (const glimpse of [
-        { ...moment(t), held, ...(source ? { source } : {}) },
+        {
+          ...moment(t),
+          held,
+          ...(source ? { source } : {}),
+          atNews: newsMoment(t)
+        },
         { ...moment(t), lifts }
       ]) {
+        if ('held' in glimpse && !atCurrentNews(newest, glimpse.atNews))
+          continue
         const key = keyOf(t.me, glimpse)
         const last = previous.get(key)
         const changed = JSON.stringify(last) !== JSON.stringify(glimpse)

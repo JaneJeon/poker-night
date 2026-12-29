@@ -4,7 +4,7 @@ import { Room, type Message } from '../src/room.ts'
 import { packed } from '../src/stack-layout.ts'
 import { middle } from './hand.ts'
 
-function atBet() {
+function atBet(restored: boolean) {
   const room = new Room()
   let seed = 71
   const rng = (n: number) => (seed = (seed * 16807) % 2147483647) % n
@@ -24,7 +24,13 @@ function atBet() {
   // Cam already has enough whites, so exchanging a black asks for five reds.
   for (const [id, delta] of [
     ['Cam', 1],
-    ['Dan', -1]
+    ['Dan', -1],
+    ...(restored
+      ? ([
+          ['Ann', 1],
+          ['Dan', -1]
+        ] as const)
+      : [])
   ] as const) {
     const p = E.player(t, id)
     p.has = E.plus(p.has, [0, 0, 1], delta)
@@ -47,13 +53,15 @@ async function drag(
   await page.mouse.up()
 }
 
-for (const unrelated of [true, false])
+for (const mode of ['unrelated', 'selected', 'restored'])
   test(
-    `unsaid.untouched-by-others: ${unrelated ? 'a trade of other colours does not withdraw the tell' : 'a trade of selected chips removes even a delayed tell'}`,
+    `unsaid.untouched-by-others: ${mode === 'unrelated' ? 'a trade of other colours does not withdraw the tell' : mode === 'selected' ? 'a trade of selected chips removes even a delayed tell' : 'a restored count cannot revive an old tell'}`,
     { tag: ['@laptop', '@firefox'] },
     async ({ page, browser, baseURL }) => {
       test.setTimeout(60_000)
-      let room = atBet()
+      const unrelated = mode === 'unrelated'
+      const restored = mode === 'restored'
+      let room = atBet(restored)
       const sockets = new Map<string, WebSocketRoute>()
       let staged: unknown
       const context = await browser.newContext({
@@ -76,7 +84,16 @@ for (const unrelated of [true, false])
                 if (glimpse) {
                   if (id === 'Ann' && m.t === 'hold') staged = glimpse
                   for (const [who, other] of sockets)
-                    if (who !== id) other.send(JSON.stringify(glimpse))
+                    if (
+                      who !== id &&
+                      !(
+                        restored &&
+                        who === 'Cam' &&
+                        id === 'Ann' &&
+                        m.t === 'hold'
+                      )
+                    )
+                      other.send(JSON.stringify(glimpse))
                 }
                 return
               }
@@ -106,7 +123,9 @@ for (const unrelated of [true, false])
           lifted.evaluateAll(es => es.map(e => e.getAttribute('data-id')))
         await drag(
           page,
-          await middle(page.locator('.me .slot[data-col=w0]')),
+          await middle(
+            page.locator(`.me .slot[data-col=${restored ? 'w1' : 'w0'}]`)
+          ),
           await middle(page.locator('.me .hand'))
         )
         await expect(page.locator('.me .fore g.c[data-id]')).toHaveCount(8)
@@ -149,9 +168,23 @@ for (const unrelated of [true, false])
             stock.locator('.col[data-k=w0] g.c[data-id]')
           ).toHaveCount(2)
         } else {
-          await expect.poll(() => E.columnsOf(room.t, 'Ann')[2]).toEqual([9, 0])
+          await expect
+            .poll(() => E.columnsOf(room.t, 'Ann')[2])
+            .toEqual(restored ? [10, 0] : [9, 0])
           await expect(lifted).toHaveCount(0)
           await expect(page.locator('.me .fore g.c[data-id]')).toHaveCount(0)
+          if (restored) {
+            room.take('Cam', { t: 'swap', k: 2, with: 'Ann' })
+            room = new Room({
+              v: room.v + 1,
+              text: room.text(),
+              heard: room.heard
+            })
+            for (const [who, socket] of sockets)
+              socket.send(JSON.stringify(room.view(who)))
+            await expect(stock.locator('.col[data-k=w1] g.c')).toHaveCount(10)
+          }
+          // Deliver the former broadcast directly, even if the server would now reject it.
           sockets.get('Ben')!.send(JSON.stringify(delayed))
           await observer.waitForTimeout(150)
           await expect(lifted).toHaveCount(0)

@@ -8,6 +8,15 @@ export const lookingKey = (who: string) => `lifts:${who}`
 export const keyOf = (who: string, g: Glimpse) =>
   'held' in g ? holdingKey(who) : lookingKey(who)
 
+interface NewsMoment {
+  news?: { n: number } | null
+}
+export const newsMoment = (table: NewsMoment) => table.news?.n ?? 0
+export const atCurrentNews = (table: NewsMoment, at: unknown) =>
+  at === newsMoment(table)
+export const missedNews = (was: NewsMoment, now: NewsMoment) =>
+  newsMoment(now) > newsMoment(was) + 1
+
 interface TableMoment {
   v: number
   hand: When | null

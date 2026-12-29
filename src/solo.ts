@@ -7,6 +7,7 @@ import { Hub, type Connection } from './hub.ts'
 import { randomBelow, Room } from './room.ts'
 import { Memory } from './store.ts'
 import { chooseStacks, sourceFor } from './stack-layout.ts'
+import { newsMoment } from './glimpse.ts'
 
 const ID = 'solo'
 const ME = 'me'
@@ -137,7 +138,8 @@ class Bots {
             n: hand.n,
             source,
             from: sourceFor(layout, source).from,
-            generation: room.stackGeneration
+            generation: room.stackGeneration,
+            atNews: newsMoment(t)
           }
         })
       this.next = this.after(750, hand, act)

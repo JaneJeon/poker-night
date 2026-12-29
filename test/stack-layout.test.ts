@@ -80,11 +80,23 @@ describe('stack.remade-only-at-deal', () => {
       room.stackGeneration
     )
     expect(
-      room.glance('Ann', { t: 'hold', x: [0, 0, 8], source })
+      room.glance('Ann', {
+        t: 'hold',
+        x: [0, 0, 8],
+        source,
+        atNews: t.news?.n ?? 0
+      })
     ).toMatchObject({ held: { source: { w0: 8 }, from: { w0: 10 } } })
     E.swap(t, 'Ben', 1, 'Ann')
     expect(E.columnsOf(t, 'Ann')[2]).toEqual([9, 0])
-    expect(room.glance('Ann', { t: 'hold', x: [0, 0, 8], source })).toBeNull()
+    expect(
+      room.glance('Ann', {
+        t: 'hold',
+        x: [0, 0, 8],
+        source,
+        atNews: t.news?.n ?? 0
+      })
+    ).toBeNull()
     const before = room.text()
     expect(() =>
       room.take(
@@ -103,14 +115,19 @@ describe('stack.remade-only-at-deal', () => {
       { w0: 8 },
       room.stackGeneration
     )
-    const message = { t: 'hold', x: [0, 0, 8], source }
+    const message = { t: 'hold', x: [0, 0, 8], source, atNews: t.news?.n ?? 0 }
     const held = room.glance('Ann', message)
     expect(held).toMatchObject({
       held: { source: { w0: 8 }, from: { w0: 10 } }
     })
     E.swap(t, 'Cam', 0, 'Ann')
     expect(E.player(t, 'Ann').has).toEqual([5, 3, 19])
-    expect(room.glance('Ann', message)).toEqual(held)
+    expect(room.glance('Ann', message)).toBeNull()
+    expect(room.glance('Ann', { ...message, atNews: t.news!.n })).toMatchObject(
+      {
+        held: { source: { w0: 8 }, from: { w0: 10 }, atNews: t.news!.n }
+      }
+    )
     expect(
       room.take(
         'Ann',

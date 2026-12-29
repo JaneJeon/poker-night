@@ -177,6 +177,7 @@ export interface RecipientHold extends StackSource {
   no: number
   n: number
   v?: number
+  atNews: number
 }
 
 /** An unverified or obsolete hint must not affect the placement of an exchange. */
@@ -186,7 +187,8 @@ export function recipientAvoid(
   generation: number | undefined,
   no: number,
   n: number,
-  v: number
+  v: number,
+  news: number
 ): StackTake | undefined {
   if (!hint || typeof hint !== 'object') return
   const seen = hint as Partial<RecipientHold>
@@ -195,6 +197,7 @@ export function recipientAvoid(
     seen.generation !== generation ||
     seen.no !== no ||
     seen.n !== n ||
+    seen.atNews !== news ||
     (seen.v !== undefined && seen.v !== v) ||
     !selection(seen.take)
   )

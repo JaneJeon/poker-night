@@ -13,6 +13,7 @@ import {
   type StackTake
 } from '../../stack-layout.ts'
 import type { Glimpse } from '../../wire.ts'
+import { newsMoment } from '../../glimpse.ts'
 import type { Act } from './moves.ts'
 import type { ChipPlace } from './place.ts'
 import { personOf, wonBy, type Said } from './said.ts'
@@ -103,7 +104,9 @@ export function liftedFrom(
     g.generation !== table.stackGeneration ||
     !g.source ||
     'take' in g.source ||
-    !g.from
+    !g.from ||
+    !Number.isSafeInteger(g.atNews) ||
+    g.atNews! > newsMoment(table)
   )
     return null
   return checkedSource(layout, g.held, { take: g.source, from: g.from })

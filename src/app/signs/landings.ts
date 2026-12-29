@@ -48,7 +48,7 @@ export function landings(state: Carrying): Landing[] {
 
 /** The chips that would come back if you let go here: the top ones of that place. */
 export function comingBack(
-  state: Carrying & Partial<Pick<TableState, 'glimpses'>>,
+  state: Carrying & Partial<Pick<TableState, 'glimpses' | 'latestNews'>>,
   place: ChipPlace | null
 ): string[] {
   const { table, things } = state
@@ -59,7 +59,13 @@ export function comingBack(
   const source =
     offer.place === 'heap'
       ? null
-      : exchangeReturnSlots(table, offer.with, gets, state.glimpses)
+      : exchangeReturnSlots(
+          table,
+          offer.with,
+          gets,
+          state.glimpses,
+          state.latestNews
+        )
   if (source)
     return Object.entries(source).flatMap(([key, n]) =>
       chipsIn(things, offer.place)

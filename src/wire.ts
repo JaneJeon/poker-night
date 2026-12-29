@@ -47,6 +47,8 @@ export type Glimpse = (
       source?: StackSource | StackTake
       from?: StackTake
       generation?: number
+      /** The last news the sender had seen when showing the held chips. */
+      atNews?: number
     }
   | { lifts: number[] }
 ) &

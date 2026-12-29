@@ -123,7 +123,11 @@ for (const mode of ['first', 'second', 'missing', 'cleared'])
           lostHold = true
           // The hint ceases to be visible after the offer, without a room act.
           // The exact monetary quote still stands, and the placement is re-evaluated.
-          const glimpse = room.glance('Ann', { t: 'hold', x: [0, 0, 0] })
+          const glimpse = room.glance('Ann', {
+            t: 'hold',
+            x: [0, 0, 0],
+            atNews: room.t.news?.n ?? 0
+          })
           sockets.get('Ben')!.send(JSON.stringify(glimpse))
         }
         const preserve = mode === 'second'

@@ -339,7 +339,8 @@ export class Hub {
             no: glimpse.no,
             n: glimpse.n,
             v: glimpse.v,
-            source: glimpse.source
+            source: glimpse.source,
+            atNews: glimpse.atNews
           }
         : {
             t: 'look',

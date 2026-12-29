@@ -1,6 +1,7 @@
 // The generation belongs to the room serialization, not to the game rules or individual chip IDs.
 import * as E from './engine.ts'
 import type { Message } from './room.ts'
+import { atCurrentNews, newsMoment } from './glimpse.ts'
 import {
   checkedSource,
   recipientAvoid,
@@ -111,7 +112,8 @@ export function transferAtGeneration(
           generation,
           hand?.no ?? 0,
           hand?.n ?? 0,
-          t.v
+          t.v,
+          newsMoment(t)
         )
       : undefined
     return E.exchange(t, id, m, avoid)
@@ -140,8 +142,24 @@ export function stackGlance(
     return null
   const when = { no, n, ...(message.v === undefined ? {} : { v: t.v }) }
   if (message.t === 'hold') {
+    // A late source-bearing hint must not become fresh just because its stack
+    // happens to contain the same count again.
+    const atNews: unknown = message.atNews
+    if (
+      (message.source !== undefined || atNews !== undefined) &&
+      !atCurrentNews(t, atNews)
+    )
+      return null
     const seen = heldStack(t, me, message.x, message.source, generation)
-    return seen ? { held: { ...seen.held, ...when } } : null
+    return seen
+      ? {
+          held: {
+            ...seen.held,
+            ...when,
+            ...(atNews === undefined ? {} : { atNews: newsMoment(t) })
+          }
+        }
+      : null
   }
   const inHand = E.playing(t) && hand?.seats.some(s => s.id === me && !s.folded)
   const places: unknown = message.i
