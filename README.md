@@ -20,6 +20,7 @@ It tries to be the kitchen table and nothing else: chips, cards and a deck that 
 | `src/room.ts` | One room: who sits where, who is there, what each may see and do. |
 | `src/store.ts`, `src/redis.ts` | Where rooms are kept: in memory or in Redis. |
 | `src/hub.ts` | Joins the people who are connected to the rooms in the store. |
+| `src/ending.ts`, `src/links.ts` | The end of a room and the way to the next one, and what a link is. |
 | `src/server.ts` | The server: the page, new rooms, connections. It keeps nothing itself. |
 | `src/solo.ts`, `src/bot.ts` | Single player and its bots, all in the page. |
 | `src/client.ts` | Everything in the browser: words, drawing, movement, sound. |

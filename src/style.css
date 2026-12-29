@@ -133,7 +133,7 @@ h2{font-weight:600}.n{font-size:var(--f);font-weight:500;color:var(--soft)}.purs
 .ways{display:grid;gap:10px;max-width:480px}.ways>*{text-wrap:balance;line-height:1.15}.ways .go,.ways .no{min-height:55px;padding-block:4px}
 
 /* it's over: how it ended is only written there */
-.cloth.sealed:not(.door){grid-template:1fr/minmax(0,380px);justify-content:center;align-items:center}.sealed .patch{display:grid;gap:14px}.over1{display:flex;justify-content:space-between;font-size:17px;color:var(--soft)}.sealed .people li{font-size:24px;min-height:44px;font-weight:600}.sealed .go{min-height:60px;font-size:22px;margin-top:10px}.ways .send{justify-self:start;font-weight:500;min-height:44px;text-align:left;color:var(--soft)}
+.ways .send{justify-self:start;font-weight:500;min-height:44px;text-align:left;color:var(--soft)}
 
 /* You: whose turn it is, what you're betting, your cards and your chips. */
 .me{display:grid;grid-template:var(--lh) minmax(0,1fr) auto/minmax(0,1fr);container-type:size;padding-block:4px 9px;--gap:0px}
@@ -256,17 +256,142 @@ input{background:#fff;color:var(--ink);padding:0 14px;height:58px;font-size:22px
 .err:empty{display:none}.err{color:var(--red);font-weight:700}
 .langs{display:flex;gap:18px}.case .langs{position:relative;z-index:2;box-shadow:0 20px 14px 4px #0c0d0f}.langs button{min-height:44px;font-size:18px}.langs button[aria-pressed=true]{font-weight:700;text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:7px}
 
-/* what the corner opens is a sheet of paper on the cloth, no bigger than it has to be. It lies over what opened it, and "Close" is in the
-   same spot. A touch beside it puts it away too */
-dialog[open]{display:flex}dialog{position:fixed;z-index:9;inset:4px 8px auto auto;margin:0;border:0;width:min(350px,100vw - 16px);background:#fbfaf5;color:var(--ink);box-shadow:0 0 0 .5px #17181c38,0 2px 3px #0003,0 12px 26px -6px #0007}
-/* its middle scrolls when there's a lot to say; "Close" and the way out stay */
-.sheet{flex:1;position:relative;display:flex;flex-direction:column}.body{padding:6px 16px 0;overflow:auto;overscroll-behavior:contain;display:grid;gap:2px}.sheet>.send{position:absolute;top:0;right:8px;background:#fbfaf5}.sheet button:active,.send:active{background:#17181c1f}
-.people li{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:27px;font-size:17px;font-variant-numeric:tabular-nums}.people span{display:flex;align-items:center;flex-wrap:wrap;gap:0 10px}.people small{font-size:15px;color:var(--soft)}.people .send{min-height:27px;padding:0;font-size:15px;font-weight:500;color:var(--soft)}.gone1 span,.gone1 b{color:#74777d}.sheet :is(.people,.count){padding-right:64px}.count{text-align:right;font-size:15px;line-height:24px;color:var(--soft)}.loan{font-size:16px;line-height:24px}
-.acts>button,.out1 button{display:block;width:100%;min-height:39px;text-align:left;font-size:17.5px;font-weight:700}.acts>*+*{border-top:1px solid #17181c22}.acts [data-do=invite],.acts [data-do=reset]{color:var(--navy)}.acts button:disabled{color:#5f6268}.acts{border-top:1px solid #17181c22}
-.two2{display:flex;align-items:center;justify-content:space-between}:is(.two2,.acts) .langs{gap:14px}:is(.two2,.acts) .langs button{min-height:39px;font-size:16px;font-weight:500}:is(.two2,.acts) .langs button[aria-pressed=true]{font-weight:700;text-decoration-thickness:2px;text-underline-offset:5px}
-/* the way out stands apart */
-.out1{margin:4px 16px;border-top:3px double #17181c55}.out1 .two2 button{width:auto}.out1 small{font-size:15px;color:var(--soft)}.out1 [data-arg="1"]{color:var(--red)}
-.sheet ol{padding:6px 0 10px;font-size:16px}.sheet ol li{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:4px 0}.sheet .low{color:var(--soft);font-size:14.5px}
+/* What the corner opens is a sheet of paper on the cloth, no bigger than it has to be. It lies over what opened it, and "Close" is in the
+   same spot. A touch beside it puts it away too. Its middle scrolls when there's a lot to say; "Close" and the way out stay. */
+dialog{
+  position:fixed;
+  inset:4px 8px auto auto;
+  z-index:9;
+  width:min(350px,100vw - 16px);
+  margin:0;
+  border:0;
+  background:#fbfaf5;
+  color:var(--ink);
+  box-shadow:0 0 0 .5px #17181c38,0 2px 3px #0003,0 12px 26px -6px #0007;
+}
+dialog[open]{display:flex}
+.paper{
+  position:relative;
+  flex:1;
+  display:flex;
+  flex-direction:column;
+}
+.paper>.send{
+  position:absolute;
+  top:0;
+  right:8px;
+  background:#fbfaf5;
+}
+.paper button:active,.send:active{background:#17181c1f}
+.scrolling{
+  display:grid;
+  gap:2px;
+  padding:6px 16px 0;
+  overflow:auto;
+  overscroll-behavior:contain;
+}
+
+.scores li{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+  min-height:27px;
+  font-size:17px;
+  font-variant-numeric:tabular-nums;
+}
+.scores span{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:0 10px;
+}
+.scores small{font-size:15px;color:var(--soft)}
+.scores .send{
+  min-height:27px;
+  padding:0;
+  font-size:15px;
+  font-weight:500;
+  color:var(--soft);
+}
+.scores .is-away{color:#74777d}
+/* "Close" stands to the right of them */
+.paper :is(.scores,.scores-heading){padding-right:64px}
+.paper .scores-heading{
+  font-size:15px;
+  line-height:24px;
+  text-align:right;
+  color:var(--soft);
+}
+.loan{font-size:16px;line-height:24px}
+
+.choices{border-top:1px solid #17181c22}
+.choices>*+*{border-top:1px solid #17181c22}
+.choices>button,.way-out button{
+  display:block;
+  width:100%;
+  min-height:39px;
+  font-size:17.5px;
+  font-weight:700;
+  text-align:left;
+}
+.choices :is([data-do=invite],[data-do=reset]){color:var(--navy)}
+.choices button:disabled{color:#5f6268}
+.side-by-side{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+}
+:is(.side-by-side,.choices) .langs{gap:14px}
+:is(.side-by-side,.choices) .langs button{
+  min-height:39px;
+  font-size:16px;
+  font-weight:500;
+}
+:is(.side-by-side,.choices) .langs button[aria-pressed=true]{
+  font-weight:700;
+  text-decoration-thickness:2px;
+  text-underline-offset:5px;
+}
+/* stands apart */
+.way-out{margin:4px 16px;border-top:3px double #17181c55}
+.way-out .side-by-side button{width:auto}
+.way-out small{font-size:15px;color:var(--soft)}
+.way-out [data-arg="1"]{color:var(--red)}
+
+.paper ol{padding:6px 0 10px;font-size:16px}
+.paper ol li{
+  display:flex;
+  justify-content:space-between;
+  align-items:baseline;
+  gap:10px;
+  padding:4px 0;
+}
+.paper .low{font-size:14.5px;color:var(--soft)}
+
+/* a room that is over: how it ended, and one thing to press */
+.cloth.sealed:not(.door){
+  grid-template:1fr/minmax(0,380px);
+  justify-content:center;
+  align-items:center;
+}
+.sealed .patch{display:grid;gap:14px}
+.sealed .scores-heading{
+  display:flex;
+  justify-content:space-between;
+  font-size:17px;
+  color:var(--soft);
+}
+.sealed .scores li{
+  min-height:44px;
+  font-size:24px;
+  font-weight:600;
+}
+.sealed .go{
+  min-height:60px;
+  margin-top:10px;
+  font-size:22px;
+}
 /* the chip case: give something, get the same back */
 .swap{display:grid;grid-template-columns:1fr 1fr;gap:10px;min-height:92px;padding:10px 14px;background:#e7e7e4;border-radius:6px;font-size:19px;font-weight:700;text-align:left;box-shadow:0 3px 0 #bfc0bb}.swap span{display:flex;align-items:center;gap:12px}.swap i{--w:44px;flex:none;width:44px;padding-top:14px}.swap:disabled{color:#5f6268;font-weight:500;box-shadow:none}.swap:disabled i{opacity:.45}.swap:active{transform:translateY(3px);box-shadow:none}.need{font-size:20px;font-weight:700;color:var(--navy)}
 .credit{font-size:13px;color:var(--soft)}

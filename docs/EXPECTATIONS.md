@@ -83,6 +83,7 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 | `place.sit-mid-hand-waits` | Someone who sits down during a hand gets cards from the next deal, and the running hand is not changed. | both | D |
 | `place.no-second-helping` | Nobody gets a second 300 from the case in one room. | both | |
 | `place.take-back-when-not-here` | At the door, a place whose person is not here can be sat in under its name ("That's me"), with everything that lies there. | both | |
+| `place.cards-stay-hidden` | A place taken back in another browser during a hand shows the hidden cards it was dealt before face down until the hand is over. The browser they were dealt to still shows them. | both | |
 | `door.two-ways-in` | The door tells "That's me" at a named place apart from sitting down as a new person. | both | D |
 | `place.newest-device-wins` | When a place is taken back, the device that held it before shows the door. | both | D |
 | `place.one-person-one-place` | The same person on two tabs or devices is one place seen twice. | both | D |

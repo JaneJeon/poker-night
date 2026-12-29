@@ -19,7 +19,7 @@ export default defineConfig(
       'no-sequences': 'error',
       '@typescript-eslint/no-unused-vars': [
         'error',
-        { argsIgnorePattern: '^_' }
+        { argsIgnorePattern: '^_', ignoreRestSiblings: true }
       ],
       'one-var': ['error', 'never']
     }

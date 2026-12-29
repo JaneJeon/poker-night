@@ -1054,11 +1054,6 @@ export function view(
     changes:
       me && t.players.some(p => p.id === me)
         ? SWAPS.map((_, k) => changer(t, me, k))
-        : [], // which of SWAPS you could do now, and with whom
-    mine: mineSoFar(t, me)
+        : [] // which of SWAPS you could do now, and with whom
   }
-}
-function mineSoFar(t: Table, me: string | null) {
-  const s = t.hand?.seats.find(s => s.id === me)
-  return s && !t.hand!.over ? best([...s.down, ...s.up]) : null
 }
