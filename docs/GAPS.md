@@ -19,6 +19,8 @@ This page holds only breaks that were read off the code on `master` and that no 
 - `free.chips-to-case`: the React table shows the exchanges before the chips return to the case when the remaining paid bets and won heaps keep their chips. If the server changes a paid bet or an uncollected won heap when freeing a place, that sequence still needs work.
 - `title.case-can-be-touched`: the candidate fixes the title case's missing drag. The built preview was checked with a phone-sized finger gesture and a laptop mouse. Live verification remains open.
 
+4. **A drag can reveal chips that are still on their way to another person.** When the outline of an exchange is drawn anew, the arriving chips can appear in the stacks as well as in the air. With reduced motion, the new drawing can end their fade before they arrive. Breaks `chip.one-place`, `chip.moves-from-where-it-is` and `number.counts-its-place`. The candidate keeps each animation on its chip through preview and table redraws. The three-client test covers both motion modes, partial arrivals, interruption, and release. Live verification remains open.
+
 ## Not looked at on `master`
 
 The expectations were written from stills of 29 December and from the model. Since then the table got fixed places and rooms. Nobody has compared the lines below with `master`:

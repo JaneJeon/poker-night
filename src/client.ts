@@ -714,17 +714,12 @@ export function client() {
   // they set off from where they were at that moment, in the air, in your fingers or in a stack. Nothing else can make a chip
   // move, nothing can put one in two places, and none comes from nowhere: only when there's no chip left over does one come out of the case.
   type Spot = { key: string; g: string; k: string; e: Any; id?: number }
-  type Flight = { e: Any; to: Any; a: Animation; hid: Animation[] } // what flies, where it will lie, and what's hidden until then
+  type Flight = { e: Any; a: Animation; hid: Animation } // what flies and the hidden chip where it will lie
   let ledger = new Map<string, number>(), chips = 0
   const colour = new Map<number, string>(), flying = new Map<number, Flight>(), fading = new Map<number, Animation>()
-  let counts: { e: HTMLElement; value: number; incoming: Spot[] }[] = []
-  // Count the chips that have actually arrived at this place, also across a redraw while they are in the air.
+  let counts: { g: string; e: HTMLElement; value: number; incoming: Spot[] }[] = []
+  // Count the chips that have actually arrived at each place.
   function countLandings() {
-    // An outline redraw can replace a fading chip. Its replacement is already visible.
-    for (const [id, fade] of fading) {
-      const target = (fade.effect as KeyframeEffect).target
-      if (!target?.isConnected || target.getAttribute('data-id') !== String(id)) { fading.delete(id); fade.cancel() }
-    }
     for (const { e, value, incoming } of counts) {
       const pending = incoming.reduce((n, s) => n + (flying.has(s.id!) || fading.has(s.id!) ? VAL[s.k] : 0), 0)
       const actual = String(value - pending)
@@ -766,8 +761,44 @@ export function client() {
     return q === 'w' ? 3 : q === 's' ? 5 : 6 // the heap
   }
   // While a chip is on its way, what's drawn at the other end isn't to be seen. Landing is one act: it's there, and gone from the air.
-  const away = (f: Flight, e: Any) => { f.to = e; f.hid.push(e.animate([{ opacity: 0 }, { opacity: 0 }], { duration: 1e5, fill: 'backwards' })) }
-  const land = (id: number, f = flying.get(id)) => { if (!f) return; for (const h of f.hid) h.cancel(); f.e.remove(); f.a.cancel(); if (flying.get(id) === f) flying.delete(id) }
+  function land(id: number) {
+    const f = flying.get(id)
+    if (!f) return
+    flying.delete(id); f.hid.cancel(); f.e.remove(); f.a.cancel()
+  }
+  function stopFade(id: number) {
+    const fade = fading.get(id)
+    fading.delete(id); fade?.cancel()
+  }
+  function stopMotion(id: number) { land(id); stopFade(id) }
+  // A preview and a full redraw can both replace a chip's destination. Keep its animation on the current element,
+  // with its clock and completion unchanged. Nothing at the destination is shown before the moving chip arrives.
+  function reconcileChips(now = lying(), newLabels = false) {
+    const targets = new Map<number, Any>()
+    for (const s of now) {
+      const id = ledger.get(s.key)
+      if (id == null) continue
+      s.id = id; s.e.dataset.id = id; targets.set(id, s.e)
+    }
+    for (const [id, f] of flying) {
+      const target = targets.get(id), effect = f.hid.effect as KeyframeEffect
+      if (!target) land(id)
+      else if (effect.target !== target) effect.target = target
+    }
+    for (const [id, fade] of fading) {
+      const target = targets.get(id), effect = fade.effect as KeyframeEffect
+      if (!target) stopFade(id)
+      else if (effect.target !== target) effect.target = target
+    }
+    // A full draw supplies the place's worth, even when a large heap is represented by fewer chips.
+    // A preview leaves those labels in place, so keep their worth and re-read just the arriving chips.
+    if (newLabels) {
+      const nums: [string, Any][] = [...S.players.map((p: Any) => ['s:' + p.id, root.querySelector(p.id === S.me ? '.purse .n' : `.rival[data-id="${p.id}"] .own .n`)]), ['heap', root.querySelector('.sum span')]] as Any
+      counts = nums.filter(([, e]) => e).map(([g, e]) => ({ g, e, value: +e.textContent, incoming: [] }))
+    }
+    for (const count of counts) count.incoming = now.filter(s => s.g === count.g && (flying.has(s.id!) || fading.has(s.id!)))
+    countLandings()
+  }
   function moveChips(was: Map<number, Any>, out0: string[]) {
     const now = lying(), left = new Map(ledger), next = new Map<string, number>(), open: Spot[] = []
     for (const s of now) { const id = ledger.get(s.key); if (id != null && colour.get(id) === s.k) { s.id = id; next.set(s.key, id); left.delete(s.key) } else open.push(s) }
@@ -780,14 +811,14 @@ export function client() {
     // Whatever is still open comes out of the case, and whatever is still over goes back into it.
     const dealt: Any[] = []
     for (const s of open) if (s.id == null) { s.id = ++chips; colour.set(s.id, s.k); next.set(s.key, s.id); if (out0.includes(s.g)) dealt.push(s.e.closest('.stack')) }
-    for (const x of lost) if (!x.to) { colour.delete(x.id); land(x.id); fading.get(x.id)?.cancel(); fading.delete(x.id) }
+    for (const x of lost) if (!x.to) { colour.delete(x.id); stopMotion(x.id) }
     ledger = next
     for (const s of now) s.e.dataset.id = s.id
     if (dealt.length) drop([...new Set(dealt)], 150)
     const seen = new Map<Any, number>()
     for (const { a, b, k, l } of trips) {
       const from = was.get(l[0].id)
-      if (!from) continue
+      if (!from) { for (const { id } of l) stopMotion(id); continue }
       const paths = l.map(({ id, to }) => ({ id, to, p: was.get(id) ?? from, q: seat0(to.e) }))
       const z = paths[0].q, same = a.slice(2) === b.slice(2), give = trips.some(t => t.a === b)
       const far = Math.max(...paths.map(({ p, q }) => Math.hypot(q.x - p.x, q.y - p.y)))
@@ -799,8 +830,7 @@ export function client() {
       const first = !now.some(s => s.g === b && s.k === k && !l.some(x => x.to === s))
       paths.forEach(({ id, to, p, q }, i) => {
         const end = wait + ms, svg = to.e.closest('svg')
-        land(id)
-        fading.get(id)?.cancel(); fading.delete(id)
+        stopMotion(id)
         if (b === 'h') { to.e.animate([{ translate: `${((p.x - q.x) * 100) / q.w}px ${((p.y - q.y) * 100) / q.w}px` }, { translate: '0 0' }], { duration: ms, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'backwards' }); return }
         if (calm.matches) {
           const fade = move(to.e, [], { duration: ms, delay: wait })
@@ -811,8 +841,11 @@ export function client() {
           air.insertAdjacentHTML('beforeend', `<svg class="stack" viewBox="0 0 100 69" aria-hidden="true" data-fly="${id}">${i ? '' : '<ellipse cx="53" cy="43" rx="57" ry="34" fill="url(#shade)"/>'}${to.e.outerHTML.replace(/translate\([^)]*\)/, 'translate(0,0)').replace(/ data-id="\d+"/, '')}</svg>`)
           const e = air.lastElementChild as Any, put = (p: Any) => `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) scale(${(p.w / 40).toFixed(3)})`
           const trip = e.animate([{ transform: put(p) }, { transform: put(q) }], { duration: ms, delay: wait, easing: a === 'h' ? 'cubic-bezier(.3,.7,.3,1)' : 'cubic-bezier(.4,.05,.2,1)', fill: 'both' })
-          const f: Flight = { e, to: to.e, a: trip, hid: [] }
-          flying.set(id, f); away(f, to.e); trip.finished.then(() => { land(id, f); countLandings() }, () => {})
+          const hid = to.e.animate([{ opacity: 0 }, { opacity: 0 }], { duration: 1e5, fill: 'both' })
+          const f: Flight = { e, a: trip, hid }
+          flying.set(id, f)
+          const arrived = () => { if (flying.get(id) === f) { land(id); countLandings() } }
+          trip.finished.then(arrived, arrived)
         }
         seen.set(svg, Math.min(seen.get(svg) ?? 1e9, end))
       })
@@ -824,12 +857,7 @@ export function client() {
     }
     // A stack that isn't there yet throws no shadow.
     for (const [svg, end] of seen) if ([...svg.querySelectorAll('g.c')].every((e: Any) => { const f = flying.get(+e.dataset.id); return !!f })) { const s = svg.querySelector('ellipse'); if (s) hide(s, end) }
-    // Drawn anew while one is still on its way: the drawing goes on waiting for it.
-    for (const s of now) { const f = flying.get(s.id!); if (f && f.to !== s.e) away(f, s.e) }
-    // A number counts the chips it lies next to, so it changes when they arrive and not before.
-    const nums: [string, Any][] = [...S.players.map((p: Any) => ['s:' + p.id, root.querySelector(p.id === S.me ? '.purse .n' : `.rival[data-id="${p.id}"] .own .n`)]), ['heap', root.querySelector('.sum span')]] as Any
-    counts = nums.filter(([, e]) => e).map(([g, e]) => ({ e, value: +e.textContent, incoming: now.filter(s => s.g === g && (flying.has(s.id!) || fading.has(s.id!))) }))
-    countLandings()
+    reconcileChips(now, true)
   }
   // Stacks set down out of the case, one after the other.
   function drop(all: Any[], wait = 0) {
@@ -952,7 +980,7 @@ export function client() {
     // Only somebody who really sits down gets chips out of the case. Whoever comes back finds the table as it is.
     const came = !seated ? [] : here0 ? S.players.filter((p: Any) => !here0.includes(p.id)).map((p: Any) => 's:' + p.id) : ui.door ? ['s:' + S.me] : []
     ui.here = seated ? S.players.map((p: Any) => p.id) : undefined; ui.door = !!S && !seated
-    if (seated) { try { moveChips(doc.hidden ? new Map() : at0, doc.hidden ? [] : came) } catch (e) { console.error(e) } } else ledger = new Map()
+    if (seated) { try { moveChips(doc.hidden ? new Map() : at0, doc.hidden ? [] : came) } catch (e) { console.error(e) } } else { for (const id of flying.keys()) land(id); for (const id of fading.keys()) stopFade(id); counts = []; ledger = new Map() }
     // If a movement ever goes wrong, the table itself must still be right.
     if (was && lies && !doc.hidden) { try { rest(settle(was, lies).cards, was) } catch (e) { console.error(e) } }
     ui.lie = lies
@@ -1693,8 +1721,7 @@ export function client() {
     held0?.classList.toggle('quiet', on); held0?.classList.toggle('low', !!(over && to?.get))
     g.shown = over
     if (t && over) { t.innerHTML = to?.say || `${worth(g.c)}`; aside0(t) }
-    for (const s of lying()) { const id = ledger.get(s.key); if (id != null) s.e.dataset.id = id }
-    if (fading.size) countLandings()
+    reconcileChips()
   }
   // What's in your fingers, drawn from what's known about it like everything else: `ui.hand`.
   function drawHand() {
