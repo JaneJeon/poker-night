@@ -7,8 +7,9 @@ type Message =
   | { t: 'hi' | 'hold' | 'look' | 'reset' | 'deal' }
   | { t: 'act'; move: E.Move }
   | { t: 'pick'; cards: number[] }
-  | { t: 'swap'; k: number; with?: string }
-  | { t: 'lend'; to: string; c: E.Chips }
+  | { t: 'swap'; k: number; with?: string; fromWon?: number }
+  | { t: 'lend'; to: string; c: E.Chips; fromWon?: number }
+  | { t: 'stack'; no: number }
 
 const ME = 'me'
 const PEOPLE: { id: string; name: string; has: E.Chips }[] = [
@@ -66,8 +67,16 @@ function otherMoves(t: E.Table, who: string) {
 function youDo(t: E.Table, m: Message): E.Table {
   if (m.t === 'act') E.act(t, ME, m.move)
   if (m.t === 'pick') E.pick(t, ME, m.cards)
-  if (m.t === 'swap') E.swap(t, ME, m.k, m.with)
-  if (m.t === 'lend') E.lend(t, ME, m.to, m.c)
+  if (m.t === 'stack') {
+    if (m.no !== t.hand?.no) throw new E.Nope('late')
+    E.stackWinnings(t, ME)
+  }
+  if (m.t === 'swap' || m.t === 'lend') {
+    const fromWon = m.fromWon !== undefined
+    if (fromWon && m.fromWon !== t.hand?.no) throw new E.Nope('late')
+    if (m.t === 'swap') E.swap(t, ME, m.k, m.with, fromWon)
+    else E.lend(t, ME, m.to, m.c, fromWon)
+  }
   if (m.t === 'deal' && E.playing(t)) E.nextCard(t)
   else if (m.t === 'deal') deal(t, ME)
   return m.t === 'reset' ? yourTurn() : t

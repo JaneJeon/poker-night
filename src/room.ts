@@ -329,10 +329,17 @@ export class Room {
         this.mustBeCurrent(m, 'n', t.hand?.n)
         if (!this.maySkip(m.id)) throw new E.Nope('wait')
         return E.skip(t, m.id)
+      case 'stack':
+        this.mustBeCurrent(m, 'no', t.hand?.no)
+        return E.stackWinnings(t, me)
       case 'swap':
-        return void E.swap(t, me, m.k, m.with)
+        if (m.fromWon !== undefined)
+          this.mustBeCurrent(m, 'fromWon', t.hand?.no)
+        return void E.swap(t, me, m.k, m.with, m.fromWon !== undefined)
       case 'lend':
-        return E.lend(t, me, m.to, m.c)
+        if (m.fromWon !== undefined)
+          this.mustBeCurrent(m, 'fromWon', t.hand?.no)
+        return E.lend(t, me, m.to, m.c, m.fromWon !== undefined)
       case 'reset':
         return this.startOver()
       case 'leave':

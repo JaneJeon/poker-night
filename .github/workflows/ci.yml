@@ -107,7 +107,7 @@ jobs:
     name: ${{ matrix.name }}
     needs: check
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    timeout-minutes: ${{ matrix.minutes }}
     # The same version as @playwright/test in package.json.
     container:
       image: mcr.microsoft.com/playwright:v1.63.0-noble
@@ -118,8 +118,13 @@ jobs:
         include:
           - name: Layout of every moment
             tests: moments choose server
+            minutes: 6 # Time for all stills to upload after the checks pass.
+          - name: Presses, grips, and carried chips
+            tests: press grip carry
+            minutes: 4
           - name: Hands, drags, and rooms
             tests: things drag play together
+            minutes: 6 # Let the whole hands finish and their reports upload.
     services:
       redis: *redis
     env:
