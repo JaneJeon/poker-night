@@ -417,7 +417,7 @@ test('change out of the pile never comes out of somebody\'s bet while a person c
 })
 
 test('20,000 random hands: every colour adds up after every step, nobody is ever stuck, hidden cards never leak', () => {
-  const rng = seeded(99), N = 20000, did: Record<string, number> = {}, note = (k: string) => { did[k] = (did[k] ?? 0) + 1 }
+  const rng = seeded(98), N = 20000, did: Record<string, number> = {}, note = (k: string) => { did[k] = (did[k] ?? 0) + 1 }
   let hands = 0, name = 0
   while (hands < N) {
     const t = E.newTable(), n = 2 + rng(3)
@@ -502,7 +502,9 @@ test('20,000 random hands: every colour adds up after every step, nobody is ever
             if (!black && pay!.c![0]) { note('called with a black in round 1'); expect(E.exact(p.has, o.call, false)).toBeNull(); for (const q of t.players) if (q !== p) expect(q.has[1] * 10 + q.has[2]).toBeLessThan(50) }
             E.act(t, id, rng(2) ? { k: 'call' } : { k: 'call', c: pay!.c! })
             expect(h.did).toMatchObject({ id, c: pay!.c, back: pay!.back })
-            if (!h.over) { expect(p.chips).toBe(was - o.call); expect(h.pot).toEqual(E.plus(E.plus(pot, pay!.c!), pay!.back, -1)) }
+            // A call that ends the betting can send back what the caller could not match.
+            if (h.back && !h.over) { note('given back at the end of a round'); expect(E.worth(h.pot)).toBe(E.worth(pot) + o.call - h.back.n) }
+            else if (!h.over) { expect(p.chips).toBe(was - o.call); expect(h.pot).toEqual(E.plus(E.plus(pot, pay!.c!), pay!.back, -1)) }
           } else if (rng(4)) E.act(t, id, { k: 'fold' })
           else E.skip(t, id)
           for (const p of had) expect(p.chips).toBeGreaterThan(0) // round 1 never takes a last chip
@@ -531,7 +533,7 @@ test('20,000 random hands: every colour adds up after every step, nobody is ever
     if (rng(3) === 0) { E.abandon(t); E.endNight(t, ''); want = [4 * t.players.length, 8 * t.players.length, 20 * t.players.length]; ok(); note('new night') }
   }
   console.log(did)
-  for (const k of ['side pots', 'by suit', 'given back', 'all in', 'called off', 'lent', 'left', 'sat', 'new night', 'too big a chip', 'changed to call', 'changed to raise', 'changed to pay out', 'changed for the white', 'black into the pile in round 1', 'called with a black in round 1', 'not enough small chips to raise in round 1']) expect([k, did[k] ?? 0]).not.toEqual([k, 0])
+  for (const k of ['side pots', 'by suit', 'given back', 'given back at the end of a round', 'all in', 'called off', 'lent', 'left', 'sat', 'new night', 'too big a chip', 'changed to call', 'changed to raise', 'changed to pay out', 'changed for the white', 'black into the pile in round 1', 'called with a black in round 1', 'not enough small chips to raise in round 1']) expect([k, did[k] ?? 0]).not.toEqual([k, 0])
 }, 300000)
 
 test('the chips each of them put in this round are known, until the next card', () => {
@@ -670,14 +672,81 @@ describe('chips are real', () => {
       const h = t.hand!, a = h.turn, [me, next, last] = [0, 1, 2].map(i => E.player(t, h.seats[(a + i) % 3].id)), put = (p: E.Player, c: E.Chips) => { p.has = c; p.chips = E.worth(c) }
       put(me, [2, 0, whites]); put(next, [0, 6, 3]); put(last, [4, 8, 30])
       act(t, me.id, { k: 'raise', to: 100 }); E.act(t, next.id, { k: 'call' }); E.act(t, last.id, { k: 'fold' })
-      expect(h.pot).toEqual([2, 6, 6]) // three whites from the deal, and 37 of this has to go back
-      while (!h.over) E.nextCard(t)
+      // Three whites from the deal and 63 from each: the 37 nobody matched went back when the betting ended. They couldn't be
+      // counted out of two blacks, six reds and six whites, so a red was changed first.
       const who = whites ? me.id : last.id
-      expect(h.over.swaps).toEqual([{ who, give: [0, 0, 10], get: [0, 1, 0] }])
-      expect(h.over.back).toEqual({ id: me.id, n: 37, c: [0, 3, 7] })
+      expect(h.back).toEqual({ id: me.id, n: 37, c: [0, 3, 7], swaps: [{ who, give: [0, 0, 10], get: [0, 1, 0] }] })
+      expect(E.worth(h.pot)).toBe(3 + 63 + 63)
+      while (!h.over) E.nextCard(t)
+      expect([h.over.swaps, h.over.back]).toEqual([[], null])
       expect(h.over.got[h.over.win]).toEqual([2, 2, 9])
       if (!whites) expect(last.has).toEqual([4, 9, 20])
     }
+  })
+  // Chips nobody matched can't be won, so they never join the pile: they go back from their owner's bet the moment that betting is over.
+  describe('chips nobody matched go back when the betting round ends', () => {
+    // Round 2, nobody has bet yet. The dealer does not deal by itself here, so the table can be looked at between the last call and the next card.
+    const round2 = (chips: number[]) => { const t = table(chips); chooseAll(t); to(t, 2); return t }
+    const seat = (t: E.Table, id: string) => t.hand!.seats.find(s => s.id === id)!
+    const withChips = (t: E.Table, n: number) => t.players.find(p => p.chips === n - 1)!.id // everybody has put in one white
+    const checkUntil = (t: E.Table, id: string) => { while (turn(t) !== id) E.act(t, turn(t), { k: 'check' }) }
+    const answer = (t: E.Table, move: (id: string) => E.Move) => { while (!t.hand!.due && !t.hand!.over) E.act(t, turn(t), move(turn(t))) }
+
+    test('three people, one all in for less: the rest of the bet is back before the next card', () => {
+      const t = round2([300, 200, 60])
+      const h = t.hand!, bettor = withChips(t, 300), folder = withChips(t, 200), short = withChips(t, 60), total = E.total(t)
+      checkUntil(t, bettor)
+      E.act(t, bettor, { k: 'raise', to: 150 })
+      answer(t, id => (id === short ? { k: 'call' } : { k: 'fold' }))
+      expect([h.due, h.over]).toEqual([true, null])
+      expect(h.back).toEqual({ id: bettor, n: 91, c: [0, 0, 91], swaps: [] })
+      expect(E.player(t, bettor).chips).toBe(299 - 59)
+      expect([seat(t, bettor).bet, seat(t, bettor).put, seat(t, bettor).paid]).toEqual([59, [0, 0, 59], 60])
+      expect(E.worth(h.pot)).toBe(3 + 59 + 59)
+      expect(E.view(t, folder, () => true).hand!.back).toEqual(h.back!)
+      expect(E.total(t)).toEqual(total)
+      E.nextCard(t)
+      expect(h.back).toBeNull()
+      while (!h.over) E.nextCard(t)
+      expect(h.over!.back).toBeNull() // it went back a card ago, and doesn't go back twice
+      expect(E.total(t)).toEqual(total)
+    })
+    test('four people, two all in for different amounts: what the second most can match stays', () => {
+      const t = round2([300, 200, 60, 120])
+      const h = t.hand!, bettor = withChips(t, 300), folder = withChips(t, 200)
+      checkUntil(t, bettor)
+      E.act(t, bettor, { k: 'raise', to: 180 })
+      answer(t, id => (id === folder ? { k: 'fold' } : { k: 'call' }))
+      expect(h.back).toEqual({ id: bettor, n: 180 - 119, c: [0, 0, 61], swaps: [] })
+      expect(E.player(t, bettor).chips).toBe(299 - 119)
+      expect(h.seats.map(s => s.paid).sort((a, b) => a - b)).toEqual([1, 60, 120, 120])
+      expect(E.worth(h.pot)).toBe(1 + 60 + 120 + 120)
+    })
+    test('four people, everybody matched: nothing goes back', () => {
+      const t = round2([300, 300, 300, 300])
+      E.act(t, turn(t), { k: 'raise', to: 50 })
+      answer(t, () => ({ k: 'call' }))
+      expect(t.hand!.back).toBeNull()
+      expect(E.worth(t.hand!.pot)).toBe(4 + 200)
+    })
+    test('the very chips of the bet come back when they make the amount', () => {
+      const t = round2([300, 200, 60])
+      const h = t.hand!, bettor = withChips(t, 300), short = withChips(t, 60)
+      checkUntil(t, bettor)
+      const p = E.player(t, bettor); p.has = [2, 9, 9]; p.chips = 199
+      E.act(t, bettor, { k: 'raise', to: 99, c: [1, 4, 9] })
+      answer(t, id => (id === short ? { k: 'call' } : { k: 'fold' }))
+      expect(h.back).toEqual({ id: bettor, n: 40, c: [0, 4, 0], swaps: [] })
+      expect([seat(t, bettor).put, p.has]).toEqual([[1, 0, 9], [1, 9, 0]])
+    })
+    test('everybody else folds: it comes back as the hand ends', () => {
+      const t = round2([300, 300, 300])
+      const bettor = turn(t)
+      E.act(t, bettor, { k: 'raise', to: 30 })
+      answer(t, () => ({ k: 'fold' }))
+      expect(t.hand!.over!.back).toEqual({ id: bettor, n: 30, c: [0, 0, 30] })
+      expect(E.player(t, bettor).chips).toBe(299 + 3)
+    })
   })
   test('when nobody can bet any more, every card lies open at once and the last one comes face up', () => {
     const t = table([300, 300, 60])

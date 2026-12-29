@@ -2,6 +2,7 @@
 // screen, when a word is cut off, or when a word or number lies on another word, a card or a chip.
 // bun test/moments.ts > /tmp/moments.json && node test/fit.mjs dist/page.html /tmp/moments.json [402x666,1040x728] [3,14] [PICTURES_DIR]
 import { createRequire } from 'module'; import fs from 'fs'
+import { act, pickEveryTwo } from './hand.mjs'
 const { webkit } = createRequire(process.env.PLAYWRIGHT ?? '/opt/npm-tools/')('playwright')
 const [file, json, sizes = '440x728,402x666,402x778,375x553,390x664,393x655,430x739,440x763,360x640,1040x728,1440x780', only = '', pics = ''] = process.argv.slice(2), html = fs.readFileSync(file, 'utf8'), all = JSON.parse(fs.readFileSync(json, 'utf8')), dir = new URL('../', import.meta.url).pathname
 const want = only ? only.split(',').map(Number) : all.map((_, i) => i + 1), found = new Map(); let looked = 0
@@ -11,7 +12,7 @@ const measure = () => {
   const name = e => (e.innerText || e.getAttribute?.('aria-label') || '').replace(/\s+/g, ' ').trim().slice(0, 26) || e.className?.baseVal || e.className || e.tagName
   const range = e => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect() }
   const things = [...q('.cards li>.card:not(.back,.edge),.cards li>.back').filter(e => !(e.matches('.back') && e.nextElementSibling)).map(e => ['card', e, e.getBoundingClientRect()]), ...q('.stock .stack,.bets .stack,.heap .stack').filter(vis).map(e => ['chips', e, e.getBoundingClientRect()])]
-  const words = q('h1,h2,.cnt,.word,.cost,.say b,.say small,.sum,.round,.did,.lead,.keys button,.send,.small,.seat :is(p,label,input,button),.door :is(p.err,button)').filter(vis).map(e => ['word', e, e.matches('button,input,h2') ? e.getBoundingClientRect() : range(e)])
+  const words = q('h1,h2,.cnt,.word,.cost,.say b,.say small,.sum,.round,.did,.lead,.keys button,.send,.menu,.small,.seat :is(p,label,input,button),.door :is(p.err,button)').filter(vis).map(e => ['word', e, e.matches('button,input,h2') ? e.getBoundingClientRect() : range(e)])
   const off = r => Math.max(-r.left, r.right - W, -r.top, r.bottom - H)
   for (const [k, e, r] of [...things, ...words]) if (off(r) > 1.5) out.push(`${k} "${name(e)}" sticks out by ${Math.round(off(r))}`)
   for (const e of q('.keys button,.seat button,.ways button')) { const r = range(e), o = e.getBoundingClientRect(); if (Math.max(o.left - r.left, r.right - o.right) > 1) out.push(`button "${name(e)}" is too small for its text`) }
@@ -35,7 +36,10 @@ const work = async () => {
     for (const n of want) {
       const p = await c.newPage(); await p.addInitScript(({ view, keep, ws }) => { for (const k in keep) localStorage.setItem(k, keep[k]); window.WebSocket = class { readyState = 1; constructor() { setTimeout(() => ws === 'gone' ? this.onclose({ code: 4404 }) : this.onmessage({ data: JSON.stringify(view) }), 20) } send(x) { if (x.includes('"hi"')) setTimeout(() => this.onmessage({ data: '{"hi":1}' })) } close() {} } }, all[n - 1])
       await p.goto(`http://table.test${all[n - 1].path ?? '/t/x'}?lang=${j.lang}`); await p.waitForTimeout(700); looked++
-      for (const x of await p.evaluate(measure)) { const k = `${n}. ${all[n - 1].name ?? all[n - 1].title ?? ''}: ${x.replace(/\d+$/, '')}`, f = found.get(k) ?? found.set(k, []).get(k); f.push(`${j.s}${j.lang === 'ko' ? 'ko' : ''}${(x.match(/ (\d+)$/) ?? [''])[0].replace(' ', '+')}`) }
+      await act(p, all[n - 1].doing)
+      const faults = await p.evaluate(measure)
+      if (all[n - 1].name === 'Choose two to show') faults.push(...await pickEveryTwo(p))
+      for (const x of faults) { const k = `${n}. ${all[n - 1].name ?? all[n - 1].title ?? ''}: ${x.replace(/\d+$/, '')}`, f = found.get(k) ?? found.set(k, []).get(k); f.push(`${j.s}${j.lang === 'ko' ? 'ko' : ''}${(x.match(/ (\d+)$/) ?? [''])[0].replace(' ', '+')}`) }
       if (pics) { fs.mkdirSync(pics, { recursive: true }); await p.screenshot({ path: `${pics}/${j.s}-${j.lang}-${n}.png` }) }
       await p.close()
     }
