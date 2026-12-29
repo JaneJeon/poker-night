@@ -283,7 +283,7 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 | `end.read-before-chips` | No chip of the pile moves until the hands lie lifted and named. | both | |
 | `end.pile-goes-whole` | The very chips of the pile go to the winner's place as one heap. | both | |
 | `end.won-stays-a-heap` | The won heap lies beside the winner's stacks with "Won 136" on it until the next deal, and the winner's own stacks and their number are unchanged. | both | |
-| `end.won-heap-can-be-stacked` | The winner touching the won heap stacks it onto their stacks. | both | D |
+| `end.won-heap-can-be-stacked` | The winner touching the won heap stacks it onto their stacks. A chip they pull off it comes along in their fingers. | both | D |
 | `end.split-is-several-heaps` | When more than one person takes part of the pile, each gets their own heap with their own "Won". | both | D |
 | `end.folded-stays` | Folded cards and the word by them stay until the next deal. | both | |
 | `end.everyone-folded` | When everyone else has folded, no cards are shown and the pile goes to the one left. | both | |

@@ -126,12 +126,29 @@ async function sitDown(page, name) {
 const pressIfThere = (page, what) =>
   succeeds(page.locator(what).first().click({ timeout: 1500 }))
 
+// Without waiting for it: it's there or it isn't.
+const pressIfHere = async (page, what) =>
+  (await count(page, what)) && pressIfThere(page, what)
+
+async function carry(page, from, to) {
+  const middle = async what => {
+    const box = await page.locator(what).first().boundingBox()
+    return [box.x + box.width / 2, box.y + box.height / 2]
+  }
+  await page.mouse.move(...(await middle(from)))
+  await page.mouse.down()
+  await page.mouse.move(...(await middle(to)), { steps: 12 })
+  await page.mouse.up()
+}
+
 async function chooseTwo(page) {
   for (let i = 0; i < 2; i++) {
     await pressIfThere(page, '.fan [data-do=mark]')
     await wait(250)
   }
 }
+
+const GO_ON = '.keys .go:enabled:not([data-do=reset])'
 
 // Everybody presses whatever is the thing to do, until it's how it should be.
 async function playUntil(pages, isReached) {
@@ -141,9 +158,9 @@ async function playUntil(pages, isReached) {
     for (const page of pages) {
       if (await count(page, '.bar.wait')) continue
       if (await count(page, '.choosing .fan')) await chooseTwo(page)
-      if (!(await count(page, '.keys .go:enabled'))) continue
+      if (!(await count(page, GO_ON))) continue
       await wait(380)
-      await pressIfThere(page, '.keys .go')
+      await pressIfThere(page, GO_ON)
     }
     await wait(120)
   }
@@ -264,6 +281,36 @@ async function comeBack(dad, mom) {
     'still shown as gone'
   )
   log('back again')
+}
+
+// Somebody wins every chip. There's no next hand until they've lent some, straight from what they've just won.
+async function winEverythingAndLend(mom, dad) {
+  await press(mom, '[data-do=fresh]')
+  must(await isSeated(mom), 'no third room')
+  await dad.goto(mom.url())
+  await sitDown(dad, 'Dad')
+  const people = [mom, dad]
+  const winnersHeap = '.me button.won .heap'
+  const hasEverything = async page =>
+    (await count(page, winnersHeap)) && (await count(page, '.keys [data-do=reset]'))
+  const goAllIn = async () => {
+    for (const page of people) await pressIfHere(page, '.keys [data-do=push]')
+    return (await hasEverything(mom)) || (await hasEverything(dad))
+  }
+  must(await playUntil(people, goAllIn), 'nobody ever wins every chip')
+  const [winner, loser] = (await hasEverything(mom)) ? [mom, dad] : [dad, mom]
+  await photograph(winner, 'has-everything')
+
+  await carry(winner, winnersHeap, '.rival .own')
+  must(await appears(loser, '.purse .slot'), 'a chip pulled off the heap isn’t lent')
+  must(await appears(winner, '.purse .slot'), 'the rest of the heap isn’t in the stacks')
+  must(await appears(winner, '.keys .go'), 'nobody can go on after lending')
+  await photograph(winner, 'has-lent')
+  must(
+    await playUntil(people, () => count(loser, '.choosing .fan')),
+    'no hand after lending'
+  )
+  log('one has won everything, lent some, and they play on')
 }
 
 // The browser's own way back means "not here". It neither asks nor folds.
@@ -397,6 +444,7 @@ try {
   await makeSecondRoom(tablet, dad)
   await comeFromChatApp(link)
   await openLinkToNowhere(tablet)
+  await winEverythingAndLend(tablet, dad)
 } catch (e) {
   problems.push(e.message.split('\n').slice(0, 3).join(' '))
 }

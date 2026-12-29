@@ -60,6 +60,14 @@ await page.mouse.up()
 const twice = await (await page.waitForFunction(() => window.shownTwice !== undefined && [window.shownTwice])).evaluate(([count]) => count)
 if (twice) wrong.push(`${twice} chips show at their goal and in the air`)
 
+// The touch area of your cards reaches up over the chips in front of you. The chips lie on top, so they get the touch.
+await page.evaluate(() => document.getAnimations().forEach(movement => movement.finish()))
+const touched = await page.locator('.me .fore button').first().evaluate(chips => {
+  const box = chips.getBoundingClientRect()
+  return document.elementFromPoint(box.left + box.width / 2, box.bottom - 2)?.closest('button').className
+})
+if (touched !== 'one') wrong.push(`the lowest strip of the chips in front of you belongs to "${touched}"`)
+
 console.log(wrong.length ? wrong.map(fault => `WRONG ${fault}`).join('\n') : 'every chip is drawn in one place')
 await browser.close()
 process.exit(wrong.length ? 1 : 0)
