@@ -16,7 +16,7 @@ This page holds only breaks that were read off the code on `master` and that no 
 
 ## React preview
 
-- `title.case-can-be-touched`: the title shows the original case illustration, which cannot yet be picked up or dragged.
+- `title.case-can-be-touched`: the candidate fixes the title case's missing drag. The built preview was checked with a phone-sized finger gesture and a laptop mouse. Live verification remains open.
 
 ## Not looked at on `master`
 

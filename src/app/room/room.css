@@ -304,12 +304,33 @@
   overflow: hidden;
   background: linear-gradient(#0c0d0f 0 61%, transparent 61%);
   padding-bottom: 10%;
+  /* The browser otherwise scrolls and cancels a finger dragging SVG art. */
+  touch-action: none;
 }
 .case-art svg.open {
   display: block;
   width: 100%;
   height: auto;
   overflow: visible;
+}
+.case-art [data-case-item] {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.case-art [data-case-face] {
+  visibility: hidden;
+}
+.case-art [data-case-row][data-case-open] [data-case-face] {
+  visibility: visible;
+}
+.case-art:has([data-case-held]) {
+  overflow: visible;
+  z-index: 1;
+  cursor: grabbing;
+}
+.case-art [data-case-held] {
+  cursor: grabbing;
 }
 .title-choices {
   display: flex;

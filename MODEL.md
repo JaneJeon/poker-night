@@ -22,7 +22,7 @@ Everything else on this page follows from these. For a case nobody listed, use t
 6. **What is awaited is the thing itself, missing.** An outline of exactly that thing, in exactly the place it will lie.
 7. **Words are what someone would say aloud at the table.** "Call." "Raise to 12." "Pair of nines." Never how the app works. The app does not think for the players: during a hand it names no hand and marks no card. An act is named whole: an exchange is an exchange.
 8. **A finger and a mouse are the same hand.** Same places, same moves, same results. With both you take everything above the point you grip: the mouse points at it, the finger runs down the stack to it. How long you hold changes nothing. A held thing stays visible the whole time. The place that answers is the place the held thing is over, not the place the fingertip or the arrow is.
-9. **What is dragged is the thing itself.** It leaves its place when you take it and is in your hand the whole way. Never a copy, a ghost, or a mere signal to "move this from here to there". This holds for chips, cards, the top card of the deck when you deal, cards thrown in to fold, and the things in the case on the title.
+9. **What is dragged is the thing itself.** It leaves its place when you take it and is in your hand the whole way. Never a copy, a ghost, or a mere signal to "move this from here to there". This holds for chips, cards, the top card of the deck when you deal, cards thrown in to fold, and the things in the case on the title. On the title, a chip from the front of a row or the deck comes with your hand and returns to its place when you let go. The title case is outside every room.
 
 ## The signs
 

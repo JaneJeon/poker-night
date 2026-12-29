@@ -14,16 +14,18 @@ function side(
   x: number,
   y: number,
   lying = false,
-  seed = 7
+  seed = 7,
+  touchable = false
 ) {
   const [c, b] = INK[k]
   const half = wide / 2
   const bow = lying ? 0 : wide * 0.13
-  let blocks = ''
-  let cuts = ''
+  const blocks: string[] = []
+  const cuts: string[] = []
   let turn = seed * 9
   let dice = seed * 7919 + 17
   for (let i = 0; i < n; i++) {
+    let marks = ''
     dice = (dice * 16807) % 2147483647
     turn = dice % 10 < 3 ? turn + (dice % 9) - 4 : (dice % 61) - 30
     if (turn > 30) turn -= 60
@@ -35,25 +37,35 @@ function side(
       const u = half + half * Math.sin((p * Math.PI) / 180)
       const v = half + half * Math.sin((q * Math.PI) / 180)
       const t = i * thick
-      blocks += lying
+      marks += lying
         ? `M${(x + t).toFixed(1)} ${(y + u).toFixed(1)}h${thick}V${(y + v).toFixed(1)}h${-thick}z`
         : `M${(x + u).toFixed(1)} ${(y + t - bow * Math.cos(p / 57.3)).toFixed(1)}L${(x + v).toFixed(1)} ${(y + t - bow * Math.cos(q / 57.3)).toFixed(1)}v${thick}L${(x + u).toFixed(1)} ${(y + t + thick - bow * Math.cos(p / 57.3)).toFixed(1)}z`
     }
-    cuts += lying
-      ? `M${x + i * thick} ${y}v${wide}`
-      : `M${x} ${(y + i * thick).toFixed(1)}a${half} ${bow} 0 0 1 ${wide} 0`
+    blocks.push(marks)
+    cuts.push(
+      lying
+        ? `M${x + i * thick} ${y}v${wide}`
+        : `M${x} ${(y + i * thick).toFixed(1)}a${half} ${bow} 0 0 1 ${wide} 0`
+    )
   }
-  const long = +(n * thick).toFixed(1)
-  const box = lying
-    ? `M${x} ${y}h${long}v${wide}h${-long}z`
-    : `M${x} ${y}a${half} ${bow} 0 0 1 ${wide} 0v${long}a${half} ${bow} 0 0 1 ${-wide} 0z`
-  const end = lying
-    ? ''
-    : `<use href="#chip" x="-50" y="-50" width="100" height="100" style="--c:${c};--n:${b}" transform="translate(${x + half} ${y + long}) scale(${wide / 100} ${(bow / 50).toFixed(3)})"/>`
-  return `<path d="${box}" fill="${c}"/><path d="${blocks}" fill="${b}"/><path d="${cuts}" fill="none" stroke="#000" stroke-opacity="${k === 'k' ? 0.6 : 0.3}" stroke-width=".8"/><path d="${box}" fill="url(#${lying ? 'along' : 'round'})"/>${end}`
+  const body = (from: number, to: number) => {
+    const long = +((to - from) * thick).toFixed(1)
+    const top = +(y + from * thick).toFixed(1)
+    const box = lying
+      ? `M${x} ${y}h${long}v${wide}h${-long}z`
+      : `M${x} ${top}a${half} ${bow} 0 0 1 ${wide} 0v${long}a${half} ${bow} 0 0 1 ${-wide} 0z`
+    return `<path d="${box}" fill="${c}"/><path d="${blocks.slice(from, to).join('')}" fill="${b}"/><path d="${cuts.slice(from, to).join('')}" fill="none" stroke="#000" stroke-opacity="${k === 'k' ? 0.6 : 0.3}" stroke-width=".8"/><path d="${box}" fill="url(#${lying ? 'along' : 'round'})"/>`
+  }
+  const face = (at: number) =>
+    lying
+      ? ''
+      : `<use href="#chip" x="-50" y="-50" width="100" height="100" style="--c:${c};--n:${b}" transform="translate(${x + half} ${+(y + at * thick).toFixed(1)}) scale(${wide / 100} ${(bow / 50).toFixed(3)})"/>`
+  if (!touchable) return body(0, n) + face(n)
+  // The same edge and face of the front chip, in its own group so it can leave the row.
+  return `<g data-case-row>${body(0, n - 1)}<g data-case-face>${face(n - 1)}</g><g data-case-item="chip">${body(n - 1, n)}${face(n)}<rect x="${x}" y="${y + (n - 5) * thick}" width="${wide}" height="${5 * thick + bow}" fill="transparent"/></g></g>`
 }
 // The front door is the family's own case, open: black, blue, green, the cards, red, white, white.
-export function caseIllustration() {
+export function caseIllustration(touchable = false) {
   const deck = `<g transform="translate(154 63) rotate(-3) scale(.97)"><rect width="80" height="121" rx="4.4" y="1" fill="#c9c8c1"/><path d="M1 117h78M1 119.4h78" stroke="#8f8e88" stroke-width=".5"/><clipPath id="corner"><rect width="80" height="112" rx="4.4"/></clipPath><rect width="80" height="112.6" rx="4.4" fill="#fff"/><g clip-path="url(#corner)"><svg width="80" height="112" viewBox="0 0 100 140"><use href="#back"/></svg></g></g>`
   const rivet = (x: number, y: number) =>
     `<circle cx="${x}" cy="${y}" r="3.9" fill="url(#rivet)"/>`
@@ -84,8 +96,10 @@ export function caseIllustration() {
   const cap = `<path d="M0 206H21l6 49H0z" fill="url(#chrome)" stroke="#7f868d" stroke-width=".6"/>${rivet(13, 230)}`
   const tie =
     'fill="none" stroke-linecap="round" stroke="#f6f5ee" stroke-width="2"'
+  const row = (kind: string, x: number, seed: number) =>
+    side(kind, 40, 4.1, 43, x, 24, false, seed, touchable)
   return `<svg class="open" viewBox="0 0 390 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${caseHardware}<filter id="soft" x="-20%" y="-20%" width="140%" height="150%"><feGaussianBlur stdDeviation="3.2"/></filter>
-    ${side('k', 40, 4.1, 43, 11, 24, false, 3)}${side('b', 40, 4.1, 43, 58, 24, false, 8)}${side('g', 40, 4.1, 43, 105, 24, false, 5)}${deck}${side('r', 40, 4.1, 43, 242, 24, false, 4)}${side('w', 40, 4.1, 43, 289, 24, false, 9)}${side('w', 40, 4.1, 43, 336, 24, false, 2)}
+    ${row('k', 11, 3)}${row('b', 58, 8)}${row('g', 105, 5)}${touchable ? `<g data-case-item="deck">${deck}</g>` : deck}${row('r', 242, 4)}${row('w', 289, 9)}${row('w', 336, 2)}
     <g filter="url(#soft)" fill="none" stroke="#0b0c10" stroke-opacity=".34"><path d="M0 256H390" stroke-width="7"/><path d="${grip}" stroke-width="11" transform="translate(4 8)"/><path d="${loop(66)}${loop(324)}" stroke-width="4" transform="translate(3 5)"/><ellipse rx="19" ry="26" transform="translate(287 311) rotate(-16)" fill="#0b0c10" fill-opacity=".34"/></g>
     <rect y="206" width="390" height="50" fill="url(#alu)"/><rect y="220" width="390" height="20" fill="url(#bead)"/>${cap}<g transform="translate(390) scale(-1 1)">${cap}</g>
     ${latch(66)}${latch(324)}<path d="M270.4 286.6C265 275 253 265 239 267" ${tie}/><g fill="none" stroke-linejoin="round">${tube(grip, 12.5)}</g>${mount(147)}${mount(243)}
