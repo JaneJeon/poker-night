@@ -16,6 +16,8 @@ This page holds only breaks that were read off the code on `master` and that no 
 
 5. **A drag can reveal chips that are still on their way to another person.** When the outline of an exchange is drawn anew, the arriving chips can appear in the stacks as well as in the air. With reduced motion, the new drawing can end their fade before they arrive. Breaks `chip.one-place`, `chip.moves-from-where-it-is` and `number.counts-its-place`. The candidate keeps each animation on its chip through preview and table redraws. The three-client test covers both motion modes, partial arrivals, interruption, and release. Released through #85 after the hosted checks passed; no family-room test was performed.
 
+6. **A player can be unable to make a legal raise when change is still available.** When a paid allocation is incomplete, its unassigned chips are not all loose. The server checks the last-resort change rule if the loose heap cannot supply the exchange. A new quote cannot take those chips as ordinary heap change. Breaks `owe.short-of-a-colour` and `exchange.bet-spot-only-as-last-resort`. The local correction is checked against the 20,000-hand sequence that exposed the failure. Live verification remains open.
+
 ## Not looked at on `master`
 
 The expectations were written from stills of 29 December and from the model. Since then the table got fixed places and rooms. Nobody has compared the lines below with `master`:

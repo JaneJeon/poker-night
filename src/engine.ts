@@ -449,8 +449,14 @@ function offer(t: Table, id: string, k: number, who: string): Change | null {
   const nobodyElse =
     pile && !t.players.some(q => q.id !== id && gives(q.has, k))
   const paid = pile ? splitBets(t.hand!) : null
-  const get = gives(paid ? paid.left : stacks(t, who), k)
-  if (get) return !paid || paid.complete ? { k, who, give, get } : null
+  // A partial allocation still contains chips belonging to paid bets. It cannot
+  // authorize ordinary loose change, even if those chips could make the amount.
+  const get = paid
+    ? paid.complete
+      ? gives(paid.left, k)
+      : null
+    : gives(stacks(t, who), k)
+  if (get) return { k, who, give, get }
   const fromBets = nobodyElse ? gives(t.hand!.pot, k) : null
   return (
     fromBets && {

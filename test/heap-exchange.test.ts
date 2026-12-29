@@ -156,3 +156,137 @@ test('exchange.not-possible-goes-back: an incomplete old allocation cannot autho
   ).toThrow('none')
   expect(room.text()).toBe(saved)
 })
+
+// Round 1, hand 3970 of the 20,000-hand seed. p775 has just changed a black.
+// The old legacy last-resort swap leaves two paid amounts without a complete
+// decomposition, so the apparent remaining 18 whites cannot form a loose quote.
+function incompleteRoundOne() {
+  const room = roomWith([4, 8, 20], [4, 8, 20], [4, 8, 20])
+  const t = room.t
+  E.deal(t, () => 0, 0, '0', ['0', '1', '2'])
+  const h = t.hand!
+  for (const s of h.seats) E.pick(t, s.id, s.down.slice(0, 2))
+  E.nextCard(t)
+  expect(h.seats.map(s => s.id)).toEqual(['0', '1', '2'])
+  const holdings: E.Chips[] = [
+    [1, 0, 3],
+    [3, 1, 7],
+    [2, 7, 0]
+  ]
+  const puts: E.Chips[] = [
+    [0, 15, 32],
+    [0, 17, 13],
+    [0, 14, 2]
+  ]
+  const amounts = [182, 183, 142]
+  for (const [i, s] of h.seats.entries()) {
+    Object.assign(E.player(t, s.id), {
+      has: holdings[i],
+      chips: E.worth(holdings[i])
+    })
+    Object.assign(s, { bet: amounts[i], paid: amounts[i] + 1, put: puts[i] })
+  }
+  Object.assign(h, { turn: 2, high: 183, pot: [6, 16, 50] })
+  expect(E.total(t)).toEqual([12, 24, 60])
+  return room
+}
+
+test('exchange.bet-spot-only-as-last-resort: an incomplete split does not block the legacy change needed to raise', () => {
+  const room = incompleteRoundOne()
+  const t = room.t
+  const h = t.hand!
+  expect(E.splitBets(h)).toEqual({
+    left: [6, 1, 18],
+    side: { '0': [0, 15, 32] },
+    complete: false
+  })
+  expect(E.options(t, '2')).toMatchObject({ min: 184, max: 234 })
+  expect(E.exact(E.player(t, '2').has, 45, false)).toBeNull()
+  // Nobody else holds ten whites. The fallback is explicitly bet funded,
+  // and the old primitive command remains compatible with the old page.
+  expect(E.needs(t, '2', 45, false)).toEqual({
+    k: 1,
+    who: 'pot',
+    give: [0, 1, 0],
+    get: [0, 0, 10],
+    fromBets: true,
+    canQuote: false
+  })
+  const before = room.text()
+  const quote = {
+    t: 'exchange',
+    from: '2',
+    seq: 0,
+    with: 'pot',
+    c: [0, 1, 0],
+    back: [0, 0, 10],
+    no: h.no,
+    i: 'red'
+  }
+  // Neither an ordinary quoted exchange nor an unrepresentable bet-funded quote is allowed.
+  expect(() => room.take('2', quote)).toThrow('none')
+  expect(() => room.take('2', { ...quote, fromBets: true })).toThrow('none')
+  expect(room.text()).toBe(before)
+  expect(
+    room.take('2', { t: 'swap', k: 1, with: 'pot', i: 'legacy-red' })
+  ).toBe(true)
+  expect(E.needs(t, '2', 45, false)).toBeNull()
+  expect(E.exact(E.player(t, '2').has, 45, false)).toEqual([0, 4, 5])
+  room.take('2', { t: 'act', move: { k: 'raise', to: 187 }, no: h.no, n: h.n })
+  expect(h.did).toMatchObject({
+    k: 'raise',
+    bet: 187,
+    c: [0, 4, 5],
+    back: [0, 0, 0]
+  })
+  expect(E.splitBets(h).complete).toBe(true)
+  expect(E.total(t)).toEqual([12, 24, 60])
+})
+
+test('exchange.bet-spot-only-as-last-resort: an explicit legal fallback can restore a complete split', () => {
+  const room = incompleteRoundOne()
+  const t = room.t
+  const h = t.hand!
+  expect(E.changer(t, '2', 0)).toEqual({
+    k: 0,
+    who: 'pot',
+    give: [1, 0, 0],
+    get: [0, 5, 0],
+    fromBets: true
+  })
+  const black = {
+    t: 'exchange',
+    from: '2',
+    seq: 0,
+    with: 'pot',
+    c: [1, 0, 0],
+    back: [0, 5, 0],
+    no: h.no,
+    i: 'black',
+    fromBets: true
+  }
+  expect(room.take('2', black)).toBe(true)
+  expect(E.splitBets(h).complete).toBe(true)
+  expect(E.needs(t, '2', 45, false)).toEqual({
+    k: 1,
+    who: 'pot',
+    give: [0, 1, 0],
+    get: [0, 0, 10],
+    fromBets: true
+  })
+  const red = { ...black, seq: 1, c: [0, 1, 0], back: [0, 0, 10], i: 'red' }
+  expect(room.take('2', red)).toBe(true)
+  expect(E.splitBets(h).complete).toBe(true)
+  const saved = room.text()
+  expect(room.take('2', red)).toBe(false)
+  expect(() => room.take('2', black)).toThrow('late')
+  expect(room.text()).toBe(saved)
+  room.take('2', { t: 'act', move: { k: 'raise', to: 187 }, no: h.no, n: h.n })
+  expect(h.did).toMatchObject({
+    k: 'raise',
+    bet: 187,
+    c: [0, 4, 5],
+    back: [0, 0, 0]
+  })
+  expect(E.total(t)).toEqual([12, 24, 60])
+})
