@@ -206,10 +206,8 @@ export function deal(t: Table, rng: Rng, now = 0, by?: string) {
   must(!playing(t), 'busy')
   const inn = t.players.filter(p => t.in.includes(p.id))
   must(inn.length >= 2, 'few')
-  // The last winner deals. If they left or are out of chips, it passes clockwise. For the first hand of an evening it's
-  // whoever takes the deck.
-  let from = t.players.findIndex(p => p.id === t.dealer)
-  if (from < 0) from = t.players.findIndex(p => p.id === by && t.in.includes(p.id))
+  // The last winner deals. If they left or are out of chips, it passes clockwise.
+  let from = t.players.findIndex(p => p.id === (by ?? t.dealer))
   if (from < 0) from = t.players.indexOf(inn[rng(inn.length)])
   const around = [...t.players.slice(from), ...t.players.slice(0, from)].filter(p => inn.includes(p))
   const deck = Array.from({ length: 52 }, (_, i) => i)

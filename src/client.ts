@@ -325,8 +325,9 @@ export function client() {
       <div class="hand"><ul class="cards ${open ? 'open' : ''}"${best && open ? ` aria-label="${esc(T.hand(best))}"` : ''} style="--us:${s ? Math.max(0, s.up.length + (open ? s.down.length : 0) - 1) : 0};--bs:${s && !open ? s.hidden - (s.up.length ? 0 : 1) : 0};--k:${end?.cuts ?? 0}">${cards}</ul></div></article>`
   }
 
-  // The deck: a thick block of cards. It lies with whoever deals, all through the hand, and then with whoever won.
-  const dealing = () => (!S.hand && S.deal ? S.me : S.dealer && (S.hand || !S.players.find((p: Any) => p.id === S.dealer)?.away) ? S.dealer : null)
+  // The deck: a thick block of cards. It lies with whoever deals, from the moment there is anyone at the table, all through
+  // the hand, and then with whoever won.
+  const dealing = () => S.dealer
   const deck = `<i class="deck" data-k="deck" aria-hidden="true"><svg viewBox="0 0 122 170"><path d="M6 144L20 166H118V24L104 6V140Z" fill="#e9e8e1"/>${Array.from({ length: 9 }, (_, i) => `<path d="M${5 + i * 1.7} ${142 + i * 2.6}H${103 + i * 1.7}V${8 + i * 2.2}" fill="none" stroke="#8d8c84" stroke-width=".8"/>`).join('')}<path d="M4 140L18.500 166.500H118.500V22L103 4" fill="none" stroke="#17181c" stroke-opacity=".5" stroke-width="1"/><svg x="2" y="2" width="102" height="142.800" viewBox="0 0 100 140"><rect width="100" height="140" rx="5" fill="#fff"/><use href="#back"/></svg></svg></i>`.replace(/(\.\d*?[1-9])0+(?=\D)/g, '$1')
   // The family's case, open, from above: black, blue, green, the cards, red, white, white.
   const rolls: [string, string, number][] = [['#26272d', '#ebe8dc', 9], ['#1f3f94', '#ebe8dc', 21], ['#1d7a45', '#ebe8dc', 33], ['#ad2330', '#ebe8dc', 61], ['#ebe8dc', '#25347c', 73], ['#ebe8dc', '#25347c', 85]]
@@ -550,6 +551,7 @@ export function client() {
     const src = [...(from.chips ?? [])].reverse(), dst = (to.chips ?? []).filter((c: Any) => fresh.has(c.e))
     const pick = (l: Any[], k: string) => { const i = l.findIndex(c => c.k === k); return i < 0 ? null : l.splice(i, 1)[0] }
     const near = to.chips?.at(-1)?.w || from.chips?.at(-1)?.w || 24, few = n < 7
+    let first = Infinity
     kinds.slice(0, 48).forEach((k, i) => {
       const a = (o.from?.k === k && i < o.from.n ? o.from : null) ?? pick(src, k) ?? { ...from.at, w: from.at.fix ?? near }, b = pick(dst, k), z = b ?? { ...((to.chips ?? []).filter((c: Any) => c.k === k).at(-1) ?? to.at), w: to.at.fix ?? near }
       const far = Math.hypot(z.x - a.x, z.y - a.y), ms = (o.own ? Math.min(300, 170 + far * 0.4) : Math.min(560, 400 + far * 0.4)) * (o.slow ?? 1), delay = (o.wait ?? 0) + i * (o.gap ?? (few ? 70 : 26))
@@ -564,11 +566,10 @@ export function client() {
         const shade = b.e.parentNode.firstElementChild // a new stack has no shadow until its first chip is down
         if (fresh.delete(shade)) hide(shade, delay + ms)
       }
-      landed = Math.max(landed, delay + ms)
+      landed = Math.max(landed, delay + ms); first = Math.min(first, delay + ms)
       if (few) clack(delay + ms, 0.95)
     })
-    // A handful of chips makes one sound, the way a real handful does, and not a row of clicks.
-    if (!few) rake((o.wait ?? 0) + 150)
+    if (!few) clatter(first, landed, n)
   }
   // Chips set down out of the case, one on another.
   function drop(chips: Any[], wait = 0) {
@@ -577,7 +578,7 @@ export function client() {
       const at = wait + i * 26, ms = at + 190
       move(e, [{ opacity: 0, translate: '0 -46px' }, { opacity: 0, translate: '0 -46px', offset: at / ms }, { opacity: 1, offset: Math.min(0.99, (at + 40) / ms) }, { opacity: 1, translate: '0 0' }], { duration: ms, easing: 'linear' })
     })
-    if (l.length) rake(wait + 60)
+    if (l.length) clatter(wait + 190, wait + 190 + l.length * 26, l.length)
   }
   // Cards going back, face down, to whoever has the deck.
   function muck(cards: Any[], to: Any) {
@@ -798,7 +799,10 @@ export function client() {
     sound(any(8), ms, loud * 0.5)
   }
   const flick = (ms: number) => sound(8 + any(4), ms, 0.32), riffle = (ms: number) => sound(12, ms, 0.4, 1)
-  const knock = (ms: number, second = 0) => sound(16 + second, ms, 0.8), rake = (ms: number) => (any(2) ? sound(18, ms, 0.5, 0.95) : sound(22, ms, 0.5, 0.7))
+  const knock = (ms: number, second = 0) => sound(16 + second, ms, 0.8)
+  // A handful set down is a few chips knocking against each other as they land, quick and uneven, and the last one settles
+  // it. (There used to be a recording of chips being handled here. It began with half a second of rustling: a whoosh.)
+  const clatter = (from: number, to: number, n: number) => { const k = Math.min(7, Math.max(3, Math.round(Math.sqrt(n) * 1.5))), long = Math.max(to - from, k * 48); for (let i = 0; i < k; i++) clack(from + long * (i / (k - 1)) ** 0.8 + any(16), i === k - 1 ? 0.95 : 0.5 + Math.random() * 0.25) }
 
   // ------------------------------------------------------------------ keeping a human pace
   // At a table one thing happens at a time: someone acts, everyone sees it, and only then is it the next

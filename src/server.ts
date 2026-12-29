@@ -61,14 +61,20 @@ class Room {
     if (h.showing) return h.seats.filter(s => !s.folded && !h.showing!.includes(s.id)).map(s => s.id)
     return h.street === 0 ? h.seats.filter(s => !s.folded && !s.pick).map(s => s.id) : [h.seats[h.turn].id]
   }
-  // The winner deals, once at least two people have put their white in. If the winner is gone or sitting out,
-  // anyone who is in may.
+  // Who has the deck. During a hand that's whoever dealt it. Between hands it's the last winner, and before the first hand
+  // whoever sat down first. If they aren't there, it's the next person clockwise who is.
+  keeper(): string | null {
+    const { t } = this
+    if (E.playing(t)) return t.dealer
+    const at = Math.max(0, t.players.findIndex(p => p.id === t.dealer)), around = [...t.players.slice(at), ...t.players.slice(0, at)]
+    return (around.find(p => !p.away && this.online(p.id)) ?? around[0])?.id ?? null
+  }
+  // They deal once at least two people have put their white in.
   mayDeal(me: string | null) {
-    const { t } = this, d = t.players.find(p => p.id === t.dealer), h = t.hand
+    const { t } = this, h = t.hand
     // During a hand the same person deals every card, even after folding. If their phone is gone, anyone playing can.
     if (E.playing(t)) return !!h!.due && !!me && (me === t.dealer || (!this.online(t.dealer!) && h!.seats.some(s => s.id === me)))
-    if ( t.in.length < 2 || !me || !t.in.includes(me)) return false
-    return !d || d.id === me || !this.online(d.id) || (d.away && !t.in.includes(d.id))
+    return t.in.length > 1 && !!me && t.in.includes(me) && me === this.keeper()
   }
   // A phone that locks or loses its signal goes silent long before its connection closes, and the others should know.
   there: Record<string, boolean> = {}
@@ -86,7 +92,7 @@ class Room {
   send(s: Socket) {
     const me = this.owners[s.data.token] ?? null, now = Date.now()
     s.send(JSON.stringify({
-      ...E.view(this.t, me, this.online), me, practice: this.practice, was: me ? null : this.before[s.data.token] ?? null,
+      ...E.view(this.t, me, this.online), dealer: this.keeper(), me, practice: this.practice, was: me ? null : this.before[s.data.token] ?? null,
       // Milliseconds from now, so nobody's clock has to be right.
       skipIn: Object.fromEntries(this.waitingOn().filter(p => p !== me && !this.online(p)).map(p => [p, Math.max(0, GONE - this.goneFor(p))])),
       deal: this.mayDeal(me),
@@ -122,9 +128,9 @@ class Room {
     if (!E.playing(t)) {
       // Between hands they wait for you. Once your white is in, theirs follow, and if one of them won, it deals.
       if (!t.players.some(p => !this.isBot(p.id) && t.in.includes(p.id))) return
-      const next = t.players.find(p => this.isBot(p.id) && !t.in.includes(p.id)), d = t.players.find(p => p.id === t.dealer)
+      const next = t.players.find(p => this.isBot(p.id) && !t.in.includes(p.id)), d = this.keeper()
       if (next) soon(600 + rng(500), () => { if (next.chips < 1) E.restack(t, next.id); fit(t, next.id, E.ANTE); E.ante(t, next.id) })
-      else if (d && this.isBot(d.id)) soon(1700, () => E.deal(t, rng, Date.now()))
+      else if (d && this.isBot(d)) soon(2200, () => E.deal(t, rng, Date.now(), d))
       return
     }
     // Long enough to see the last bet lie there before the next card comes.
