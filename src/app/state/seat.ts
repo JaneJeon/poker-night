@@ -21,14 +21,24 @@ export function takeSeat(join: (hears: Hears) => Talk): Seat {
     table,
     arrive() {
       const seen = gestures(store)
+      let recovering = false
+      function lookAway() {
+        if (document.hidden) table.muteQueued()
+      }
+      document.addEventListener('visibilitychange', lookAway)
       const joined = join({
         said: said => {
           seen.hear(said)
-          table.hear(said, !document.hidden)
+          table.hear(said, !document.hidden && !recovering)
+          if (recovering) store.setState({ soundPaused: false })
+          recovering = false
         },
         refused: table.refuse,
         glimpse: seen.glimpse,
         forgetGlimpses: () => {
+          recovering = true
+          table.muteQueued()
+          store.setState({ soundPaused: true })
           seen.clear()
           lowerPeek(store)
         }
@@ -36,6 +46,7 @@ export function takeSeat(join: (hears: Hears) => Talk): Seat {
       const stop = seen.publish(joined)
       talk = joined
       return () => {
+        document.removeEventListener('visibilitychange', lookAway)
         stop()
         seen.clear()
         lowerPeek(store)

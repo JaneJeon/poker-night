@@ -48,7 +48,13 @@ export function dropChips(hands: Hands, place = placeOf(hands)) {
       return table.move(letGo(things, me), GOES_BACK, { ...LET_GO })
     case 'nothing': {
       const why = offer.does === 'nothing' ? offer.why : null
-      return table.move(letGo(things, me), GOES_BACK, { ...LET_GO, why })
+      return table.move(
+        letGo(things, me),
+        GOES_BACK,
+        { ...LET_GO, why },
+        [],
+        true
+      )
     }
   }
   if (offer.does === 'bet') {
@@ -138,18 +144,26 @@ export function dropCard({ table, layout }: Hands) {
     })
     .filter(({ far }) => far < held.width * 0.7)
     .sort((a, b) => a.far - b.far)[0]
-  putCard({ table }, s, card, near?.spot ?? null, near ? SETTLES : GOES_BACK)
+  putCard(
+    { table },
+    s,
+    card,
+    near?.spot ?? null,
+    near ? SETTLES : GOES_BACK,
+    !near && card.place !== 'spots'
+  )
 }
 function putCard(
   { table }: Pick<Hands, 'table'>,
   s: TableState,
   card: Card,
   spot: number | null,
-  ms: number
+  ms: number,
+  silent = false
 ) {
   const things =
     spot === null
       ? moveCard(s.things, card.id, `hand:${s.table!.me!}`, ownPlace(s, card))
       : moveCard(s.things, card.id, 'spots', spot)
-  table.move(things, ms, { ...LET_GO }, [card.id])
+  table.move(things, ms, { ...LET_GO }, [card.id], silent)
 }

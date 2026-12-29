@@ -16,6 +16,8 @@ This page holds only breaks that were read off the code on `master` and that no 
 
 ## React preview
 
+- `sound.on-landing`, `sound.not-afterwards`: the React candidate uses the recorded table sounds on physical contacts and suppresses refused, interrupted and reconstructed moves. An optimistic drop that has already landed before the table confirms it stays silent locally. The accepted exchange and stack recovery paths still need to be checked together with sound. Live verification remains open.
+
 - `free.chips-to-case`: the React table shows the exchanges before the chips return to the case when the remaining paid bets and won heaps keep their chips. If the server changes a paid bet or an uncollected won heap when freeing a place, that sequence still needs work.
 - `title.case-can-be-touched`: the candidate fixes the title case's missing drag. The built preview was checked with a phone-sized finger gesture and a laptop mouse. Live verification remains open.
 

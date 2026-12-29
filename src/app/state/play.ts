@@ -19,10 +19,13 @@ export interface PlayedTable {
     things: Things,
     ms: number,
     more?: Partial<TableState>,
-    released?: string[]
+    released?: string[],
+    silent?: boolean
   ) => void
   /** Forgets everything that was still to come. */
   stop: () => void
+  /** Forget the sounds of steps already in progress or waiting to be shown. */
+  muteQueued: () => void
 }
 
 export function createTable(): PlayedTable {
@@ -31,6 +34,8 @@ export function createTable(): PlayedTable {
   const timers = new Set<ReturnType<typeof setTimeout>>()
   let newest: Said | null = null
   let playing = false
+  let activeStep: Step | null = null
+  const mutedSteps = new WeakSet<Step>()
 
   function after(ms: number, then: () => void) {
     const timer = setTimeout(() => {
@@ -44,7 +49,8 @@ export function createTable(): PlayedTable {
     timers.clear()
     waiting.length = 0
     playing = false
-    store.setState({ trips: new Map() })
+    activeStep = null
+    store.setState(s => ({ trips: new Map(), soundEpoch: s.soundEpoch + 1 }))
   }
 
   /** Sets things off, and marks each as landed when it is. Says how long that takes altogether. */
@@ -70,11 +76,20 @@ export function createTable(): PlayedTable {
 
   function next() {
     const step = waiting.shift()
+    activeStep = step ?? null
     playing = !!step
     if (step) begin(step, happen(store.getState().things, step.table, step.act))
   }
   function begin(step: Step, [now, ...later]: Settled[]) {
-    const rest = send(now.things, trips(now.moved, now.act), {
+    const looking = step.act === 'look'
+    const muted = looking || mutedSteps.has(step)
+    const going = trips(now.moved, now.act)
+    if (muted)
+      for (const [id, trip] of going)
+        going.set(id, { ...trip, sound: 'silent' })
+    const rest = send(now.things, going, {
+      soundAct: muted ? null : step.act,
+      ...(looking ? { soundEpoch: store.getState().soundEpoch + 1 } : {}),
       table: step.table,
       quiet: step.quiet || later.length > 0
     })
@@ -86,6 +101,11 @@ export function createTable(): PlayedTable {
   return {
     store,
     stop,
+    muteQueued() {
+      if (activeStep) mutedSteps.add(activeStep)
+      for (const step of waiting) mutedSteps.add(step)
+      store.setState(s => ({ soundEpoch: s.soundEpoch + 1 }))
+    },
     hear(said, looking = true) {
       if (!looking) stop()
       waiting.push(...steps(looking ? newest : null, said))
@@ -99,10 +119,25 @@ export function createTable(): PlayedTable {
       const back = settle(things, table, 'refused')
       send(back.things, trips(back.moved, 'refused'), { said: false })
     },
-    move(things, ms, more = {}, released = []) {
+    move(things, ms, more = {}, released = [], silent = false) {
       const next = new Map(things.map(t => [t.id, t]))
       const moved = movedBetween(store.getState().things, next).map(m => m.id)
-      const trip: Trip = { delay: 0, ms }
+      const state = store.getState()
+      const pending =
+        more.said ||
+        state.said ||
+        moved.some(id => {
+          const before = state.things.find(t => t.id === id)
+          return (
+            before?.place.startsWith('won:') &&
+            next.get(id)?.place.startsWith('stacks:')
+          )
+        })
+      const trip: Trip = {
+        delay: 0,
+        ms,
+        ...(silent ? { sound: 'silent' } : pending ? { sound: 'pending' } : {})
+      }
       const going = new Map([...moved, ...released].map(id => [id, trip]))
       send(things, going, more)
     }
