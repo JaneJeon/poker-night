@@ -131,6 +131,9 @@ jobs:
           - name: Four people at a mixed table
             tests: four-person-evening
             minutes: 6
+          - name: Entering, leaving, and ending a room
+            tests: title-case react-room-lifecycle
+            minutes: 6
     services:
       redis: *redis
     env:
