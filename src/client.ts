@@ -6,6 +6,7 @@ import cuts from '../art/cuts.json'
 import recordings from '../art/tape.mp3'
 import { CASE, exact, NONE, plus, SWAPS, worth, type Chips as Mix } from './engine.ts'
 import { open as playAlone } from './solo.ts'
+import { readGrip } from './grip.ts'
 
 export function client() {
   type Any = any
@@ -332,7 +333,7 @@ export function client() {
   const tag = (b: Any) => (b.cat < 4 || b.cat === 7 || lang === 'ko' ? T.hand(b) : T.list[b.cat === 8 && b.run === 'top' ? 0 : 9 - b.cat])
   const who = (id: string) => { const p = S.players.find((p: Any) => p.id === id); return p ? nm(p) : '' }
   const btn = (act: string, label: string, cls = '', arg = '', off = false) =>
-    `<button data-k="${act}${arg}" class="${cls}" data-do="${act}" data-arg="${esc(arg)}"${off || ((ui.sent || lost()) && !/^(sheet|ask|other|invite|leave|stay|fresh|room|solo|hands)$/.test(act)) ? ' disabled' : ''}>${label}</button>`
+    `<button data-k="${act}${arg}" class="${cls}" data-do="${act}" data-arg="${esc(arg)}"${off || (S && lost() && !ANYTIME.test(act)) ? ' aria-disabled="true"' : ''}>${label}</button>`
 
   // Once hands are compared, the five that count lie together and the other two are pushed aside.
   // They're laid out the way people do it: pairs and threes first, then from high to low.
@@ -516,7 +517,7 @@ export function client() {
     // What you let go of over somebody or over the pile is on its way. It's theirs as soon as your chips say so.
     // And what you still hold goes home first when your own chips change under you, or when it was a bet and your turn is over.
     const h0 = ui.hand
-    if (h0 && (h0.has.join() !== me.has.join() || (h0.done && now > h0.until) || (h0.front && !h0.done && !o))) { ui.hand = null; if (grip?.kind === 'chip' || grip?.kind === 'fore') { clearTimeout(grip.timer); grip = null; flag('') } }
+    if (h0 && (h0.has.join() !== me.has.join() || (h0.done && now > h0.until) || (h0.front && !h0.done && !o))) { ui.hand = null; if (grip?.kind === 'chip' || grip?.kind === 'fore') { grip = null; flag('') } }
     if (o && ui.had !== me.has.join() && Object.keys(both(ui.out, ui.lift)).some(k => both(ui.out, ui.lift)[k] > Math.min(HIGH10, me.has[KINDS.indexOf(k[0])] - +k.slice(1) * HIGH10))) Object.assign(ui, { bag: NONE, lift: {}, out: {}, fore: NONE, x: 0 })
     ui.had = me.has.join()
     if (!picking && ui.card) ui.card = null
@@ -525,7 +526,7 @@ export function client() {
     const late = Object.keys(S.skipIn).find(id => S.skipIn[id] <= now)
     const skip = (id: string) => { const x = h.seats.find((s: Any) => s.id === id); return btn('skip', esc(ui.skip === id ? T.again(who(id), h.street && x.bet === h.high) : T.skip(who(id))), 'go', id) }
     // `say` is the one line that says it in words. The buttons below are only ever buttons.
-    let status = '', keys = '', say = '', hint = '', need = '', calling = false, gap = ''
+    let status = '', keys = '', say = '', hint = '', need = '', calling = false, gap = false
     // Who everyone is waiting for is there to see: an empty spot, cards still in the hand, the deck. Only when it takes a while
     // is it said in words as well.
     const slow = now - ui.quiet > 7000, all = (f: (p: Any) => boolean) => S.players.filter(f).map((p: Any) => esc(nm(p))).join(', ')
@@ -557,7 +558,7 @@ export function client() {
       // Only what you could say right now, and each always in the same place: fold on the left, what goes on in the middle, all in
       // on the right. You can fold even when it costs nothing to stay: then nobody ever sees your cards.
       const raise = ui.x > o.call, sum = s.bet + ui.x, first1 = S.changes?.[me.has[1] ? 1 : 0] ?? S.changes?.[1] ?? S.changes?.[0]
-      if (o.call > worth(ui.fore)) gap = 'fill'
+      if (o.call > worth(ui.fore)) gap = true
       keys = btn('fold', T.fold, 'no left')
         // Call says what it costs you, which is what the empty spots show. A raise says what it's raised to, as people do.
         + (raise ? btn('raise', me.chips === ui.x ? `${T.allin} ${ui.x}${U}` : h.high ? T.raiseTo(sum + U, h.high + U, sum - h.high + U) : T.betGo(sum + U), 'go') : o.check && !ui.x ? btn('check', T.check, 'go') : o.call && !exact(me.has, o.call, black()) && first1 ? change(first1) : btn('call', `${o.call === me.chips ? T.allin : T.call} ${o.call}${U}`, 'go'))
@@ -577,7 +578,8 @@ export function client() {
     ui.asked = asked0; ui.owe = wide.matches ? 0 : owe
     if ((owe > 0 && !wide.matches) || worth(put0)) need = laid(put0, asked0, Math.max(ui.owe, worth(put0)))
     // Something just couldn't be done, and this says why, until you touch something else.
-    if (ui.why) hint = `<b class="why">${ui.why}</b>`
+    const why = ui.why || (ui.err === 'net' ? T.noNet : '')
+    if (why) hint = `<b class="why">${why}</b>`
     if (lost()) { say = T.lost; hint = ''; keys = ''; need = ''; calling = false }
 
     const shown = over ? over.shown.includes(S.me) : h?.faceUp, end = best ? told([...s.up, ...s.down], S.me) : null
@@ -598,7 +600,7 @@ export function client() {
     return `<main class="cloth n${around.length} ${dead ? 'dead' : ''} ${choosing ? 'choosing' : over ? 'done' : ''}">${strip()}${rivals}${middle(status)}
       <section data-k="me" class="patch me">
         <div class="lane" data-k="lane"><p class="say ${calling ? '' : 'calm'}" data-k="say">${say || mine0 || first(s, h) ? `<span class="by">${first(s, h) ? starts() : ''}${say ? `<b>${say}</b>` : mine0}</span>` : ''}${hint ? `<small>${hint}</small>` : ''}</p>
-          <div class="spot" data-k="spot">${res}${need ? `<div class="need0 fore" data-k="need" data-do="${gap || 'wait'}">${need}</div>` : ''}</div></div>
+          <div class="spot" data-k="spot">${res}${need ? `<div class="need0 fore" data-k="need"${gap ? ' data-do="fill"' : ''}>${need}</div>` : ''}</div></div>
         <div class="hand" data-k="hand">${(choosing ? `<ul class="cards fan" data-k="fan">${s.down.map((c: number, i: number, l: Any) => (ui.sel.includes(c) ? `<li class="hole" data-k="h${i}" style="--f:${i - (l.length - 1) / 2}"></li>` : inHand(c, i - (l.length - 1) / 2, leaves(S.me, true)(i, 3)))).join('')}</ul>` : '') + (open ? `<ul class="cards ${kept.length || choosing ? 'pub' : 'all'} ${end ? 'told' : ''}" data-k="pub"${best ? ` aria-label="${esc(T.hand(best))}"` : ''}>${open}</ul>` : '') + (kept.length ? `<div class="kept" data-k="kept"><ul class="cards sec ${kept.length < 3 ? 'two' : ''} ${faced ? 'faced' : ''} ${end ? 'told' : ''}" data-k="sec">${kept.join('')}</ul>${faced || !down.some((c: Any) => c != null) ? '' : `<button class="touch" data-k="touch" data-do="peek" aria-pressed="${!!ui.up}" aria-label="${ui.up ? down.filter((c: Any) => c != null).map((c: number) => T.card(R[c >> 2], T.suitName[c & 3])).join(', ') : T.peek}"></button>`}</div>` : '')}</div>
         <div class="purse" data-k="purse"><div class="stock" data-k="stock" style="${shape(me.chips || !between() ? has1 : [4, 8, 20], most)}">${me.chips || !between() ? stock(has1, ui.lift, true, NONE, HIGH10, gone1) : EMPTY()}</div>${worth(stays) ? `<i class="cnt n" data-k="n">${worth(stays)}</i>` : !me.chips && between() ? `<i class="cnt" data-k="n0">${T.broke}</i>` : ''}</div>
         ${dealing() === S.me ? (S.deal && deckReady() ? deck.replace('<i class="deck"', `<button class="deck soon" data-do="deal" aria-label="${T.deal}"`).replace(/<\/i>$/, '</button>') : deck) : ''}</section>
@@ -634,11 +636,11 @@ export function client() {
     try {
       // Whoever isn't here is most likely the one who's standing there now, with another phone or another browser. So that's asked first.
       const all = others(), full = S.players.length > 3, gone = S.players.filter((p: Any) => !p.on || p.id === S.was), asked = gone.filter((p: Any) => p.id === ui.claim), who = asked.length ? asked : gone
-      const err = lost() ? T.lost : ({ taken: T.taken, name: T.noName } as Any)[ui.err] ?? '', form = !full && (ui.other || !gone.length) && !asked.length
+      const err = lost() ? T.lost : ({ taken: T.taken, name: T.noName, net: T.noNet } as Any)[ui.err] ?? '', form = !full && (ui.other || !gone.length) && !asked.length
       const say = who.length === 1 ? `<p>${esc(T.areYou(nm(who[0])))}</p><div class="picks">${btn('claim', T.itsMe, 'go', who[0].id)}` : `<p>${T.who}</p><div class="picks">${who.map((p: Any) => btn('claim', esc(nm(p)), 'go', p.id)).join('')}`
       return `<main class="cloth n${Math.min(3, all.length)} outside ${full ? 'full' : ''}">${strip()}${round0(all.slice(0, 3))}${middle('')}
         <section data-k="me" class="patch seat">${all[3] ? rival(all[3]) : ''}${err ? `<p class="err" role="alert">${err}</p>` : ''}${full ? `<p>${T.full}</p>` : ''}${form
-          ? `<form data-do="sit"><label for="name">${T.name}</label><input id="name" maxlength="14" autocomplete="off" autocapitalize="words" enterkeyhint="go" value="${esc(ui.draft)}"><button class="go"${ui.sent || lost() ? ' disabled' : ''}>${T.sit}</button></form>${gone.length ? btn('other', T.back, 'send') : ''}`
+          ? `<form><label for="name">${T.name}</label><input id="name" maxlength="14" autocomplete="off" autocapitalize="words" enterkeyhint="go" value="${esc(ui.draft)}">${btn('sit', T.sit, 'go')}</form>${gone.length ? btn('other', T.back, 'send') : ''}`
           : gone.length ? `${say}${full ? '' : `<i></i>${btn('other', T.other, 'no', '1')}`}</div>` : `<div class="picks">${btn('leave', T.leave, 'no')}</div>`}<p class="langs">${tongues()}</p></section>
         <nav data-k="bar" class="bar"><div class="keys" data-k="keys"></div></nav></main>`
     } finally { S = real }
@@ -681,6 +683,7 @@ export function client() {
   function morph(from: Any, to: Any) {
     if (from.nodeType !== to.nodeType || from.nodeName !== to.nodeName) { from.replaceWith(to); added.push(to); return }
     if (from.nodeType === 3) { if (from.data !== to.data) from.data = to.data; return }
+    if (down.has(from)) to.classList.add('pressed')
     for (const a of [...from.attributes]) if (!to.hasAttribute(a.name) && a.name !== 'open') from.removeAttribute(a.name)
     for (const a of [...to.attributes]) if (from.getAttribute(a.name) !== a.value && !(a.name === 'value' && from.nodeName === 'INPUT')) from.setAttribute(a.name, a.value)
     const old = new Map([...from.childNodes].filter((n: Any) => n.dataset?.k).map((n: Any) => [n.dataset.k, n]))
@@ -950,6 +953,9 @@ export function client() {
     if (bar !== ui.bar) { ui.bar = bar; ui.fresh = now; ui.mine = !!own; for (const b of root.querySelectorAll('.keys>*')) b.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: "ease-out" }) }
     if (live && !wasMine) navigator.vibrate?.(60) // silent: nothing rings at a real table when it's your turn
     wasMine = live
+    // What was asked has been answered, and now the answer is there to see.
+    if (answer && ui.sent) answer.seen = S
+    else if (answer && S !== answer.seen) answered()
     clearTimeout(soon)
     const still0 = S && `${S.v} ${S.hand?.just?.id} ${!!S.landing}`
     if (still0 !== ui.stand) { ui.stand = still0; ui.quiet = now }
@@ -1085,12 +1091,40 @@ export function client() {
   let asking: Any = null, sitting = !!key && !!pass('sit')
   // Lines break all the time and are back at once: a phone changes masts, the server is replaced. That's nobody's business unless it lasts.
   const PATIENCE = 2000, lost = () => !online && performance.now() - ui.gone > PATIENCE
+  const LONG = 8000
+  let answer: Any = null
+  // Somebody far away has been asked something. It's over when what they said is there to see, or when it takes too long, and then the page says so.
+  const far = () => new Promise<void>(done => {
+    clearTimeout(answer?.late)
+    answer = { seen: S, done, late: setTimeout(tooLong, LONG) }
+  })
+  const answered = () => {
+    clearTimeout(answer?.late)
+    answer?.done()
+    answer = null
+  }
+  // It says "try again", so what was asked is off. Said once more by itself when the line is back, it would be done twice.
+  const tooLong = () => {
+    asking = null
+    ui.sent = going = false
+    if (!lost()) ui.err = 'net'
+    answered()
+    draw()
+  }
+  // To another page. This one stays as it is until that one is there.
+  const visit = (to: string) => {
+    ui.sent = true
+    location.assign(to + location.search)
+    return far()
+  }
   const tell = (m: Any) => {
+    const done = far()
     asking = { ...m, i: Math.random().toString(36).slice(2), at: performance.now() }
     ui.sent = true
     if (ws?.readyState === 1) ws.send(JSON.stringify(asking))
     draw()
     check(2500) // an answer has to come back, or the line is dead and the table says so
+    return done
   }
   function connect() {
     if ((!key && !solo) || (ws && ws.readyState < 2)) return
@@ -1103,7 +1137,15 @@ export function client() {
       if (m.held) { ui.held = m.held; if (S?.hand) draw(); return }
       if (m.look) { ui.looks[m.look.id] = m.look; if (S?.hand) draw(); return }
       if (m.go) { ws = null; w.close(); return location.replace(`/t/${m.go}${location.search}`) } // you asked to play again
-      if (m.no) { ui.err = m.no; ui.sent = false; asking = null; if (ui.hand?.done) { ui.hand = null; draw() } return }
+      if (m.no) {
+        ui.err = m.no
+        ui.sent = false
+        asking = null
+        if (ui.hand?.done) ui.hand = null
+        answered()
+        draw()
+        return
+      }
       const t = performance.now(), again = !online
       online = true; tries = 0
       if (asking && (m.got === undefined || m.got === asking.i || (again && t - asking.at > 15e3))) asking = null
@@ -1169,7 +1211,15 @@ export function client() {
   }
   setInterval(() => check(3000), 4000)
   // Phones drop the connection in the background, so check the moment someone comes back.
-  addEventListener('online', connect); addEventListener('pageshow', e => { connect(); if (e.persisted && !key && !solo) { ui.sent = false; draw() } })
+  addEventListener('online', connect); addEventListener('pageshow', connect)
+  // Back from another page, the browser may bring this one out just as it was left, with what led away from it still down.
+  addEventListener('pageshow', e => {
+    if (!e.persisted) return
+    going = false
+    ui.sent = !!asking
+    answered()
+    draw()
+  })
   addEventListener('offline', () => check(1200))
   let lock: Any = null
   const wake = async () => {
@@ -1220,14 +1270,13 @@ export function client() {
     mark(c: string, b?: Any) { const n = +c, on = ui.sel.includes(n), free = [0, 1].find(i => ui.sel[i] == null); if (!on && free == null) return b?.animate([{ translate: '0 0' }, { translate: '0 -9px', offset: 0.45 }, { translate: '0 0' }], { duration: 240 }); go.put(n, on ? null : free) },
     // A card you may show goes to one of the two places, or back to its own place in your hand. If somebody lies there already, they change places.
     put(n: number, to: number | null) { const l = [ui.sel[0] ?? null, ui.sel[1] ?? null], from = l.indexOf(n); if (from >= 0) l[from] = null; if (to != null) { if (from >= 0) l[from] = l[to]; l[to] = n } ui.sel = l; ui.own = true; flick(0); draw() },
-    choose() { tell({ t: 'pick', cards: ui.sel, ...at() }) },
+    choose() { return tell({ t: 'pick', cards: ui.sel, ...at() }) },
     peek,
     fold: () => tell({ t: 'act', move: { k: 'fold' }, ...at() }),
     check: () => tell({ t: 'act', move: { k: 'check' }, ...at() }),
     // Chips you've already put forward count towards the call, and the rest is counted out of your stacks.
-    call() { const o = S.options, rest = ui.x && exact(plus(mine(), ui.bag, -1), o.call - ui.x, black()); tell({ t: 'act', move: { k: 'call', ...(rest ? { c: plus(rest, ui.bag) } : {}) }, ...at() }) },
-    wait() {}, // what you'll owe is already there, but it isn't your turn yet
-    // A touch on the empty spots brings what's missing.
+    call() { const o = S.options, rest = ui.x && exact(plus(mine(), ui.bag, -1), o.call - ui.x, black()); return tell({ t: 'act', move: { k: 'call', ...(rest ? { c: plus(rest, ui.bag) } : {}) }, ...at() }) },
+    // A touch on the empty spots brings what's missing, when it's your turn.
     fill() { const n = S.options.call - worth(ui.fore), left = plus(mine(), ui.fore, -1), c = lacks(n, left); if (n > 0) c.every((n, i) => n <= left[i]) ? hold(both(ui.out, off0(c, mine(), ui.out))) : (root.querySelector('.keys [data-do=swap]') as Any)?.click() },
     // Up and down on the keyboard: one more, one fewer.
     add(k: string, b: Any) { if (S.options && !busy()) grabbed(b, (ui.lift[b.dataset.col] ?? 0) + Math.max(1, ui.x < S.options.call ? lacks()[KINDS.indexOf(k)] : 1)); else hop(b) },
@@ -1236,9 +1285,9 @@ export function client() {
     take(k: string) { const col = Object.keys(ui.lift).filter(c => c[0] === k).sort().at(-1); if (col) hold(ui.out, both(ui.lift, { [col]: 1 }, -1)); else go.unfore(k) },
     // All in, or as much as anyone could still match. It's one thing to say, so it's one press.
     push() { const s = S.hand.seats.find((s: Any) => s.id === S.me); for (let n = S.options.max - s.bet; n > 0; n--) { const c = exact(mine(), n, black()); if (c) return tell({ t: 'act', move: n > S.options.call ? { k: 'raise', to: s.bet + n, c } : { k: 'call', c }, ...at() }) } },
-    raise() { learn('bet'); tell({ t: 'act', move: { k: 'raise', to: S.hand.seats.find((s: Any) => s.id === S.me).bet + ui.x, c: ui.bag }, ...at() }) },
-    swap(what: string) { const [k, who] = what.split(' '); hold({}); tell({ t: 'swap', k: +k, with: who }) },
-    reset() { box.close(); tell({ t: 'reset' }) }, deal: () => tell({ t: 'deal', v: S.v }),
+    raise() { learn('bet'); return tell({ t: 'act', move: { k: 'raise', to: S.hand.seats.find((s: Any) => s.id === S.me).bet + ui.x, c: ui.bag }, ...at() }) },
+    swap(what: string) { const [k, who] = what.split(' '); hold({}); return tell({ t: 'swap', k: +k, with: who }) },
+    reset() { box.close(); return tell({ t: 'reset' }) }, deal: () => tell({ t: 'deal', v: S.v }),
     skip: (id: string) => (ui.skip === id ? tell({ t: 'skip', id, ...at() }) : soft('skip', id, 4000)), claim: (id: string) => tell({ t: 'claim', id }), ask(id: string) { ui.err = ''; ui.claim = id; draw() }, remove: (id: string) => tell({ t: 'remove', id }),
     who: (id: string) => soft('who', ui.who === id ? '' : id, 5000), hands() { ui.hands = !ui.hands; draw() }, again: () => tell({ t: 'again' }), other(on: string) { Object.assign(ui, { other: !!on, claim: '', err: '' }); draw() },
     sheet() { if (box.open) box.close(); else open('menu') },
@@ -1249,21 +1298,32 @@ export function client() {
       if (navigator.share && matchMedia('(pointer:coarse)').matches) try { return await navigator.share({ title: T.title, url }) } catch (e) { if ((e as Error).name === 'AbortError') return }
       if (await copy(url)) soft('copied', '1', 2400); else prompt(T.invite, url)
     },
-    notme() { box.close(); tell({ t: 'notme' }) },
+    notme() { box.close(); return tell({ t: 'notme' }) },
     leave(sure: string) {
       if (S?.needed && !solo && !sure) { ui.go = true; return draw() }
       // The table hears it first. If it can't, it finds out by itself that you've gone.
-      const w = ws; ws = null
-      if (w?.readyState !== 1) return goHome()
+      const w = ws, gone = far()
+      ws = null
+      ui.sent = true
+      if (w?.readyState !== 1) { goHome(); return gone }
       w.onmessage = null; w.onclose = goHome; setTimeout(goHome, 1000)
       if (sure === '1') w.send('{"t":"leave"}')
       w.close()
+      return gone
     },
     stay() { ui.go = false; draw() },
-    room(k: string) { pass('via', '1'); location.assign(`/t/${k}${location.search}`) }, solo() { pass('via', '1'); location.assign('/solo' + location.search) },
+    room(k: string) { pass('via', '1'); return visit('/t/' + k) }, solo() { pass('via', '1'); return visit('/solo') },
+    // Somebody with the name of a person who isn't here is most likely that person, on another phone or in another browser.
+    sit() {
+      const name = ui.draft.replace(/\s+/g, ' ').trim(), old = S?.players.find((p: Any) => p.name === name && !p.on)
+      if (!name) { ui.err = 'name'; draw(); return }
+      keep.set('name' + as0, name); wake()
+      if (!old) return tell({ t: 'sit', name })
+      ui.err = ''; ui.claim = old.id; (doc.activeElement as HTMLElement)?.blur(); draw()
+    },
     async fresh() {
       ui.sent = true; ui.err = ''; draw()
-      const r: Any = await fetch('/rooms', { method: 'POST' }).then(r => r.json()).catch(() => ({ no: 'net' }))
+      const r: Any = await fetch('/rooms', { method: 'POST', signal: AbortSignal.timeout(LONG) }).then(r => r.json()).catch(() => ({ no: 'net' }))
       if (r.key) { if (ui.draft.trim()) pass('sit', '1'); return go.room(r.key) } // your name is known, so you're already sitting there
       ui.sent = false; ui.err = r.no; draw()
     },
@@ -1289,14 +1349,80 @@ export function client() {
     e.value = text; e.readOnly = true; e.style.cssText = 'position:fixed;top:0;opacity:0;user-select:text;-webkit-user-select:text'; on.append(e); e.select(); e.setSelectionRange(0, text.length)
     try { return doc.execCommand('copy') } catch { return false } finally { e.remove() }
   }
+
+  // ------------------------------------------------------------------ pressing
+  // Whatever can be pressed goes down the moment it's touched, before anything else is worked out. Slide off it, and it comes up and
+  // nothing was done. Let go on it, and it stays down until what it does is there to see. How each kind of thing looks when it's down is
+  // in the styles, under .pressed, and never under :active: an iPhone may not show that on a tap.
+  const PRESSABLE = 'button,a[href],[data-do]'
+  const ANYTIME = /^(sheet|invite|leave|stay|ask|other|who|hands|lang|peek)$/ // possible whatever the table is doing
+  const down = new Set<Any>()
+  let finger: { id: number; on: Any; taken: boolean; up?: boolean } | null = null // or the mouse button
+  const pressable = (e: Any) => e?.closest?.(PRESSABLE) ?? null
+  const thing = (b: Any) => b.matches('.slot,.one,.card,.deck,.touch') // chips, cards and the deck move only in a hand, never by themselves
+  const sink = (b: Any) => {
+    if (thing(b)) return
+    down.add(b)
+    b.classList.add('pressed')
+  }
+  const rise = (b: Any) => { down.delete(b); b.classList.remove('pressed') }
+  // Felt, but not taken: it doesn't go down, it goes pale and rattles where it is.
+  function rattle(b: Any) {
+    if (thing(b)) return
+    const steps = calm.matches ? [0, 0] : [0, -3, 3, -2, 2]
+    b.animate([...steps.map(x => ({ translate: `${x}px 0`, opacity: 0.6 })), { translate: '0 0', opacity: 1 }], { duration: 260 })
+  }
+  function takes(b: Any) {
+    const act = b.dataset.do
+    if (down.has(b) || b.getAttribute('aria-disabled') === 'true') return false
+    if (!act || ANYTIME.test(act)) return true
+    if (ui.sent || (busy() && !box.contains(b))) return false
+    // Nobody meant to press a button that has only just appeared under their finger.
+    return !b.closest('.keys') || ui.mine || performance.now() - ui.fresh > 350
+  }
+  const letUp = () => {
+    if (finger?.taken) rise(finger.on)
+    finger = null
+  }
+  // What it does is done now. It comes up when that's there to see: at once, or when whoever was asked has answered.
+  async function carryOut(b: Any) {
+    sink(b)
+    try { await go[b.dataset.do](b.dataset.arg, b) } finally { rise(b) }
+  }
+  addEventListener('pointerdown', e => {
+    moved = false
+    if (e.button) return
+    letUp()
+    const b = pressable(e.target)
+    finger = { id: e.pointerId, on: b, taken: !!b && takes(b) }
+    if (b) finger.taken ? sink(b) : rattle(b)
+  }, true)
+  addEventListener('pointermove', e => {
+    if (!finger?.taken || finger.up || e.pointerId !== finger.id) return
+    const over = !moved && pressable(doc.elementFromPoint(e.clientX, e.clientY)) === finger.on
+    if (over !== down.has(finger.on)) over ? sink(finger.on) : rise(finger.on)
+  }, true)
+  // The click comes right after this. If none does, it wasn't one.
+  addEventListener('pointerup', e => {
+    const f = finger
+    if (!f || e.pointerId !== f.id) return
+    f.up = true
+    setTimeout(() => { if (finger === f) letUp() }, 300)
+  }, true)
+  addEventListener('pointercancel', letUp, true)
+  addEventListener('blur', letUp) // only the window's own: what had the focus loses it with every press
+  doc.addEventListener('dragstart', e => e.preventDefault()) // sliding off a link takes nothing along
   doc.addEventListener('click', e => {
-    const b = (e.target as HTMLElement).closest('[data-do]:not(form)') as HTMLButtonElement | null
+    const b = pressable(e.target), f = e.detail ? finger : null // a click without a finger is the keyboard's
     if (box.open && !box.contains(e.target as Node) && b?.dataset.do !== 'sheet') box.close() // a touch beside the paper puts it away, and does what it does
-    if (b?.closest('.keys') && (busy() || (/^(deal|skip|choose|fold|check|call|push|raise|reset|swap)$/.test(b.dataset.do!) && ((e.detail ? ui.down?.t ?? 0 : performance.now()) - ui.fresh < 350 && !ui.mine || (e.detail && ui.down?.k !== b.dataset.k))))) return
-    if (moved) { moved = false; return } // that was the end of a drag, not a tap
-    if (b && !b.disabled && ui.why) { ui.why = ''; if (b.dataset.do !== 'add') draw() }
-    if (b?.matches('.slot') && e.detail) return // fingers and mouse have their own way with chips, below
-    if (b && !b.disabled && !(b.dataset.do === 'peek' && e.detail)) go[b.dataset.do!](b.dataset.arg, b)
+    if (!b) return
+    if (moved) { moved = false; return letUp() } // that was the end of a drag, not a tap
+    // A press counts for what was there when the finger went down.
+    if (f ? !f.taken || f.on !== b : !takes(b)) { if (f?.on !== b) rattle(b); return letUp() }
+    if (f) finger = null
+    if (ui.why) { ui.why = ''; if (b.dataset.do !== 'add') draw() }
+    if (!b.dataset.do || (e.detail && b.matches('.slot,.touch'))) return rise(b) // fingers and mouse have their own way with chips and hidden cards, below
+    carryOut(b)
   })
   // You peel your hidden cards up by the edge nearest you. The edge stays under your finger, and when you let go they fall
   // flat again. A tap lifts them and leaves them up until the next tap.
@@ -1508,25 +1634,35 @@ export function client() {
   }
   // A fingertip hides what it touches, so what it holds is above it.
   const ABOVE = 54
-  // A finger can't point at one chip in a stack: the whole stack is as high as the fingertip. So it does what a hand does. Touch a
-  // stack, and one chip comes up into your fingers. Keep still, and one after the other joins it. Move, and they come along. Let go,
-  // and they lie in front of you. It stops for a moment where it's enough for the call.
-  const FIRST = 330, EACH = 135, PAUSE = 700
-  function gather(g: Any) {
-    if (grip !== g || g.on || !ui.hand) return
-    const b = slotOf(g.col), n = g.n + 1
-    if (!b || count0(b) < 1) return
-    if (able(b, n) < n) { const { why } = limit(g.k); if (why && ui.why !== why) { ui.why = why; draw() } return }
-    g.n = n; pick0(g, { [g.col]: n }, ui.hand.x, ui.hand.y); flick0()
-    g.timer = setTimeout(gather, n === g.owed ? PAUSE : EACH, g)
+  // Moving down the stack, a finger grips deeper. `grip.ts` says how many it has and whether it has lifted them off.
+  const EDGE = 34 // where the system's own swipe begins, at the bottom of the screen
+  function deepen(g: Any, e: PointerEvent) {
+    g.path.push({ x: e.clientX, y: e.clientY })
+    const { count, lifted } = readGrip(g.path, g.chips, innerHeight - EDGE)
+    const y = e.clientY - ABOVE
+    const stack = slotOf(g.col)
+    const n = stack ? Math.max(g.n, able(stack, count)) : g.n
+    if (n > g.n) {
+      g.n = n
+      pick0(g, { [g.col]: n }, e.clientX, y)
+      navigator.vibrate?.(5)
+    }
+    ui.hand.x = e.clientX
+    ui.hand.y = y
+    drawHand()
+    const why = count > n ? limit(g.k).why : ''
+    if (why && ui.why !== why) {
+      ui.why = why
+      draw()
+    }
+    return lifted
   }
-  const flick0 = () => navigator.vibrate?.(5)
   function take(e: PointerEvent) {
     moved = false
-    const b = e.button || grip ? null : ((e.target as HTMLElement).closest('.slot,.fore button,[data-do=mark],button.deck,.me .pub') as HTMLElement | null)
-    const kind = !b ? '' : b.matches('.slot') ? 'chip' : b.dataset.do === 'unfore' ? 'fore' : b.dataset.do === 'mark' ? 'card' : b.matches('.deck') ? 'deck' : 'fold'
-    if (!b || ui.sent || ui.hand || !online || busy() || (kind === 'fold' && !S.options)) return
-    const g: Any = (grip = { b, id: e.pointerId, x: e.clientX, y: e.clientY, t0: performance.now(), k: b.dataset.arg, kind, mouse: e.pointerType === 'mouse' })
+    const b = e.button || grip ? null : ((e.target as HTMLElement).closest('.slot,.fore button,.me .fore,[data-do=mark],button.deck,.me .pub') as HTMLElement | null)
+    const kind = !b ? '' : b.matches('.slot') ? 'chip' : b.closest('.fore') ? 'fore' : b.dataset.do === 'mark' ? 'card' : b.matches('.deck') ? 'deck' : 'fold'
+    if (!b || ui.sent || ui.hand || !online || busy() || (kind === 'fold' && !S.options) || (kind === 'fore' && !worth(ui.fore))) return
+    const g: Any = (grip = { b, id: e.pointerId, x: e.clientX, y: e.clientY, k: b.dataset.arg, kind, mouse: e.pointerType === 'mouse' })
     if (kind === 'fore') g.w = b.querySelector('.stack')!.getBoundingClientRect().width
     if (kind !== 'chip') return
     if (!count0(b)) return void (grip = null)
@@ -1536,17 +1672,19 @@ export function client() {
       g.n = over0.n = able(b, deep(b, e.clientY)); paint(b, g.n)
       return
     }
-    g.owed = S.options && ui.x < S.options.call ? lacks()[KINDS.indexOf(g.k)] : 0
-    g.n = 1; pick0(g, { [g.col]: 1 }, e.clientX, e.clientY - ABOVE)
-    g.timer = setTimeout(gather, g.owed === 1 ? PAUSE : FIRST, g)
+    g.path = [{ x: e.clientX, y: e.clientY }]
+    g.chips = count0(b)
+    g.n = 1
+    pick0(g, { [g.col]: 1 }, e.clientX, e.clientY - ABOVE)
   }
   function pull(e: PointerEvent) {
     const g = grip
     if (!g || e.pointerId !== g.id) return
     if (!g.on) {
-      const dx = e.clientX - g.x, dy = e.clientY - g.y
-      if (Math.hypot(dx, dy) < (g.mouse ? (g.kind === 'chip' ? 5 : 8) : Math.max(10, (g.w ?? 0) / 4))) return
-      g.on = moved = true; clearTimeout(g.timer)
+      if (g.path) {
+        if (!deepen(g, e)) return
+      } else if (Math.hypot(e.clientX - g.x, e.clientY - g.y) < (g.mouse ? (g.kind === 'chip' ? 5 : 8) : Math.max(10, (g.w ?? 0) / 4))) return
+      g.on = moved = true
       try { doc.documentElement.setPointerCapture(e.pointerId) } catch {} // outside the window it still belongs to you
       if (g.kind === 'fore') pick0(g, null, e.clientX, e.clientY)
       else if (g.kind === 'chip') {
@@ -1578,19 +1716,18 @@ export function client() {
   function letGo(e: PointerEvent, off = false) {
     const g = grip
     if (!g || e.pointerId !== g.id) return
-    grip = null; clearTimeout(g.timer)
-    if (g.kind === 'chip' && !g.mouse && ui.hand && (!g.on || (g.home && performance.now() - g.t0 < 260))) {
-      // Let go where you touched: on your turn they're in front of you, otherwise they go back.
-      if (g.on) announce(g, false)
+    grip = null
+    if (g.path && ui.hand && !g.on) {
+      // A tap lays the top chip in front of you when it's your turn. More than one that you gripped and didn't lift off stay in the stack.
       const { cols, c } = ui.hand; ui.hand = null; flag('')
-      if (off || !S.options) { ui.own = true; return draw() }
+      if (off || !S.options || g.n > 1) { ui.own = true; return draw() }
       const { most, why } = limit(c[0] ? 'k' : g.k)
       if (worth(ui.fore) + worth(c) > most) { ui.why = why; ui.own = true; return draw() }
       ui.why = ''; learn('bet')
       return hold(both(ui.out, cols))
     }
     if (!g.on) {
-      if (!g.mouse && !off && (g.kind === 'card' || g.kind === 'fore')) { moved = true; return g.kind === 'card' ? go.mark(g.k, g.b) : go.unfore(g.k) } // the click that may still come is this same touch
+      if (!g.mouse && !off && (g.kind === 'card' || (g.kind === 'fore' && g.k))) { moved = true; return g.kind === 'card' ? go.mark(g.k, g.b) : go.unfore(g.k) } // the click that may still come is this same touch
       if (g.kind !== 'chip' || !g.b.isConnected) return
       // What you see is what you get. A second click in the same place takes one more.
       const up = lift1(g.b), n = off ? up : up && g.n === up ? up + 1 : g.n
@@ -1640,12 +1777,10 @@ export function client() {
   interact.maxInteractions(1) // you have one hand here: a second finger does nothing
   // A long touch on something you hold is for holding it, not for the browser's menu, its magnifying glass or going back a page.
   doc.addEventListener('touchstart', e => { if (e.cancelable && (e.target as HTMLElement).closest('.slot,.fore button,.choosing button.card')) e.preventDefault() }, { passive: false })
-  // A press counts for what was there when the finger went down, and only if it had stood there long enough to be seen.
-  addEventListener('pointerdown', e => { moved = false; ui.down = { k: ((e.target as HTMLElement).closest?.('.keys button') as HTMLElement)?.dataset.k, t: performance.now() } }, true)
   for (const k of ['pointerdown', 'pointercancel', 'blur']) addEventListener(k, () => { broke0 = k !== 'pointerdown' }, true)
   const as = (g: Any, e: Any) => ({ pointerId: g?.id, pointerType: g?.mouse === false ? 'touch' : 'mouse', clientX: e.clientX, clientY: e.clientY }) as PointerEvent
   const held = (what: string, down: Any, on: Any, up: Any) => interact(what).draggable({ autoScroll: false, listeners: { move: on, end: (e: Any) => up(e, broke0) } }).styleCursor(false).preventDefault('never').on('down', (e: Any) => down(e.originalEvent ?? e))
-  held('.slot,.fore button,[data-do=mark],button.deck,.me .pub', take, (e: Any) => pull(as(grip, e)), (e: Any, off: boolean) => letGo(as(grip, e), off))
+  held('.slot,.me .fore,[data-do=mark],button.deck,.me .pub', take, (e: Any) => pull(as(grip, e)), (e: Any, off: boolean) => letGo(as(grip, e), off))
   held('.touch', lift, (e: Any) => curl(as(peel, e)), (e: Any, off: boolean) => flat(as(peel, e), off))
   // The one thing it can't know: the button was let go where no page hears it. The next time the mouse comes by, what you carried goes back.
   addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && !(e.buttons & 1)) { if (grip?.id === e.pointerId) letGo(e, true); if (peel?.id === e.pointerId) flat(e, true) } }, true)
@@ -1671,8 +1806,8 @@ export function client() {
     if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || el?.matches('input,a')) return
     if ((e.key === ' ' || e.key === 'Enter') && el?.matches('button') && el.matches(':focus-visible') && !el.closest('.keys')) return // someone moving about with Tab
     const k = e.key.length === 1 ? e.key.toLowerCase() : e.key, n = '1234'.indexOf(k)
-    const b = (KEYS[k] && !busy() ? root.querySelector(KEYS[k]) : null) as HTMLButtonElement | null
-    if (b) { e.preventDefault(); if (!b.disabled) { moved = false; b.click() } }
+    const b = (KEYS[k] ? root.querySelector(KEYS[k]) : null) as HTMLButtonElement | null
+    if (b) { e.preventDefault(); moved = false; b.click() }
     else if (n >= 0 && root.querySelector('.choosing') && !(S.hand.seats.find((s: Any) => s.id === S.me)?.ready) && faces()[n] != null) go.mark(String(faces()[n]))
     else if (k === 'ArrowUp' && S?.options) { e.preventDefault(); const l = root.querySelectorAll('.slot[data-arg=w]'); if (l.length) go.add('w', l[l.length - 1]) }
     else if (k === 'ArrowDown' && ui.bag[2]) { e.preventDefault(); go.take('w') }
@@ -1683,14 +1818,7 @@ export function client() {
   wide.addEventListener('change', () => { if (S) draw() }); addEventListener('resize', () => { if (!S && !key && !solo) draw() })
   doc.addEventListener('contextmenu', e => { if (!(e.target as HTMLElement).closest('input,dialog,a')) e.preventDefault() })
   doc.addEventListener('input', e => { ui.draft = (e.target as HTMLInputElement).value })
-  // Somebody with the name of a person who isn't here is most likely that person, on another phone or in another browser.
-  doc.addEventListener('submit', e => {
-    e.preventDefault()
-    const name = ui.draft.replace(/\s+/g, ' ').trim(), old = S?.players.find((p: Any) => p.name === name && !p.on)
-    if (!name) { ui.err = 'name'; draw(); return }
-    keep.set('name' + as0, name); wake()
-    if (old) { ui.err = ''; ui.claim = old.id; (doc.activeElement as HTMLElement)?.blur(); draw() } else tell({ t: 'sit', name })
-  })
+  doc.addEventListener('submit', e => e.preventDefault()) // the button in the form has been pressed, also when it was the keyboard's own
   draw()
   connect()
   if (!key && !solo) ask()

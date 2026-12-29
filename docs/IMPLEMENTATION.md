@@ -37,6 +37,7 @@ Why this way: there is one source of truth, a late or lost message cannot leave 
 | `src/links.ts` | Links: a new one, the room it belongs to, and the one after it. |
 | `src/server.ts` | HTTP: the page, new rooms and their limits, headers, connections, stopping. |
 | `src/solo.ts`, `src/bot.ts` | Single player: the bots, and all of the above in the page. A bot is handed the same view a person gets, so it cannot see hidden cards. |
+| `src/grip.ts` | How many chips a finger grips, from the way it went. |
 | `src/client.ts` | One function, `client()`, that is everything in the browser: words in both languages, drawing, movement, sound, pacing, taking hold of things. |
 | `index.html`, `src/main.ts` | The page shell, and what starts the client in it. |
 | `src/style.css` | All styles. |
@@ -121,6 +122,8 @@ Size, colour and tilt already mean something on a table (a smaller stack is fewe
 ## Going live
 
 `npm run build` makes `dist/`, everything a browser gets. Each file in it has a name that changes when it does, so a phone keeps it for good, and only the small `index.html` is asked for again. The server isn't built: Node runs its TypeScript as it is, by leaving the types out. The host makes an image of both from `master` after every push (`Dockerfile`), once the checks have passed. It's told `TABLE_KEY`, the secret part of the family's link, which is never written in this repository, and `REDIS_URL`.
+
+Every run of the checks starts by looking up whether exactly these files have passed all of them before (`.github/workflows/check.yml`). If so, nothing else runs, and the run's summary links to the one that passed. Documents don't count. No check in this workflow gets to see them, so no result can rest on one, and a check of the documents needs a workflow of its own. A result holds for a week, because the machines the checks run on change too. To check the same files again sooner, delete the artifact `passed-…` from the run that passed.
 
 ## Traps
 

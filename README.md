@@ -23,6 +23,7 @@ It tries to be the kitchen table and nothing else: chips, cards and a deck that 
 | `src/ending.ts`, `src/links.ts` | The end of a room and the way to the next one, and what a link is. |
 | `src/server.ts` | The server: the page, new rooms, connections. It keeps nothing itself. |
 | `src/solo.ts`, `src/bot.ts` | Single player and its bots, all in the page. |
+| `src/grip.ts` | How many chips a finger grips. |
 | `src/client.ts` | Everything in the browser: words, drawing, movement, sound. |
 | `index.html`, `src/style.css`, `src/sprite.ts` | The page itself: layout for each screen size, the chip face, the card back. |
 | `art/` | Court cards, the picture shown when the link is shared, and the recordings of chips and cards. |
@@ -68,7 +69,7 @@ Stills answer most questions faster than playing does. Give them to someone who 
 
 ## Putting it live
 
-Nobody has to remember to. A push to `master` runs the checks (`.github/workflows/ci.yml`) and, when they pass, the host builds the `Dockerfile` and swaps it in. Rooms are in Redis, so it doesn't matter whether anybody is playing: an unfinished hand carries on, and phones are connected again before anyone notices. So work on a branch, open a pull request, and merge when it's right.
+Nobody has to remember to. A push to `master` runs the checks (`.github/workflows/ci.yml`) and, when they pass, the host builds the `Dockerfile` and swaps it in. If `master` hasn't moved since the pull request was checked, that takes seconds, because files that have already passed every check aren't checked again. Rooms are in Redis, so it doesn't matter whether anybody is playing: an unfinished hand carries on, and phones are connected again before anyone notices. So work on a branch, open a pull request, and merge when it's right.
 
 A change is done when it can be seen live, not before.
 
