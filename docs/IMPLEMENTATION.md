@@ -21,9 +21,11 @@ Why this way: there is one source of truth, a late or lost message cannot leave 
 | `src/engine.ts` | Every rule. No network, no clock, no randomness of its own (the shuffle is passed in), so each rule can be tested alone. |
 | `src/bot.ts` | Practice players. A bot is handed the same view a person gets, so it cannot see hidden cards. |
 | `src/server.ts` | Seats, sockets, who is online, who may deal, the practice table, saving, the new evening after six quiet hours. |
-| `src/client.ts` | One function, `client()`, that runs in the browser: words in both languages, drawing, movement, sound, pacing, taking hold of things. |
-| `src/page.ts` | The page shell and all styles. It puts the client function, the drag library and the sounds into one HTML file. |
-| `build.ts` | Makes `dist/index.tsx` (engine, bot and server joined) and `dist/page.html`. |
+| `src/client.ts` | One function, `client()`, that is everything in the browser: words in both languages, drawing, movement, sound, pacing, taking hold of things. |
+| `index.html`, `src/main.ts` | The page shell, and what starts the client in it. |
+| `src/style.css` | All styles. |
+| `src/sprite.ts` | The chip face, the card back and the suits, drawn once and used everywhere. |
+| `vite.config.ts` | How all of that becomes `dist/`. |
 
 ## Things in the code, and where each is drawn
 
@@ -79,7 +81,7 @@ At a table one thing happens, everyone sees it, and then the next. Messages from
 
 Two layers.
 
-- **interact.js** (`lib/interact.min.js`) keeps hold of a pointer from the moment it goes down until it lets go, on mouse and touch, in every browser. It replaced hand-written pointer code, which was the source of several drag faults.
+- **interact.js** (`interactjs` on npm) keeps hold of a pointer from the moment it goes down until it lets go, on mouse and touch, in every browser. It replaced hand-written pointer code, which was the source of several drag faults.
 - **What a drag means is ours**: `take`, `pull`, `letGo` for chips, cards and the deck; `lift`, `curl`, `flat` for peeling up your hidden cards.
 
 Chips: `deep` turns where you point on a stack into how many come (one at the top, all at the foot). `paint` shows that before you take them. `offers` lists what the chips you carry could do at each place (bet, call, exchange, lend, wait in front of you). `announce` shows the outline of those chips at the place where they would lie. Letting go over your own stacks always means "back".
@@ -100,14 +102,16 @@ Size, colour and tilt already mean something on a table (a smaller stack is fewe
 
 ## Going live
 
-`bun build.ts` makes `dist/`, a folder that runs on its own. The host builds it from `main` after every push (`Dockerfile`), once the checks have passed. It's told one thing, `TABLE_KEY`, the secret part of the link, which is never written in this repository, and keeps one folder, `/data`.
+`npm run build` makes `dist/`, everything a browser gets. Each file in it has a name that changes when it does, so a phone keeps it for good, and only the small `index.html` is asked for again. The server isn't built: Node runs its TypeScript as it is, by leaving the types out. The host makes an image of both from `master` after every push (`Dockerfile`), once the checks have passed. It's told one thing, `TABLE_KEY`, the secret part of the link, which is never written in this repository, and keeps one folder, `/data`.
 
 ## Traps
 
-- **The client is one function sent to the browser as text.** `src/page.ts` turns `client` into a string. It cannot import anything or use anything defined outside itself. interact.js is put into the page separately and is there as a global.
-- **The server files are joined into one.** `build.ts` strips the imports and concatenates engine, bot and server. Two top-level names that are the same would silently become one. The build stops if that happens, and it once did not. Test what ships, not only the source.
-- **The client carries a copy of a little chip arithmetic** (`exact`, `worth`, `SWAPS`) because it cannot import the engine. Keep the two the same.
-- **The stills hide your hand of four.** In `test/moments.mjs` pictures, the four cards you choose from sit mostly below the edge, because they rise when a pointer is near. That is the still, not a bug.
+- **What ships isn't what `npm run dev` shows.** A build packs the client and leaves out what's only for trying things. The browser tests run on the build, so build before you run them.
+- **Only what is a type may be TypeScript in the server's files.** Node takes the types out and runs the rest: no `enum`, no `constructor(public x)`, and imports say `.ts`. `npm run lint` complains.
+- **Nothing is shown before the client has drawn the table** (`blocking="render"` in `vite.config.ts`), and the cloth is inside the styles, so there's no empty page first and no bare one. Keep it so when the client gets bigger.
+- **The page may only use what comes from its own server.** Its security policy (`src/server.ts`) allows no script, font or picture from anywhere else, and no script written into the page.
+- **The client carries a copy of a little chip arithmetic** (`exact`, `worth`, `SWAPS`). It could import the engine now, but doesn't yet. Keep the two the same.
+- **The stills hide your hand of four.** In the stills, the four cards you choose from sit mostly below the edge, because they rise when a pointer is near. That is the still, not a bug.
 - **Two engines.** Run the drag test in Firefox and WebKit. Every browser on an iPhone is WebKit, and it has laid things out differently from Chrome more than once.
 - **A mix is `[black, red, white]`**, and black is 50, not 100.
 - **`data-k` is identity.** `morph` matches elements by it. Change a key and the element is rebuilt, and whatever was moving jumps.

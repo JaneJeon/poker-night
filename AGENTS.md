@@ -19,8 +19,8 @@ The whole design rests on one idea: **the family already knows what a chip, a ca
 2. **Model first.** Either the model already says it (the app breaks the model: add it to `docs/GAPS.md`) or the model is wrong or silent (change `MODEL.md` before anything else).
 3. **Sweep.** Find the same break in at least two other places. What was pointed at is one example of something wider.
 4. **Decide on paper or on a still**, not in code. If it changes how something looks or lies, show a still before building.
-5. **Build the smallest thing.** How a part feels is tried on the parts page (`test/part.ts`) first.
-6. **Check, cheapest first**: `bun test`, stills of every moment, a fresh reader, the drag test, whole hands. See `docs/CRITIQUE.md`.
+5. **Build the smallest thing.** How a part feels is tried on the parts page (`npm run dev`, then `/part`) first.
+6. **Check, cheapest first**: `npm test`, stills of every moment, a fresh reader, the drag test, whole hands. See `docs/CRITIQUE.md`.
 7. **Put it live and look at it there.** Done means live and seen.
 8. **Update** `MODEL.md` and `docs/GAPS.md` in the same change.
 
@@ -43,8 +43,10 @@ The whole design rests on one idea: **the family already knows what a chip, a ca
 |---|---|
 | `src/engine.ts` | the rules, and the truth about them |
 | `src/server.ts` | the table server |
-| `src/client.ts`, `src/page.ts` | everything in the browser |
+| `index.html`, `src/main.ts`, `src/client.ts`, `src/style.css`, `src/sprite.ts` | everything in the browser |
 | `src/bot.ts` | the practice players |
-| `lib/`, `art/` | the drag library; cards, sounds, pictures |
-| `test/` | rule tests, stills, the parts page, drag and play checks |
+| `art/` | cards, sounds, pictures |
+| `test/` | rule tests (Vitest) |
+| `e2e/` | stills, measuring, dragging, whole hands (Playwright) |
+| `dev/` | the parts page, and the whole deck on one page |
 | `README.md` | how to run, test and put live |

@@ -1,6 +1,6 @@
 # Where the app breaks the model
 
-The model is `MODEL.md`. L and P numbers are the stills that `test/moments.ts` and `test/moments.mjs` make: L is the laptop, P is the phone in Korean. This list was made from the stills of 29 December; things fixed since stay listed until someone has looked at a new still.
+The model is `MODEL.md`. L and P numbers are the stills that `npx playwright test moments` makes: L is the laptop, P is the phone in Korean. This list was made from the stills of 29 December; things fixed since stay listed until someone has looked at a new still.
 
 Ranked by how badly a person would be misled. L = laptop picture, P = phone picture, "code" = src/client.ts line.
 I only saw stills. Anything about movement is listed at the end as not checked.
