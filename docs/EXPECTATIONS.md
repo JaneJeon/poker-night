@@ -188,26 +188,28 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 | `cloth.only-on-turn` | The cloth takes chips only on your turn, and only chips that may be bet now. | both | D |
 | `cloth.has-one-number` | The chips on your cloth show one number, their worth. | both | |
 | `cloth.apart-from-bet-spot` | Your cloth and your bet spot are two places that cannot be mistaken for each other. | both | |
-| `cloth.carried-as-one` | Dragging from the cloth carries everything on it, all colours, and it can go only to your bet spot, the heap, or home. | both | D |
+| `cloth.carried-as-one` | What lies on the cloth is one bet: touch it anywhere and drag, and all of it comes along, all colours, and it can go only to your bet spot, the heap, or home. | both | |
 | `cloth.to-spot-says-it` | Putting the cloth's chips on your bet spot or the heap says the same as the main button. | both | |
 | `cloth.empties-when-turn-ends` | When your turn ends by anything other than betting those chips, every chip on your cloth goes back to its stack, seen moving. | both | D |
 | `unsaid.others-see-lifted` | Chips another person has taken up show as lifted on that person's own stacks, and their number does not change. | both | |
 | `unsaid.untouched-by-others` | What you hold is not moved by anything another person does, unless their act needs those very chips; then yours go home first. | both | D |
-| `finger.touch-brings-one` | Touching one of your stacks brings its top chip up above the fingertip, with the number 1, at once. | finger | D |
-| `finger.hold-brings-more` | While the finger stays, one more chip joins about every 130 ms. | finger | D |
-| `finger.hold-pauses-at-owed` | The count pauses once when it reaches the number of chips of that colour in the outline of what you owe. | finger | D |
-| `finger.hold-ends-with-stack` | A hold takes only from the stack touched and stops when that stack is empty. | finger | D |
-| `finger.let-go-lays-out` | Letting go without having moved lays the chips on your cloth on your turn, and puts them back when it is not. | finger | D |
-| `finger.move-carries` | Moving the finger carries the chips it holds. | finger | D |
+| `finger.touch-brings-one` | Touching one of your stacks brings its top chip up above the fingertip, with the number 1, at once. | finger | |
+| `finger.deeper-brings-more` | Running the finger down the stack brings one more chip for each chip it passes, so the fingers hold everything above the deepest point reached. | finger | |
+| `finger.only-deepest-counts` | Going back up gives no chip back: only the deepest point counts, and moving up is lifting. | finger | |
+| `finger.holding-still-changes-nothing` | However long the finger rests, the number of chips it holds stays the same. | finger | |
+| `finger.takes-from-one-stack` | A grip takes only from the stack touched, and below its bottom chip nothing more comes. | finger | |
+| `finger.let-go-lays-out` | Letting go on the stack, after a tap or a run down it, lays the chips on your cloth on your turn, and puts them back when it is not. | finger | |
+| `finger.move-carries` | Moving the finger away from the stack carries the chips it holds. | finger | |
 | `finger.wobble-is-not-a-move` | A finger that shifts less than a quarter of a chip's width has not moved. | finger | D |
-| `finger.cloth-tap-gives-one-back` | A tap on a stack on your cloth sends its top chip back to the stack it came from. | finger | D |
-| `finger.fast-taps-all-count` | Five quick taps on a stack lay out five chips, also while the earlier ones are still moving. | finger | D |
+| `finger.cloth-tap-gives-one-back` | A tap on a chip on your cloth sends that one chip back to the stack it came from. | finger | |
+| `finger.fast-taps-all-count` | Each tap on a stack lays out one chip: five quick taps lay out five, also while the earlier ones are still moving. | finger | |
 | `finger.one-hand` | While one finger is down, any other finger does nothing, and nothing zooms or scrolls. | finger | D |
 | `finger.answer-is-above` | Everything that answers a touch on your stacks lies above the fingertip, never beside or below it, so either hand sees it. | finger | D |
 | `finger.no-browser-gestures` | A long press opens no menu, selects no text and magnifies nothing, and no drag starts the browser's back swipe or reload. | finger | D |
 | `finger.top-thing-gets-touch` | A touch takes the thing that is on top under it and never reaches through to a thing beneath. | both | D |
 | `mouse.point-parts-stack` | Pointing into a stack parts it at that chip, with the wider gap only there and no sideways shift. | mouse | |
 | `mouse.click-takes-from-there-up` | A click takes that chip and all above it to the cloth on your turn. | mouse | |
+| `grip.same-rule-for-both` | With a finger as with a mouse, what you take is everything above the point you grip. | both | |
 | `mouse.drag-carries` | Dragging from a stack carries that chip and all above it. | mouse | |
 | `pointer.decided-per-touch` | Whether a touch is a finger or a mouse is decided each time it goes down, not once for the device. | both | D |
 
