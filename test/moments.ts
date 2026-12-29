@@ -1,8 +1,9 @@
-// Plays one hand by the rules and keeps what one person would be sent at every moment that matters: bun test/moments.ts > file.json
+// What one person would be sent at every moment that matters: bun test/moments.ts > file.json
+// First the ones picked by hand: one hand, moment by moment, and arriving. Then every other situation that can happen (situations.ts).
 // The pictures of all of them together are the quickest way to see whether the table says what it should.
-import * as E from '../src/engine'
-const rng = (seed: number) => (n: number) => { seed = (seed * 48271) % 2147483647; return seed % n }
-const out: { name: string; ask: string; view: unknown; path?: string; keep?: Record<string, string>; ws?: string }[] = [] // path: where it is, if not in a room. keep: what the browser has written down. ws: 'gone' for a room that isn't there
+import * as E from '../src/engine.ts'
+import { dice as rng, missing, type Moment } from './situations.ts'
+const out: Moment[] = []
 const names: Record<string, string> = { me: 'Me', mom: 'Mom', dad: 'Dad', sis: 'Sis' }
 const on = () => true
 let t: E.Table
@@ -51,7 +52,7 @@ act({ k: 'call' }); while (E.playing(t)) { if (t.hand!.due) E.nextCard(t); else 
 fresh(); run(s1); show(); for (let i = 0; i < 3; i++) { E.nextCard(t); while (turn() && (i < 2 || turn() !== 'me')) act(i === 2 && E.options(t, turn())!.check && t.hand!.high === 0 ? { k: 'raise', to: 28 } : E.options(t, turn())!.check ? { k: 'check' } : { k: 'call' }) } keep('The last round, 28 to call', 'Look at the new card, then decide.')
 // arriving: a room before the first hand, from the inside and before you have a place, and the title screen
 const outside = (name: string, ask: string, extra: Record<string, unknown> = {}) => { const v: any = structuredClone(E.view(t, null, on)); out.push({ name, ask, view: { ...v, me: null, was: null, skipIn: {}, deal: false, ...extra } }) }
-const title = (name: string, ask: string, rooms: { key: string; who: string[] }[], ws = '') => out.push({ name, ask, path: '/', keep: { rooms: JSON.stringify(rooms.map((r, i) => ({ ...r, at: 1e12 - i }))) }, ws, view: null })
+const title = (name: string, ask: string, rooms: { key: string; who: string[] }[], ws: Moment['ws'] = '') => out.push({ name, ask, path: '/', keep: { rooms: JSON.stringify(rooms.map((r, i) => ({ ...r, at: 1e12 - i }))) }, ws, view: null })
 fresh(['me']); t.dealer = null; keep('Alone in a new room', 'Send the link.', { deal: false, dealer: 'me' })
 fresh(['me', 'mom']); keep('Two of four there, you have the deck', 'Deal, or send the link to more people.', { dealer: 'me', deal: true })
 fresh(['mom', 'me', 'dad']); keep('Three of four there, Mom has the deck', 'Wait, or send the link.', { dealer: 'mom' })
@@ -64,5 +65,11 @@ fresh(['me', 'mom', 'dad']); run(s1); show(); while (E.playing(t!)) { if (t!.han
 title('The title screen, first time', 'New room.', [])
 title('The title screen, back again', 'Back to the same room.', [{ key: 'a', who: ['Mom', 'Dad'] }])
 title('The title screen, three rooms and long names', 'Back to one of them.', [{ key: 'a', who: ['할아버지할머니', 'Grandma Soonja', 'Maximiliana'] }, { key: 'b', who: ['엄마', '아빠'] }, { key: 'c', who: [] }])
-out.push({ name: 'A link to a room that isn’t there any more', ask: 'Make a new one.', ws: 'gone', view: null } as any)
-console.log(JSON.stringify(out))
+out.push({ name: 'A link to a room that isn’t there any more', ask: 'Make a new one.', ws: 'gone', view: null })
+const yourTurn = out.find(m => m.name === 'Your turn, 4 to call')!.view, theEnd = out.find(m => m.name === 'The end, cards compared')!.view
+out.push({ name: 'Your line drops on your turn', ask: 'Wait until it’s back.', view: yourTurn, ws: 'drops' })
+out.push({ name: 'The menu, between two hands', ask: 'Leave, take a break, look something up.', view: theEnd, menu: true })
+
+export const byHand = [...out]
+export const moments = [...out, ...missing(out)]
+if (import.meta.main) console.log(JSON.stringify(moments))
