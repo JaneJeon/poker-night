@@ -1,6 +1,6 @@
 # Poker night
 
-A private card table for one family, who play their own seven card poker at home and want to play it online too. One table, up to four people, Korean or English for each person. There is also a practice table with bots.
+A private card table for one family, who play their own seven card poker at home and want to play it online too. Someone makes a room and sends its link. Up to four people sit down, each in Korean or English. There is also single player, against bots, in your own browser.
 
 It tries to be the kitchen table and nothing else: chips, cards and a deck that behave as they do at home, and nothing that has to be learned.
 
@@ -17,8 +17,11 @@ It tries to be the kitchen table and nothing else: chips, cards and a deck that 
 | Part | What it is |
 |---|---|
 | `src/engine.ts` | The rules. No screen, no network, no clock. |
-| `src/bot.ts` | The players on the practice table. |
-| `src/server.ts` | One Bun server. It holds the cards and sends each person only what they may see. |
+| `src/room.ts` | One room: who sits where, who is there, what each may see and do. |
+| `src/store.ts`, `src/redis.ts` | Where rooms are kept: in memory or in Redis. |
+| `src/hub.ts` | Joins the people who are connected to the rooms in the store. |
+| `src/server.ts` | A Bun server: the page, new rooms, connections. It keeps nothing itself. |
+| `src/solo.ts`, `src/bot.ts` | Single player and its bots, all in the page. |
 | `src/client.ts` | Everything in the browser: words, drawing, movement, sound. |
 | `src/page.ts` | The page itself: layout for each screen size, the chip face, the card back. |
 | `lib/interact.min.js` | interact.js, which does the dragging. |
@@ -27,9 +30,17 @@ It tries to be the kitchen table and nothing else: chips, cards and a deck that 
 ## Running it
 
     bun build.ts
-    TABLE_KEY=dev DATA_DIR=./data PORT=3000 bun dist/index.tsx
+    TABLE_KEY=dev PORT=3000 bun dist/index.tsx
 
-The table is then at `/t/dev` on that port, and `/t/dev/practice` is the table with bots. `TABLE_KEY` is the secret part of the family's link. Never write the real one down anywhere in this repository.
+Then open `/` on that port. Rooms are only in memory then, so they are gone when it stops. With `REDIS_URL` they stay, and several servers can run side by side.
+
+Everything it needs to be told is in the environment:
+
+| Variable | |
+|---|---|
+| `TABLE_KEY` | The secret part of the family's own link, `/t/…`. That room never expires. Never write the real one down anywhere in this repository. |
+| `REDIS_URL` | Where rooms are kept. |
+| `PORT` | 3000 if it isn't set. |
 
 ## Testing it
 
@@ -37,11 +48,13 @@ Cheapest first.
 
 | Run | What it checks |
 |---|---|
-| `bun test` | The rules. |
+| `bun test` | The rules. Then rooms, with the built server running several times on one real Redis: two people acting at once, a server that is killed in the middle of a hand, limits, leaving and coming back. It starts a `redis-server` if there is one, or uses `REDIS_URL`. |
 | `test/part.ts` | Makes one page with a single part of the table (the chips, on your turn) to try by hand. The quickest way to judge how something feels. |
 | `test/drag.mjs` | Drags chips every which way on that page, in Firefox and WebKit. After each drag: nothing hangs in the air, nothing appeared or went, no outline is left behind. |
 | `test/moments.ts` then `test/moments.mjs` | Makes a still of every moment of a hand, laptop and phone. Look at these before anything else when judging a change. |
-| `test/play.mjs` | Plays whole practice hands with mouse and space bar and says what went wrong. |
+| `test/fit.mjs` | Measures every one of those moments on many screens in both languages: nothing cut off, nothing on top of something else. |
+| `test/play.mjs` | Plays whole hands of single player with mouse and space bar and says what went wrong. |
+| `test/together.mjs` | Two people in two browsers: a room, its link, a hand while the server is replaced, leaving in the middle of one, coming back, another browser, a chat app's browser. |
 
 How to run each is in the first lines of the file. The browser tests need Playwright.
 
@@ -49,7 +62,7 @@ Stills answer most questions faster than playing does. Give them to someone who 
 
 ## Putting it live
 
-Nobody has to remember to. A push to `main` runs the checks (`.github/workflows/check.yml`) and, when they pass, the host builds the `Dockerfile` and swaps it in. Scores and an unfinished hand are on its disk and carry on; everyone's phone reconnects by itself within a few seconds. So work on a branch, open a pull request, and merge when it's right.
+Nobody has to remember to. A push to `main` runs the checks (`.github/workflows/check.yml`) and, when they pass, the host builds the `Dockerfile` and swaps it in. Rooms are in Redis, so it doesn't matter whether anybody is playing: an unfinished hand carries on, and phones are connected again before anyone notices. So work on a branch, open a pull request, and merge when it's right.
 
 A change is done when it can be seen live, not before.
 

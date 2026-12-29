@@ -3,9 +3,11 @@ import { createRequire } from 'module'; const pw = createRequire(process.env.PLA
 const b = await pw[process.env.B ?? 'webkit'].launch(), p = await (await b.newContext({ viewport: { width: 1520, height: 942 }, locale: 'en-US' })).newPage(), bad = []
 p.on('pageerror', e => bad.push('ERR ' + e.message)); p.on('console', m => m.type() === 'error' && bad.push('CON ' + m.text().slice(0, 300)))
 let last = null, start = null; const seen = [0, 0, 0]
-p.on('websocket', s => s.on('framereceived', f => { try { const m = JSON.parse(f.payload); if (m.no && typeof m.no === 'string') bad.push('server said no: ' + m.no); if (!m.players) return; last = m; const all = [0, 1, 2].map(i => m.players.reduce((n, x) => n + x.has[i], 0) + (m.hand && !m.hand.over ? m.hand.pot[i] : 0)); start ??= all; if (all.join() !== start.join()) bad.push(`chips changed: ${start} -> ${all}`) } catch {} }))
+await p.exposeFunction('heard', data => { try { const m = JSON.parse(data); if (m.no && typeof m.no === 'string') bad.push('server said no: ' + m.no); if (!m.players) return; last = m; const all = [0, 1, 2].map(i => m.players.reduce((n, x) => n + x.has[i], 0) + (m.hand && !m.hand.over ? m.hand.pot[i] : 0)); start ??= all; if (all.join() !== start.join()) bad.push(`chips changed: ${start} -> ${all}`) } catch {} })
+// There's no server and no network here, so what the page is told is listened to where the page gets it.
+await p.addInitScript(() => { let open; Object.defineProperty(window, 'solo', { get: () => open && ((...a) => { const line = open(...a); let f; Object.defineProperty(line, 'onmessage', { get: () => f, set: g => { f = e => { window.heard(e.data); g(e) } } }); return line }), set: f => { open = f } }) })
 const w = ms => p.waitForTimeout(ms), has = q => p.locator(q).count(), t0 = Date.now(), log = (...x) => console.log(((Date.now() - t0) / 1000).toFixed(1), ...x)
-await p.goto((process.env.BASE ?? 'http://localhost:3000/t/dev') + '/practice'); await p.waitForSelector('.me'); await w(1200)
+await p.goto((process.env.BASE ?? 'http://localhost:3000') + '/solo'); await p.waitForSelector('.me'); await w(1200)
 const point = async (kind, n) => { // points at the nth chip from the top of a stack, the way it lies once it's open
   const s = p.locator(`.slot[data-arg=${kind}]`).last(), r = await s.locator('.stack').boundingBox(), x = r.x + r.width / 2; await p.mouse.move(700, 560); await w(30)
   const top = await s.evaluate(e => e.querySelector('g.c:last-of-type').getBoundingClientRect().top); await p.mouse.move(x, top + 8); await w(150)

@@ -4,23 +4,36 @@ Read `MODEL.md` first. The code is an attempt to make the screen behave like tha
 
 ## The shape
 
-    browser  <— whole visible table, after every change —  server  —  engine (rules)
-    browser  —  one small message per act  —>              server
+    browser  <— whole visible table, after every change —  server  <—>  Redis (every room)
+    browser  —  one small message per act  —>              server   —   engine (rules)
 
-- **The server holds the truth.** One process, one table, all in memory, with a copy on disk after each change. There are no accounts: a browser makes a secret token, and the token owns a seat.
+- **Redis holds the truth, and the server nothing.** A room is one key with the whole table and a version. For every act the server loads the room, applies the rules, and saves it only if the version is still the one it loaded. If somebody else was quicker, it does it again with the new one. So any number of servers can serve the same room, and a deploy in the middle of a hand is nobody's business.
+- **There are no accounts.** A browser has a secret token, and the token owns a seat. It is kept in the browser's storage and in a cookie, because browsers inside chat apps, and Safari after a week, forget the first.
 - **After every change the server sends each person the whole table they may see** (`view` in `src/engine.ts`). Hidden cards leave as a count, never as cards. The browser never works out rules. It asks, and is told what the table now is.
 - **The browser draws that table from scratch as HTML**, then changes the page as little as possible to match (`morph`), so a card that is already there stays the same element.
 - **Movement is worked out by comparing.** Before and after each draw the client notes where everything lies (`lie`). Then `settle` compares the two and moves whatever changed place: chips from a stack to the pile, the pile to the winner, cards from the deck, cards turning over. Nothing in the server's message says "animate this". If a movement ever goes wrong, the table underneath is still right.
 
 Why this way: there is one source of truth, a late or lost message cannot leave two people seeing different tables, and a phone that wakes up just gets the current table.
 
+### What makes that hold
+
+- **After a save the room's name and version are published.** Every server that has somebody in that room loads it and sends each person their view.
+- **Published news may get lost, so nothing depends on it.** Every phone says hello every four seconds. The answer to that compares the version and who is there with what this phone was told last, and sends the table if either is different.
+- **Who is there** is in Redis too: when each connection was last heard. Silent for ten seconds means gone. Nothing is counted down anywhere. "Gone long enough to be passed over" and "a new evening after six hours" are worked out from times in the state, when somebody asks.
+- **Every act has a name of its own** (`i`), and the room remembers the last one of each browser (`got`). If the line breaks before the answer, the browser says it again on the next line, and it still counts once.
+- **When a server stops** it closes its lines with 1012 and doesn't mark anybody as gone. Browsers come straight back. Only a gap of more than two seconds is mentioned to anyone.
+- **Single player** is this same code in the page (`src/solo.ts`), with the browser's own storage in the place of Redis.
+
 ## The files
 
 | File | What it holds |
 |---|---|
 | `src/engine.ts` | Every rule. No network, no clock, no randomness of its own (the shuffle is passed in), so each rule can be tested alone. |
-| `src/bot.ts` | Practice players. A bot is handed the same view a person gets, so it cannot see hidden cards. |
-| `src/server.ts` | Seats, sockets, who is online, who may deal, the practice table, saving, the new evening after six quiet hours. |
+| `src/room.ts` | One room at one moment: who sits where, who is there, who may deal, what each may see, and what each act does. No network, no store, no timers. |
+| `src/store.ts`, `src/redis.ts` | Where rooms are kept: one small interface, in memory (or the browser's storage) and in Redis. |
+| `src/hub.ts` | Joins connections to rooms: load, change, save, tell everyone. |
+| `src/server.ts` | HTTP: the page, new rooms and their limits, headers, connections, stopping. |
+| `src/solo.ts`, `src/bot.ts` | Single player: the bots, and all of the above in the page. A bot is handed the same view a person gets, so it cannot see hidden cards. |
 | `src/client.ts` | One function, `client()`, that runs in the browser: words in both languages, drawing, movement, sound, pacing, taking hold of things. |
 | `src/page.ts` | The page shell and all styles. It puts the client function, the drag library and the sounds into one HTML file. |
 | `build.ts` | Makes `dist/index.tsx` (engine, bot and server joined) and `dist/page.html`. |
@@ -40,7 +53,8 @@ Why this way: there is one source of truth, a late or lost message cannot leave 
 | Who starts the betting | `hand.lead` | a label by the name |
 | The end of a hand | `hand.over` | `told` for the cards, `said` for the words |
 | Another person, the middle, you | | `rival`, `middle`, `table` |
-| The door, the menu | | `join`, `sheet` |
+| The title screen, the room before you sit, the menu, the corner | | `title`, `outside`, `sheet`, `menu` |
+| A free place | | `free`, `others` for who sits where |
 
 **A mix is always `[black, red, white]`.** Black is 50, red is 10, white is 1. Amounts are counted in whites. Mixing the order up is the easiest mistake to make in this code.
 
@@ -105,7 +119,7 @@ Size, colour and tilt already mean something on a table (a smaller stack is fewe
 ## Traps
 
 - **The client is one function sent to the browser as text.** `src/page.ts` turns `client` into a string. It cannot import anything or use anything defined outside itself. interact.js is put into the page separately and is there as a global.
-- **The server files are joined into one.** `build.ts` strips the imports and concatenates engine, bot and server. Two top-level names that are the same would silently become one. The build stops if that happens, and it once did not. Test what ships, not only the source.
+- **The server files are joined into one.** `build.ts` strips the imports and concatenates engine, room, store, redis, hub and server. Two top-level names that are the same would silently become one. The build stops if that happens, and it once did not. Test what ships, not only the source.
 - **The client carries a copy of a little chip arithmetic** (`exact`, `worth`, `SWAPS`) because it cannot import the engine. Keep the two the same.
 - **The stills hide your hand of four.** In `test/moments.mjs` pictures, the four cards you choose from sit mostly below the edge, because they rise when a pointer is near. That is the still, not a bug.
 - **Two engines.** Run the drag test in Firefox and WebKit. Every browser on an iPhone is WebKit, and it has laid things out differently from Chrome more than once.
@@ -113,4 +127,5 @@ Size, colour and tilt already mean something on a table (a smaller stack is fewe
 - **`data-k` is identity.** `morph` matches elements by it. Change a key and the element is rebuilt, and whatever was moving jumps.
 - **Reduced motion.** With that setting on, nothing flies. Things fade in where they end up, at the same moments, with the same sounds. Check both.
 - **Sound starts only after a touch**, and on iPhones the audio engine can get stuck after a trip to another app, so it is restarted if asking once did not help.
-- **Practice is a separate room per browser** with the same rules and three bots. A fault that shows only with real people needs more than one browser to see.
+- **Bun's Redis client doesn't subscribe again** after it has lost its connection, though it does connect again. `redis.ts` makes a new one each time.
+- **Single player has nobody else in it.** A fault that shows only with real people needs more than one browser to see: `test/together.mjs`.
