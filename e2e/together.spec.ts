@@ -11,6 +11,7 @@ import {
   type Page
 } from '@playwright/test'
 import { middle } from './hand.ts'
+import { replacementPort, replacementRedisPort } from '../test/ports.ts'
 
 const PHONE: BrowserContextOptions = {
   viewport: { width: 402, height: 681 },
@@ -357,8 +358,9 @@ test.describe('two people', { tag: '@phone' }, () => {
     page,
     laptop
   }) => {
-    const port = 3300 + test.info().parallelIndex
-    const redisPort = port + 100
+    const worker = test.info().parallelIndex
+    const port = replacementPort(worker)
+    const redisPort = replacementRedisPort(worker)
     const home = `http://localhost:${port}`
     const redis = process.env.TEST_REDIS_URL
       ? null
