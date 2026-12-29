@@ -46,9 +46,11 @@ export function createTouch({ table, layout, say }: Hands): Touch {
   function down(p: Pointer) {
     const s = store.getState()
     if (s.hand || s.said || !s.table) return false
-    const grip = targetAt(s, layout(), p)
+    const grip = targetAt(s, layout(), p, p.by === 'mouse')
     store.setState({ why: null })
     if (!grip) return false
+    if (p.by === 'mouse' && grip.is === 'chips') point(p)
+    else if (s.pointed) store.setState({ pointed: null })
     const at = { x: p.x, y: p.y }
     const hand: Hand = {
       pointer: p.id,
@@ -143,7 +145,7 @@ export function createTouch({ table, layout, say }: Hands): Touch {
   /** A mouse that isn't holding anything parts the stack it points into. */
   function point(p: Pointer) {
     const s = store.getState()
-    const grip = targetAt(s, layout(), p)
+    const grip = targetAt(s, layout(), p, true)
     if (grip?.is !== 'chips') {
       if (s.pointed) store.setState({ pointed: null })
       return

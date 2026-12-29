@@ -11,11 +11,29 @@ import { seatOf, type Said } from '../things/said.ts'
 import { cardsIn, type Card, type Chip } from '../things/thing.ts'
 import type { Grip } from '../state/grip.ts'
 
-export function targetAt(s: TableState, l: Layout, p: Point): Grip | null {
+export function targetAt(
+  s: TableState,
+  l: Layout,
+  p: Point,
+  keepPointed = false
+): Grip | null {
   if (!s.table) return null
-  const thing = thingUnder(l, s.things, p, aroundOf(s, null))
-  if (!thing) return null
-  return thing.is === 'chip' ? ofChip(thing, s) : ofCard(thing, s.table, s)
+  const around = aroundOf(s, null)
+  const thing = thingUnder(l, s.things, p, around)
+  if (thing)
+    return thing.is === 'chip' ? ofChip(thing, s) : ofCard(thing, s.table, s)
+  // Parting a stack must not take the point you just chose out from under
+  // the mouse. Keep only the same stock's original footprint. If another
+  // object now lies there, the actual hit already took precedence.
+  const pointed = s.pointed
+  if (!keepPointed || !pointed) return null
+  const original = thingUnder(l, s.things, p, { ...around, parted: null })
+  return original?.is === 'chip' &&
+    original.place === `stacks:${s.table.me}` &&
+    original.kind === pointed.kind &&
+    stackOf(original) === pointed.stack
+    ? ofChip(original, s)
+    : null
 }
 function ofChip(chip: Chip, s: TableState): Grip | null {
   const table = s.table!
