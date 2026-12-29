@@ -117,7 +117,7 @@ jobs:
       matrix:
         include:
           - name: Layout of every moment
-            tests: moments choose server
+            tests: moments choose server press
           - name: Hands, drags, and rooms
             tests: things drag play together
     services:
