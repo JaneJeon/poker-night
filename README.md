@@ -39,7 +39,7 @@ Everything it needs to be told is in the environment:
 | Variable | |
 |---|---|
 | `TABLE_KEY` | The secret part of the family's own link, `/t/…`. That room never expires. Never write the real one down anywhere in this repository. |
-| `REDIS_URL` | Where rooms are kept. |
+| `REDIS_URL` | Where rooms are kept. Without it they are gone when the server stops, so `/health` says no. |
 | `PORT` | 3000 if it isn't set. |
 
 ## Testing it

@@ -42,6 +42,7 @@ const server = Bun.serve<{ id: string; token: string; line: Line | null }>({
     try {
       if (dir === 'health') {
         if (!KEY) return reply('TABLE_KEY is not set', 500)
+        if (!Bun.env.REDIS_URL) return reply('REDIS_URL is not set', 500) // rooms would be gone with every restart
         await store.load(FAMILY)
         return reply('ok', 200)
       }

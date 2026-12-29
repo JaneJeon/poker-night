@@ -95,6 +95,13 @@ describe('rooms', () => {
     await db.send('ZREM', ['poker:rooms', ...Array.from({ length: n }, (_, i) => `full${i}`)])
     expect((await create(a)).status).toBe(201)
   })
+  test('a server that would forget every room when it stops says that it isn’t well', async () => {
+    const env = { ...process.env, TABLE_KEY: FAMILY, REDIS_URL: '', PORT: String(port++) }
+    servers.push(Bun.spawn(['bun', `${ROOT}/dist/index.tsx`], { env, stdout: 'ignore', stderr: 'inherit' }))
+    const health = await until(() => fetch(`http://localhost:${env.PORT}/health`).catch(() => null), 'the server never came up')
+    expect(health.status).toBe(500)
+    expect(await health.text()).toBe('REDIS_URL is not set')
+  })
   test('another site can’t make one or listen in', async () => {
     expect((await create(a, undefined, { origin: 'https://elsewhere.example' })).status).toBe(403)
     expect((await create(a, undefined, { origin: 'null' })).status).toBe(403)
