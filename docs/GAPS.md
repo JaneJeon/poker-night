@@ -43,6 +43,8 @@ This page records observed breaks in the live app, changes checked locally or re
 - `stack.none-covered`, `chip.own-only` and `word.never-overlaps`: after a four-person hand won with three uncalled whites, starting the next practice hand leaves 302 chips, including 22 whites. The two rear whites can lie under the owner's cards so that touching the visible top reaches a card. The candidate keeps both rows of stocks clear, puts paid chips in their own shallow pile, and gives the active line a separate place. The built practice table and an actual four-seat room checked the same rear chip returning to its original place, including the next hand, and paid amounts of 20, 100 and 388. Live verification remains open.
 - `table.phone-right-edge`: the candidate brings the complete opponent card rows to the existing local deck and button margin. The legacy buttons share the inset of the cloth and strip. Live verification remains open.
 
+7. **The incomplete pile can appear to offer an ordinary exchange.** When some paid spots cannot be allocated, the old remainder can show an exact return that the server refuses. Breaks `act.not-offered-if-impossible` and `exchange.both-halves-before`. The new page only offers ordinary heap change from a complete split. Live verification remains open.
+
 ## Not looked at on `master`
 
 The expectations were written from stills of 29 December and from the model. Since then the table got fixed places and rooms. Nobody has compared the lines below with `master`:

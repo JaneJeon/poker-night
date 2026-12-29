@@ -2,18 +2,21 @@ import { expect, test, type Page } from '@playwright/test'
 import * as E from '../src/engine.ts'
 import type { Message, Room } from '../src/room.ts'
 import { roomWith } from '../test/exchange-fixture.ts'
+import { capturedRoundOne } from '../test/heap-exchange-fixture.ts'
 import { middle } from './hand.ts'
 
 async function open(page: Page, room: Room, me: string, quoted = true) {
   for (const p of room.t.players) room.heard[p.id + ' socket'] = Date.now()
   const messages: Message[] = []
-  let send = () => {}
+  let send: (got?: string) => void = () => {}
   await page.routeWebSocket(/\/ws\//, socket => {
-    send = () =>
+    send = got =>
       socket.send(
-        JSON.stringify(
-          quoted ? room.view(me) : { ...room.view(me), exchangeSeq: undefined }
-        )
+        JSON.stringify({
+          ...room.view(me),
+          ...(!quoted ? { exchangeSeq: undefined } : {}),
+          ...(got ? { got } : {})
+        })
       )
     socket.onMessage(raw => {
       const m = JSON.parse(String(raw)) as { t: string } & Record<
@@ -25,6 +28,7 @@ async function open(page: Page, room: Room, me: string, quoted = true) {
       messages.push(m)
       try {
         room.take(me, m)
+        if (m.t === 'exchange' && typeof m.i === 'string') return send(m.i)
       } catch (e) {
         socket.send(JSON.stringify({ no: (e as Error).message }))
       }
@@ -304,5 +308,65 @@ test(
     await expect(page.locator('#air .hold,[data-fly]')).toHaveCount(0)
     expect(messages).toEqual([])
     expect(room.text()).toBe(saved)
+  }
+)
+
+test(
+  'act.not-offered-if-impossible: the unallocated paid chips are not an ordinary exchange target',
+  { tag: '@laptop' },
+  async ({ page }) => {
+    const room = capturedRoundOne()
+    const { messages } = await open(page, room, '1')
+    expect(E.splitBets(room.t.hand!).complete).toBe(false)
+    const saved = room.text()
+    const tag = await carry(page, 'r', '.pot .heap')
+    await expect(tag).not.toContainText('Exchange')
+    await page.mouse.up()
+    await expect(page.locator('#air .hold,[data-fly]')).toHaveCount(0)
+    expect(messages).toEqual([])
+    expect(room.text()).toBe(saved)
+  }
+)
+
+test(
+  'owe.short-of-a-colour: two safe quotes replace the unavailable red change',
+  { tag: '@laptop' },
+  async ({ page }) => {
+    const room = capturedRoundOne()
+    const me = '2'
+    const h = room.t.hand!
+    const { messages } = await open(page, room, me)
+    const button = page.locator('.bar:not(.wait) [data-do=swap]')
+    await expect(button).toHaveText(/→\s*5/)
+    await page.waitForTimeout(380)
+    await button.click()
+    await expect(button).toHaveText(/→\s*10/)
+    await page.waitForTimeout(380)
+    await button.click()
+    await expect(page.locator('.bar:not(.wait) [data-do=call]')).toContainText(
+      'Call 41'
+    )
+    expect(messages.filter(m => m.t === 'exchange')).toEqual([
+      expect.objectContaining({
+        from: me,
+        seq: 0,
+        with: 'pot',
+        c: [1, 0, 0],
+        back: [0, 5, 0],
+        no: h.no,
+        fromBets: true
+      }),
+      expect.objectContaining({
+        from: me,
+        seq: 1,
+        with: 'pot',
+        c: [0, 1, 0],
+        back: [0, 0, 10],
+        no: h.no,
+        fromBets: true
+      })
+    ])
+    expect(messages.filter(m => m.t === 'swap')).toEqual([])
+    expect(E.exact(E.player(room.t, me).has, 45, false)).toEqual([0, 4, 5])
   }
 )

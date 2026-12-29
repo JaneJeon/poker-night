@@ -5,10 +5,10 @@ import { caseIllustration } from './case.ts'
 import courts from '../art/courts.webp'
 import cuts from '../art/cuts.json'
 import recordings from '../art/tape.mp3'
-import { exact, NONE, plus, worth, type Chips as Mix } from './engine.ts'
+import { exact, NONE, plus, worth, splitBets, type Chips as Mix } from './engine.ts'
 import type { Glimpse } from './wire.ts'
 import { AGAIN, LEASE, holdingKey, lookingKey, keyOf, moment, isCurrent, isEmpty, newsMoment, atCurrentNews, missedNews } from './glimpse.ts'
-import { gives, planExchange, exchangeChoices, type ExchangeIntent } from './exchange.ts'
+import { gives, planExchange, exchangeChoices, nextQuotedChange, type ExchangeIntent } from './exchange.ts'
 import { open as playAlone } from './solo.ts'
 import { readGrip } from './grip.ts'
 import { reconcileRoomHistory, type KnownRoom } from './room-history.ts'
@@ -593,8 +593,7 @@ export function client() {
     } else if (o) {
       // Only what you could say right now, and each always in the same place: fold on the left, what goes on in the middle, all in
       // on the right. You can fold even when it costs nothing to stay: then nobody ever sees your cards.
-      const usable = (c: Any) => c?.canQuote === false || !exchangeActor() ? null : c, changes = S.changes?.map(usable)
-      const raise = ui.x > o.call, sum = s.bet + ui.x, first1 = usable(S.pay?.change) ?? changes?.[me.has[1] ? 1 : 0] ?? changes?.[1] ?? changes?.[0]
+      const raise = ui.x > o.call, sum = s.bet + ui.x, first1 = exchangeActor() ? nextQuotedChange(me.has, S.pay?.change, S.changes) : null
       if (o.call > worth(ui.fore)) gap = true
       keys = btn('fold', T.fold, 'no left')
         // Call says what it costs you, which is what the empty spots show. A raise says what it's raised to, as people do.
@@ -1812,21 +1811,25 @@ export function client() {
     const {recipientHold:_retired,...money}=quote
     return tell({t:'exchange',...money,...(hint?{recipientHold:hint}:{})})
   }
+  const looseForExchange = (h: Any) => {
+    const paid = splitBets(h)
+    return paid.complete ? paid.left : null
+  }
   const exchangeAllowed = (quote: ExchangeIntent) => {
     if (quote.from !== S.me || quote.seq !== S.exchangeSeq || !exchangeActor()) return false
     if (quote.no !== (S.hand?.no ?? null)) return false
     if (quote.source && (quote.source.generation!==S.stackGeneration || !checkedSource(myColumns(),quote.c,quote.source))) return false
     const h = S.hand, holder = S.players.find((p: Any) => p.id === quote.with)
     if (quote.with === 'pot' && (!h || h.over || (quote.c[0] && h.street < 2 && S.players.some((p: Any) => p.id !== S.me && gives(p.has, 0))))) return false
-    const has = quote.with === 'pot' ? sides(h).heap : holder && plus(holder.has, wonBy(holder.id), -1)
+    const has = quote.with === 'pot' ? looseForExchange(h) : holder && plus(holder.has, wonBy(holder.id), -1)
     return !!has && exchangeChoices(quote.c, has, exchangeOwn()).some(p => p.get.every((n, i) => n === quote.back[i]))
   }
   function offers(c: Mix, whole: Mix, fromWon?: number): Offer[] {
     const o = S.options, h = S.hand, sum = worth(c), s = h?.seats.find((s: Any) => s.id === S.me), me = S.players.find((p: Any) => p.id === S.me), pic = (c: Mix) => KINDS.map((k, i) => (c[i] ? `${c[i]} ${stack(k, 1, 4)}` : '')).filter(Boolean).join(' ')
-    const swap = (at: string, has: Mix, by: string): Offer | null => {
+    const swap = (at: string, has: Mix | null, by: string): Offer | null => {
       if (by === 'pot' && c[0] && h.street < 2 && S.players.some((p: Any) => p.id !== S.me && gives(p.has, 0))) return null
       const actor = exchangeActor()
-      if (!actor || ui.hand?.front) return null
+      if (!actor || !has || ui.hand?.front) return null
       const t = planExchange(c, has, exchangeOwn())
       if (!t) return null
       const quote: ExchangeIntent = { ...actor, with: by, c, back: t.get, no: S.hand?.no ?? null, source:currentSource(myColumns(),carried()), ...(fromWon === undefined ? {} : { fromWon: true }) }
@@ -1842,7 +1845,7 @@ export function client() {
       const { most, why: no } = limit(whole[0] ? 'k' : 'w'), sum = worth(whole), to = s.bet + sum
       pot = sum < o.call && sum < me.chips ? null : sum > most ? { at: 'pot', ok: false, say: no } : { at: 'pot', ok: true, say: sum === me.chips ? `${T.allin} ${sum}${U}` : sum === o.call ? `${T.call} ${sum}${U}` : h.high ? T.raiseTo(to + U, h.high + U, to - h.high + U) : T.betGo(sum + U), act: () => tell({ t: 'act', move: sum === o.call ? { k: 'call', c: whole, source: currentSource(myColumns(),ui.hand?.front ? ui.out : both(ui.out,carried())) } : { k: 'raise', to, c: whole, source: currentSource(myColumns(),ui.hand?.front ? ui.out : both(ui.out,carried())) }, ...at() }) }
       pot ??= { at: 'pot', ok: false, say: T.short(o.call - sum + U) } // on your turn the pile is for putting in, and for nothing else
-    } else if (h && !h.over) pot = swap('pot', sides(h).heap, 'pot') ?? { at: 'pot', ok: false, say: h.turn ? esc(T.turn(who(h.turn))) : '' }
+    } else if (h && !h.over) pot = swap('pot', looseForExchange(h), 'pot') ?? { at: 'pot', ok: false, say: h.turn ? esc(T.turn(who(h.turn))) : '' }
     // The cloth in front of you: there they wait until you say so.
     const most = o ? limit(whole[0] ? 'k' : 'w') : null
     if (most) out.push(worth(whole) <= most.most ? { at: 'fore', ok: true, say: `${worth(whole)}`, act() {} } : { at: 'fore', ok: false, say: '' })

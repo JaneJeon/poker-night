@@ -4,6 +4,7 @@ import { Room } from '../src/room.ts'
 
 type Message = {
   t: string
+  i?: string
   c?: E.Chips
   back?: E.Chips
   no?: number
@@ -63,7 +64,8 @@ for (const reds of [4, 5]) {
       const messages: Message[] = []
       const refusals: string[] = []
       await page.routeWebSocket(/\/ws\//, ws => {
-        const view = () => ws.send(JSON.stringify(room.view(id)))
+        const view = (got?: string) =>
+          ws.send(JSON.stringify({ ...room.view(id), ...(got ? { got } : {}) }))
         ws.onMessage(raw => {
           const message = JSON.parse(String(raw)) as Message
           if (message.t === 'hi') return ws.send('{"hi":1}')
@@ -71,7 +73,7 @@ for (const reds of [4, 5]) {
           messages.push(message)
           try {
             room.take(id, message)
-            view()
+            view(message.t === 'exchange' ? message.i : undefined)
           } catch (e) {
             const why = (e as Error).message
             refusals.push(why)
@@ -194,7 +196,12 @@ test(
         const message = JSON.parse(String(raw)) as Message
         if (message.t === 'hi') return ws.send('{"hi":1}')
         if (message.t === 'exchange') room.take('0', message)
-        ws.send(JSON.stringify(room.view('0')))
+        ws.send(
+          JSON.stringify({
+            ...room.view('0'),
+            ...(message.t === 'exchange' ? { got: message.i } : {})
+          })
+        )
       })
       ws.send(JSON.stringify(room.view('0')))
     })

@@ -1,7 +1,8 @@
 import { expect, test } from 'vitest'
 import * as E from '../src/engine.ts'
+import { nextQuotedChange } from '../src/exchange.ts'
 import { Room } from '../src/room.ts'
-import { paidHeapRoom } from './heap-exchange-fixture.ts'
+import { paidHeapRoom, capturedRoundOne } from './heap-exchange-fixture.ts'
 import { roomWith } from './exchange-fixture.ts'
 
 const cases = [
@@ -159,42 +160,8 @@ test('exchange.not-possible-goes-back: an incomplete old allocation cannot autho
   expect(room.text()).toBe(saved)
 })
 
-// Round 1, hand 3970 of the 20,000-hand seed. p775 has just changed a black.
-// The old legacy last-resort swap leaves two paid amounts without a complete
-// decomposition, so the apparent remaining 18 whites cannot form a loose quote.
-function incompleteRoundOne() {
-  const room = roomWith([4, 8, 20], [4, 8, 20], [4, 8, 20])
-  const t = room.t
-  E.deal(t, () => 0, 0, '0', ['0', '1', '2'])
-  const h = t.hand!
-  for (const s of h.seats) E.pick(t, s.id, s.down.slice(0, 2))
-  E.nextCard(t)
-  expect(h.seats.map(s => s.id)).toEqual(['0', '1', '2'])
-  const holdings: E.Chips[] = [
-    [1, 0, 3],
-    [3, 1, 7],
-    [2, 7, 0]
-  ]
-  const puts: E.Chips[] = [
-    [0, 15, 32],
-    [0, 17, 13],
-    [0, 14, 2]
-  ]
-  const amounts = [182, 183, 142]
-  for (const [i, s] of h.seats.entries()) {
-    Object.assign(E.player(t, s.id), {
-      has: holdings[i],
-      chips: E.worth(holdings[i])
-    })
-    Object.assign(s, { bet: amounts[i], paid: amounts[i] + 1, put: puts[i] })
-  }
-  Object.assign(h, { turn: 2, high: 183, pot: [6, 16, 50] })
-  expect(E.total(t)).toEqual([12, 24, 60])
-  return room
-}
-
 test('exchange.bet-spot-only-as-last-resort: an incomplete split does not block the legacy change needed to raise', () => {
-  const room = incompleteRoundOne()
+  const room = capturedRoundOne()
   const t = room.t
   const h = t.hand!
   expect(E.splitBets(h)).toEqual({
@@ -246,7 +213,7 @@ test('exchange.bet-spot-only-as-last-resort: an incomplete split does not block 
 })
 
 test('exchange.bet-spot-only-as-last-resort: an explicit legal fallback can restore a complete split', () => {
-  const room = incompleteRoundOne()
+  const room = capturedRoundOne()
   const t = room.t
   const h = t.hand!
   expect(E.changer(t, '2', 0)).toEqual({
@@ -291,4 +258,67 @@ test('exchange.bet-spot-only-as-last-resort: an explicit legal fallback can rest
     back: [0, 0, 0]
   })
   expect(E.total(t)).toEqual([12, 24, 60])
+})
+
+test('owe.short-of-a-colour: the sender chooses a safe alternative to an unrepresentable change', () => {
+  const room = capturedRoundOne()
+  const t = room.t
+  const h = t.hand!
+  const me = '2'
+  const preferred = E.needs(t, me, 45, false)
+  expect(preferred?.canQuote).toBe(false)
+  const next = () =>
+    nextQuotedChange(
+      E.player(t, me).has,
+      E.needs(t, me, 45, false),
+      E.view(t, me, () => true).changes
+    )
+  const black = next()!
+  expect(black).toMatchObject({
+    k: 0,
+    who: 'pot',
+    give: [1, 0, 0],
+    get: [0, 5, 0],
+    fromBets: true
+  })
+  room.take(me, {
+    t: 'exchange',
+    from: me,
+    seq: 0,
+    with: black.who,
+    c: black.give,
+    back: black.get,
+    fromBets: true,
+    no: h.no,
+    i: 'black'
+  })
+  const red = next()!
+  expect(red).toMatchObject({
+    k: 1,
+    who: 'pot',
+    give: [0, 1, 0],
+    get: [0, 0, 10],
+    fromBets: true
+  })
+  room.take(me, {
+    t: 'exchange',
+    from: me,
+    seq: 1,
+    with: red.who,
+    c: red.give,
+    back: red.get,
+    fromBets: true,
+    no: h.no,
+    i: 'red'
+  })
+  expect(E.exact(E.player(t, me).has, 45, false)).toEqual([0, 4, 5])
+  expect(t.exchanges?.[me]).toEqual({ seq: 2, id: 'red' })
+})
+
+test('act.not-offered-if-impossible: an unsafe last-resort offer is no quoted exchange', () => {
+  const { t } = capturedRoundOne(false)
+  const id = '0'
+  const choices = E.view(t, id, () => true).changes
+  expect(choices[0]?.canQuote).toBe(false)
+  expect(nextQuotedChange(E.player(t, id).has, choices[0], choices)).toBeNull()
 })
