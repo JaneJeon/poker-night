@@ -151,9 +151,11 @@ A room is sealed in one of two ways, and no other: six hours with nobody there, 
 
 The link of a sealed room shows how it ended: the paper, as it was sealed. From there one way leads on, to one new room. Everyone who follows the old link lands in that same new room, which has its own paper and 300 for each person who sits down.
 
-## The table's corner
+## The strip and the corner
 
-**An action belongs to the thing it acts on.** What acts on a chip, a card or a place is done there. The corner holds only what belongs to the table as a whole: the paper, "Send the link", the order of hands, the language, and, set apart, "Fold and leave". There is no sitting out and no ending the room for everyone.
+**What is about the table and not on it stands in the strip, never on the cloth.** The strip runs along the edge of the screen, on a phone along the top. It holds the word for the round, "Send the link" while somebody could still come, and the sign for the corner: three lines, with no word, because everybody knows that sign. The cloth is left to the things and the words that label them.
+
+**An action belongs to the thing it acts on.** What acts on a chip, a card or a place is done there. The corner opens from the three lines. It holds only what belongs to the table as a whole: the paper, "Send the link", the order of hands, the language, and, set apart, "Fold and leave". There is no sitting out and no ending the room for everyone.
 
 ## The screens, and every way between them
 
@@ -179,7 +181,7 @@ The link of a sealed room shows how it ended: the paper, as it was sealed. From 
 
 - **Turn.** The table waiting for one person to bet. The lit name. For you: the lit line and the buttons. Dealing is not a turn: the deck is loose and the button says "Deal". Choosing two is not a turn: two outlines wait.
 - **First.** A small flat label by the name of who starts the betting, with a plain edge. From the card landing until the next deal.
-- **Round.** The cards show it: three open, four open, a third hidden card. The word for it ("Round 1", "Last round") is something the dealer would say, and stands by the heap. No counter, no squares.
+- **Round.** The cards show it: three open, four open, a third hidden card. The word for it ("Round 1", "Last round") is something the dealer would say. It is about the table and labels no one thing on it, so it stands in the strip. No counter, no squares.
 - **What it costs you.** The outline of the very chips "Call" would pay, colour by colour, on your bet spot.
 - **Exchange.** One act, two halves, both shown before and while it happens, on a real stack or the heap. The word is "Exchange", with whom.
 - **Winner.** Where the pile went. First the counting cards of every shown hand are lifted and the rest shaded. Then the pile goes.
@@ -195,7 +197,7 @@ The link of a sealed room shows how it ended: the paper, as it was sealed. From 
 | Checked | Nothing: no chip moved. It stands by the name until the next bet or card |
 | Folded | The folded cards |
 | 1st, Away | The name |
-| Round 1, Round 2, Last round | The heap |
+| Round 1, Round 2, Last round | Nothing on the cloth: the round is about the whole table, so it stands in the strip |
 | Your turn | Your place: it is your lit name |
 | Pick two, Show these two | The two spots and the cards in them |
 | Fold, Check, Call 4, Raise to 12, All in | What you would say. Buttons are your voice, not things |

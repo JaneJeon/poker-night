@@ -104,7 +104,16 @@ h2{font-weight:600}.n{font-size:var(--f);font-weight:500;color:var(--soft)}.purs
 }
 .strip .round{grid-column:1}
 .strip .send{grid-column:2}
-.strip .menu{grid-column:3;font-weight:600;color:var(--soft)}
+.strip .menu{grid-column:3;color:var(--soft)}
+.strip .menu svg{
+  display:block;
+  width:1.5em;
+  height:1.5em;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:2;
+  stroke-linecap:round;
+}
 /* a finger needs more room than the word */
 .strip button{position:relative;white-space:nowrap}
 .strip button::after{content:"";position:absolute;inset:-4px -10px -14px}

@@ -472,7 +472,7 @@ export function client() {
   function strip() {
     const open = !solo && S.me && S.players.length < 4 && between() && !lost()
     const link = open ? btn('invite', ui.copied ? T.copied : T.invite, 'send') : ''
-    return `<header class="strip" data-k="strip">${wide.matches ? '' : round()}${link}${btn('sheet', T.sheet, 'menu')}</header>`
+    return `<header class="strip" data-k="strip">${wide.matches ? '' : round()}${link}<button class="menu" data-k="sheet" data-do="sheet" aria-label="${T.sheet}"><svg viewBox="3 3 18 18" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg></button></header>`
   }
   // Everyone else's place, from the one on your left on. Before the first hand of an evening there are four places, taken or not, and
   // nobody moves when somebody sits down. From then on there are only the people who play. Without a place of your own yet, you'd get
