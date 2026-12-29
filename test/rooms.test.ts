@@ -228,6 +228,24 @@ describe('coming and going', () => {
     const id = x.see.me; expect(await y.do({ t: 'skip', id })).toBe('wait'); await Bun.sleep(4200)
     expect(await y.do({ t: 'skip', id })).toBe('done')
   }, 12000)
+  test('a deal pressed before somebody left and ended the hand doesn’t start the next one', async () => {
+    const key = (await create(a)).key!
+    const all = [await sit(a, key, 'Ann'), await sit(b, key, 'Ben'), await sit(a, key, 'Cat')]
+    await play(all, v => v.hand?.street === 1)
+    const dealer = all.find(p => p.see.me === p.see.dealer)!
+    const [folder, leaver] = all.filter(p => p !== dealer)
+    while (!folder.see.options) {
+      const turn = await until(() => all.find(p => p.see.options))
+      if (turn !== folder) await turn.do({ t: 'act', move: { k: 'check' }, ...turn.at() })
+    }
+    await folder.do({ t: 'act', move: { k: 'fold' }, ...folder.at() })
+    await play(all, v => v.hand.due)
+    const pressed = { t: 'deal', v: dealer.see.v }
+    leaver.say({ t: 'leave' })
+    await until(() => dealer.see.hand.over)
+    expect(await dealer.do(pressed)).toBe('late')
+    expect(dealer.see.hand).toMatchObject({ no: 1, over: { win: dealer.see.me } })
+  }, 15000)
   test('a phone that goes silent without saying so is seen as gone by the others’ next hello', async () => {
     const key = (await create(a)).key!, p = await sit(a, key, 'Ann'), q = await sit(b, key, 'Ben'), id = new Bun.CryptoHasher('sha256').update(key).digest('hex').slice(0, 40)
     for (const k of (await db.send('ZRANGE', [`poker:here:${id}`, '0', '-1'])) as string[]) if (k.startsWith(p.me)) await db.send('ZADD', [`poker:here:${id}`, String(Date.now() - 11000), k])
