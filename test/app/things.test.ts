@@ -1,13 +1,26 @@
 // Whole random evenings, followed thing by thing: where everything lies after every step.
 import { describe, expect, it } from 'vitest'
-import { worth } from '../../src/engine.ts'
+import {
+  act,
+  deal,
+  leave,
+  newTable,
+  nextCard,
+  pick,
+  plus,
+  quit,
+  sit,
+  worth
+} from '../../src/engine.ts'
 import { steps } from '../../src/app/pace/steps.ts'
 import {
+  dice,
+  saidTo,
   evening,
   type Evening,
   type Moment
 } from '../../src/app/situations/evening.ts'
-import { happen } from '../../src/app/things/settle.ts'
+import { happen, settle } from '../../src/app/things/settle.ts'
 import { chipsSaid, type Said } from '../../src/app/things/said.ts'
 import {
   chipsIn,
@@ -76,5 +89,77 @@ describe('things', () => {
         const owned = table.players.reduce((sum, p) => sum + worth(p.has), pot)
         expect(worthOf(out)).toBe(owned)
       }
+  })
+})
+
+describe.each([
+  'before a hand',
+  'after a hand',
+  'late in a hand',
+  'with chips in the heap'
+] as const)('free.chips-to-case %s', when => {
+  it('the exchanged chips land before the freed place is put away', () => {
+    const table = newTable()
+    for (const id of ['a', 'b', 'c']) sit(table, id, id)
+    const late = when === 'late in a hand' || when === 'with chips in the heap'
+    if (!late) sit(table, 'd', 'd')
+    if (when !== 'before a hand') deal(table, dice(42))
+    if (when === 'after a hand') {
+      quit(table, 'b')
+      quit(table, 'c')
+      quit(table, 'd')
+    }
+    if (when === 'with chips in the heap') {
+      for (const seat of table.hand!.seats)
+        pick(table, seat.id, seat.down.slice(0, 2))
+      nextCard(table)
+      while (!table.hand!.due)
+        act(table, table.hand!.seats[table.hand!.turn].id, { k: 'check' })
+      nextCard(table)
+      act(table, table.hand!.seats[table.hand!.turn].id, {
+        k: 'raise',
+        to: 10,
+        c: [0, 1, 0]
+      })
+      while (!table.hand!.due)
+        act(table, table.hand!.seats[table.hand!.turn].id, {
+          k: 'call',
+          c: [0, 1, 0]
+        })
+      nextCard(table)
+    }
+    if (late) sit(table, 'd', 'd')
+    const before = saidTo('a', table)
+    const first = settle(unpacked(), before, 'look').things
+    leave(table, 'd')
+    const after = saidTo('a', table)
+    const returned = table.putAway.find(p => p.name === 'd')!.has
+    const caseBefore = count(chipsIn(first, 'case'))
+    const moves = steps(before, after)
+    const acts = ['exchange', 'free', 'say']
+    if (when === 'after a hand') acts.unshift('tidy')
+    expect(moves.map(s => s.act)).toEqual(acts)
+    let things = first
+    for (const s of moves) {
+      for (const result of happen(things, s.table, s.act)) {
+        expect(result.faults).toEqual([])
+        things = result.things
+      }
+      if (s.act === 'exchange') {
+        expect(worthOf(chipsIn(things, 'stacks:d'))).toBe(
+          when === 'after a hand' ? 299 : 300
+        )
+        expect(count(chipsIn(things, 'stacks:d'))).toEqual(returned)
+        expect(count(chipsIn(things, 'case'))).toEqual(caseBefore)
+        expect(s.table.players).toHaveLength(4)
+      }
+      if (s.act === 'free') {
+        expect(worthOf(chipsIn(things, 'stacks:d'))).toBe(0)
+        expect(count(chipsIn(things, 'case'))).toEqual(
+          plus(caseBefore, returned)
+        )
+        expect(s.table.players).toHaveLength(3)
+      }
+    }
   })
 })

@@ -2,6 +2,7 @@
 // are now. This says what happened on the way there, one step after the other.
 import type { Act } from '../things/moves.ts'
 import type { Said } from '../things/said.ts'
+import { freePlace } from './free-place.ts'
 import { newHand } from './new-hand.ts'
 import { acted, cardComes, theEnd } from './same-hand.ts'
 import { step, type Step } from './step.ts'
@@ -16,6 +17,8 @@ export function steps(was: Said | null, now: Said): Step[] {
     read: 0
   })
   if (!was || was.me !== now.me) return [rest('look')]
+  const freed = freePlace(was, now)
+  if (freed) return [...freed, rest()]
   const a = was.hand
   const b = now.hand
   if (a?.no !== b?.no)
