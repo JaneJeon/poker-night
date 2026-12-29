@@ -40,102 +40,129 @@ ul,ol{list-style:none}a{color:inherit;text-underline-offset:4px}
 /* a stack takes the room it stands in */
 .pile{height:calc(var(--w)*(.63 + .064*var(--t)));display:flex;align-items:flex-end}
 /* a bet: colours set down close together, blacks a little behind */
-.bet>*+*,.more>*+*{margin-left:calc(var(--w)*-.08)}.bet>:nth-child(2),.more>:nth-child(2){translate:0 calc(var(--w)*.14)}
+.bet>*+*,.more>*+*,.need0>*+*{margin-left:calc(var(--w)*max(var(--snug,0),.08)*-1)}:is(.bet,.need0,.more)>.one+.one{margin-left:calc(var(--w)*max(var(--snug,0),.6)*-1)}.bet>:nth-child(2),.more>:nth-child(2){translate:0 calc(var(--w)*.14)}
 .heap{position:relative;font-size:var(--w)}.heap .stack{position:absolute;left:50%;top:56%;margin:-.345em -.5em}
 
-/* The table. On a phone everyone is a row, in playing order, and you're at the bottom. */
-.cloth{position:relative;height:100%;overflow:clip;background:var(--cotton,var(--cloth)) 0 0/256px;display:grid;grid-template:minmax(0,var(--r,0fr)) auto minmax(0,3.2fr) auto/minmax(0,1fr)}
+/* The table. On a phone everyone is a row, in playing order, and you're at the bottom.
+   --rw and --w1 are how wide a chip is in front of the others and in front of you, --wr and --wb the ones they and you
+   have bet. None of these ever changes with what is going on. */
+.cloth{--rw:25px;--w1:50px;--wr:27px;--wb:38px;--f:17px;--say:23px;position:relative;height:100%;overflow:clip;background:var(--cotton,var(--cloth)) 0 0/256px;display:grid}
+.cloth:not(.door){grid-template:minmax(0,var(--r,0fr)) auto minmax(0,3.2fr) auto/minmax(0,1fr)}
 .n1{--r:1.5fr}.n2{--r:2.2fr}.n3{--r:3fr}
 .rivals{display:grid;grid-auto-rows:minmax(0,1fr);min-height:0}
 .patch{position:relative;padding:5px 14px;min-width:0;min-height:0}
 /* the line is dead: so is the table */
 .dead>:not(.bar){filter:grayscale(1) opacity(.45)}
-/* One cloth, evenly lit. Nothing about the game is ever told by the colour of the table or by fading somebody out. */
-.cloth:not(.door){background:var(--cotton,var(--cloth)) 0 0/256px}
-h2{font-weight:700}.who h2{font-size:16px;line-height:20px;max-width:30vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.n{font-size:17px;font-weight:600}.own{display:flex;align-items:flex-end;gap:7px}
+h2{font-weight:700}.n{font-size:var(--f);font-weight:600}.own{display:flex;align-items:flex-end;gap:7px}
+.id{display:flex;align-items:center;gap:7px;height:22px}.who h2{font-size:16px;line-height:21px;max-width:30vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:3px}
+/* whoever everyone is waiting for */
+.on h2{background:var(--navy);color:#fff;padding:0 7px;margin-left:-6px}
+/* whoever started this round */
+.lead{font-style:normal;font-size:12.5px;line-height:15px;font-weight:700;border-radius:3px;box-shadow:inset 0 0 0 1.5px;padding:1px 5px;white-space:nowrap}
 .did{font-size:15.5px;line-height:20px;font-weight:500}
+/* One light over the table. It moves from person to person, and everything else is in shade. */
+@property --lx{syntax:"<length>";inherits:false;initial-value:0px}@property --ly{syntax:"<length>";inherits:false;initial-value:0px}@property --lw{syntax:"<length>";inherits:false;initial-value:0px}@property --lh{syntax:"<length>";inherits:false;initial-value:0px}
+.shade{position:absolute;inset:0;z-index:4;pointer-events:none;opacity:0;--dark:#10121a3d;transition:--lx .6s cubic-bezier(.5,.05,.2,1),--ly .6s cubic-bezier(.5,.05,.2,1),--lw .6s,--lh .6s,opacity .5s;background:linear-gradient(var(--dark) calc(var(--ly) - var(--lh) - 9px),#0000 calc(var(--ly) - var(--lh) + 7px) calc(var(--ly) + var(--lh) - 7px),var(--dark) calc(var(--ly) + var(--lh) + 9px))}.shade.some{opacity:1}
 
 .card{position:relative;display:block;width:100%;aspect-ratio:5/7;border-radius:calc(var(--cw)*.055);overflow:hidden;background:#fff;color:var(--ink);box-shadow:0 0 0 .5px #17181c42,0 1px 3px #0000003d}
 .card.k{color:#101114}.card.r{color:var(--pip)}
 .lift{position:absolute;inset:0}.card .cover{position:absolute;inset:0;z-index:1;box-shadow:0 1px 4px #0008}.card svg{display:block;width:100%;height:100%;fill:currentColor}
 .back{box-shadow:0 0 0 1px #fdfdfb,-2px 1px 4px #000000a6}
-/* once hands are compared: the two cards that don't count are pushed aside, below the five that do */
-.me .cards:has(.spare) li{translate:0 calc(var(--cw)*-.09)}.me .cards .spare{translate:0 calc(var(--cw)*.08)!important}.rival .cards:has(.spare) li{translate:0 calc(var(--cw)*-.02)}.rival .cards .spare{translate:0 calc(var(--cw)*.09)!important}
-.cards{display:flex}.cards li{position:relative;flex:0 1 var(--cw);min-width:0}.cards li>.card{width:var(--cw)}.cards li:last-child{flex-shrink:0}
+/* once hands are compared: what makes the hand, a gap, what would break a tie, a gap, and the two that don't count */
+.cards{display:flex}.cards li{position:relative;flex:0 1 var(--cw);min-width:0}.cards li>.card{width:var(--cw)}.cards li:last-child{flex-shrink:0}.cut{margin-left:var(--gap)}
+.me .cards:has(.spare) li{translate:0 calc(var(--cw)*-.09)}.me .cards .spare{translate:0 calc(var(--cw)*.08)!important}.rival .cards .spare{translate:0 calc(var(--cw)*.11)!important}.spare .card{filter:brightness(.86)}
 .gone .cards,.cards.gone{filter:grayscale(.55) opacity(.42)}.gone p{visibility:hidden}
 
 /* somebody else's place: who they are and what they have, what they did this round, and their cards */
-.rival{--rw:26px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:8px;align-items:center;container-type:size;--cw:min(100cqh*.714,var(--fit,14.6cqw));--st:calc(var(--cw)*.33);--bk:calc(var(--cw)*.15)}
+.rival{display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:8px;align-items:center;container-type:size;--cw:min(100cqh*.714,var(--fit,14.6cqw));--st:calc(var(--cw)*.33);--bk:calc(var(--cw)*.15);--gap:calc(var(--cw)*.17)}
 .n2 .rival{--fit:15.5cqw}
 /* only one other person: their cards get a row of their own */
-.n1 .rival{grid-template:auto minmax(0,1fr)/auto minmax(0,1fr);row-gap:8px;--cw:min((100cqh - 74px)*.714,20cqw)}.n1 .rival .hand{grid-area:2/1/3/3}.n1 .rival .deck{right:auto;left:0}
-.who{min-width:0;max-width:44cqw;position:relative;z-index:1}.rival .cards{width:calc(var(--cw) + var(--us)*var(--st) + var(--bs)*var(--bk))}.rival .cards.open{--st:calc(var(--cw)*.27)}.rival .cards li{flex:0 0 var(--st)}.rival .cards .b{flex-basis:var(--bk)}.rival .cards li:last-child{flex-basis:var(--cw)}
+.n1 .rival{grid-template:auto minmax(0,1fr)/auto minmax(0,1fr);row-gap:8px;--cw:min((100cqh - 78px)*.714,20cqw)}.n1 .rival .hand{grid-area:2/1/3/3}
+.who{min-width:0;position:relative;z-index:1}.rival .cards{width:calc(var(--cw) + var(--us)*var(--st) + var(--bs)*var(--bk) + var(--k)*var(--gap))}.rival .cards.open{--st:calc(var(--cw)*.27)}.rival .cards li{flex:0 0 var(--st)}.rival .cards .b{flex-basis:var(--bk)}.rival .cards li:last-child{flex-basis:var(--cw)}
 /* what they say is level with their name, and what they bet is level with their chips */
-.rival .lane{--w:29px;--tall:9;display:flex;justify-content:flex-end;align-items:flex-end;gap:6px;min-width:0;height:calc(20px + var(--rw)*1.28)}
-.put{display:flex;align-items:center;justify-content:center}.rival .put{flex-direction:column;align-items:flex-end;justify-content:flex-start;height:100%}.rival .put>:not(.word){margin-top:auto}.rival .did{align-self:flex-start;white-space:nowrap}.rival .lane{position:relative}.rival .top{position:absolute;right:0;bottom:0}.rival .lane:has(.pend) .lies{margin-right:calc(var(--w)*2.9)}
-.word,.cnt.sum1{font-size:17px;font-weight:700;line-height:20px;white-space:nowrap}.lies{display:flex;align-items:center;gap:6px}
-.rival .bet:has(>:nth-child(4):not(.one))>*+*{margin-left:calc(var(--w)*-.32)}.bet .one+.one{margin-left:calc(var(--w)*-.6)}.bet .one:nth-child(even){translate:0 calc(var(--w)*.13)}
-.rival .hand{position:relative}.rival .deck{position:absolute;right:0;top:50%;translate:0 -50%}.rival .cards:empty{width:34px}
+.rival .lane{--w:var(--wr);--tall:9;position:relative;display:flex;justify-content:flex-end;align-items:flex-end;gap:6px;min-width:0;height:calc(22px + var(--rw)*1.28)}
+.put{display:flex;align-items:center;justify-content:center}.rival .put{flex-direction:column;align-items:flex-end;height:100%}.rival .put>.lies{margin-top:auto}.rival .put>.word:first-child{margin-bottom:auto}.rival .did{align-self:flex-start;white-space:nowrap}.rival .top{position:absolute;right:0;bottom:0}.rival .lane:has(.pend) .lies{margin-right:calc(var(--w)*2.7)}
+.word,.cnt.sum1{font-size:var(--f);font-weight:700;line-height:20px;white-space:nowrap}.lies{display:flex;align-items:center;gap:6px}
+/* a raise: what matches, a gap, and what's on top */
+.bet>.gap{width:calc(var(--w)*.24);flex:none}.bet>.gap+*{margin-left:0!important}.rival .need0{--w:var(--wr)}
+/* what someone won, in front of them */
+.won .heap{--w:var(--wr);height:calc(var(--wr)*1.75)}.me .won .heap{--w:calc(var(--wb)*.8);height:calc(var(--wb)*1.15)}.got{margin-left:2px}
+/* the bet that has to be matched */
+.top0 .cnt.sum1{font-size:calc(var(--f)*1.3)}
+.one:nth-child(even){translate:0 calc(var(--w)*.13)}
+.rival .hand{position:relative}.rival .cards:empty{width:30px}
 
-.pot{display:flex;gap:14px;align-items:center;min-height:62px;padding-block:3px}.words{flex:1}
+/* the middle: the pot, how far the hand has come, and on a phone the case and the menu */
+.pot{display:flex;gap:12px;align-items:center;min-height:64px;padding-block:3px}.words{flex:1;min-width:0}
 .heap{--w:27px;height:48px;width:var(--hw);flex:none}.idle .heap{display:none}
-/* the case, open beside the pot, for changing chips */
-.trunk{flex:none;display:grid;justify-items:center;gap:1px;min-width:62px;min-height:56px;align-content:center;font-size:14px;line-height:1.1;font-weight:500}.trunk svg{width:58px;height:auto;filter:drop-shadow(0 1.5px 1.5px #0006)}.trunk:active svg{translate:0 1px}
-.deck{display:block;width:34px;align-self:center;padding:0}button.deck{cursor:pointer}.deck svg{display:block;width:100%;height:auto;filter:drop-shadow(1px 2px 1.5px #0007)}
-.words{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;min-width:0}.words .status{flex:none;max-width:100%}.words .small{min-width:0;text-wrap:balance}.lab{font-size:.68em;font-weight:500;color:var(--soft)}.status{font-size:23px;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums;text-wrap:balance}.small{font-size:15px;line-height:1.25;color:var(--soft)}.small:empty{display:none}.small span{white-space:nowrap}
+.status{font-size:23px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums;text-wrap:balance}.small{font-size:15px;line-height:1.25;color:var(--soft)}.small:empty,.status:empty{display:none}.small span{white-space:nowrap}
+.round{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700;line-height:1.25;white-space:nowrap;margin-top:3px}.round span{display:flex;gap:3px}
+.round i{width:.68em;height:.95em;border-radius:1.5px;background:#fff;box-shadow:0 0 0 1px #17181c}.round .down{background:#2a448c}.round .yet{background:none;box-shadow:0 0 0 1px #17181c70}
+.trunk{flex:none;display:grid;justify-items:center;gap:1px;min-width:62px;min-height:56px;align-content:center;font-size:14px;line-height:1.1;font-weight:500}.trunk svg{width:58px;height:auto;filter:drop-shadow(0 1.5px 1.5px #0006);transition:scale .18s,translate .18s}
+.menu{flex:none;width:44px;height:48px;display:grid;place-items:center;margin-right:-8px}.menu svg{width:27px;height:27px;stroke:var(--ink);stroke-width:2.1;stroke-linecap:round}
+.deck{display:block;width:17px;flex:none;padding:0}button.deck{cursor:pointer}.deck svg{display:block;width:100%;height:auto;filter:drop-shadow(1px 2px 1.5px #0007)}.pot>.deck{width:34px}
 .form a,.sheet p a{display:inline-block;padding:11px 0}.credit a{padding:0!important}.plain{min-height:48px;min-width:52px;padding:0 4px;text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1px}
 
-/* You: what you've bet, your cards, your name and your chips. */
-.me{display:grid;grid-template:42px minmax(0,1fr) auto/auto minmax(0,1fr);column-gap:10px;container-type:size;padding-block:4px 9px}
-.me .lane{grid-area:1/1/2/3;display:flex;align-items:center;gap:14px;min-width:0;--w:36px}
-.say{flex:1;min-width:0;line-height:1.1;display:flex;align-items:baseline;flex-wrap:wrap;gap:0 9px}.say b{font-size:23px;color:var(--navy)}.calm b{color:var(--ink);font-size:.87em}.say small{font-size:14.5px;color:var(--soft)}.me .put{gap:8px}.me .deck{align-self:center;margin-inline:auto;width:52px}.me .put:empty,.top:empty{display:none}
-/* open cards on the left, your secret ones on the right, face down until you touch them */
-.me .hand{--cw:min(100cqh*.714 - 97px,(100cqw - 2px - var(--both)*20px)/(1 + var(--both) + var(--g)*.44 + var(--m)*.38));--st:calc(var(--cw)*.44);--sm:calc(var(--cw)*.38)}.rival .hand{--cw:inherit;--st:inherit}
-.me .hand{grid-area:2/1/3/3;display:flex;align-items:flex-end;justify-content:space-between}
-.me .cards{flex:none;width:calc(var(--cw) + var(--g)*var(--st))}.me .cards li{flex:0 0 var(--st)}.me .sec{width:calc(var(--cw) + var(--m)*var(--sm))}.me .sec li{flex-basis:var(--sm)}.me .cards li:last-child{flex-basis:var(--cw)}
-.me .all{--st:min(var(--cw)*.6,(100cqw - var(--cw))/max(1,var(--g)))}
+/* You: whose turn it is, what you're betting, your cards and your chips. */
+.me{display:grid;grid-template:48px minmax(0,1fr) auto/minmax(0,1fr);container-type:size;padding-block:4px 9px;--cw:min(100cqh*.714 - 102px,(100cqw - 14px)/4.08);--st:calc(var(--cw)*.44);--sm:calc(var(--cw)*.38);--gap:calc(var(--cw)*.2)}
+.me>*{--cw:min(100cqh*.714 - 102px,(100cqw - 14px)/4.08)}
+.lane{min-width:0}.me .lane{grid-area:1/1;display:flex;align-items:center;gap:10px;--w:var(--wb)}
+.say{flex:1;min-width:0;line-height:1.1;display:flex;align-items:baseline;flex-wrap:wrap;gap:1px 9px}.say b{font-size:var(--say);color:var(--navy);white-space:nowrap}.calm b{color:var(--ink);font-size:calc(var(--say)*.87)}.say small{font-size:15px;color:var(--ink)}
+.spot{display:flex;align-items:center;gap:6px;border-radius:8px;flex:none}.spot .put{gap:8px}.spot .put:empty,.top:empty{display:none}.need0{display:flex;align-items:flex-end;--w:var(--wb)}.put:has(.bet)+.top:not(:empty){margin-left:calc(var(--wb)*-.35)}.spot .top0{--wr:var(--wb)}
+/* where chips still have to go */
+.shell path{fill:none;stroke:#17181ca6;stroke-width:3;stroke-dasharray:8 6}.shell path:first-child{fill:#17181c12}.shell[data-k=r] path{stroke:#a51d2a}.shell[data-k=r] path:first-child{fill:#b3202a26}.shell[data-k=k] path:first-child{fill:#17181c3d}
+.me .hand{grid-area:2/1;display:flex;align-items:flex-end;justify-content:space-between;position:relative}
+.me .cards{flex:none;position:relative}.pub{width:calc(var(--cw) + 3*var(--st));min-height:calc(var(--cw)*1.4)}.me .cards li{flex:0 0 var(--st)}.me .sec{width:calc(var(--cw) + 2*var(--sm));box-sizing:border-box}.me .sec:has(.lot){padding-left:var(--sm)}.me .sec li{flex-basis:var(--sm)}.me .cards li:last-child{flex-basis:var(--cw)}
+.me .all{--st:min(var(--cw)*.6,(100cqw - var(--cw) - var(--k)*var(--gap))/6)}
+/* the places your next cards will take */
+.lot{position:absolute;left:calc(var(--at)*var(--st));bottom:0;width:var(--cw);aspect-ratio:5/7;border-radius:calc(var(--cw)*.055);box-shadow:inset 0 0 0 1.5px #17181c33;background:#17181c0a}.sec .lot{left:0}
 .old{position:absolute!important;inset:0;z-index:20;width:var(--cw)!important;pointer-events:none}.sec button.card{cursor:pointer}
 /* Your hidden cards. They lie face down, the left one on top. --l is how much of them is off the table: that much of the
    back is gone from the near side, and the same piece of the face stands up behind it, towards you. The card that lies
    underneath is the one in front once the edges are up, so every corner shows. */
 @property --p{syntax:"<number>";inherits:true;initial-value:0}
-.kept{position:relative;flex:none}.touch{position:absolute;inset:-14px -8px -10px;z-index:30;touch-action:manipulation;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
-.sec li{--p:0;--l:calc(var(--p)*var(--deep,.435));--y:calc((1 - var(--l))*100%);transition:--p .3s cubic-bezier(.3,.75,.35,1)}.sec li.up{--p:1}
-.sec .back{z-index:calc(5 - var(--i));clip-path:inset(-9px -9px calc(var(--l)*100% - 9px*(1 - var(--p))) -9px);transition:rotate .25s,translate .25s}
+.kept{position:relative;flex:none}.touch{position:absolute;inset:-14px -8px -10px;z-index:30;touch-action:none;cursor:grab;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.sec li{--p:0;--l:calc(var(--p)*var(--deep,.435));--y:calc((1 - var(--l))*100%);transition:--p .3s cubic-bezier(.3,.75,.35,1)}.sec li.up{--p:1}.pull li,.pull .sec{transition:none!important}.pull .touch{cursor:grabbing}
+/* under a mouse the edge comes up a little: this is where you take hold */
+@media (hover:hover){.kept:has(.touch:hover) :is(li:not(.up,.fresh),.sec:not(:has(.up,.fresh))){--p:.09}}
+
+.sec .back{z-index:calc(5 - var(--i));clip-path:inset(-9px -9px calc(var(--l)*100% - 9px*max(0,1 - var(--p)*25)) -9px);transition:rotate .25s,translate .25s}
 .sec .edge{position:absolute;inset:0;z-index:calc(10 + var(--i));overflow:visible;background:none;box-shadow:none;opacity:calc(var(--p)*30);transform-origin:50% calc(var(--l)*100%);transform:translateY(calc((1 - 2*var(--l))*100%)) perspective(calc(var(--cw)*5)) rotateX(var(--bend,-47deg))}
 .sec .edge>svg{--r:calc(var(--cw)*.055);background:#fff;clip-path:inset(0 0 var(--y) round var(--r) var(--r) 0 0)}
 .sec .edge::before,.sec .edge::after{content:"";position:absolute;inset:0 0 auto;height:calc(var(--l)*100%);border-radius:calc(var(--cw)*.055) calc(var(--cw)*.055) 0 0}.sec .edge::before{box-shadow:0 -4px 9px #000000ad,0 0 0 .5px #17181c60}.sec .edge::after{background:linear-gradient(#0000 60%,#0000001c 82%,#00000052)}
-.sec{position:relative;transition:--p .3s cubic-bezier(.3,.75,.35,1)}.sec:has(.up){--p:1}.sec::before{content:"";position:absolute;inset:calc((1 - var(--p)*var(--deep,.435))*100% - 6px) 7px auto;height:calc(var(--p)*var(--deep,.435)*52%);background:linear-gradient(#00000094 18%,#0000);filter:blur(5px);opacity:var(--p)}
+.sec{position:relative;transition:--p .3s cubic-bezier(.3,.75,.35,1)}.sec:has(.up){--p:1}.sec:has(.lot){--room:var(--sm)}.sec::before{content:"";position:absolute;inset:calc((1 - var(--p)*var(--deep,.435))*100% - 6px) 7px auto calc(var(--room,0px) + 7px);height:calc(var(--p)*var(--deep,.435)*52%);background:linear-gradient(#00000094 18%,#0000);filter:blur(5px);opacity:var(--p)}
 /* just dealt and not looked at yet: it lies on top, the way it landed */
 .sec .fresh .back{z-index:9;rotate:7deg;translate:1px -9px}
 .rival li{transition:translate .25s}.rival .b:has(~.sent):not(.sent){translate:-13px}.sent{translate:0 5px}.rival .hand:has(.sent){margin-left:14px}
 /* somebody else looking: they sit across from you, so the edge that comes up is the far one */
 .b>.card{transform-origin:50% 100%;transition:transform .3s cubic-bezier(.3,.75,.35,1),box-shadow .3s}.held>.card{transform:scaleY(.86);box-shadow:0 0 0 1px #fdfdfb,0 -7px 9px -2px #000000a8}.choosing .sec li{transition:translate .2s cubic-bezier(.3,.7,.3,1.2)}
-.choosing .me .hand{--cw:min(100cqh*.714 - 97px,(100cqw - 24px)/4)}.choosing .kept{width:100%}.choosing .me .sec{width:100%;justify-content:space-between}.choosing .me .sec li{flex:0 0 var(--cw)}
-.choosing .me .hand{align-items:flex-end;padding-bottom:7px}.sec li:has([aria-pressed=true]){translate:0 -18px}.sec li [aria-pressed=true]{box-shadow:0 0 0 .5px #17181c42,0 12px 14px -3px #0008}
-.purse{grid-area:3/1/4/3;align-self:end;height:78px;display:flex;align-items:flex-end;gap:9px}.purse .n{font-size:22px;font-weight:700;padding-bottom:2px}
+.choosing .me .hand{justify-content:center}.choosing .me .sec{width:auto;padding:0;gap:clamp(6px,2cqw,18px)}.choosing .me .sec li{flex:0 0 var(--cw)}
+.sec li:has([aria-pressed=true]){translate:0 -18px}.sec li [aria-pressed=true]{box-shadow:0 0 0 .5px #17181c42,0 12px 14px -3px #0008}.sec [data-do=mark],.slot,.pend button{touch-action:none}
+.purse{grid-area:3/1;align-self:end;height:78px;display:flex;align-items:flex-end;gap:9px}.purse .n{font-size:22px;font-weight:700;padding-bottom:2px}.me>.deck{position:absolute;right:14px;bottom:11px;width:40px}
 @property --w{syntax:"<length>";inherits:true;initial-value:28px}
-.purse .stock{--w:50px;gap:7px}
-.slot{min-width:var(--w);isolation:isolate}.slot::before{content:"";position:absolute;inset:auto -3px -9px;height:86px}
+.purse .stock{--w:var(--w1);gap:7px}
+.slot{min-width:var(--w);isolation:isolate;cursor:grab}.slot::before{content:"";position:absolute;inset:auto -3px -9px;height:86px}
 .me .old{max-width:420px;margin:4px 0}caption{text-align:left;font-size:16px;color:var(--soft);padding-bottom:4px}
 
 /* chips in your fingers: they float, with their shadow well below them */
-.pend{display:flex;--w:46px;padding-right:2px}.rival .pend{--w:27px;padding-top:7px}.pend>span{flex:none;width:var(--w)}.pend>*+*{margin-left:calc(var(--w)*(var(--lap) - 1))}.pend button{flex:none;width:var(--w);margin-block:-8px;padding-block:8px}
-.pend.held0{gap:2px;--w:34px;align-items:flex-end}.pend.held0>*+*{margin-left:0}.pend.held0 button{margin-block:0;padding-block:0}.rival .pend.held0{--w:20px;gap:0;padding-top:0}
+.pend{display:flex;--w:var(--w1);padding-right:2px}.rival .pend{--w:var(--wr);padding-top:7px}.pend>span{flex:none;width:var(--w)}.pend>*+*{margin-left:calc(var(--w)*(var(--lap) - 1))}.pend button{flex:none;width:var(--w);margin-block:-8px;padding-block:8px;cursor:grab}
+.pend.held0{gap:2px;--w:calc(var(--w1)*.7);align-items:flex-end}.pend.held0>*+*{margin-left:0}.pend.held0 button{margin-block:0;padding-block:0}.rival .pend.held0{--w:calc(var(--wr)*.72);gap:0;padding-top:0}
 .pend .c{translate:0 -6px}.pend ellipse[data-k=s]{translate:0 7px}
+/* while you carry something: the places it can go come forward */
+#air .held1{left:-20px;top:-26px;z-index:2}html[data-drag]{cursor:grabbing}html[data-drag] *{cursor:grabbing!important}
+html:is([data-drag=chip],[data-drag=cloth],[data-drag=case]) .trunk svg{scale:1.12;translate:0 -2px}html[data-drag=case] .trunk svg{scale:1.34;translate:0 -4px}
+html:is([data-drag=chip],[data-drag=cloth]) .spot{box-shadow:0 0 0 2px #25347c59;min-width:calc(var(--wb)*1.7);min-height:calc(var(--wb)*.95)}html[data-drag=cloth] .spot{box-shadow:0 0 0 3px var(--navy);background:#25347c14}
+.kept:has(>.touch){z-index:3}
 
-/* the near edge: brushed aluminium, then black, with what you can press */
-.bar{position:relative;z-index:1;color:#fff;display:grid;grid-template:"keys menu" 60px/minmax(0,1fr) auto;gap:14px;padding:16px 12px calc(10px + env(safe-area-inset-bottom));background:var(--alu) 0 0/100% 8px no-repeat,var(--velvet);box-shadow:0 -2px 6px #0003}
-.keys{grid-area:keys;display:flex;gap:9px;min-width:0}
-.menu{grid-area:menu;min-width:58px;padding:0 8px;font-size:16px;font-weight:700;color:#fff;border-radius:6px;box-shadow:inset 0 0 0 1.5px #ffffff59}.menu:active{background:#ffffff26}
-/* a button is a slab: a cream one that goes on, and at most a dark one beside it that doesn't. No slab, nothing to press. */
-.go,.no{min-width:0;padding:3px 10px;font-size:21px;font-weight:700;line-height:1.12;border-radius:6px;flex:1 1 auto}
-.go{color:var(--ink);background:linear-gradient(var(--navy) 0 0) 0 0/7px 100% no-repeat,linear-gradient(var(--navy) 0 0) 100% 0/7px 100% no-repeat,var(--ivory);box-shadow:0 3px 0 #8f8c7f;flex-grow:1.9}.go small{display:inline;margin-left:7px;font-size:22px;font-weight:700}
-.no{color:#fff;background:#34363e;box-shadow:0 3px 0 #1d1e23}.top .no{flex:none;height:36px;font-size:17px;padding:0 16px}.top .no::after{content:"";position:absolute;inset:-6px}.top .no{position:relative}
+/* the near edge: brushed aluminium, then black. Nothing but what you can do right now. */
+.bar{position:relative;z-index:5;color:#fff;padding:16px 12px calc(10px + env(safe-area-inset-bottom));background:var(--alu) 0 0/100% 8px no-repeat,var(--velvet);box-shadow:0 -2px 6px #0003}
+.keys{display:flex;gap:9px;min-width:0;height:60px}
+/* a button is a slab: a cream one that goes on, and at most a dark one beside it. No slab, nothing to press. */
+.go,.no{min-width:0;padding:3px 10px;font-size:21px;font-weight:700;line-height:1.12;border-radius:6px;flex:1 1 0}
+.go{color:var(--ink);background:linear-gradient(var(--navy) 0 0) 0 0/7px 100% no-repeat,linear-gradient(var(--navy) 0 0) 100% 0/7px 100% no-repeat,var(--ivory);box-shadow:0 3px 0 #8f8c7f;flex-grow:2}
+.no{color:#fff;background:#34363e;box-shadow:0 3px 0 #1d1e23}.top .no{position:relative;flex:none;height:36px;font-size:17px;padding:0 16px}.top .no::after{content:"";position:absolute;inset:-6px}
 :is(.go,.no):active,:is(.go,.no):disabled{transform:translateY(3px);box-shadow:none}:is(.go,.no):disabled{filter:brightness(.72)}
 .ante{display:flex;align-items:center;justify-content:center;gap:9px}.ante .stack{--w:32px;width:32px}
-.quiet{flex:1;align-self:center;text-align:center;font-size:19px;line-height:1.2;text-wrap:balance}.quiet b{font-weight:500}
 
 .door{display:flex;flex-direction:column;overflow:auto}
 .case::before,.case::after{content:"";position:absolute;inset:0 auto 0 0;width:6px;background:linear-gradient(90deg,#8d939a,#f4f6f7 30%,#b7bcc1 60%,#6f757b)}.case::after{inset:0 0 0 auto}
@@ -168,50 +195,53 @@ table{width:100%;border-collapse:collapse;font-size:20px;font-variant-numeric:ta
 .door .form{grid-column:2;border:0}.door .case+.form{grid-row:2;padding-top:16px}.case+.form+.form{grid-row:3}.case+.form+.form+.form{grid-row:4}h1{font-size:84px}
 dialog{margin:auto}}
 /* tablet, upright: the same rows, bigger */
-@media (min-width:600px) and (max-aspect-ratio:1/1){.patch{padding-inline:24px}.who h2{font-size:24px}.n{font-size:25px}.did,.say small{font-size:21px}
-.rival{--rw:40px}.rival .lane,.rival .pend{--w:40px}.who h2,.word,.did,.cnt.sum1{line-height:30px}.rival .lane{height:calc(30px + var(--rw)*1.28)}.word,.cnt.sum1{font-size:25px}.deck{width:52px}
-.pot{min-height:96px;gap:24px}.heap{--w:40px;height:72px}.status{font-size:32px}.small{font-size:20px}.trunk{font-size:19px}.trunk svg{width:88px}
-.me{grid-template-rows:62px minmax(0,1fr) auto}.me .lane{--w:58px}.say b{font-size:32px}.me .hand,.choosing .me .hand{--cw:min(100cqh*.714 - 168px,(100cqw - 40px)/5.1)}.choosing .me .sec{justify-content:center;gap:22px}.purse{height:122px;gap:16px}.purse .n{font-size:32px}.purse .stock{--w:80px;gap:12px}.slot::before{height:128px}.pend{--w:70px}.me .deck{width:90px}
-.bar{grid-template-rows:78px;padding:22px 24px 18px}.menu{font-size:23px;padding:0 18px}.go,.no,.go small{font-size:30px}.top .no{height:52px;font-size:24px}}
+@media (min-width:600px) and (max-aspect-ratio:1/1){.cloth{--rw:40px;--w1:80px;--wr:46px;--wb:60px;--f:25px;--say:34px}.patch{padding-inline:24px}
+.who h2{font-size:24px;line-height:31px}.id{height:32px}.lead{font-size:18px;line-height:23px}.deck{width:26px}.did,.say small{font-size:22px}.word,.cnt.sum1{line-height:30px}.rival .lane{height:calc(32px + var(--rw)*1.28)}
+.pot{min-height:96px;gap:24px}.heap{--w:40px;height:72px}.status{font-size:33px}.small,.round{font-size:21px}.trunk{font-size:19px}.trunk svg{width:88px}.menu svg{width:38px;height:38px}
+.me{grid-template-rows:74px minmax(0,1fr) auto}.me,.me>*{--cw:min(100cqh*.714 - 170px,(100cqw - 40px)/4.4)}.purse{height:122px;gap:16px}.purse .n{font-size:32px}.purse .stock{gap:12px}.slot::before{height:128px}.me>.deck{width:66px;right:24px}
+.keys{height:78px}.bar{padding:22px 24px 18px}.go,.no{font-size:30px}.top .no{height:52px;font-size:24px}}
 
-/* laptop: four sides of a table. The next player sits on your left, then across, then on your right, and the pot is in the middle. */
+/* Laptop: four sides of a table. The next player sits on your left, then across, then on your right. The pot, the person
+   across from you, your bet, your cards and your buttons all stand on the same middle line. */
 @media (min-width:900px) and (min-height:560px) and (min-aspect-ratio:1/1){
-.cloth{--w1:clamp(50px,4.5vw,68px);--edge:max(24px,(100vw - 1190px)/2)}.sec,.sec li{--deep:.36;--bend:-38deg}
-.cloth:not(.door){grid-template:minmax(0,1.12fr) minmax(0,.86fr) minmax(0,1.95fr) auto/minmax(0,1fr) minmax(0,1.24fr) minmax(0,1fr)}
-.rivals{display:contents}.patch{padding:12px 24px}.who h2{font-size:21px}.n{font-size:21px}.did{font-size:20px}.word,.cnt.sum1{font-size:22px}
-.rival{grid-area:1/1/3/2;grid-template:auto auto 56px/auto!important;row-gap:9px;align-content:end;justify-content:center;justify-items:center;padding-bottom:6px;--cw:min((100cqh - 184px)*.71,26cqw,132px);--bk:calc(var(--cw)*.13)}
-.n1 .rival,.n3 .rival:nth-child(2){grid-area:1/2/2/3;grid-template:minmax(0,1fr) 48px/auto auto!important;column-gap:26px;padding-block:10px 0;--cw:min((100cqh - 60px)*.71,21cqw,132px)}
-.n2 .rival:nth-child(2),.n3 .rival:nth-child(3){grid-area:1/3/3/4}
-.rival,.rival .hand .cards{--st:min(var(--cw)*.55,(100cqw - var(--cw)*1.45)/3)}.rival .hand .open{--st:min(var(--cw)*.6,(100cqw - var(--cw))/6)}:is(.n1 .rival,.n3 .rival:nth-child(2)) .hand .cards{--st:min(var(--cw)*.55,(100cqw - 215px - var(--cw)*1.45)/3)}:is(.n1 .rival,.n3 .rival:nth-child(2)) .hand .open{--st:min(var(--cw)*.6,(100cqw - 215px - var(--cw))/6)}
-.who{max-width:100cqw}.who h2{text-align:center;padding-bottom:3px}.own{gap:9px;justify-content:center}.rival{--rw:clamp(30px,2.7vw,42px)}.who h2,.word,.did,.cnt.sum1{line-height:1.2}.rival .stock{gap:2px}
-.rival .hand{grid-area:2/1;min-height:calc(var(--cw)*1.4);display:flex;width:100cqw;justify-content:center}.rival .deck{position:static;translate:none;width:calc(var(--cw)*.8);align-self:flex-start}.rival .hand:has(.deck) .cards{display:none}.rival .lane{grid-area:3/1;--w:calc(var(--rw)*1.1);align-self:start;height:52px}.rival .lane,.rival .put{flex-direction:row;gap:12px;justify-content:center;align-items:center}.rival .put>:not(.word){margin-top:0}.rival .top{position:static}.rival .lane:has(.pend) .lies{margin-right:0}.rival .did{align-self:center}.who h2{max-width:none}
-/* with no cards in front of them, the word moves up to where the cards were */
-.rival:has(.cards:empty) .word{translate:0 calc(var(--cw)*-1.15)}
-:is(.n1 .rival,.n3 .rival:nth-child(2)) .hand{grid-area:1/2;width:auto;min-width:calc(var(--cw)*1.4)}:is(.n1 .rival,.n3 .rival:nth-child(2)) .lane{grid-area:2/2}
-.pot{grid-area:2/2/3/3;flex-direction:column;justify-content:center;gap:4px;text-align:center;padding:0}.words{flex:none;justify-content:center;flex-direction:column;max-width:250px}.rival .pend{--w:42px}.heap{--w:40px;width:230px;height:82px}.status{font-size:27px}.small{font-size:18px}.n2 .pot{grid-area:1/2/3/3}
-.pot .deck,.trunk{position:absolute;top:50%;translate:0 -50%}.pot .deck{width:50px;right:calc(50% + 128px)}.trunk{left:calc(50% + 122px);font-size:16px}.trunk svg{width:84px}
-.me{--side:calc(5*var(--w1) + 104px);grid-area:3/1/4/4;grid-template:minmax(66px,1fr) auto/minmax(0,1fr) var(--side);column-gap:32px;padding:4px var(--edge) 16px}.me .lane{grid-area:1/1/2/2;align-self:end;height:44px;margin-bottom:20px;gap:26px;--w:54px}.say b{font-size:31px}.say small{font-size:18px}
-.me .hand,.choosing .me .hand{grid-area:2/1;min-height:min((100cqh - 90px),205px);justify-content:space-between;padding:0;--in:calc(100cqw - var(--side) - 32px);--cw:min((100cqh - 90px)*.71,(var(--in) - var(--both)*34px)/(1 + var(--both) + var(--g)*.8 + var(--m)*.36),146px);--sm:calc(var(--cw)*.36);--st:min(var(--cw) + 7px,(var(--in) - var(--both)*(34px + var(--cw) + var(--m)*var(--sm)) - var(--cw))/max(1,var(--g)))}.me .all{--st:min(var(--cw) + 7px,(var(--in) - var(--cw))/max(1,var(--g)))}
-.choosing .me .hand{--cw:min((100cqh - 90px)*.71,(var(--in) - 48px)/4,146px)}.choosing .kept{width:auto}.choosing .me .sec{width:calc(var(--cw)*4 + 48px)}
-.me .deck{width:min(118px,(100cqh - 100px)*.6);align-self:flex-end;margin-left:0}
-.purse{grid-area:2/2;height:auto;gap:12px;justify-self:end}.purse .n{font-size:28px}.purse .stock{--w:var(--w1);gap:9px}.slot::before{height:120px}.pend{--w:60px}.top .no{height:44px;font-size:20px;padding:0 20px}
-.bar{grid-column:1/4;grid-template:"keys menu" 62px/minmax(0,640px) auto;justify-content:space-between;padding:19px var(--edge) 14px}.keys{gap:14px}.menu{justify-self:end;font-size:18px;min-width:84px;align-self:center;height:48px}.go,.no,.go small{font-size:24px}.me .old{width:420px}}
-@media (min-width:900px) and (min-height:560px) and (max-height:700px) and (min-aspect-ratio:1/1){.who h2,.n{font-size:18px}.word,.cnt.sum1{font-size:19px}.rival{grid-template-rows:auto auto 38px!important;row-gap:4px;--cw:min((100cqh - 128px)*.71,23cqw)}.rival .lane{height:38px}.rival{--rw:26px}.n1 .rival,.n3 .rival:nth-child(2){grid-template-rows:minmax(0,1fr) 36px!important;--cw:min((100cqh - 46px)*.71,17cqw)}
-.heap{--w:30px;height:60px;width:180px}.pot .deck{width:40px;right:calc(50% + 100px)}.trunk{left:calc(50% + 96px);font-size:15px}.trunk svg{width:66px}.pot{gap:0}.status{font-size:23px}.me{grid-template-rows:minmax(48px,1fr) auto;padding-block:2px 10px}.me .lane{height:36px;margin-bottom:12px}.me .hand{min-height:calc(100cqh - 78px)!important}.me .hand,.choosing .me .hand{--cw:min((100cqh - 78px)*.71,(var(--in) - var(--both)*34px)/(1 + var(--both) + var(--g)*.8 + var(--m)*.36))}.choosing .me .hand{--cw:min((100cqh - 78px)*.71,(var(--in) - 48px)/4)}.pend{--w:50px}.purse .n{font-size:24px}.bar{grid-template-rows:54px;padding-block:16px 10px}}
+.cloth{--rw:clamp(30px,2.6vw,42px);--w1:clamp(46px,3.9vw,62px);--wr:clamp(34px,2.9vw,46px);--wb:clamp(44px,3.7vw,58px);--f:clamp(19px,1.5vw,24px);--say:clamp(26px,2.2vw,36px);--side:calc(4*var(--w1) + 96px);--free:calc(100vw - 2*var(--side) - 132px)}
+.cloth:not(.door){grid-template:minmax(0,1.06fr) minmax(0,.94fr) auto auto/minmax(0,1fr) minmax(0,1.2fr) minmax(0,1fr)}
+.rivals{display:contents}.patch{padding:12px 24px}.id{height:32px;gap:10px}.who h2{font-size:calc(var(--f)*1.02);line-height:31px;max-width:12em}.on h2{padding:0 10px;margin-left:0}.lead{font-size:16px;line-height:20px}.deck{width:26px}.did{font-size:var(--f)}.word,.cnt.sum1{line-height:1.2}
+.rival{grid-area:1/1/3/2;grid-template:auto auto 62px/auto;row-gap:10px;align-content:end;justify-content:center;justify-items:center;padding-bottom:4px;--cw:min((100cqh - 196px)*.71,25cqw,134px);--bk:calc(var(--cw)*.13);--gap:calc(var(--cw)*.2)}.id{justify-content:center}
+.n2 .rival:nth-child(2),.n3 .rival:nth-child(3){grid-area:1/3/3/4}.own{gap:9px;justify-content:center}
+.rival .hand{grid-area:2/1;min-height:calc(var(--cw)*1.4)}.rival .hand .cards{--st:min(var(--cw)*.55,(100cqw - var(--cw)*1.45)/3)}.rival .hand .open{--st:min(var(--cw)*.55,(100cqw - var(--cw) - var(--k)*var(--gap))/6)}
+.rival .lane{grid-area:3/1;align-self:start;justify-content:center;align-items:center;height:56px;gap:12px}.rival .put{flex-direction:row;align-items:center;gap:12px}.rival .put>.lies{margin-top:0}.rival .put>.word:first-child{margin-bottom:0}.rival .top{position:static}.rival .lane:has(.pend) .lies{margin-right:0}.rival .did{align-self:center}
+/* across from you: their cards on the middle line, their chips to one side and their bet to the other */
+:is(.n1 .rival,.n3 .rival:nth-child(2)){grid-area:1/1/2/4;grid-template:minmax(0,1fr)/minmax(0,1fr) auto minmax(0,1fr);column-gap:26px;align-content:stretch;padding-block:14px 0;--cw:min((100cqh - 16px)*.71,9.6vw,134px)}
+:is(.n1 .rival,.n3 .rival:nth-child(2)) .who{grid-area:1/1;justify-self:end;align-self:start;margin-top:2px}:is(.n1 .rival,.n3 .rival:nth-child(2)) .hand{grid-area:1/2;align-self:start;width:calc(var(--cw)*3.3);display:flex;justify-content:center}:is(.n1 .rival,.n3 .rival:nth-child(2)) .hand .cards{--st:calc(var(--cw)*.55)}:is(.n1 .rival,.n3 .rival:nth-child(2)) .hand .open{--st:calc(var(--cw)*(2.3 - var(--k)*.2)/6)}:is(.n1 .rival,.n3 .rival:nth-child(2)) .lane{grid-area:1/3;justify-self:start;align-self:start;margin-top:8px}
+.pot{grid-area:2/2/3/3;flex-direction:column;justify-content:center;gap:2px;text-align:center;padding:0}.n2 .pot{grid-area:1/2/3/3}.words{flex:none;display:flex;flex-direction:column;align-items:center}.heap{--w:42px;width:230px;height:84px}.status{font-size:32px}.small{font-size:19px}.round{font-size:20px;gap:11px;margin-top:5px}.round span{gap:5px}.pot>.deck{width:52px;margin-bottom:8px}
+.menu{position:absolute;z-index:6;top:14px;right:16px;margin:0;width:48px}.menu svg{width:32px;height:32px}
+.me{container-type:normal;grid-area:3/1/4/4;grid-template:auto auto/minmax(var(--side),1fr) auto minmax(var(--side),1fr);column-gap:36px;padding:0 24px 16px}.me,.me>*{--cw:min(15.4vh,var(--free)/4.46,150px);--sm:calc(var(--cw)*.36);--st:min(var(--cw) + 7px,(var(--free) - 30px - var(--cw)*2.72)/3);--gap:calc(var(--cw)*.2)}.sec,.sec li{--deep:.36;--bend:-38deg}
+.me .lane{grid-area:1/1/2/4;flex-direction:column;gap:7px;height:clamp(96px,13vh,124px);justify-content:flex-end;padding-bottom:14px}.say{flex:none;justify-content:center;gap:0 14px}.say small{font-size:calc(var(--say)*.66)}.spot{min-height:calc(var(--wb)*.95);gap:10px}
+.me .hand{grid-area:2/2;gap:30px;width:calc(var(--cw)*2.72 + 3*var(--st) + 30px);min-height:calc(var(--cw)*1.4)}.me .all{--st:min(var(--cw)*.82,(100% - var(--cw) - var(--k)*var(--gap))/6);width:100%;justify-content:center}.me .hand:has(.all){justify-content:center}
+.purse{grid-area:2/3;height:auto;gap:12px}.purse .n{font-size:30px}.purse .stock{gap:9px}.slot::before{height:120px}.top .no{height:44px;font-size:20px;padding:0 20px}
+.me .trunk{grid-area:1/3;align-self:end;justify-self:start;font-size:17px;margin:0 0 4px 4px}.me .trunk svg{width:92px}.me>.deck{position:static;grid-area:2/1;justify-self:end;align-self:end;width:calc(var(--cw)*.74)}.me .old{width:420px}
+.shade{--dark:#10121a4d;background:radial-gradient(ellipse min(var(--lw)*1.75 + 30px,820px) calc(var(--lh)*1.6 + 40px) at var(--lx) var(--ly),#0000 58%,var(--dark))}
+.bar{grid-column:1/4;padding:19px 24px 14px}.keys{height:62px;justify-content:center;gap:14px}.go,.no{flex:none;font-size:25px}.go{min-width:300px;padding:3px 34px}.no{min-width:160px;padding:3px 24px}}
+@media (min-width:900px) and (min-height:560px) and (max-height:760px) and (min-aspect-ratio:1/1){.rival{grid-template-rows:auto auto 44px;row-gap:5px;--cw:min((100cqh - 150px)*.71,25cqw)}.rival .lane{height:42px}.id{height:26px}.who h2{line-height:25px}:is(.n1 .rival,.n3 .rival:nth-child(2)){--cw:min((100cqh - 12px)*.71,9.6vw,134px);padding-top:8px}
+.heap{--w:32px;height:60px}.status{font-size:26px}.round{font-size:17px;margin-top:1px}.me .lane{height:88px;padding-bottom:9px;gap:3px}.me{padding-bottom:10px}.me .trunk svg{width:70px}.me .trunk{font-size:15px}.keys{height:52px}.bar{padding-block:16px 10px}}
+/* the keys that do the same, where there is a keyboard */
+@media (hover:hover) and (pointer:fine) and (min-width:900px){.keys button::after{content:"Space";font-size:14px;font-weight:600;line-height:1;padding:3px 8px;margin-left:14px;border-radius:4px;box-shadow:inset 0 0 0 1.5px;opacity:.55;vertical-align:.2em}.keys [data-do=fold]::after{content:"F"}.keys [data-do=push]::after{content:"A"}.keys :is([data-do=skip],[data-arg=some])::after{display:none}}
 /* a phone on its side: the others on the left, you on the right */
-@media (max-height:559px) and (min-aspect-ratio:1/1),(max-width:899px) and (min-aspect-ratio:1/1){
-.cloth:not(.door){grid-template:auto minmax(0,1fr) auto/minmax(0,1fr) minmax(0,1.2fr)}.rivals{grid-row:1/4;border-right:1px solid #17181c1f}
-.rival{column-gap:6px;padding-inline:12px;--fit:16cqw}.rival .lane,.rival .pend{--w:23px}.rival{--rw:21px}.who h2{font-size:15px}.n{font-size:15px}.word,.cnt.sum1{font-size:15px}.did{font-size:14px}.deck{width:24px}
-.pot{min-height:40px;padding-block:1px;gap:10px}.heap{--w:20px;height:34px}.status{font-size:19px}.small{font-size:14px}.trunk{grid-auto-flow:column;align-items:center;gap:6px;min-height:38px;font-size:14px}.trunk svg{width:42px}
-.me{grid-template-rows:32px minmax(0,1fr) auto;padding-block:1px 4px}.me .lane{--w:29px;gap:10px}.say b{font-size:19px}.say small{font-size:13.5px}.me .hand,.choosing .me .hand{--cw:min(100cqh*.714 - 70px,(100cqw - 40px)/4.2)}.choosing .me .sec{justify-content:flex-start;gap:12px}.sec li:has([aria-pressed=true]){translate:0 -11px}.me .deck{width:40px}
-.purse{height:46px;gap:7px}.purse .n{font-size:18px}.purse .stock{--w:35px;gap:5px}.slot::before{height:54px}.pend{--w:36px}.top .no{height:28px;font-size:15px;padding:0 12px}
-.bar{grid-template-rows:44px;padding:11px 12px calc(7px + env(safe-area-inset-bottom));background-size:100% 5px,auto}.go,.no,.go small{font-size:18px}.menu{font-size:15px}}
+@media (max-height:559px) and (min-aspect-ratio:1/1),(max-width:899px) and (min-aspect-ratio:1/1){.cloth{--rw:21px;--w1:35px;--wr:24px;--wb:30px;--f:15px;--say:19px}
+.cloth:not(.door){grid-template:auto minmax(0,1fr) auto/minmax(0,1fr) minmax(0,1.2fr)}.rivals{grid-row:1/4}
+.rival{column-gap:6px;padding-inline:12px;--fit:15cqw}.who h2{font-size:15px}.did{font-size:14px}
+.pot{min-height:42px;padding-block:1px;gap:10px}.heap{--w:20px;height:34px}.status{font-size:19px}.small{font-size:14px}.words{display:flex;align-items:center;gap:12px}.round{margin:0;font-size:14px}.trunk{grid-auto-flow:column;align-items:center;gap:6px;min-height:40px;font-size:14px}.trunk svg{width:42px}.menu{height:42px}
+.me{grid-template-rows:34px minmax(0,1fr) auto;padding-block:1px 4px}.me,.me>*{--cw:min(100cqh*.714 - 62px,(100cqw - 14px)/4.08)}.say small{font-size:13.5px}.sec li:has([aria-pressed=true]){translate:0 -11px}
+.purse{height:46px;gap:7px}.purse .n{font-size:18px}.purse .stock{gap:5px}.slot::before{height:54px}.top .no{height:28px;font-size:15px;padding:0 12px}.me>.deck{width:30px;bottom:5px}
+.shade{background:linear-gradient(90deg,#0000 0 0),radial-gradient(ellipse calc(var(--lw)*1.5) calc(var(--lh)*1.55) at var(--lx) var(--ly),#0000 66%,var(--dark))}
+.keys{height:44px}.bar{padding:11px 12px calc(7px + env(safe-area-inset-bottom));background-size:100% 5px,auto}.go,.no{font-size:18px}}
 
 /* the smallest phones */
-@media (max-height:600px) and (max-aspect-ratio:1/1),(max-width:350px){.patch{padding-inline:11px}.rival h2,.rival .word,.rival .did{line-height:17px}.who h2{font-size:15px}.rival .lane{height:calc(17px + var(--rw)*1.28)}.n{font-size:15.5px}.did{font-size:13.5px}.word,.cnt.sum1{font-size:15.5px}
-.rival{column-gap:6px;padding-block:3px}.rival{--rw:23px}.rival .lane,.rival .pend{--w:25px;gap:2px}.rival .put{gap:3px}
-.pot{min-height:52px;gap:10px}.heap{--w:22px;height:38px}.status{font-size:20px}.small{font-size:14.5px}.trunk{min-height:50px;font-size:13.5px}.trunk svg{width:50px}.me{grid-template-rows:34px minmax(0,1fr) auto;padding-block:2px 6px}.me .lane{--w:32px}.say b{font-size:20px}.say small{font-size:13px}.me .hand{--cw:min(100cqh*.714 - 86px,(100cqw - 2px - var(--both)*16px)/(1 + var(--both) + var(--g)*.44 + var(--m)*.38))}.choosing .me .hand{--cw:min(100cqh*.714 - 86px,(100cqw - 18px)/4)}.sec li:has([aria-pressed=true]){translate:0 -15px}.me .deck{width:44px}
-.purse{height:60px;gap:7px}.purse .n{font-size:20px}.purse .stock{--w:44px;gap:5px}.pend{--w:40px}.top .no{height:32px;font-size:15.5px}.bar{grid-template-rows:52px;padding:13px 10px calc(8px + env(safe-area-inset-bottom));column-gap:10px}.go,.no,.go small{font-size:19px}.menu{font-size:15px;min-width:52px}h1{font-size:40px}.case{padding-top:12px}.case svg.open{margin-top:6px}}
+@media (max-height:600px) and (max-aspect-ratio:1/1),(max-width:350px){.cloth{--rw:23px;--w1:44px;--wr:26px;--wb:33px;--f:15.5px;--say:20px}.patch{padding-inline:11px}.who h2{font-size:15px;line-height:18px}.id{height:19px}.lead{font-size:11.5px;line-height:13px}.did{font-size:13.5px}.word,.cnt.sum1{line-height:18px}
+.rival{column-gap:6px;padding-block:3px}.rival .lane{height:calc(19px + var(--rw)*1.28)}
+.pot{min-height:54px;gap:9px}.heap{--w:22px;height:38px}.status{font-size:20px}.small,.round{font-size:14px}.trunk{min-height:50px;font-size:13.5px}.trunk svg{width:50px}.me{grid-template-rows:40px minmax(0,1fr) auto;padding-block:2px 6px}.me,.me>*{--cw:min(100cqh*.714 - 84px,(100cqw - 12px)/4.08)}.say small{font-size:13.5px}.sec li:has([aria-pressed=true]){translate:0 -15px}.me>.deck{width:32px;right:11px}
+.purse{height:60px;gap:7px}.purse .n{font-size:20px}.purse .stock{gap:5px}.top .no{height:32px;font-size:15.5px}.keys{height:52px}.bar{padding:13px 10px calc(8px + env(safe-area-inset-bottom))}.go,.no{font-size:19px}h1{font-size:40px}.case{padding-top:12px}.case svg.open{margin-top:6px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 `
 // The chip face, measured off the family's own chips and photos of the same type: six blocks at the rim that

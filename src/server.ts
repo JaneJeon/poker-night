@@ -57,14 +57,16 @@ class Room {
   online = (p: string) => this.isBot(p) || [...this.sockets].some(s => this.owners[s.data.token] === p && Date.now() - s.data.at < QUIET)
   waitingOn() {
     const h = this.t.hand
-    if (!h || h.over) return []
+    if (!h || h.over || h.due) return []
     return h.street === 0 ? h.seats.filter(s => !s.folded && !s.pick).map(s => s.id) : [h.seats[h.turn].id]
   }
   // The winner deals, once at least two people have put their white in. If the winner is gone or sitting out,
   // anyone who is in may.
   mayDeal(me: string | null) {
-    const { t } = this, d = t.players.find(p => p.id === t.dealer)
-    if (E.playing(t) || t.in.length < 2 || !me || !t.in.includes(me)) return false
+    const { t } = this, d = t.players.find(p => p.id === t.dealer), h = t.hand
+    // During a hand the same person deals every card, even after folding. If their phone is gone, anyone playing can.
+    if (E.playing(t)) return !!h!.due && !!me && (me === t.dealer || (!this.online(t.dealer!) && h!.seats.some(s => s.id === me)))
+    if ( t.in.length < 2 || !me || !t.in.includes(me)) return false
     return !d || d.id === me || !this.online(d.id) || (d.away && !t.in.includes(d.id))
   }
   // A phone that locks or loses its signal goes silent long before its connection closes, and the others should know.
@@ -124,6 +126,8 @@ class Room {
       else if (d && this.isBot(d.id)) soon(1700, () => E.deal(t, rng, Date.now()))
       return
     }
+    // Long enough to see the last bet lie there before the next card comes.
+    if (t.hand!.due && this.isBot(t.dealer!)) return soon(t.hand!.street ? 2600 : 1900, () => E.nextCard(t))
     const who = this.waitingOn().find(this.isBot)
     if (!who) return
     const h = t.hand!, s = h.seats.find(s => s.id === who)!
@@ -171,7 +175,8 @@ function handle(room: Room, s: Socket, m: Msg) {
   } else if (!seated) throw new E.Nope('seat')
   else if (m.t === 'deal') {
     if (!room.mayDeal(me)) throw new E.Nope('wait')
-    E.deal(t, rng, Date.now())
+    if (E.playing(t)) E.nextCard(t)
+    else E.deal(t, rng, Date.now())
   } else if (m.t === 'ante') {
     room.freshNight()
     E.ante(t, me)
