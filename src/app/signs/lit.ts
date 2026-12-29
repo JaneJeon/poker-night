@@ -6,7 +6,11 @@ export function lit(said: Said, quiet: boolean): string[] {
   if (quiet) return []
   const hand = said.hand
   const dealer = said.dealer ? [said.dealer] : []
-  if (!hand || hand.over || hand.due) return dealer
+  if (!hand || hand.over)
+    return said.players.filter(p => p.on && p.chips > 0).length > 1
+      ? dealer
+      : []
+  if (hand.due) return dealer
   if (hand.street === 0) return hand.seats.filter(choosing).map(s => s.id)
   return hand.turn ? [hand.turn] : []
 }

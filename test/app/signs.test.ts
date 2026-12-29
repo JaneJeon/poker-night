@@ -54,9 +54,11 @@ describe('the lit name', () => {
     for (const t of playing.filter(t => t.hand!.due))
       expect(lit(t, false)).toEqual([t.dealer])
   })
-  it('wait.dealer-is-lit: between hands, the dealer', () => {
-    for (const t of SEEN.filter(t => !t.hand || t.hand.over))
-      expect(lit(t, false)).toEqual(t.dealer ? [t.dealer] : [])
+  it('wait.dealer-is-lit: between hands, when at least two can play', () => {
+    for (const t of SEEN.filter(t => !t.hand || t.hand.over)) {
+      const canDeal = t.players.filter(p => p.on && p.chips > 0).length > 1
+      expect(lit(t, false)).toEqual(t.dealer && canDeal ? [t.dealer] : [])
+    }
   })
 })
 

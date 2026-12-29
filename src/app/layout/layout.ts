@@ -87,3 +87,6 @@ export function layoutFor(screen: Screen, people: string[]): Layout {
 }
 
 export const CARD_HEIGHT = 1.4 // for a card 1 wide
+
+/** Empty seats reserve their own places before the first hand. They are not exchange or lending targets. */
+export const isFreePlace = (id: string) => id.startsWith('free:')

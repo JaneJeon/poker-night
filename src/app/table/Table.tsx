@@ -7,6 +7,7 @@ import { Labels } from './Labels.tsx'
 import { Outlines } from './Outlines.tsx'
 import type { PlayedTable } from '../state/play.ts'
 import { Things } from './Things.tsx'
+import { FreePlaces } from './FreePlaces.tsx'
 import './table.css'
 
 interface TableProps extends ComponentProps<'main'> {
@@ -26,6 +27,7 @@ export function Table({ table, screen, children, ...rest }: TableProps) {
     <main className="cloth" style={{ width, height }} {...rest}>
       {here && (
         <TableContext value={here}>
+          <FreePlaces />
           <Outlines />
           <Labels />
           <Things />
@@ -40,6 +42,16 @@ export function Table({ table, screen, children, ...rest }: TableProps) {
 export function seatedAround(said: Said | null) {
   if (!said) return []
   const ids = said.players.map(p => p.id)
-  const you = Math.max(0, ids.indexOf(said.me ?? ''))
-  return [...ids.slice(you), ...ids.slice(0, you)]
+  const places =
+    !said.hand && !said.hands
+      ? [
+          ...ids,
+          ...Array.from(
+            { length: Math.max(0, 4 - ids.length) },
+            (_, i) => `free:${ids.length + i}`
+          )
+        ]
+      : ids
+  const you = Math.max(0, places.indexOf(said.me ?? ''))
+  return [...places.slice(you), ...places.slice(0, you)]
 }

@@ -1,7 +1,13 @@
 // What's under a point: a thing, or the ground of a place.
 import type { ChipPlace } from '../things/place.ts'
 import type { Thing, Things } from '../things/thing.ts'
-import type { Box, HeapGround, Layout, StackGround } from './layout.ts'
+import {
+  isFreePlace,
+  type Box,
+  type HeapGround,
+  type Layout,
+  type StackGround
+} from './layout.ts'
 import { spotOf, type Around, type Point } from './spot.ts'
 
 const inside = (p: Point, b: Box, margin = 0) =>
@@ -44,7 +50,9 @@ const heapBox = (g: HeapGround): Box => {
 /** The place for chips that this point is over, with a little margin. The nearer ones come first. */
 export function placeUnder(l: Layout, point: Point): ChipPlace | null {
   const { mine, me, heap } = l
-  const others = Object.entries(l.seats).filter(([id]) => id !== me)
+  const others = Object.entries(l.seats).filter(
+    ([id]) => id !== me && !isFreePlace(id)
+  )
   const places: [ChipPlace, Box][] = [
     [`stacks:${me}`, groundBox(mine.stacks)],
     ['cloth', groundBox(mine.cloth)],
