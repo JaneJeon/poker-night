@@ -10,8 +10,8 @@ const one = async () => {
   await c.route('**/*', r => { const u = new URL(r.request().url()); return u.pathname.startsWith('/art/') ? r.fulfill({ path: `${dir}art/${u.pathname.endsWith('.jpg') ? 'door.jpg' : 'courts.webp'}` }) : u.host === 'table.test' ? r.fulfill({ contentType: 'text/html; charset=utf-8', body: html }) : r.continue() })
   for (let n; (n = want.shift());) {
     const m = all[n - 1], p = await c.newPage(); p.on('pageerror', e => bad.push(`${n} ${e.message}`)); p.on('console', x => x.type() === 'error' && !/ERR_|Failed to load/.test(x.text()) && bad.push(`${n} ${x.text().slice(0, 200)}`))
-    await p.addInitScript(v => { window.WebSocket = class { readyState = 1; constructor() { window.__ws = this; setTimeout(() => this.onmessage({ data: JSON.stringify(v) }), 30) } send(x) { if (x.includes('"hi"')) setTimeout(() => this.onmessage({ data: '{"hi":1}' })); else (window.__sent ??= []).push(x) } close() {} } }, m.view)
-    await p.goto(`http://table.test/t/x?lang=${lang}`); await p.waitForTimeout(1150)
+    await p.addInitScript(({ view, keep, ws }) => { for (const k in keep) localStorage.setItem(k, keep[k]); window.WebSocket = class { readyState = 1; constructor() { window.__ws = this; setTimeout(() => ws === 'gone' ? this.onclose({ code: 4404 }) : this.onmessage({ data: JSON.stringify(view) }), 30) } send(x) { if (x.includes('"hi"')) setTimeout(() => this.onmessage({ data: '{"hi":1}' })); else (window.__sent ??= []).push(x) } close() {} } }, m)
+    await p.goto(`http://table.test${m.path ?? '/t/x'}?lang=${lang}`); await p.waitForTimeout(1150)
     await p.screenshot({ path: `${out}/${String(n).padStart(2, '0')}.png` }); await p.close()
   }
 }

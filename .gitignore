@@ -2,7 +2,7 @@ shots/
 dist/
 .key
 art/*.wav
-node_modules/
+node_modules
 package-lock.json
 moments.json
 part.html

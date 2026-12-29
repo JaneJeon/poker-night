@@ -1,6 +1,6 @@
 # Working on Poker night
 
-A private card table for one family. They play their own seven card poker at home with real chips and cards, and this lets them play it online. Up to four people, Korean or English, plus a practice table with bots.
+A private card table for one family. They play their own seven card poker at home with real chips and cards, and this lets them play it online. Up to four people, Korean or English, plus single player against bots.
 
 The whole design rests on one idea: **the family already knows what a chip, a card and a deck will do. The app is right when what happens is what they expected, and nothing had to be explained.** Almost every mistake made so far broke that idea. Most were made by someone who went to the code first.
 

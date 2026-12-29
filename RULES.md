@@ -48,10 +48,11 @@ Seven card poker the way one family plays it at home. `src/engine.ts` is the tru
 | Who deals after a side pot? | Whoever had the best hand, even if someone else took more chips. |
 | Lending | Only to someone who has no chips at all. Not by or to someone who is still in a hand. You cannot lend everything you have. The scores remember who lent what. |
 | Sitting down later | A new person gets 300 from the case. If the table has run short of small chips, the same 300 comes with fewer blacks in it. |
-| Leaving | You go with what you have. Your small chips are first exchanged for big ones with the others, because the table needs the small ones. |
+| Leaving | Your place and your chips stay, and the link brings you back. In the middle of a hand you fold first, whoever's turn it is. What you put in stays in the pile. If you are all in, your cards stay in the hand. |
+| Giving up a place | Somebody frees the place of a person who is not there. That person's chips go too. Their small chips are first exchanged for big ones with the others, because the table needs the small ones. |
 | Looking at your hidden cards | Lift the near edge. The others see that you are looking, not what you see. |
 | Someone's phone has dropped off | After a few seconds the others can go on without them, with two taps. That is a check if checking is free, and a fold if not. While choosing two, it is a fold. |
 | A hand nobody came back to | Everyone takes back what they put in. |
 | A new evening | Six hours after the last hand was dealt, the scores are written down and everyone starts at 300 again. The same happens when someone picks "Finish for everyone" in the menu. |
 | How many people | Two to four. |
-| The practice table | The same rules, against bots. |
+| Single player | The same rules, against three bots. |

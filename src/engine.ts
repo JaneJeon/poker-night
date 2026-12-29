@@ -497,6 +497,27 @@ export function skip(t: Table, id: string) {
   say(t, 'skip', id)
 }
 
+// Would this person still be asked something in this hand? Not after folding, and not when they're all in or nobody can bet any more:
+// then their cards can lie there without them.
+export function needed(t: Table, id: string) {
+  const h = t.hand, s = playing(t) ? h!.seats.find(s => s.id === id) : null
+  return !!s && !s.folded && !h!.faceUp && (chipsOf(t, s) > 0 || (h!.street === 0 && !s.pick))
+}
+// Somebody gets up in the middle of a hand and goes. They lay their cards down, whoever's turn it is, and what they put in stays in the
+// pile. For everyone else nothing changes: if it was somebody's turn, it still is. Whoever isn't needed any more can just go.
+export function quit(t: Table, id: string) {
+  if (!needed(t, id)) return
+  const h = t.hand!, s = h.seats.find(s => s.id === id)!
+  if (h.seats[h.turn]?.id === id) return act(t, id, { k: 'fold' })
+  s.folded = true
+  s.last = { k: 'fold', n: 0, allin: false }
+  const can = live(h).filter(s => chipsOf(t, s) > 0)
+  if (live(h).length === 1) finish(t, h, false)
+  else if (h.street === 0) { if (live(h).every(s => s.pick)) waitForCard(h) }
+  else if (h.due) h.faceUp ||= spent(t, h)
+  else if (can.length === 1 && can[0].bet >= h.high) done(t, h) // the one whose turn it was has nobody left to bet against
+}
+
 // Splits what everyone paid into a main pot and side pots, so nobody can win more from each
 // person than they put in themselves.
 export function split(seats: Pick<Seat, 'id' | 'paid' | 'folded'>[]): { n: number; who: string[] }[] {
