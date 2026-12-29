@@ -6,6 +6,7 @@ import cuts from '../art/cuts.json'
 import recordings from '../art/tape.mp3'
 import { CASE, exact, NONE, plus, SWAPS, worth, type Chips as Mix } from './engine.ts'
 import { open as playAlone } from './solo.ts'
+import { readGrip } from './grip.ts'
 
 export function client() {
   type Any = any
@@ -516,7 +517,7 @@ export function client() {
     // What you let go of over somebody or over the pile is on its way. It's theirs as soon as your chips say so.
     // And what you still hold goes home first when your own chips change under you, or when it was a bet and your turn is over.
     const h0 = ui.hand
-    if (h0 && (h0.has.join() !== me.has.join() || (h0.done && now > h0.until) || (h0.front && !h0.done && !o))) { ui.hand = null; if (grip?.kind === 'chip' || grip?.kind === 'fore') { clearTimeout(grip.timer); grip = null; flag('') } }
+    if (h0 && (h0.has.join() !== me.has.join() || (h0.done && now > h0.until) || (h0.front && !h0.done && !o))) { ui.hand = null; if (grip?.kind === 'chip' || grip?.kind === 'fore') { grip = null; flag('') } }
     if (o && ui.had !== me.has.join() && Object.keys(both(ui.out, ui.lift)).some(k => both(ui.out, ui.lift)[k] > Math.min(HIGH10, me.has[KINDS.indexOf(k[0])] - +k.slice(1) * HIGH10))) Object.assign(ui, { bag: NONE, lift: {}, out: {}, fore: NONE, x: 0 })
     ui.had = me.has.join()
     if (!picking && ui.card) ui.card = null
@@ -1508,25 +1509,35 @@ export function client() {
   }
   // A fingertip hides what it touches, so what it holds is above it.
   const ABOVE = 54
-  // A finger can't point at one chip in a stack: the whole stack is as high as the fingertip. So it does what a hand does. Touch a
-  // stack, and one chip comes up into your fingers. Keep still, and one after the other joins it. Move, and they come along. Let go,
-  // and they lie in front of you. It stops for a moment where it's enough for the call.
-  const FIRST = 330, EACH = 135, PAUSE = 700
-  function gather(g: Any) {
-    if (grip !== g || g.on || !ui.hand) return
-    const b = slotOf(g.col), n = g.n + 1
-    if (!b || count0(b) < 1) return
-    if (able(b, n) < n) { const { why } = limit(g.k); if (why && ui.why !== why) { ui.why = why; draw() } return }
-    g.n = n; pick0(g, { [g.col]: n }, ui.hand.x, ui.hand.y); flick0()
-    g.timer = setTimeout(gather, n === g.owed ? PAUSE : EACH, g)
+  // Moving down the stack, a finger grips deeper. `grip.ts` says how many it has and whether it has lifted them off.
+  const EDGE = 34 // where the system's own swipe begins, at the bottom of the screen
+  function deepen(g: Any, e: PointerEvent) {
+    g.path.push({ x: e.clientX, y: e.clientY })
+    const { count, lifted } = readGrip(g.path, g.chips, innerHeight - EDGE)
+    const y = e.clientY - ABOVE
+    const stack = slotOf(g.col)
+    const n = stack ? Math.max(g.n, able(stack, count)) : g.n
+    if (n > g.n) {
+      g.n = n
+      pick0(g, { [g.col]: n }, e.clientX, y)
+      navigator.vibrate?.(5)
+    }
+    ui.hand.x = e.clientX
+    ui.hand.y = y
+    drawHand()
+    const why = count > n ? limit(g.k).why : ''
+    if (why && ui.why !== why) {
+      ui.why = why
+      draw()
+    }
+    return lifted
   }
-  const flick0 = () => navigator.vibrate?.(5)
   function take(e: PointerEvent) {
     moved = false
-    const b = e.button || grip ? null : ((e.target as HTMLElement).closest('.slot,.fore button,[data-do=mark],button.deck,.me .pub') as HTMLElement | null)
-    const kind = !b ? '' : b.matches('.slot') ? 'chip' : b.dataset.do === 'unfore' ? 'fore' : b.dataset.do === 'mark' ? 'card' : b.matches('.deck') ? 'deck' : 'fold'
-    if (!b || ui.sent || ui.hand || !online || busy() || (kind === 'fold' && !S.options)) return
-    const g: Any = (grip = { b, id: e.pointerId, x: e.clientX, y: e.clientY, t0: performance.now(), k: b.dataset.arg, kind, mouse: e.pointerType === 'mouse' })
+    const b = e.button || grip ? null : ((e.target as HTMLElement).closest('.slot,.fore button,.me .fore,[data-do=mark],button.deck,.me .pub') as HTMLElement | null)
+    const kind = !b ? '' : b.matches('.slot') ? 'chip' : b.closest('.fore') ? 'fore' : b.dataset.do === 'mark' ? 'card' : b.matches('.deck') ? 'deck' : 'fold'
+    if (!b || ui.sent || ui.hand || !online || busy() || (kind === 'fold' && !S.options) || (kind === 'fore' && !worth(ui.fore))) return
+    const g: Any = (grip = { b, id: e.pointerId, x: e.clientX, y: e.clientY, k: b.dataset.arg, kind, mouse: e.pointerType === 'mouse' })
     if (kind === 'fore') g.w = b.querySelector('.stack')!.getBoundingClientRect().width
     if (kind !== 'chip') return
     if (!count0(b)) return void (grip = null)
@@ -1536,17 +1547,19 @@ export function client() {
       g.n = over0.n = able(b, deep(b, e.clientY)); paint(b, g.n)
       return
     }
-    g.owed = S.options && ui.x < S.options.call ? lacks()[KINDS.indexOf(g.k)] : 0
-    g.n = 1; pick0(g, { [g.col]: 1 }, e.clientX, e.clientY - ABOVE)
-    g.timer = setTimeout(gather, g.owed === 1 ? PAUSE : FIRST, g)
+    g.path = [{ x: e.clientX, y: e.clientY }]
+    g.chips = count0(b)
+    g.n = 1
+    pick0(g, { [g.col]: 1 }, e.clientX, e.clientY - ABOVE)
   }
   function pull(e: PointerEvent) {
     const g = grip
     if (!g || e.pointerId !== g.id) return
     if (!g.on) {
-      const dx = e.clientX - g.x, dy = e.clientY - g.y
-      if (Math.hypot(dx, dy) < (g.mouse ? (g.kind === 'chip' ? 5 : 8) : Math.max(10, (g.w ?? 0) / 4))) return
-      g.on = moved = true; clearTimeout(g.timer)
+      if (g.path) {
+        if (!deepen(g, e)) return
+      } else if (Math.hypot(e.clientX - g.x, e.clientY - g.y) < (g.mouse ? (g.kind === 'chip' ? 5 : 8) : Math.max(10, (g.w ?? 0) / 4))) return
+      g.on = moved = true
       try { doc.documentElement.setPointerCapture(e.pointerId) } catch {} // outside the window it still belongs to you
       if (g.kind === 'fore') pick0(g, null, e.clientX, e.clientY)
       else if (g.kind === 'chip') {
@@ -1578,19 +1591,18 @@ export function client() {
   function letGo(e: PointerEvent, off = false) {
     const g = grip
     if (!g || e.pointerId !== g.id) return
-    grip = null; clearTimeout(g.timer)
-    if (g.kind === 'chip' && !g.mouse && ui.hand && (!g.on || (g.home && performance.now() - g.t0 < 260))) {
-      // Let go where you touched: on your turn they're in front of you, otherwise they go back.
-      if (g.on) announce(g, false)
+    grip = null
+    if (g.path && ui.hand && !g.on) {
+      // A tap lays the top chip in front of you when it's your turn. More than one that you gripped and didn't lift off stay in the stack.
       const { cols, c } = ui.hand; ui.hand = null; flag('')
-      if (off || !S.options) { ui.own = true; return draw() }
+      if (off || !S.options || g.n > 1) { ui.own = true; return draw() }
       const { most, why } = limit(c[0] ? 'k' : g.k)
       if (worth(ui.fore) + worth(c) > most) { ui.why = why; ui.own = true; return draw() }
       ui.why = ''; learn('bet')
       return hold(both(ui.out, cols))
     }
     if (!g.on) {
-      if (!g.mouse && !off && (g.kind === 'card' || g.kind === 'fore')) { moved = true; return g.kind === 'card' ? go.mark(g.k, g.b) : go.unfore(g.k) } // the click that may still come is this same touch
+      if (!g.mouse && !off && (g.kind === 'card' || (g.kind === 'fore' && g.k))) { moved = true; return g.kind === 'card' ? go.mark(g.k, g.b) : go.unfore(g.k) } // the click that may still come is this same touch
       if (g.kind !== 'chip' || !g.b.isConnected) return
       // What you see is what you get. A second click in the same place takes one more.
       const up = lift1(g.b), n = off ? up : up && g.n === up ? up + 1 : g.n
@@ -1645,7 +1657,7 @@ export function client() {
   for (const k of ['pointerdown', 'pointercancel', 'blur']) addEventListener(k, () => { broke0 = k !== 'pointerdown' }, true)
   const as = (g: Any, e: Any) => ({ pointerId: g?.id, pointerType: g?.mouse === false ? 'touch' : 'mouse', clientX: e.clientX, clientY: e.clientY }) as PointerEvent
   const held = (what: string, down: Any, on: Any, up: Any) => interact(what).draggable({ autoScroll: false, listeners: { move: on, end: (e: Any) => up(e, broke0) } }).styleCursor(false).preventDefault('never').on('down', (e: Any) => down(e.originalEvent ?? e))
-  held('.slot,.fore button,[data-do=mark],button.deck,.me .pub', take, (e: Any) => pull(as(grip, e)), (e: Any, off: boolean) => letGo(as(grip, e), off))
+  held('.slot,.me .fore,[data-do=mark],button.deck,.me .pub', take, (e: Any) => pull(as(grip, e)), (e: Any, off: boolean) => letGo(as(grip, e), off))
   held('.touch', lift, (e: Any) => curl(as(peel, e)), (e: Any, off: boolean) => flat(as(peel, e), off))
   // The one thing it can't know: the button was let go where no page hears it. The next time the mouse comes by, what you carried goes back.
   addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && !(e.buttons & 1)) { if (grip?.id === e.pointerId) letGo(e, true); if (peel?.id === e.pointerId) flat(e, true) } }, true)
