@@ -19,6 +19,11 @@ export default defineConfig(
     }
   },
   {
+    // One statement a line, so that a line says one thing.
+    files: ['src/app/**', 'test/app/**'],
+    rules: { 'one-var': ['error', 'never'] }
+  },
+  {
     // Tests give the rules things that no type would allow.
     files: ['dev/**', 'e2e/**', 'test/**'],
     rules: { '@typescript-eslint/no-explicit-any': 'off' }

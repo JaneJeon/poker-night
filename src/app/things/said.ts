@@ -1,0 +1,125 @@
+// What the table says: the view one person gets from the server (or from the rules inside the page), and where that puts everything.
+import {
+  exact,
+  NONE,
+  plus,
+  worth,
+  type Chips,
+  type view
+} from '../../engine.ts'
+import type { Act } from './moves.ts'
+import { whose, type CardPlace, type ChipPlace } from './place.ts'
+import { chipsIn, count, isCard, type Card, type Things } from './thing.ts'
+
+type View = ReturnType<typeof view>
+export interface Said extends View {
+  me: string | null
+  /** Whether you may deal now. */
+  deal: boolean
+  /** Who the others may go on without, and in how many milliseconds. */
+  skipIn: Record<string, number>
+}
+export type HandSaid = NonNullable<Said['hand']>
+export type SeatSaid = HandSaid['seats'][number]
+
+export const personOf = (t: Said, id: string) =>
+  t.players.find(p => p.id === id)
+export const seatOf = (t: Said, id: string | null) =>
+  t.hand?.seats.find(s => s.id === id)
+/** Between two hands nothing is being played for. */
+export const between = (t: Said) => !t.hand || !!t.hand.over
+
+const least = (a: Chips, b: Chips) =>
+  a.map((n, i) => Math.max(0, Math.min(n, b[i]))) as Chips
+
+/** The chips on each bet spot, and what's left of the pile: the heap. */
+function pile(h: HandSaid, things: Things): Map<ChipPlace, Chips> {
+  const out = new Map<ChipPlace, Chips>()
+  let heap = h.pot
+  for (const s of h.seats) {
+    if (!s.bet || h.over) continue
+    // What lies there already is right if it's worth what they bet. Somebody who paid with too big a chip has other chips of the
+    // pile standing for it, and any that are worth the same will do.
+    const fits = (c: Chips) =>
+      worth(c) === s.bet && c.every((n, i) => n >= 0 && n <= heap[i])
+    const chips =
+      [count(chipsIn(things, `bet:${s.id}`)), s.put].find(fits) ??
+      exact(heap, s.bet)
+    if (!chips) continue
+    out.set(`bet:${s.id}`, chips)
+    heap = plus(heap, chips, -1)
+  }
+  return out.set('heap', heap)
+}
+
+/** The bets of this round, as far as the table alone can say. */
+export const betsOf = (t: Said) => (t.hand ? pile(t.hand, []) : new Map())
+
+/** How many chips of each colour lie in each place. Your own unsaid chips count as in your stacks, for that's what the others know. */
+export function chipsSaid(
+  t: Said,
+  things: Things,
+  act: Act
+): Map<ChipPlace, Chips> {
+  const h = t.hand
+  const out = h ? pile(h, things) : new Map<ChipPlace, Chips>([['heap', NONE]])
+  for (const p of t.players) {
+    // What somebody won lies beside their stacks until they stack it, and only their own screen knows when they do.
+    const comes = act === 'win' || act === 'look'
+    const won = comes
+      ? (h?.over?.got[p.id] ?? NONE)
+      : count(chipsIn(things, `won:${p.id}`))
+    const heap = act === 'tidy' ? NONE : least(won, p.has)
+    out.set(`won:${p.id}`, heap)
+    out.set(`stacks:${p.id}`, plus(p.has, heap, -1))
+  }
+  return out
+}
+
+export interface CardSaid {
+  place: CardPlace
+  spot: number
+  face: number | null
+  up: boolean
+}
+/** Whether a place is this person's. The spots are always yours. */
+export const isAt = (id: string, me: string | null) => (c: Card) =>
+  whose(c.place) === id || (c.place === 'spots' && id === me)
+
+/** Every card that isn't in the deck, person by person. */
+export function cardsSaid(t: Said, things: Things): Map<string, CardSaid[]> {
+  const h = t.hand
+  if (!h) return new Map()
+  const cards = things.filter(isCard)
+  return new Map(
+    h.seats.map(s => {
+      const lying = cards.filter(isAt(s.id, t.me)).length
+      return [s.id, s.folded ? folded(s, lying) : inPlay(h, s)]
+    })
+  )
+}
+
+/** Of somebody else's folded cards nothing is told, not even how many. They're the ones that lay there. */
+function folded(s: SeatSaid, lying: number): CardSaid[] {
+  const faces = s.down
+    ? [...s.up, ...s.down]
+    : Array<null>(lying || 4).fill(null)
+  return faces.map((face, spot) => {
+    return { place: `folded:${s.id}`, spot, face, up: false }
+  })
+}
+
+function inPlay(h: HandSaid, s: SeatSaid): CardSaid[] {
+  const down = s.down ?? Array<null>(s.hidden).fill(null)
+  const shown = h.faceUp || !!h.over?.shown.includes(s.id)
+  const lay = (
+    place: CardPlace,
+    faces: (number | null)[],
+    up: boolean
+  ): CardSaid[] => faces.map((face, spot) => ({ place, spot, face, up }))
+  if (!s.ready) return lay(`hand:${s.id}`, down, false)
+  return [
+    ...lay(`open:${s.id}`, s.up, true),
+    ...lay(`hidden:${s.id}`, down, shown)
+  ]
+}
