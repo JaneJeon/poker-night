@@ -68,6 +68,7 @@ function Court({ card, ...frame }: CourtProps) {
       {...frame}
       viewBox={`${suitOf(card) * 280} ${row * 455} 280 455`}
       preserveAspectRatio="none"
+      overflow="hidden"
     >
       <image href={courts} width="1120" height="1365" />
     </svg>
