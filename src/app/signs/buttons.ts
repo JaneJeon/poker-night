@@ -13,6 +13,7 @@ import type { TableState } from '../state/state.ts'
 import { act, type Say } from '../talk/talk.ts'
 import {
   between,
+  canDealFromView,
   isYourTurn,
   personOf,
   seatOf,
@@ -56,7 +57,7 @@ export type Now = Pick<TableState, 'table' | 'quiet' | 'things'> &
 export function buttons(s: Now): Button[] {
   const { table } = s
   if (!table || s.quiet) return []
-  if (table.deal) {
+  if (canDealFromView(table)) {
     const is = between(table) && table.hands ? 'next hand' : 'deal'
     return [{ is, says: { t: 'deal', v: table.v }, side: 'middle' }]
   }

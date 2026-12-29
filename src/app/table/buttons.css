@@ -19,6 +19,14 @@
 .buttons[data-preview='true'] .button[data-disabled] {
   opacity: 0.88;
 }
+.blocked-action {
+  display: grid;
+  place-items: center;
+  text-align: center;
+  font-size: 0.84em;
+  line-height: 1.1;
+  color: var(--ink, #322d29);
+}
 
 .exchange-words {
   display: flex;

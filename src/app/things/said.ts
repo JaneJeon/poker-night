@@ -33,6 +33,8 @@ export interface Said extends Omit<View, 'hand' | 'players' | 'stackSources'> {
   exchangeSeq?: number
   /** Whether you may deal now. */
   deal: boolean
+  /** A new hand cannot yet collect its antes. */
+  dealBlocked?: 'change'
   /** Who the others may go on without, and in how many milliseconds. */
   skipIn: Record<string, number>
 }
@@ -45,6 +47,9 @@ export const seatOf = (t: Said, id: string | null) =>
   t.hand?.seats.find(s => s.id === id)
 /** Between two hands nothing is being played for. */
 export const between = (t: Said) => !t.hand || !!t.hand.over
+export const dealNeedsChange = (t: Said) =>
+  between(t) && t.dealBlocked === 'change'
+export const canDealFromView = (t: Said) => t.deal && !dealNeedsChange(t)
 
 export const isYourTurn = (t: Said) =>
   !between(t) && t.hand!.street > 0 && t.hand!.turn === t.me

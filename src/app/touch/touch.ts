@@ -14,6 +14,7 @@ import { chipsPointedAt } from './pointed.ts'
 import { readGrip } from './read-grip.ts'
 import { targetAt } from './target.ts'
 import { collect } from './winnings.ts'
+import { canDealFromView } from '../things/said.ts'
 
 export interface Pointer extends Point {
   id: number
@@ -182,7 +183,7 @@ export function createTouch({ table, layout, say }: Hands): Touch {
       )
     }
     if (grip.is === 'deck') {
-      say({ t: 'deal', v: said!.v })
+      if (said && canDealFromView(said)) say({ t: 'deal', v: said.v })
       return table.move(
         things,
         GOES_BACK,

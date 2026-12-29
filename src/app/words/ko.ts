@@ -138,6 +138,7 @@ export const ko: Words = {
     'they only have': ({ who, has }, name) =>
       `${name(who)} 칩이 ${has}밖에 안 남았어요`,
     'more to call': ({ n }) => `콜 하려면 ${n} 더`,
+    'ante needs change': () => '흰 칩을 준비해야 시작할 수 있어요',
     'ten whites make a red': () => '흰 칩 10개가 빨간 칩 1개예요',
     'one colour at a time': () => '한 가지 색만 바꿀 수 있어요',
     'nobody can change it': () => '바꿔 줄 칩이 없어요',

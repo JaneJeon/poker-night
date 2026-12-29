@@ -10,6 +10,7 @@ export type Reason =
   | { why: 'no all-in in round 1'; who: string; has: number }
   | { why: 'they only have'; who: string; has: number }
   | { why: 'more to call'; n: number }
+  | { why: 'ante needs change' }
   | { why: 'ten whites make a red' }
   | { why: 'one colour at a time' }
   | { why: 'nobody can change it' }

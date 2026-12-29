@@ -142,6 +142,7 @@ export const en: Words = {
     'they only have': ({ who, has }, name) =>
       `${name(who)} only has ${has} left`,
     'more to call': ({ n }) => `${n} more to call`,
+    'ante needs change': () => 'Need change for the ante',
     'ten whites make a red': () => '10 whites make a red',
     'one colour at a time': () => 'One colour at a time',
     'nobody can change it': () => 'No change',

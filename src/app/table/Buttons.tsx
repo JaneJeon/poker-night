@@ -1,17 +1,19 @@
-import { useRef } from 'react'
+import { useContext, useRef } from 'react'
 import {
   buttons,
   dropButton,
   exchangeButton,
   type Button as ShownButton
 } from '../signs/buttons.ts'
+import { blockedDeal } from '../signs/lit.ts'
 import { ChipPicture } from '../draw/ChipPicture.tsx'
 import { KINDS } from '../things/thing.ts'
+import { canDealFromView } from '../things/said.ts'
 import type { Chips } from '../../engine.ts'
 import type { Say } from '../talk/talk.ts'
 import { Button } from '../ui/Button.tsx'
-import { displayName, onButton } from '../words/words.ts'
-import { useLayout, useTable } from './context.ts'
+import { displayName, onButton, whyNot } from '../words/words.ts'
+import { TableContext, useLayout, useTable } from './context.ts'
 import { useWords } from './words.ts'
 import './buttons.css'
 
@@ -26,11 +28,13 @@ export function Buttons({
   const { buttons: box } = useLayout()
   const words = useWords()
   const now = useTable(s => s)
+  const played = useContext(TableContext)!.table
   const pressed = useRef<{ say: Say; exchangePress: number } | null>(null)
   const name = (id: string) =>
     displayName(words, now.table?.players.find(p => p.id === id)?.name ?? '')
   const { x, y, width, height } = box
   const preview = dropButton(now)
+  const refusal = blockedDeal(now)
   const waiting = now.pendingExchange?.uncertain ? null : now.pendingExchange
   const displayed = waiting
     ? [exchangeButton(waiting.quote)]
@@ -62,8 +66,13 @@ export function Buttons({
             onPress={() => {
               const action = b.says.t === 'exchange' ? pressed.current : null
               pressed.current = null
+              const request = action?.say ?? b.says
+              if (request.t === 'deal') {
+                const current = played.store.getState().table
+                if (!current || !canDealFromView(current)) return
+              }
               return say(
-                action?.say ?? b.says,
+                request,
                 action?.exchangePress ??
                   (b.says.t === 'exchange' ? now.exchangePress : undefined)
               )
@@ -77,6 +86,11 @@ export function Buttons({
           </Button>
         </div>
       ))}
+      {refusal && (
+        <span className="blocked-action" data-side="middle" role="status">
+          {whyNot(words, refusal, name)}
+        </span>
+      )}
     </div>
   )
 }
