@@ -519,7 +519,7 @@ export function client() {
     const late = Object.keys(S.skipIn).find(id => S.skipIn[id] <= now)
     const skip = (id: string) => { const x = h.seats.find((s: Any) => s.id === id); return btn('skip', esc(ui.skip === id ? T.again(who(id), h.street && x.bet === h.high) : T.skip(who(id))), 'go', id) }
     // `say` is the one line that says it in words. The buttons below are only ever buttons.
-    let status = '', keys = '', say = '', hint = '', top = '', need = '', calling = false, gap = ''
+    let status = '', keys = '', say = '', hint = '', need = '', calling = false, gap = ''
     // Who everyone is waiting for is there to see: an empty spot, cards still in the hand, the deck. Only when it takes a while
     // is it said in words as well.
     const slow = now - ui.quiet > 7000, all = (f: (p: Any) => boolean) => S.players.filter(f).map((p: Any) => esc(nm(p))).join(', ')
@@ -572,7 +572,7 @@ export function client() {
     if ((owe > 0 && !wide.matches) || worth(put0)) need = laid(put0, asked0, Math.max(ui.owe, worth(put0)))
     // Something just couldn't be done, and this says why, until you touch something else.
     if (ui.why) hint = `<b class="why">${ui.why}</b>`
-    if (lost()) { say = T.lost; hint = ''; keys = ''; top = ''; need = ''; calling = false }
+    if (lost()) { say = T.lost; hint = ''; keys = ''; need = ''; calling = false }
 
     const shown = over ? over.shown.includes(S.me) : h?.faceUp, end = best ? told([...s.up, ...s.down], S.me) : null
     // Your open cards lie on the cloth. The hidden ones are on your side until they're shown.
@@ -594,7 +594,7 @@ export function client() {
     return `<main class="cloth n${around.length} ${dead ? 'dead' : ''} ${choosing ? 'choosing' : over ? 'done' : ''}">${rivals}${middle(status)}
       <section data-k="me" class="patch me">
         <div class="lane" data-k="lane"><p class="say ${calling ? '' : 'calm'}" data-k="say">${say || mine0 || first(s, h) ? `<span class="by">${first(s, h) ? starts() : ''}${say ? `<b>${say}</b>` : mine0}</span>` : ''}${hint ? `<small>${hint}</small>` : ''}</p>
-          <div class="spot" data-k="spot">${res}${top ? `<div class="top" data-k="top">${top}</div>` : ''}${need ? `<div class="need0 fore" data-k="need" data-do="${gap || 'wait'}">${need}</div>` : ''}</div></div>
+          <div class="spot" data-k="spot">${res}${need ? `<div class="need0 fore" data-k="need" data-do="${gap || 'wait'}">${need}</div>` : ''}</div></div>
         <div class="hand" data-k="hand">${old || (choosing ? `<ul class="cards fan" data-k="fan">${s.down.map((c: number, i: number, l: Any) => (ui.sel.includes(c) ? `<li class="hole" data-k="h${i}" style="--f:${i - (l.length - 1) / 2}"></li>` : inHand(c, i - (l.length - 1) / 2, leaves(S.me, true)(i, 3)))).join('')}</ul>` : '') + (open ? `<ul class="cards ${kept.length || choosing ? 'pub' : 'all'} ${end ? 'told' : ''}" data-k="pub"${best ? ` aria-label="${esc(T.hand(best))}"` : ''}>${open}</ul>` : '') + (kept.length ? `<div class="kept" data-k="kept"><ul class="cards sec ${kept.length < 3 ? 'two' : ''} ${faced ? 'faced' : ''} ${end ? 'told' : ''}" data-k="sec">${kept.join('')}</ul>${faced ? '' : `<button class="touch" data-k="touch" data-do="peek" aria-pressed="${!!ui.up}" aria-label="${ui.up ? down.map((c: number) => T.card(R[c >> 2], T.suitName[c & 3])).join(', ') : T.peek}"></button>`}</div>` : '')}</div>
         <div class="purse" data-k="purse"><div class="stock" data-k="stock" style="${shape(me.chips || !between() ? has1 : [4, 8, 20], most)}">${me.chips || !between() ? stock(has1, ui.lift, true, NONE, HIGH10, gone1) : EMPTY()}</div>${worth(stays) ? `<i class="cnt n" data-k="n">${worth(stays)}</i>` : !me.chips && between() ? `<i class="cnt" data-k="n0">${T.broke}</i>` : ''}</div>
         ${dealing() === S.me ? (S.deal && deckReady() ? deck.replace('<i class="deck"', `<button class="deck soon" data-do="deal" aria-label="${T.deal}"`).replace(/<\/i>$/, '</button>') : deck) : ''}</section>
