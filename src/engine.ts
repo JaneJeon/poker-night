@@ -8,6 +8,9 @@
 // A card is 0..51. card >> 2 is the rank (0 = two, 12 = ace). card & 3 is the suit, numbered
 // weakest to strongest in the Korean order: 0 club, 1 heart, 2 diamond, 3 spade.
 
+import { SWAPS, gives } from './exchange'
+export { SWAPS } from './exchange'
+
 export const ANTE = 1
 export const OPEN_CAP = 4 // most you can open with in the first round of betting; raises can be any size
 export const STACK = 300 // one starting stack: see test/stack.ts for where this comes from
@@ -23,8 +26,6 @@ export function exact(has: Chips, n: number, black = true): Chips | null {
   const k = black ? Math.min(has[0], Math.floor(n / 50)) : 0, r = Math.min(has[1], Math.floor((n - k * 50) / 10)), w = n - k * 50 - r * 10
   return w <= has[2] ? [k, r, w] : null
 }
-// What is worth the same. The first two break a chip up, the last two put chips together.
-export const SWAPS: [Chips, Chips][] = [[[1, 0, 0], [0, 5, 0]], [[0, 1, 0], [0, 0, 10]], [[0, 0, 10], [0, 1, 0]], [[0, 5, 0], [1, 0, 0]]]
 
 export interface Player { id: string; name: string; chips: number; has: Chips; lent?: number } // lent: what they've given to others, less what they've been given
 export interface Last { k: 'fold' | 'check' | 'call' | 'bet' | 'raise'; n: number; allin: boolean }
@@ -41,6 +42,7 @@ export interface Back { id: string; n: number; c: Chips; swaps: Over['swaps'] }
 export interface Over {
   win: string // who won the main pot. They deal next
   pots: Pot[]; gain: Record<string, number>; got: Record<string, Chips> // what each winner got out of the middle, as an amount and in chips
+  stacked?: string[] // whose won heap is now in their stacks; gain and got still describe the result
   back: { id: string; n: number; c: Chips } | null // chips nobody matched in the last round of betting, back to whoever put them in
   swaps: { who: string; give: Chips; get: Chips }[] // changed with the middle so that it could be counted out: what they gave, what they got for it
   best: Record<string, Best>; shown: string[]
@@ -142,6 +144,18 @@ const give = (p: Player, c: Chips, k = 1) => { p.has = plus(p.has, c, k); p.chip
 export const playing = (t: Table) => !!t.hand && !t.hand.over
 const say = (t: Table, k: string, who: string, more: Partial<News> = {}) => { t.news = { n: (t.news?.n ?? 0) + 1, k, who, ...more } }
 
+// Before the next deal, a winner may put away their own heap. The result of the hand stays the same.
+export function stackWinnings(t: Table, id: string) {
+  const over = t.hand?.over
+  must(over?.gain[id], 'late')
+  if (!over!.stacked?.includes(id)) (over!.stacked ??= []).push(id)
+}
+// A person's own stacks are distinct from the heap they just won. A room kept before stacking was recorded may already have moved those chips.
+export function stacks(t: Table, id: string): Chips {
+  const has = player(t, id).has, over = t.hand?.over, got = over?.got?.[id]
+  return got && !over!.stacked?.includes(id) && theirs(has, got) ? plus(has, got, -1) : has
+}
+
 // The places chips can lie: the pile while a hand is on ('pot'), and everybody's stacks.
 const places = (t: Table) => [...(playing(t) ? ['pot'] : []), ...t.players.map(p => p.id)]
 const lies = (t: Table, at: string) => (at === 'pot' ? t.hand!.pot : player(t, at).has)
@@ -179,10 +193,11 @@ export function leave(t: Table, id: string) {
 }
 // Whoever has no chips left can only be given some by somebody else, and the score remembers. Not by somebody who is still in a hand:
 // what they have on the table is what they play for.
-export function lend(t: Table, from: string, to: string, c: Chips) {
+export function lend(t: Table, from: string, to: string, c: Chips, fromWon = false) {
   const a = player(t, from), b = player(t, to), busy = (id: string) => playing(t) && live(t.hand!).some(s => s.id === id)
   must(from !== to && !b.chips && !busy(from) && !busy(to), 'busy')
   must(theirs(a.has, c) && worth(c) > 0 && worth(c) < a.chips, 'bad')
+  if (fromWon || !theirs(stacks(t, from), c)) stackWinnings(t, from)
   give(a, c, -1); give(b, c)
   a.lent = (a.lent ?? 0) + worth(c); b.lent = (b.lent ?? 0) - worth(c)
   const earlier = t.loans.find(l => l.from === a.name && l.to === b.name)
@@ -231,11 +246,6 @@ const theirs = (has: Chips, c: Chips) => Array.isArray(c) && c.length === 3 && c
 // ---- changing
 // Any two people can change, or somebody and the pile. Nobody is worth more or less after it.
 export interface Change { k: number; who: string; give: Chips; get: Chips } // which of SWAPS, with whom ('pot' or a player), what goes over and what comes back
-// What comes out of these chips for swap k. For a black that's five reds, or the reds there are and the rest in whites.
-function gives(from: Chips, k: number): Chips | null {
-  const r = Math.min(5, from[1]), b: Chips = k ? SWAPS[k][1] : [0, r, 50 - r * 10]
-  return theirs(from, b) ? b : null
-}
 // In round 1 no black goes into the pile, so there a person has to change it. Only if nobody at the table can, it may.
 const barred = (t: Table, id: string) => t.hand!.street < 2 && t.players.some(q => q.id !== id && gives(q.has, 0))
 // What lies in the middle and isn't somebody's bet of this round. Bets stand on their owner's side until the next card, and nobody
@@ -253,20 +263,21 @@ function offer(t: Table, id: string, k: number, who: string): Change | null {
   if (who === id || !theirs(player(t, id).has, give) || (pile && !playing(t))) return null
   if (pile && !k && barred(t, id)) return null
   // Only when nobody else at the table could change it are the bets touched as well. Otherwise somebody would be stuck.
-  const get = gives(pile ? loose(t.hand!) : lies(t, who), k) ?? (pile && !t.players.some(q => q.id !== id && gives(q.has, k)) ? gives(t.hand!.pot, k) : null)
+  const get = gives(pile ? loose(t.hand!) : stacks(t, who), k) ?? (pile && !t.players.some(q => q.id !== id && gives(q.has, k)) ? gives(t.hand!.pot, k) : null)
   return get && { k, who, give, get }
 }
 // Who would change it: the pile if it can, else whoever has the most of what's needed, and whoever is just thinking about a bet last.
 export function changer(t: Table, id: string, k: number): Change | null {
   const i = [1, 2, 1, 0][k], busy = (q: Player) => +(playing(t) && t.hand!.seats[t.hand!.turn]?.id === q.id)
-  const people = [...t.players].sort((a, b) => busy(a) - busy(b) || b.has[i] - a.has[i]).map(p => p.id)
+  const people = [...t.players].sort((a, b) => busy(a) - busy(b) || stacks(t, b.id)[i] - stacks(t, a.id)[i]).map(p => p.id)
   for (const who of ['pot', ...people]) { const c = offer(t, id, k, who); if (c) return c }
   return null
 }
-export function swap(t: Table, id: string, k: number, who?: string): Change {
+export function swap(t: Table, id: string, k: number, who?: string, fromWon = false): Change {
   must(Number.isInteger(k) && SWAPS[k] && theirs(player(t, id).has, SWAPS[k][0]), 'bad')
   const c = who ? offer(t, id, k, who) : changer(t, id, k)
   must(c, 'none')
+  if (fromWon || !theirs(stacks(t, id), c!.give)) stackWinnings(t, id)
   trade(t, id, c!.who, c!.give, c!.get)
   say(t, 'swap', id, { to: c!.who, c: c!.give, back: c!.get })
   return c!
@@ -333,6 +344,7 @@ export function deal(t: Table, rng: Rng, now = 0, by: string | null = t.dealer, 
   must(!playing(t), 'busy')
   const inn = t.players.filter(p => p.chips && who.includes(p.id)), changed: Hand['changed'] = []
   must(inn.length >= 2, 'few')
+  if (t.hand?.over) t.hand.over.stacked = Object.keys(t.hand.over.gain)
   // The last winner deals. If they left or are out of chips, it passes clockwise.
   let from = t.players.findIndex(p => p.id === by)
   if (from < 0) from = t.players.indexOf(inn[rng(inn.length)])

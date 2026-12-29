@@ -126,7 +126,7 @@ async function sitDown(page, name) {
 const pressIfThere = (page, what) =>
   succeeds(page.locator(what).first().click({ timeout: 1500 }))
 
-async function carry(page, from, to) {
+async function carry(page, from, to, other) {
   const middle = async what => {
     const box = await page.locator(what).first().boundingBox()
     return [box.x + box.width / 2, box.y + box.height / 2]
@@ -134,7 +134,14 @@ async function carry(page, from, to) {
   await page.mouse.move(...(await middle(from)))
   await page.mouse.down()
   await page.mouse.move(...(await middle(to)), { steps: 12 })
+  const otherSawStacks = await succeeds(other.waitForFunction(() => !document.querySelector('.rival .won') && Number(document.querySelector('.rival .own .n')?.textContent) === 600, null, { timeout: PATIENCE }))
+  await wait(300) // the acknowledgement can come back while this chip is still held
+  const held = await page.locator('#air .hold g.c').evaluateAll(chips => chips.map(chip => ({ k: 50, r: 10, w: 1 })[chip.dataset.c]))
+  const outlined = await count(page, '.rival .stock [data-aim]')
+  await photograph(page, 'winnings-held')
+  await photograph(other, 'winnings-other-seat-held')
   await page.mouse.up()
+  return { held, outlined, otherSawStacks }
 }
 
 async function chooseTwo(page) {
@@ -300,9 +307,19 @@ async function winEverythingAndLend(mom, dad) {
   await photograph(winner, 'has-everything')
   must(!(await count(loser, '.purse .slot')), 'the loser still has chips')
 
-  await carry(winner, winnersHeap, '.rival .own')
+  const { held, outlined, otherSawStacks } = await carry(winner, winnersHeap, '.rival .own', loser)
+  must(held.length === 1 && [1, 10, 50].includes(held[0]), 'exactly one chip comes along from the heap')
+  must(otherSawStacks, 'the other person never sees the winner put the heap in their stacks')
+  must(outlined > 0, 'the lending outline remains there while the chip is held')
   must(await appears(loser, '.purse .slot'), 'a chip pulled off the heap isn’t lent')
   must(await appears(winner, '.purse .slot'), 'the rest of the heap isn’t in the stacks')
+  const readsCount = (page, selector, amount) => succeeds(page.waitForFunction(([s, n]) => Number(document.querySelector(s)?.textContent) === n, [selector, amount], { timeout: PATIENCE }))
+  must(await readsCount(loser, '.purse .n', held[0]), 'the loser receives the chip that was carried')
+  must(await readsCount(loser, '.rival .own .n', 600 - held[0]), 'the other person sees the rest in the winner’s stacks')
+  must(!(await count(loser, '.rival .won')), 'the other person still sees the old won heap')
+  await winner.reload()
+  must(await readsCount(winner, '.purse .n', 600 - held[0]), 'the winner’s chips are still in their stacks after reload')
+  must(!(await count(winner, '.me .won')), 'the won heap returns after reload')
   must(await appears(winner, '.keys [data-do=deal]'), 'nobody can go on after lending')
   await photograph(winner, 'has-lent')
   must(

@@ -193,6 +193,35 @@ describe('sitting down', () => {
 })
 
 describe('one table over two servers', () => {
+  test('the winner puts their heap in their stacks and both people see it', async () => {
+    const { key, ann, ben } = await annAndBen()
+    const people = [ann, ben]
+    await playUntil(people, table => table.hand?.street === 2)
+    const raiser = await until(() => people.find(p => p.table.options))
+    const called = people.find(p => p !== raiser)!
+    const to = raiser.table.options.max
+    expect(await raiser.ask({ t: 'act', move: { k: 'raise', to }, ...raiser.moment })).toBe('done')
+    await until(() => called.table.options)
+    expect(await called.ask({ t: 'act', move: { k: 'call' }, ...called.moment })).toBe('done')
+    await playUntil(people, table => !!table.hand?.over)
+    const winner = people.find(p => p.table.all === p.me)!
+    const loser = people.find(p => p !== winner)!
+    const no = winner.moment.no, payout = structuredClone(winner.table.hand.over)
+    expect(payout.gain[winner.me]).toBe(600)
+    expect(await loser.ask({ t: 'stack', no })).toBe('late')
+    expect(await winner.ask({ t: 'stack', no: no - 1 })).toBe('late')
+    // The gesture's first message can be missed on a lost line. Lending directly from the heap still puts it away once.
+    const chips = [1, 0, 0]
+    expect(await winner.ask({ t: 'lend', to: loser.me, c: chips, fromWon: no })).toBe('done')
+    await until(() => loser.table.hand.over.stacked?.includes(winner.me))
+    expect(loser.table.hand.over).toEqual({ ...payout, stacked: [winner.me] })
+    expect(await winner.ask({ t: 'stack', no })).toBe('done')
+    const reload = await new Phone(key, winner.token).open(winner === ann ? two : one)
+    expect(reload.table.hand.over).toEqual({ ...payout, stacked: [winner.me] })
+    expect(reload.table.players.find((p: any) => p.id === winner.me).chips).toBe(550)
+    expect(reload.table.players.find((p: any) => p.id === loser.me).chips).toBe(50)
+    expect(chipsOnTable(reload.table)).toBe(600)
+  })
   test('whole hands: no chip is made or lost, and hidden cards stay hidden', async () => {
     const { ann, ben, cat } = await annBenAndCat()
     await playUntil(

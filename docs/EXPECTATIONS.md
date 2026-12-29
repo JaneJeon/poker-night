@@ -248,7 +248,7 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 |---|---|---|---|
 | `exchange.always-allowed` | You can exchange at any moment, also when it is not your turn and in the middle of a hand. | both | |
 | `exchange.by-carrying` | Carrying chips onto another person's stacks, or onto the heap when it is not your turn, exchanges them with that holder. | both | |
-| `exchange.both-halves-before` | While your chips are over that stack or the heap, the chips that would come back show there as lifting off it. | both | |
+| `exchange.both-halves-before` | While your chips are over that stack or the heap, the exact colours and counts that would come back show there as lifting off it. | both | |
 | `exchange.both-halves-move` | On letting go, your chips go there and the others come back to your stacks, both seen moving. | both | |
 | `exchange.from-real-chips` | The chips that come back are chips that lay in that stack or the heap. | both | |
 | `exchange.not-possible-goes-back` | If that holder cannot make the amount, nothing shows there and the chips go back to your stack. | both | |
@@ -285,7 +285,7 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 | `end.read-before-chips` | No chip of the pile moves until the hands lie lifted and named. | both | |
 | `end.pile-goes-whole` | The very chips of the pile go to the winner's place as one heap. | both | |
 | `end.won-stays-a-heap` | The won heap lies beside the winner's stacks with "Won 136" on it until the next deal, and the winner's own stacks and their number are unchanged. | both | |
-| `end.won-heap-can-be-stacked` | The winner touching the won heap stacks it onto their stacks. A chip they pull off it comes along in their fingers. | both | D |
+| `end.won-heap-can-be-stacked` | The winner touching the won heap stacks it onto their stacks. A chip they pull off it comes along in their fingers. Everyone sees the stacks, also after coming back. | both | D |
 | `end.split-is-several-heaps` | When more than one person takes part of the pile, each gets their own heap with their own "Won". | both | D |
 | `end.folded-stays` | Folded cards and the word by them stay until the next deal. | both | |
 | `end.everyone-folded` | When everyone else has folded, no cards are shown and the pile goes to the one left. | both | |

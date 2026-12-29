@@ -1,6 +1,8 @@
 // Runs in the browser. The server sends the whole visible table after every change, and this
 // draws it. The function is sent to the page as text, so it can't use anything from outside.
-export function client() {
+import type { exchangeRules } from './exchange'
+
+export function client({ gives, planExchange }: ReturnType<typeof exchangeRules>) {
   type Any = any
   const interact = (window as Any).interact // lib/interact.min.js, put in the page before this
   const doc = document, query = new URLSearchParams(location.search), [, dir, link = ''] = location.pathname.split('/')
@@ -322,8 +324,6 @@ export function client() {
     return at.sort((a, b) => a.up - b.up || a.y - b.y).map(c => `<svg class="stack ${c.not ? 'shell' : ''}" data-k="${c.k}${c.i}" viewBox="0 0 100 69" aria-hidden="true" style="transform:translate(${c.x.toFixed(2)}em,${(c.y - c.up).toFixed(2)}em)">${c.not ? partly(c.k, 0, 1, c.i + 20, ' data-aim').replace(/^<svg[^>]*>|<\/svg>$/g, '') : `<ellipse data-k="s" cx="53" cy="43" rx="57" ry="34" fill="url(#shade)"/>${coin(c.k, 0, c.i + 20, true)}`}</svg>`).join('')
   }
   const spread = (c: Mix) => Math.min(4.4, Math.max(2.2, 0.69 * Math.sqrt(Math.min(28, Math.max(...c)) + 1) + 1)).toFixed(2)
-  // What is worth the same: a black and five reds, a red and ten whites, and back again.
-  const SWAPS: [Mix, Mix][] = [[[1, 0, 0], [0, 5, 0]], [[0, 1, 0], [0, 0, 10]], [[0, 0, 10], [0, 1, 0]], [[0, 5, 0], [1, 0, 0]]]
   let S: Any = null, ui: Any = { order: [], sel: [], lie: null, bag: [0, 0, 0], lift: {}, out: {}, fore: [0, 0, 0], hand: null, card: null, why: '', skip: '', no: 0, x: 0, need: 0, looks: {}, sure: false, end: false, sent: false, note: '', draft: keep.get('name' + as0) ?? '' }
   let online = false, seenNews = 0, wasMine = false, soon: Any = 0
   const nm = (p: Any) => (p.name === '~me' ? T.me : p.name[0] === '~' ? T.bot(p.name.slice(1)) : p.name)
@@ -399,17 +399,18 @@ export function client() {
   const staked = (s: Any, h: Any, chips: number) => bet(s, h, chips).join('')
   // What somebody just won lies beside their stacks as it lay in the middle, with what it is. At the next deal it's put away. You can
   // put yours into your stacks earlier with a touch: when you've won everything, there's no next deal until you've lent somebody some.
-  const stacked = (id: string) => id === S.me && ui.stacked === S.hand?.no
+  const stacked = (id: string) => S.hand?.over?.stacked?.includes(id) || (id === S.me && ui.stacked === S.hand?.no)
   function wonBy(id: string): Mix {
     const over = S.hand?.over
     const player = S.players.find((p: Any) => p.id === id)
     if (!over || over.still || !player || stacked(id)) return NONE
-    return least(over.got?.[id] ?? NONE, player.has)
+    const chips = over.got?.[id] ?? NONE
+    return chips.every((n: number, i: number) => n <= player.has[i]) ? chips : NONE
   }
   function won(id: string) {
     const gain = S.hand?.over?.gain[id]
-    if (!gain || stacked(id)) return ''
     const chips = wonBy(id)
+    if (!gain || stacked(id) || (!worth(chips) && !S.hand?.over?.still)) return ''
     const [tag, act] = id === S.me && worth(chips) ? ['button', ' data-do="stack"'] : ['span', '']
     const word = `<b class="word top1" data-k="b2">${T.won(String(gain))}</b>`
     const pile = `<span class="heap" data-k="wh" data-won="${id}">${worth(chips) ? heap(chips, NONE, 0.5) : ''}</span>`
@@ -512,7 +513,7 @@ export function client() {
       <div class="words"><p class="status" role="status">${status || (live ? `<b class="sum" aria-label="${T.pot} ${worth(pot)}"><span>${sum}</span></b>` : '')}</p>${wide.matches ? round() : ''}<p class="small">${esc(ui.note)}</p></div></section>`
   }
   // Short of the right chips? Then one has to be changed first, and the button says what for what. It's with whoever really has them.
-  const change = (x: Any) => { const pic = (c: Mix) => { const i = c.findIndex(n => n); return `${c[i] > 1 ? c[i] : ''}${stack(KINDS[i], 1, 4)}` }; return btn('swap', `<span>${T.with(who(x.who) ? esc(who(x.who)) : '')}</span><span>${pic(SWAPS[x.k][0])}<i>→</i>${pic(SWAPS[x.k][1])}</span>`, 'go ante', `${x.k} ${x.who}`) }
+  const change = (x: Any) => { const pic = (c: Mix) => c.map((n, i) => n ? `${n > 1 ? n : ''}${stack(KINDS[i], 1, 4)}` : '').filter(Boolean).join(' '); return btn('swap', `<span>${T.with(who(x.who) ? esc(who(x.who)) : '')}</span><span>${pic(x.give)}<i>→</i>${pic(x.get)}</span>`, 'go ante', `${x.k} ${x.who}`) }
 
   // Everyone here knows the game, so nothing explains its rules. MODEL.md says what there is on the table and what can happen
   // to it. Every chip moves because someone moved it, every card because the dealer dealt it, and the only buttons are the
@@ -520,7 +521,7 @@ export function client() {
   function table() {
     const h = S.hand, over = h?.over, resting = between(), at = S.players.findIndex((p: Any) => p.id === S.me), me = S.players[at], s = h?.seats.find((s: Any) => s.id === S.me)
     const around = others(), o = S.options, mine = s && !s.folded, now = performance.now(), picking = h && h.street === 0 && !h.due && !over
-    if (h && ui.no !== h.no) Object.assign(ui, { no: h.no, sel: [], bag: NONE, lift: {}, out: {}, fore: NONE, x: 0, up: false, unseen: null, thrown: '', street: h.street })
+    if (h && ui.no !== h.no) Object.assign(ui, { no: h.no, sel: [], bag: NONE, lift: {}, out: {}, fore: NONE, x: 0, up: false, unseen: null, thrown: '', street: h.street, stacked: undefined })
     // A new card comes: whatever you were holding up lies flat again.
     if (h && ui.street !== h.street) { ui.street = h.street; if (ui.up && !peel?.on) { ui.up = false; setTimeout(() => shout({ t: 'look', i: [] })) } }
     // The last card comes face down like the others, and nobody looks at it but you.
@@ -963,6 +964,7 @@ export function client() {
     if (was && lies && !doc.hidden) { try { rest(settle(was, lies).cards, was) } catch (e) { console.error(e) } }
     ui.lie = lies
     if (peel) bend(peel.p)
+    restoreWonOffer()
     if (seated) settled()
     if (S?.sealed) box.close()
     if (box.open && S) { const d = doc.createElement('dialog'); d.id = 'box'; d.style.maxHeight = aboveMe(); d.innerHTML = sheet(); morph(box, d) }
@@ -1127,6 +1129,7 @@ export function client() {
   const tooLong = () => {
     asking = null
     ui.sent = going = false
+    ui.stacked = undefined
     if (!lost()) ui.err = 'net'
     answered()
     draw()
@@ -1161,6 +1164,7 @@ export function client() {
         ui.err = m.no
         ui.sent = false
         asking = null
+        ui.stacked = undefined
         if (ui.hand?.done) ui.hand = null
         answered()
         draw()
@@ -1168,6 +1172,7 @@ export function client() {
       }
       const t = performance.now(), again = !online
       online = true; tries = 0
+      if (m.hand?.over?.stacked?.includes(m.me)) ui.stacked = undefined
       if (asking && (m.got === undefined || m.got === asking.i || (again && t - asking.at > 15e3))) asking = null
       else if (asking && again) w.send(JSON.stringify(asking))
       remember(m)
@@ -1305,7 +1310,7 @@ export function client() {
     stack() {
       ui.stacked = S.hand.no
       ui.own = true
-      draw()
+      return tell({ t: 'stack', no: S.hand.no })
     },
     take(k: string) { const col = Object.keys(ui.lift).filter(c => c[0] === k).sort().at(-1); if (col) hold(ui.out, both(ui.lift, { [col]: 1 }, -1)); else go.unfore(k) },
     // All in, or as much as anyone could still match. It's one thing to say, so it's one press.
@@ -1384,7 +1389,7 @@ export function client() {
   const down = new Set<Any>()
   let finger: { id: number; on: Any; taken: boolean; up?: boolean } | null = null // or the mouse button
   const pressable = (e: Any) => e?.closest?.(PRESSABLE) ?? null
-  const thing = (b: Any) => b.matches('.slot,.one,.card,.deck,.touch') // chips, cards and the deck move only in a hand, never by themselves
+  const thing = (b: Any) => b.matches('.slot,.one,.won,.card,.deck,.touch') // chips, cards and the deck move only in a hand, never by themselves
   const sink = (b: Any) => {
     if (thing(b)) return
     down.add(b)
@@ -1537,25 +1542,18 @@ export function client() {
 
   // What these chips could do in a place, in the few words that stand there while you carry them.
   type Offer = { at: string; ok: boolean; say: string; act?: () => void; why?: string; get?: Mix }
-  // What you'd get for them, from what's really there. When it could be more than one thing, it's what you're shortest of.
-  function trade(c: Mix, has: Mix) {
-    if (c.filter(n => n).length !== 1) return
-    const [k, r, w] = c, own = plus(mine(), c, -1), all: { get: Mix; by: number[] }[] = [] // by: which of SWAPS, one after the other
-    const times = (k: number, n: number) => Array(n).fill(k) as number[]
-    if (k) { all.push({ get: [0, 5 * k, 0], by: times(0, k) }); if (k === 1) all.push({ get: [0, 4, 10], by: [0, 1] }) }
-    if (r) { all.push({ get: [0, 0, 10 * r], by: times(1, r) }); if (r % 5 === 0) all.push({ get: [r / 5, 0, 0], by: times(3, r / 5) }) }
-    if (w && w % 10 === 0) all.push({ get: [0, w / 10, 0], by: times(2, w / 10) })
-    const short = (get: Mix) => Math.min(...get.map((n, i) => (n ? own[i] / [4, 8, 20][i] : 9)))
-    return all.filter(x => x.get.every((n, i) => has[i] >= n)).sort((a, b) => short(a.get) - short(b.get))[0]
-  }
   // Somebody else gets what you carry. The pile gets that and what you'd already taken.
-  function offers(c: Mix, whole: Mix): Offer[] {
+  function offers(c: Mix, whole: Mix, fromWon?: number): Offer[] {
     const o = S.options, h = S.hand, sum = worth(c), s = h?.seats.find((s: Any) => s.id === S.me), me = S.players.find((p: Any) => p.id === S.me), pic = (c: Mix) => KINDS.map((k, i) => (c[i] ? `${c[i]} ${stack(k, 1, 4)}` : '')).filter(Boolean).join(' ')
-    const swap = (at: string, has: Mix, by: string): Offer | null => { const t = trade(c, has); return t ? { at, ok: true, get: t.get, say: `${T.change} ${pic(c)}<i>→</i>${pic(t.get)}`, act() { for (const k of t.by.slice(0, -1)) shout({ t: 'swap', k, with: by }); tell({ t: 'swap', k: t.by.at(-1), with: by }) } } : null }
+    const swap = (at: string, has: Mix, by: string): Offer | null => {
+      if (by === 'pot' && c[0] && h.street < 2 && S.players.some((p: Any) => p.id !== S.me && gives(p.has, 0))) return null
+      const t = planExchange(c, has, mine())
+      return t ? { at, ok: true, get: t.get, say: `${T.change} ${pic(c)}<i>→</i>${pic(t.get)}`, act() { for (const k of t.by.slice(0, -1)) shout({ t: 'swap', k, with: by, fromWon }); tell({ t: 'swap', k: t.by.at(-1), with: by, fromWon }) } } : null
+    }
     const why = c.filter(n => n).length > 1 ? T.oneKind : c[2] % 10 ? T.ten : T.noChange
     const out: Offer[] = S.players.filter((p: Any) => p.id !== S.me).map((p: Any) => {
-      if (p.chips < 1 && (between() || !h.seats.some((x: Any) => x.id === p.id && !x.folded))) return sum < me.chips ? { at: p.id, ok: true, say: T.lend(sum + U), act: () => tell({ t: 'lend', to: p.id, c }) } : { at: p.id, ok: false, say: '' }
-      return swap(p.id, p.has, p.id) ?? { at: p.id, ok: false, say: '', why }
+      if (p.chips < 1 && (between() || !h.seats.some((x: Any) => x.id === p.id && !x.folded))) return sum < me.chips ? { at: p.id, ok: true, say: T.lend(sum + U), act: () => tell({ t: 'lend', to: p.id, c, fromWon }) } : { at: p.id, ok: false, say: '' }
+      return swap(p.id, plus(p.has, wonBy(p.id), -1), p.id) ?? { at: p.id, ok: false, say: '', why }
     })
     let pot: Offer | null = null
     if (o) {
@@ -1577,7 +1575,7 @@ export function client() {
   // that has room, then in a new one. The stacks make room for it as they would.
   function coming(box: Any, get: Mix | null) {
     for (const e of box.querySelectorAll('.soon')) e.remove()
-    const has = mine()
+    const has = plus(mine(), wonBy(S.me), -1)
     box.setAttribute('style', shape(get ? plus(has, get) : has, ui.most))
     if (get) KINDS.forEach((k, j) => {
       let left = get[j]; const cols = [...box.querySelectorAll(`.slot[data-arg="${k}"]`)] as Any[], top = cols.at(-1), r = top ? count0(top) : 0
@@ -1592,7 +1590,7 @@ export function client() {
       const o = l.find(o => o.at === p.id && o.ok), box = p.id === S.me ? root.querySelector('.purse .stock') : placeOf(p.id)?.querySelector('.own .stock')
       if (!box) continue
       if (p.id === S.me) coming(box, over && to?.get ? to.get : null)
-      else if (o || g.shown) { const on = over && to === o; box.innerHTML = stock(p.has, on && o?.get ? lifts(p.has, o.get) : {}, false, over && o ? g.c : NONE); box.classList.toggle('here', !!on) }
+      else if (o || g.shown) { const on = over && to === o, has = plus(p.has, wonBy(p.id), -1); box.innerHTML = stock(has, on && o?.get ? lifts(has, o.get) : {}, false, over && o ? g.c : NONE); box.classList.toggle('here', !!on) }
     }
     const pot = l.find(o => o.at === 'pot' && o.ok), h = root.querySelector('.pot .heap') as Any, mine = S.options && root.querySelector(`[data-k="side${S.me}"]`) as Any
     if (mine) { const s = S.hand.seats.find((s: Any) => s.id === S.me), at = ui.bag, x = ui.x; if (over && pot) { ui.bag = g.all; ui.x = worth(g.all) } mine.innerHTML = staked(s, S.hand, 1e9).replaceAll('class="ghost"', over ? 'class="ghost" data-aim' : 'class="ghost"'); ui.bag = at; ui.x = x; mine.classList.toggle('here', !!(over && to && to === pot)) }
@@ -1635,7 +1633,17 @@ export function client() {
     ui.own = true; draw()
   }
   // Others go on while you carry something. What it could do is asked again whenever the table has changed.
-  function refresh(g: Any) { if (g.S === S && g.offers) return; g.S = S; g.all = S.options ? (ui.hand.front ? g.c : plus(ui.fore, g.c)) : null; g.offers = offers(g.c, g.all ?? g.c) }
+  function refresh(g: Any) { if (g.S === S && g.offers) return; g.S = S; g.all = S.options ? (ui.hand.front ? g.c : plus(ui.fore, g.c)) : null; g.offers = g.fromWon != null && g.fromWon !== S.hand?.no ? [] : offers(g.c, g.all ?? g.c, g.fromWon) }
+  // The acknowledgement that the heap has been put away must not erase the outline under a hand that's still holding a chip.
+  // If what that place would do has actually changed, wait for the hand to move before offering a different act there.
+  function restoreWonOffer() {
+    const g = grip
+    if (!g?.shown || g.fromWon == null || !ui.hand || ui.hand.done) return
+    const was = g.to as Offer | null
+    refresh(g)
+    g.to = was ? g.offers.find((o: Offer) => o.ok && o.at === was.at && o.say === was.say) ?? null : null
+    announce(g)
+  }
   function carry(e: PointerEvent) {
     const g = grip, x = e.clientX, y = e.clientY - (e.pointerType === 'mouse' ? 0 : ABOVE)
     if (g.kind === 'fold') { ui.thrown = `${e.clientX - g.x}px ${e.clientY - g.y}px`; for (const c of mineAll()) c.style.translate = ui.thrown; g.far = g.y - e.clientY > g.b.offsetHeight * 0.75; return flag(g.far ? 'fold' : 'cards') }
@@ -1694,13 +1702,16 @@ export function client() {
   }
   // It comes along, and the others go into your stacks.
   function pullFromWon(g: Any, x: number, y: number) {
-    ui.stacked = S.hand.no
+    g.fromWon = ui.stacked = S.hand.no
+    ui.own = true
     draw()
     const have = mine()[KINDS.indexOf(g.k)]
     const col = `${g.k}${Math.ceil(have / HIGH10) - 1}`
     const w = slotOf(col).querySelector('.stack')!.getBoundingClientRect().width
     Object.assign(g, { kind: 'chip', col, n: 1, w })
     pick0(g, { [col]: 1 }, x, y)
+    // Everyone sees the rest go into your stacks. The act on release repeats this if the line was lost.
+    shout({ t: 'stack', no: g.fromWon })
   }
   function take(e: PointerEvent) {
     moved = false
@@ -1804,7 +1815,7 @@ export function client() {
     }
     announce(g, false)
     ui.why = (!off && !g.to && (g.not?.why || (g.not?.at === 'pot' && g.not.say))) || ''
-    const h = ui.hand, to = off ? null : g.to
+    const h = ui.hand, to = off || (g.fromWon != null && g.fromWon !== S.hand?.no) ? null : g.to
     if (!h) return
     // Given to somebody or put in the pile: they lie where you let go until everybody's table says so, and go on from there.
     if (to?.act && to.at !== 'fore') { h.done = true; h.until = performance.now() + 2500; setTimeout(() => { if (ui.hand === h) draw() }, 2550); return to.act() }
@@ -1816,7 +1827,9 @@ export function client() {
     }
     if (h.front && g.home) return hold({})
     // Anywhere else they go back to where they came from.
-    ui.own = true; draw()
+    ui.own = true
+    if (g.fromWon != null && g.fromWon === S.hand?.no && !S.hand.over?.stacked?.includes(S.me)) return tell({ t: 'stack', no: g.fromWon })
+    draw()
   }
   // Keeping hold of a pointer from the moment it goes down until it lets go, whatever happens in between, is interact.js's job.
   // What it means for chips and cards is ours.
