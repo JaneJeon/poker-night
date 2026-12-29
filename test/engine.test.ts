@@ -1,5 +1,5 @@
-import { expect, test, describe } from 'bun:test'
-import * as E from '../src/engine'
+import { describe, expect, test } from 'vitest'
+import * as E from '../src/engine.ts'
 
 const R = '23456789TJQKA', S = 'chds'
 const c = (s: string) => s.split(' ').map(x => R.indexOf(x[0]) * 4 + S.indexOf(x[1]))
