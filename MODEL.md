@@ -184,7 +184,7 @@ The link of a sealed room shows how it ended: the paper, as it was sealed. From 
 - **Round.** The cards show it: three open, four open, a third hidden card. The word for it ("Round 1", "Last round") is something the dealer would say. It is about the table and labels no one thing on it, so it stands in the strip. No counter, no squares.
 - **What it costs you.** The outline of the very chips "Call" would pay, colour by colour, on your bet spot.
 - **Exchange.** One act, two halves, both shown before and while it happens, on a real stack or the heap. The chips shown coming back are the very colours and counts the exchange delivers. The word is "Exchange", with whom.
-- **Winner.** Where the pile went. First the counting cards of every shown hand are lifted and the rest shaded. Then the pile goes.
+- **Winner.** Where the pile went. First the counting cards of every shown hand are lifted and the rest shaded. Then the pile goes. After a winner stacks their heap, the same "Won" word stands by their place, beside their hand's name if shown, until the next deal. It says how much they won in this hand. The stack count still counts the chips lying there now.
 - **Out of chips.** No stacks. An outline of a stack stands where they stood.
 
 ## Every word on the table, and the thing it labels
@@ -204,7 +204,7 @@ The link of a sealed room shows how it ended: the paper, as it was sealed. From 
 | Deal, Next hand | The deck |
 | Exchange, with the pile, with a person | The chips that would come back, on that stack or the heap |
 | Pair of nines | The lifted cards of that hand, at the end only |
-| Won 455 | The won heap |
+| Won 455 | The won heap while it lies there. After collection, that person's result in the finished hand |
 
 Words that go: a sentence saying who deals, any hint on how to take chips, "out of chips", anything explaining that others cannot see something yet.
 

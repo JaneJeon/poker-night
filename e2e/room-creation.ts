@@ -27,3 +27,11 @@ export async function pressNewRoom(page: Page, button: Locator) {
     status === 201 ? undefined : `Creating a room: ${await made.text()}`
   ).toBe(201)
 }
+
+/** Exercise copied-link feedback on a device without the native share sheet. */
+export async function withoutShare(page: Page) {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'share', { value: undefined })
+  })
+  return page
+}
