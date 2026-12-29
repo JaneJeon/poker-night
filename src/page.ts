@@ -9,6 +9,11 @@
 import { readFileSync } from 'node:fs'
 import { client } from './client'
 
+// Single player is a program of its own in the page: the rules, the bots and the room, joined into one script (solo.ts).
+const made = await Bun.build({ entrypoints: [new URL('./solo.ts', import.meta.url).pathname], target: 'browser', format: 'iife', minify: true })
+if (!made.success) throw new Error(made.logs.join('\n'))
+const SOLO = (await made.outputs[0].text()).replaceAll('</script', '<\\/script')
+
 const TAPE = readFileSync(new URL('../art/tape.mp3', import.meta.url)).toString('base64'), photo = (f: string) => `url(data:image/webp;base64,${readFileSync(new URL('../art/' + f, import.meta.url)).toString('base64')})`, INTERACT = readFileSync(new URL('../lib/interact.min.js', import.meta.url), 'utf8').replace(/\n?\/\/# sourceMappingURL.*\n?$/, ''), CUTS = readFileSync(new URL('../art/cuts.json', import.meta.url), 'utf8')
 
 export const CSS = `
@@ -97,13 +102,22 @@ h2{font-weight:600}.n{font-size:var(--f);font-weight:500;color:var(--soft)}.purs
 /* not here, or without chips. Whoever folds only loses their cards. */
 .absent :is(.nm,.own){opacity:.42;transition:opacity .4s}.out h2{font-weight:500}
 /* the middle: the pot, and on a phone the menu */
-.pot{--cw:52px;display:grid;grid-template-columns:var(--bx) calc(var(--wr)*3.2) minmax(0,1fr) auto;align-items:center;min-height:62px;padding-block:3px}.pot>.round{grid-area:1/1}.pot>:is(.heap,.deck){grid-area:1/2;justify-self:center}.words{grid-area:1/3;min-width:0;padding-left:26px}.pot>.menu{grid-area:1/4}
+.pot{--cw:52px;display:grid;grid-template-columns:var(--bx) calc(var(--wr)*3.2) minmax(0,1fr) auto;align-items:center;min-height:62px;padding-block:3px}.pot>.round{grid-area:1/1}.pot>:is(.heap,.deck){grid-area:1/2;justify-self:center}.words{grid-area:1/3;min-width:0;padding-left:26px}.pot>.corner{grid-area:1/3/2/5;justify-self:end}
 .heap{--w:var(--wr);height:48px;flex:none}.pot .heap{width:100%}.idle .heap{display:none}
 .status{font-size:23px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums;text-wrap:balance}.small{font-size:15px;line-height:1.25;color:var(--soft)}.small:empty,.status:empty{display:none}.small span{white-space:nowrap}
 
 .menu{flex:none;min-width:44px;height:48px;display:flex;align-items:center;justify-content:center;gap:8px;margin-right:-8px;color:#33363cb0}.menu svg{width:27px;height:27px;stroke:currentColor;stroke-width:2.1;stroke-linecap:round}
 .deck{display:block;width:calc(var(--cw)*.8);flex:none;padding:0}button.deck{cursor:pointer}.deck svg{display:block;width:100%;height:auto;filter:drop-shadow(1px 2px 1.5px #0007)}.next0{transition:transform .3s cubic-bezier(.3,.7,.3,1);opacity:0}.off .next0{opacity:1;transform:translate(-30px,15px) rotate(-7deg)}.deck svg{overflow:visible}
-.form a,.sheet p a{display:inline-block;padding:11px 0}.credit a{padding:0!important}.plain{min-height:48px;min-width:52px;padding:0 4px;text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1px}
+.sheet p a{display:inline-block;padding:11px 0}.credit a{padding:0!important}.plain{min-height:48px;min-width:52px;padding:0 4px;text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1px}
+
+/* the room's own corner: its menu, and its link while there's a free place */
+.corner{display:flex;align-items:center;gap:6px;z-index:6}.send{min-height:48px;padding:0 8px;font-size:17px;font-weight:700;color:var(--navy);text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1.5px;white-space:nowrap}
+/* a place nobody has taken yet: only the outline of the chips that will stand there */
+.free{pointer-events:none}.free .ghost{display:none}.free .shell>path,.seat .shell>path{stroke:#17181c;stroke-opacity:.42;stroke-width:2.6}.free .shell[data-k=r]>path,.seat .shell[data-k=r]>path{stroke:#a51d2a;stroke-opacity:.5}
+/* the room before you sit down: your side of the table is where you say who you are */
+.outside:not(.door){grid-template-rows:minmax(0,3fr) auto minmax(0,3.2fr) auto}.outside.full:not(.door){grid-template-rows:minmax(0,4fr) auto auto auto}
+.seat{display:flex;flex-direction:column;justify-content:center;gap:10px;font-size:19px;font-weight:600}.seat form{width:100%}.seat .go,.ways .go,.ways .no,.seat .no{flex:none;min-height:58px;font-size:21px;padding:8px 22px}.seat .picks .no{min-height:50px;font-size:19px;padding:4px 18px}.before{margin-top:8px;font-size:17px;font-weight:500;color:var(--soft)}
+.ways{display:grid;gap:10px;max-width:480px}.ways>*{text-wrap:balance;line-height:1.15}.ways .go,.ways .no{min-height:52px;padding-block:4px}
 
 /* You: whose turn it is, what you're betting, your cards and your chips. */
 .me{display:grid;grid-template:var(--lh) minmax(0,1fr) auto/minmax(0,1fr);container-type:size;padding-block:4px 9px;--gap:0px}
@@ -183,15 +197,15 @@ html[data-drag],html[data-drag] *{cursor:grabbing!important}html[data-drag=deck]
 .door{display:flex;flex-direction:column;overflow:auto}
 .case::before,.case::after{content:"";position:absolute;inset:0 auto 0 0;width:6px;background:linear-gradient(90deg,#8d939a,#f4f6f7 30%,#b7bcc1 60%,#6f757b)}.case::after{inset:0 0 0 auto}
 .case{position:relative;flex:none;background:radial-gradient(circle at 3px 4px,#ffffff17 .7px,#0000 1px) 0 0/11px 13px,radial-gradient(circle at 2px 9px,#ffffff0f .7px,#0000 1px) 0 0/17px 19px,radial-gradient(circle at 6px 2px,#ffffff14 .6px,#0000 .9px) 0 0/23px 7px,#0c0d0f;color:#fff;padding:20px 22px 0}
-.case svg.open{display:block;width:calc(100% + 44px);margin:16px -22px -21.6vw;position:relative;z-index:1;overflow:visible;pointer-events:none}
+.case svg.open{display:block;width:calc(100% + 44px);height:clamp(37vw,100dvh - 206px - var(--k)*62px,76.9vw);clip-path:inset(0 -20px -80px);margin:16px -22px -21.6vw;position:relative;z-index:1;overflow:visible;pointer-events:none}
 h1{font-size:clamp(44px,13vw,72px);font-weight:400;line-height:1.02;letter-spacing:-.045em;margin-left:-.055em}
-.door .patch{padding:16px 22px;flex:none}.door .case+.form{padding-top:calc(21.6vw + 22px)}
+.door .patch{padding:16px 22px;flex:none}.door .case+.form{padding-top:calc(21.6vw + 38px)}
 .form{display:flex;flex-direction:column;gap:10px;font-size:18px}.form:last-child{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
 form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 8px;max-width:460px}form label{grid-column:1/3}
 input{background:#fff;color:var(--ink);padding:0 14px;height:58px;font-size:22px;user-select:text;-webkit-user-select:text;min-width:0;border-radius:5px;box-shadow:inset 0 0 0 1.5px var(--ink)}
-form button,.picks button{--c:var(--navy);height:58px;padding:0 24px;font-weight:700;color:#fff;border-radius:5px;background:var(--c)}.picks{display:flex;flex-wrap:wrap;gap:8px}.picks button{--c:var(--navy)}.picks .no{--c:#34363e}.picks :is(.go,.no),form .go{flex:none;box-shadow:none;font-size:20px}
+.picks{display:flex;flex-wrap:wrap;gap:10px}
 .err:empty{display:none}.err{color:var(--red);font-weight:700}
-.langs{display:flex;gap:18px}.langs button{min-height:44px;font-size:18px}.langs button[aria-pressed=true]{font-weight:700;text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:7px}
+.langs{display:flex;gap:18px}.case .langs{position:relative;z-index:2;box-shadow:0 20px 14px 4px #0c0d0f}.langs button{min-height:44px;font-size:18px}.langs button[aria-pressed=true]{font-weight:700;text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:7px}
 
 dialog{border:0;margin:auto auto 0;width:100%;max-width:560px;max-height:88dvh;background:#fff;color:var(--ink);overflow:auto;user-select:text}
 dialog::backdrop{background:#101114a6}dialog.trade::backdrop{background:none}dialog.trade{box-shadow:0 0 0 1px #17181c40,0 -6px 26px #0005}
@@ -208,7 +222,7 @@ table{width:100%;border-collapse:collapse;font-size:20px;font-variant-numeric:ta
 @media (max-width:799px) and (max-aspect-ratio:1/1){.keys .ante{letter-spacing:-.01em;flex-direction:column;gap:1px;padding-inline:0;font-size:min(15px,3.4vw);line-height:1.15}.keys .ante .stack{--w:26px;width:26px}.keys .push{font-size:19px;padding-inline:0}}
 @media (min-width:800px) and (min-aspect-ratio:1/1){
 .door{display:grid;grid-template-columns:minmax(0,min(56vw,88vh)) minmax(0,1fr);grid-template-rows:1fr auto auto auto 1fr;column-gap:2vw}
-.case{grid-area:1/1/6/2;align-self:start;padding:34px 40px 0}.case svg.open{width:calc(100% + 80px);margin:2vh -40px calc(min(56vw,88vh)*-.113)}
+.case{grid-area:1/1/6/2;align-self:start;padding:34px 40px 0}.case svg.open{width:calc(100% + 80px);height:auto;clip-path:none;margin:2vh -40px calc(min(56vw,88vh)*-.113)}
 .door .form{grid-column:2;border:0}.door .case+.form{grid-row:2;padding-top:16px}.case+.form+.form{grid-row:3}.case+.form+.form+.form{grid-row:4}h1{font-size:84px}
 dialog{margin:auto}dialog.trade{position:fixed;inset:auto 20px 100px auto;margin:0;width:430px;z-index:7;box-shadow:0 0 0 1px #17181c40,0 10px 30px #0006}}
 /* tablet, upright: the same rows, bigger */
@@ -225,7 +239,7 @@ dialog{margin:auto}dialog.trade{position:fixed;inset:auto 20px 100px auto;margin
 .cloth:not(.door){grid-template:minmax(0,1.06fr) minmax(0,.94fr) auto auto/minmax(0,1fr) minmax(0,1.2fr) minmax(0,1fr)}
 .rival .id{display:flex;position:relative;width:max-content;margin-inline:auto}.nm{display:contents}.who{grid-area:1/1;display:block;padding-left:0}.rival .by{position:absolute;left:calc(100% + 10px)}.rivals{display:contents}.patch{padding:12px 24px}.id{height:32px;gap:10px}.who h2{font-size:calc(var(--f)*1.02);line-height:31px;max-width:12em}.did{font-size:var(--f)}.word,.cnt.sum1{line-height:1.2}
 .rival{grid-area:1/1/3/2;grid-template:auto auto 62px/auto;row-gap:10px;align-content:end;justify-content:center;justify-items:center;padding-bottom:4px;--cw:min((100cqh - 196px)*.71,25cqw,8.4vw,126px);--bk:calc(var(--cw)*.13);--gap:0px}.id{justify-content:center}.who .deck{left:auto;right:calc(100% + 18px);bottom:0;width:calc(var(--cw)*.62)}:is(.n2,.n3) .rival:nth-child(1) .deck{right:auto;left:calc(100% + 18px)}
-.n2 .rival:nth-child(2),.n3 .rival:nth-child(3){grid-area:1/3/3/4}.own{gap:9px;justify-content:center}
+.n2 .rival:nth-child(2),.n3 .rival:nth-child(3){grid-area:1/3/3/4}.own{gap:9px;width:calc(var(--rw)*5.2);margin-top:4px}.own>*{flex:none}.deep>:is([data-k=k],[data-k=r]){translate:0 calc(var(--w)*-.3)}
 .rival .hand{grid-area:2/1;min-height:calc(var(--cw)*1.4)}.rival .hand .cards{--st:min(var(--cw)*.55,(100cqw - var(--cw)*1.45)/3)}.rival .hand .open{--st:min(var(--cw)*.55,(100cqw - var(--cw))/6)}
 .won,.me .won{--w:calc(var(--rw)*.86);flex-direction:row-reverse;gap:8px;width:auto}.won .heap,.me .won .heap{grid-area:auto;width:calc(var(--w)*2.9);height:calc(var(--w)*1.7)}.won .word{line-height:1.2}.rival .hand{align-self:auto}.rival .lane{grid-area:3/1;align-self:start;justify-content:center;align-items:center;height:56px;gap:12px}.rival .put{flex-direction:row;align-items:center;justify-content:center;gap:12px}.by .word{font-size:var(--f)}
 /* across from you: their cards on the middle line with their bet under them, on its way to the pot, and their chips beside them */
@@ -235,7 +249,9 @@ dialog{margin:auto}dialog.trade{position:fixed;inset:auto 20px 100px auto;margin
 .pot{--w:38px;grid-area:1/2/3/3;align-self:end;display:grid;grid-template:calc(var(--w)*1.5) calc(var(--w)*2) calc(var(--w)*1.5) auto/minmax(0,1fr) auto minmax(0,1fr);gap:4px 10px;align-items:center;justify-items:center;text-align:center;padding:0 0 calc(10px + var(--up,0px));min-height:0;pointer-events:none}.pot>*{pointer-events:auto}.words{grid-area:4/1/5/4;display:flex;align-items:baseline;gap:14px;padding:0}.pot>:is(.heap,.deck){grid-area:2/2}.round{font-size:21px;font-weight:600}.pot .heap{--w:inherit;width:max(var(--hw),3em);height:calc(var(--w)*2)}
 /* each person's side of the pile */
 .side{display:flex;align-items:flex-end;gap:8px;white-space:nowrap}.side .bets{display:flex;align-items:flex-end;gap:2px;--w:inherit}.side .cost,.side .word{align-self:center}.side.t{grid-area:1/1/2/4;align-self:end}.side.b{grid-area:3/1/4/4;align-self:start}.side.l{grid-area:2/1;justify-self:end}.side.r{grid-area:2/3;justify-self:start}.side:is(.l,.r){flex-direction:column;align-items:center;gap:2px}.side .word{font-size:calc(var(--f)*1.02);line-height:1.15}.status{font-size:32px}.small{font-size:19px}
-.menu{position:absolute;z-index:6;top:14px;right:16px;margin:0;min-width:48px}.menu svg{width:32px;height:32px}
+.corner{position:absolute;top:14px;right:16px}.menu{margin:0;min-width:48px}.menu svg{width:32px;height:32px}.send{font-size:19px}
+.outside:not(.door){grid-template-rows:minmax(0,1.26fr) minmax(0,.74fr) auto auto}.seat{grid-area:3/1/4/4;width:min(480px,100%);justify-self:center;min-height:calc(min(15.4vh,var(--free)/4,150px)*1.4 + var(--lh) + 16px)}.seat form .go{min-width:0}.full .seat{grid-area:4/1/5/4;min-height:0;padding-block:0 20px;align-items:center}.full .bar{display:none}
+.full .rival:nth-child(4){grid-area:3/1/4/4;grid-template:auto/auto;padding-block:0 26px}.full .rival:nth-child(4) :is(.hand,.lane){display:none}
 .me{container-type:normal;grid-area:3/1/4/4;grid-template:auto auto/minmax(var(--side),1fr) auto minmax(var(--side),1fr);column-gap:36px;padding:0 24px 16px}.me,.me>*{--c0:min(15.4vh,var(--free)/4,150px);--cw:var(--c0);--cc:min(var(--c0),(var(--lh) + var(--up,0px) + var(--c0)*1.4 - 12px)/2.8);--sm:calc(var(--cw)*.36);--st:min(var(--cw) + 7px,(var(--free) - 30px - var(--cw)*2.72)/3);--gap:0px}.sec,.sec li{--deep:.36;--bend:-38deg}
 .me .side{width:auto}.me .lane{display:flex;grid-area:1/2;height:var(--lh);width:0;min-width:100%;align-items:flex-end;padding-bottom:16px;gap:0}.say{width:auto;min-width:215px;align-self:flex-end;padding:0;justify-items:start;gap:5px;grid-template-rows:auto calc(var(--say)*.66*1.1);font-size:var(--say)}.choosing .me .lane{grid-area:1/1;justify-content:flex-end;align-items:flex-start;padding-top:8px;translate:calc(min(var(--free),var(--c0)*5.72 + 51px)/2 - var(--cc)) 0}.done .me .say{grid-template-rows:auto}.choosing .me .hand{grid-area:1/2/3/3;min-height:calc(var(--lh) + var(--c0)*1.4);width:min(var(--free),calc(var(--c0)*5.72 + 51px))}.choosing .me .pub{left:50%;top:calc(var(--up,0px)*-1)}.choosing .me .fan{--low:-10px}:is(.choosing,.done) .me .say{min-width:0}.choosing .spot{display:none}.rival:has(.told) .lane{translate:0 8px}.say small{font-size:calc(var(--say)*.66)}.spot{min-height:calc(var(--wb)*.95);gap:10px}
 .me .hand{grid-area:2/2;gap:30px;width:calc(var(--cw)*2.72 + 3*var(--st) + 30px);min-height:calc(var(--cw)*1.4)}.me .all{--st:min(var(--cw)*.82,(100% - var(--cw))/6);width:100%;justify-content:center}.me .hand:has(.all){justify-content:center}
@@ -243,6 +259,7 @@ dialog{margin:auto}dialog.trade{position:fixed;inset:auto 20px 100px auto;margin
 .me>.deck{position:static;grid-area:2/1;justify-self:end;align-self:end;width:calc(var(--cw)*.74)}.me .old{width:420px}
 .bar{grid-column:1/4;padding:6px 24px 20px}.keys{height:62px;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:14px}.keys>*{grid-column:2}.keys>[data-do=fold]{grid-column:1;justify-self:end}.keys>[data-do=push]{grid-column:3;justify-self:start}.keys>.no:only-child{justify-self:center}.go,.no{flex:none;font-size:25px}.go{min-width:300px;padding:3px 34px}.no{min-width:160px;padding:3px 24px}}
 @media (min-width:900px) and (min-height:560px) and (max-height:760px) and (min-aspect-ratio:1/1){.rival{grid-template-rows:auto auto 44px;row-gap:5px;--cw:min((100cqh - 150px)*.71,25cqw)}.rival .lane{height:42px}.id{height:26px}.who h2{line-height:25px}:is(.n1 .rival,.n3 .rival:nth-child(2)){grid-template-rows:auto 40px;row-gap:4px;padding-top:7px;--cw:min((100cqh - 52px)*.71,8.4vw,126px)}:is(.n1 .rival,.n3 .rival:nth-child(2)) .lane{height:40px}
+.seat{min-height:calc(min(15.4vh,var(--free)/4,150px)*1.4 + 98px)}.full .seat{min-height:0}
 .cloth{--lh:88px;--up:45px}.pot{--w:32px}.status{font-size:26px}.me .lane{padding-bottom:9px;gap:3px}.me{padding-bottom:10px}.keys{height:52px}.bar{padding-block:5px 14px}}
 /* the keys that do the same, where there is a keyboard */
 @media (hover:hover) and (pointer:fine) and (min-width:900px){.keys button::after{content:"Space";font-size:14px;font-weight:600;line-height:1;padding:3px 8px;margin-left:14px;border-radius:4px;box-shadow:inset 0 0 0 1.5px;opacity:.55;vertical-align:.2em}.keys [data-do=fold]::after{content:"F"}.keys [data-do=push]::after{content:"A"}.keys :is([data-do=skip],[data-arg=some])::after{display:none}}
@@ -260,6 +277,8 @@ dialog{margin:auto}dialog.trade{position:fixed;inset:auto 20px 100px auto;margin
 .rival{padding-block:3px}
 .pot{min-height:48px}.pot .heap{height:38px}.status{font-size:20px}.small{font-size:14px}.me{padding-block:2px 6px}.say small{font-size:13.5px}.say .word,.me .won .word{font-size:18px}.me>.deck{width:32px;right:11px}
 .purse{gap:7px}.purse .n{font-size:20px}.purse .stock{gap:5px}.top .no{height:32px;font-size:15.5px}.keys{height:52px}.bar{padding:6px 10px calc(10px + env(safe-area-inset-bottom))}.go,.no{font-size:19px}h1{font-size:40px}.case{padding-top:12px}.case svg.open{margin-top:6px}}
+/* The keyboard is up, and in some browsers the page itself gets smaller then. Nothing matters but what you're typing. */
+@media (max-height:480px) and (max-width:560px){.outside:not(.door){display:flex;flex-direction:column;justify-content:center;overflow:auto}.outside :is(.rivals,.pot,.bar),.outside>.corner{display:none}.seat{gap:6px;padding-block:8px}.seat form{grid-template-columns:minmax(0,1fr) auto}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 `
 // The chip face, measured off the family's own chips and photos of the same type: six blocks at the rim that
@@ -303,4 +322,4 @@ export const PAGE = `<!doctype html><html lang="ko"><head><meta charset="utf-8">
 <title>포커 한판</title><meta name="description" content="Poker night"><meta name="theme-color" content="#e4e3df"><meta property="og:image" content="https://OGHOST/art/DOOR.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:title" content="포커 한판 (Poker night)"><meta property="og:description" content="여기를 눌러 들어오세요. Tap to take your seat.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-50 -50 100 100'%3E%3Ccircle r='49' fill='%23b3202a'/%3E%3Ccircle r='39' fill='none' stroke='%23eeece2' stroke-width='19' stroke-dasharray='17 23.84'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@400;500;700&display=swap"><link rel="preload" as="image" href="/art/ART.webp"><style>${CSS}</style></head>
-<body>${ART}<div id="air" aria-hidden="true"></div><div id="app"></div><div id="edge" aria-hidden="true"></div><dialog id="box"></dialog><script type="text/plain" id="tape" data-cuts='${CUTS}'>${TAPE}</script><script>${INTERACT}</script><script>(${client})()</script></body></html>`
+<body>${ART}<div id="air" aria-hidden="true"></div><div id="app"></div><div id="edge" aria-hidden="true"></div><dialog id="box"></dialog><script type="text/plain" id="tape" data-cuts='${CUTS}'>${TAPE}</script><script>${INTERACT}</script><script>${SOLO}</script><script>(${client})()</script></body></html>`

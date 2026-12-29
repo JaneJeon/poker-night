@@ -1,6 +1,6 @@
 # The table: what lies on it and what people expect of it
 
-Last change folded in: 29 December 2026, a word is only ever a label on a thing.
+Last change folded in: 29 December 2026, rooms: where the table stands, and how people come to it and go.
 
 The rules of the game are in `RULES.md`. Where the app still breaks this page: `docs/GAPS.md`. Why that keeps happening: `docs/PROCESS.md`.
 
@@ -56,7 +56,21 @@ The deck has one more state of its own: top card loose means it can be dealt now
 
 **Deck.** Lies with whoever deals, for the whole hand. Then it goes to the winner. The dealer deals each card with their own press or pull. Never: lies with nobody. Changes size. Leaves the screen.
 
-**The case at the door.** The family's own case, open. What lies in it are the same chips and cards. Lift one and it comes. Let go and it drops back.
+**The case.** The family's own case, open, on the title screen. What lies in it are the same chips and cards. Lift one and it comes. Let go and it drops back.
+
+## The room
+
+The table stands in a room. A room is not a thing on the table, so nothing about it lies there.
+
+- **A room is a link.** Whoever has the link is in. There are four places and no accounts.
+- **The link belongs to the room.** It stands in the corner with the room's menu, never on the table and never at a place. It is there while somebody could still come in and no hand is being played. In the menu it is always there.
+- **A free place** is where somebody's chips will stand and do not stand yet, so it is the outline of exactly those chips. Before the first hand of an evening all four places show. Whoever comes takes the next one and nobody else moves. With the first hand the free ones go, because then the table is only for those who play.
+- **Before you sit down** you stand at your own side of the table. You see who is there and what is free, and your side asks for your name. Sitting down changes only your side.
+- **Your place is yours.** Close the page, lose the phone, come back through the link: same place, same chips. From another browser you say who you are.
+- **Leaving** is getting up. Your place and your chips stay. If you still have cards in a hand you lay them down, because nobody can wait for someone who has gone home. That is the only time leaving costs something, so it is the only time you are asked. If you are all in there is nothing left to ask you, so your cards stay and can still win.
+- **Left** and **Offline** are different words. The first got up. The second may be back in a second.
+- **Alone in a room** there is one thing to do, and it is the only thing there: send the link.
+- **Single player** is not a room. It is the same table in your own browser, with three bots, no link and nobody to wait for.
 
 ## Not things, and how each shows
 
@@ -100,7 +114,9 @@ What follows: three things are missing (folded cards, the winner's heap, the out
 
 | Moment | The question in a person's head | What answers it |
 |---|---|---|
-| The door | Is this ours? How do I get in? | The open case. One name field. |
+| The title screen | Is this ours? How do I get in? | The open case. The room you were in last comes first. |
+| A link, before you sit | Who is there? Is there room for me? | Names with stacks, outlines where nobody sits yet. One name field. |
+| Alone in a room | What now? | Three free places and "Send the link". Nothing else. |
 | Waiting to start | Who is here? Who starts it off? | Names with stacks. The deck lies with someone. |
 | Before a hand | Do I do something? | Only if the deck is yours: it is loose, and one button. |
 | The deal | Did everyone pay? What did I get? | A white leaves each stack. Four cards, facing you. |

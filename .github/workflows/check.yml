@@ -8,69 +8,87 @@ jobs:
   rules:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    services:
+      redis: { image: "redis:8-alpine", ports: ["6379:6379"], options: '--health-cmd "redis-cli ping" --health-interval 2s --health-retries 15' }
+    env: { REDIS_URL: "redis://localhost:6379" }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - uses: oven-sh/setup-bun@v2
         with: { bun-version: "1.4.5" }
       - run: bun install
-      - run: bunx tsc --noEmit --target esnext --lib esnext,dom,dom.iterable --module esnext --moduleResolution bundler --skipLibCheck --strict src/client.ts
+      - run: bunx tsc --noEmit --target esnext --lib esnext,dom,dom.iterable --module esnext --moduleResolution bundler --skipLibCheck --strict src/client.ts src/solo.ts
       - run: bun test
       - run: bun build.ts
   layout:
     name: layout ${{ matrix.size }}
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    container: # the browsers and everything they need are in it, so no job depends on a download on its way
+      image: mcr.microsoft.com/playwright:v1.63.0-noble
+    timeout-minutes: 4
     strategy:
       fail-fast: false
       matrix: { size: ["440x728", "402x666", "393x655,430x739", "375x553,440x763", "360x640,768x1024", "1040x728", "1440x780,1280x720"] }
     steps:
-      - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
-        with: { bun-version: "1.4.5" }
+      - uses: actions/checkout@v6
+      - run: npm install --global bun@1.4.5
       - run: bun install && bun build.ts
-      - run: bunx playwright install --with-deps webkit
       - name: Nothing is cut off and nothing lies on top of something else, in any moment
         env: { KNOWN: 45 } # how many are still being repaired; lower it with every repair, until it can go
         run: bun test/moments.ts > moments.json && node test/fit.mjs dist/page.html moments.json ${{ matrix.size }}
   hands:
     name: hands ${{ matrix.browser }}
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    container: # the browsers and everything they need are in it, so no job depends on a download on its way
+      image: mcr.microsoft.com/playwright:v1.63.0-noble
+    timeout-minutes: 4
     strategy: { fail-fast: false, matrix: { browser: [webkit, firefox] } }
-    env: { B: "${{ matrix.browser }}" }
+    env: { B: "${{ matrix.browser }}", HOME: /root } # Firefox refuses to start in a home folder that belongs to somebody else
     steps:
-      - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
-        with: { bun-version: "1.4.5" }
+      - uses: actions/checkout@v6
+      - run: npm install --global bun@1.4.5
       - run: bun install && bun build.ts
-      - run: bunx playwright install --with-deps ${{ matrix.browser }}
       - name: Whole hands, played with a mouse and the space bar
         run: |
-          TABLE_KEY=dev DATA_DIR=$RUNNER_TEMP/data PORT=3000 bun dist/index.tsx & sleep 2
+          TABLE_KEY=dev PORT=3000 bun dist/index.tsx & sleep 2
           HANDS=2 node test/play.mjs
+  together:
+    runs-on: ubuntu-latest
+    container: # the browsers and everything they need are in it, so no job depends on a download on its way
+      image: mcr.microsoft.com/playwright:v1.63.0-noble
+    timeout-minutes: 4
+    services:
+      redis: { image: "redis:8-alpine", ports: ["6379:6379"], options: '--health-cmd "redis-cli ping" --health-interval 2s --health-retries 15' }
+    env: { REDIS_URL: "redis://redis:6379", HOME: /root }
+    steps:
+      - uses: actions/checkout@v6
+      - run: npm install --global bun@1.4.5
+      - run: bun install && bun build.ts
+      - name: Two people in two browsers make a room, play while the server is replaced, leave and come back
+        run: node test/together.mjs
   things:
     name: ${{ matrix.what }}
     runs-on: ubuntu-latest
+    container: # the browsers and everything they need are in it, so no job depends on a download on its way
+      image: mcr.microsoft.com/playwright:v1.63.0-noble
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { what: "Chips only move from where they are (WebKit)", browsers: webkit, run: "B=webkit ./test/seeds.sh 1 2 3 4 5 6" }
-          - { what: "Chips only move from where they are (Firefox)", browsers: firefox, run: "B=firefox ./test/seeds.sh 1 2 3 4 5 6" }
-          - { what: "Chips only move from where they are (a finger)", browsers: chromium, run: "B=chromium TOUCH=1 ./test/seeds.sh 1 2 3 4 5 6" }
-          - { what: "Chips dragged every which way", browsers: "webkit firefox", run: "bad=0; for b in webkit firefox; do B=$b URL=file://$PWD/part.html N=12 node test/drag.mjs || bad=1; done; exit $bad" }
+          - { what: "Chips only move from where they are (WebKit)", run: "B=webkit ./test/seeds.sh 1 2 3 4 5 6" }
+          - { what: "Chips only move from where they are (Firefox)", run: "B=firefox ./test/seeds.sh 1 2 3 4 5 6" }
+          - { what: "Chips only move from where they are (a finger)", run: "B=chromium TOUCH=1 ./test/seeds.sh 1 2 3 4 5 6" }
+          - { what: "Chips dragged every which way", run: "bad=0; for b in webkit firefox; do B=$b URL=file://$PWD/part.html N=12 node test/drag.mjs || bad=1; done; exit $bad" }
+    env: { HOME: /root } # Firefox refuses to start in a home folder that belongs to somebody else
     steps:
-      - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
-        with: { bun-version: "1.4.5" }
-      - run: bun install
+      - uses: actions/checkout@v6
+      - run: npm install --global bun@1.4.5
+      - run: bun install && bun build.ts
+      - run: bun test/part.ts part.html && bun test/part.ts quick.html QUICK
       - run: |
-          bun build.ts; bun test/part.ts part.html; bun test/part.ts quick.html QUICK
-          bunx playwright install --with-deps ${{ matrix.browsers }}
-          TABLE_KEY=dev DATA_DIR=$RUNNER_TEMP/data PORT=3000 bun dist/index.tsx > server.log 2>&1 & sleep 2
-          export URL=file://$PWD/quick.html N=14 LOUD=${{ runner.debug }}
+          export URL=file://$PWD/quick.html
           ${{ matrix.run }}
+        env: { N: 14, LOUD: "${{ runner.debug }}" }
       - uses: actions/upload-artifact@v4
         if: ${{ failure() }}
         with: { name: "pictures ${{ strategy.job-index }}", path: "*.png", if-no-files-found: ignore }
