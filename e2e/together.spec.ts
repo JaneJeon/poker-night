@@ -269,35 +269,31 @@ test.describe('two people', { tag: '@phone' }, () => {
     // Finish the first round normally and go all in when allowed. Stop before
     // either player can reset the room or deal a second hand.
     let winner: Page | undefined
-    await expect
-      .poll(
-        async () => {
-          for (const p of people) {
-            if ((await reset(p).isVisible()) && (await won(p)) === 600) {
-              winner = p
-              return true
-            }
-          }
-          for (const p of people) {
-            if (await p.locator('.bar.wait').count()) continue
-            const fan = p.locator('.choosing .fan [data-do=mark]')
-            if (
-              (await fan.count()) &&
-              (await p.locator('.choosing .pub .sel').count()) < 2
-            )
-              await fan.first().click({ timeout: 1000 })
-            const push = p.locator('.bar:not(.wait) [data-do=push]')
-            const next = p.locator(
-              '.bar:not(.wait) .keys .go:enabled:not([data-do=reset])'
-            )
-            if (await push.isVisible()) await push.click({ timeout: 1000 })
-            else if (await next.isVisible()) await next.click({ timeout: 1000 })
-          }
-          return false
-        },
-        { timeout: 60_000, intervals: [100] }
-      )
-      .toBe(true)
+    // A fan card may still be landing when its locator first appears. Retry the actual steps until somebody wins.
+    await expect(async () => {
+      for (const p of people) {
+        if ((await reset(p).isVisible()) && (await won(p)) === 600) {
+          winner = p
+          return
+        }
+      }
+      for (const p of people) {
+        if (await p.locator('.bar.wait').count()) continue
+        const fan = p.locator('.choosing .fan [data-do=mark]')
+        if (
+          (await fan.count()) &&
+          (await p.locator('.choosing .pub .sel').count()) < 2
+        )
+          await fan.first().click({ timeout: 1000 })
+        const push = p.locator('.bar:not(.wait) [data-do=push]')
+        const next = p.locator(
+          '.bar:not(.wait) .keys .go:enabled:not([data-do=reset])'
+        )
+        if (await push.isVisible()) await push.click({ timeout: 1000 })
+        else if (await next.isVisible()) await next.click({ timeout: 1000 })
+      }
+      expect(winner).toBeDefined()
+    }).toPass({ timeout: 60_000, intervals: [100] })
     const holder = winner!
     const loser = people.find(p => p !== holder)!
     await expect(reset(loser)).toBeVisible()
