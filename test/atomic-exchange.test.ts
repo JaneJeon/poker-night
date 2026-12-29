@@ -18,6 +18,8 @@ test('exchange.both-halves-before: stale two-swap quote delivers its exact chips
   const n = room.t.news!.n
   const message = {
     t: 'exchange',
+    from: '0',
+    seq: 0,
     with: '1',
     c: give,
     back: quote.get,
@@ -59,6 +61,8 @@ test('exchange.not-possible-goes-back: impossible stale quote leaves the room un
   expect(() =>
     room.take('0', {
       t: 'exchange',
+      from: '0',
+      seq: 0,
       with: '1',
       c: give,
       back: quote.get,
@@ -87,6 +91,13 @@ test.each([
   { fromWon: true },
   { fromBets: true },
   { no: 1 },
+  { from: null },
+  { from: '1' },
+  { seq: null },
+  { seq: -1 },
+  { seq: 0.5 },
+  { seq: 1 },
+  { seq: Number.MAX_SAFE_INTEGER },
   { i: null },
   { i: 'x'.repeat(41) }
 ])('exchange rejects malformed or unavailable offers: %j', invalid => {
@@ -95,6 +106,8 @@ test.each([
   expect(() =>
     room.take('0', {
       t: 'exchange',
+      from: '0',
+      seq: 0,
       with: '1',
       c: [1, 0, 0],
       back: [0, 4, 10],
@@ -131,7 +144,16 @@ test('exchange.both-halves-before: an existing stack ranks by visible chips whil
   ])
   const back = planExchange(c, E.stacks(t, '2'), E.stacks(t, id))!.get
   expect(back).toEqual([0, 4, 10])
-  room.take(id, { t: 'exchange', with: '2', c, back, no: h.no, i: 'quoted' })
+  room.take(id, {
+    t: 'exchange',
+    from: id,
+    seq: 0,
+    with: '2',
+    c,
+    back,
+    no: h.no,
+    i: 'quoted'
+  })
   expect(E.stacks(t, id)).toEqual([0, 8, 10])
   expect(h.over.stacked).toBeUndefined()
   expect(h.over.got[id]).toEqual(got)
@@ -150,7 +172,16 @@ test('exchange.both-halves-before: a change in the preferred mix does not change
   expect(
     planExchange(c, E.stacks(room.t, '1'), E.stacks(room.t, '0'))?.get
   ).toEqual([0, 4, 10])
-  room.take('0', { t: 'exchange', with: '1', c, back, no: null, i: 'quoted' })
+  room.take('0', {
+    t: 'exchange',
+    from: '0',
+    seq: 0,
+    with: '1',
+    c,
+    back,
+    no: null,
+    i: 'quoted'
+  })
   expect(room.t.news!.back).toEqual(back)
 })
 
@@ -164,6 +195,8 @@ test('exchange.not-possible-goes-back: a stale one-swap quote cannot return anot
   expect(() =>
     room.take('0', {
       t: 'exchange',
+      from: '0',
+      seq: 0,
       with: '1',
       c,
       back: quote.get,
@@ -185,7 +218,16 @@ test('exchange.not-possible-goes-back: a red bundle cannot be partly exchanged',
   room.take('2', { t: 'swap', k: 1, with: '1' })
   const saved = room.text()
   expect(() =>
-    room.take('0', { t: 'exchange', with: '1', c, back, no: null, i: 'quoted' })
+    room.take('0', {
+      t: 'exchange',
+      from: '0',
+      seq: 0,
+      with: '1',
+      c,
+      back,
+      no: null,
+      i: 'quoted'
+    })
   ).toThrow('none')
   expect(room.text()).toBe(saved)
 })
@@ -211,6 +253,8 @@ test('exchange.bet-spot-only-as-last-resort: a quote cannot consume a paid bet',
   const saved = room.text()
   const quote = {
     t: 'exchange',
+    from: me,
+    seq: 0,
     with: 'pot',
     c: [0, 1, 0],
     back: [0, 0, 10],
@@ -242,6 +286,8 @@ test('exchange.bet-spot-only-as-last-resort: a bet-funded quote preserves both p
   expect(E.changer(t, me, 1)).toMatchObject({ who: 'pot', fromBets: true })
   const quote = {
     t: 'exchange',
+    from: me,
+    seq: 0,
     with: 'pot',
     c: [0, 1, 0],
     back: [0, 0, 10],
