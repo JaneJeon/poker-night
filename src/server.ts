@@ -143,7 +143,7 @@ class Room {
     const soon = (ms: number, f: () => void) => { this.timer = setTimeout(() => go(f), ms) }
     if (!h || h.over) return // the next hand is yours to start
     // Long enough to see what the last one did before the next card comes.
-    if (h.due) { if (this.isBot(t.dealer!)) soon(h.street ? (h.faceUp ? 5200 : 3300) : 2300, () => E.nextCard(t)); return }
+    if (h.due) { if (this.isBot(t.dealer!)) soon(h.street ? (h.faceUp ? 3200 : 1900) : 1600, () => E.nextCard(t)); return }
     const ids = this.waitingOn().filter(this.isBot), who = ids[0], at = `${h.no} ${h.n}`
     // Everybody chooses at once. Each bot does it in its own time and waits for nobody, but first the cards have to land.
     if (!h.street) {
@@ -157,9 +157,9 @@ class Room {
     if (change) return soon(1300, () => E.swap(t, who, change.k, change.who))
     const act1 = () => { try { E.act(t, who, move) } catch { E.act(t, who, { k: o.check ? 'check' : 'fold' }) } }
     // Long enough for the last move to be seen first, and for the chips to be seen coming off the stack.
-    const wait = 2000 + rng(1500)
+    const wait = 1300 + rng(1200)
     if (move.k !== 'raise') return soon(wait, act1)
-    this.timer = setTimeout(() => { this.tell({ held: { id: who, x: move.c } }); soon(1000, act1) }, wait)
+    this.timer = setTimeout(() => { this.tell({ held: { id: who, x: move.c } }); soon(750, act1) }, wait)
   }
   // Every hand at the family table is written down when it's over, one line each, to look at how everyone plays. Nothing in here ever
   // serves that file. It's kept in memory while the hand runs, so a restart loses that one hand.

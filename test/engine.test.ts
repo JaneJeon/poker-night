@@ -108,14 +108,14 @@ describe('hand ranking', () => {
 })
 
 describe('the deal', () => {
-  test('four down, two turned up together, then up, up, down', () => {
+  test('four down, everyone turns two up in their own time, then up, up, down', () => {
     const t = table([200, 200, 200])
     const h = t.hand!
     expect(h.seats.map(s => [s.down.length, s.up.length, s.paid])).toEqual([[4, 0, 1], [4, 0, 1], [4, 0, 1]])
     const two = h.seats[0].down.slice(1, 3)
-    pick(t, 'p0', h.seats[0].down.slice(0, 2))
-    pick(t, 'p0', two) // changing your mind is fine until everyone has chosen
-    expect(E.view(t, 'p1', () => true).hand!.seats[0].pick).toBeNull()
+    pick(t, 'p0', two)
+    expect(E.view(t, 'p1', () => true).hand!.seats.map(s => [s.up.length, s.hidden, s.ready])).toEqual([[2, 2, true], [0, 4, false], [0, 4, false]]) // there to see at once
+    nope(() => pick(t, 'p0', h.seats[0].down.slice(0, 2)), 'late') // and what lies there, lies there
     pick(t, 'p1', h.seats[1].down.slice(0, 2))
     expect(h.street).toBe(0)
     pick(t, 'p2', h.seats[2].down.slice(0, 2))
@@ -503,7 +503,7 @@ test('20,000 random hands: every colour adds up after every step, nobody is ever
           expect(sent).not.toContain('"deck"')
           v.hand!.seats.forEach((s, i) => {
             const may = s.id === p || (h.faceUp && !s.folded) || h.over?.shown.includes(s.id)
-            if (!may) { expect(s.down).toBeNull(); expect(s.pick).toBeNull(); if (s.folded) expect(s.up).toEqual([]) }
+            if (!may) { expect(s.down).toBeNull(); if (s.folded) expect(s.up).toEqual([]) }
             else expect(s.down).toEqual(h.seats[i].down)
           })
         }

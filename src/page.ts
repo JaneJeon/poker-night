@@ -40,14 +40,14 @@ ul,ol{list-style:none}a{color:inherit;text-underline-offset:4px}
 /* a stack takes the room it stands in */
 .pile{height:calc(var(--w)*(.63 + .084*var(--t)));display:flex;align-items:flex-end}
 /* a bet: colours set down close together, blacks a little behind */
-.bet>*+*,.more>*+*,.need0>*+*{margin-left:calc(var(--w)*max(var(--snug,0),.08)*-1)}:is(.bet,.need0,.more)>.one+.one{margin-left:calc(var(--w)*max(var(--snug,0),.36)*-1)}.bet>:nth-child(2),.more>:nth-child(2){translate:0 calc(var(--w)*.14)}
+.bet>*+*,.more>*+*,.need0>*+*{margin-left:calc(var(--w)*max(var(--snug,0),.08)*-1)}:is(.bet,.need0,.more)>.one+.one{margin-left:calc(var(--w)*(var(--snug,0)*-1) + 4px)}.bet>:nth-child(2),.more>:nth-child(2){translate:0 calc(var(--w)*.14)}
 .u{display:inline-block;width:.6em;height:.6em;margin-left:.16em;border-radius:50%;background:#fff;border:.13em solid var(--navy);vertical-align:.02em}.sum{display:inline-flex;align-items:center}.sum .u{margin-left:.22em}
 .heap{position:relative;font-size:var(--w)}.heap .stack{position:absolute;left:50%;top:56%;margin:-.345em -.5em}
 
 /* The table. --dk is how wide the deck is in front of somebody else. On a phone everyone is a row, in playing order, and you're at the bottom.
    --rw and --w1 are how wide a chip is in front of the others and in front of you, --wr and --wb the ones they and you
    have bet. None of these ever changes with what is going on. */
-.cloth{--rw:25px;--w1:50px;--wr:27px;--wb:38px;--f:17px;--say:23px;position:relative;isolation:isolate;height:100%;overflow:clip;background:var(--cotton,var(--cloth)) 0 0/256px;display:grid}
+.cloth{--rw:25px;--w1:50px;--wr:27px;--wb:38px;--f:17px;--say:23px;position:relative;isolation:isolate;height:100%;overflow:clip;background:var(--cotton,var(--cloth));display:grid}
 .cloth:not(.door){grid-template:minmax(0,var(--r,0fr)) auto minmax(0,3.2fr) auto/minmax(0,1fr)}
 .n1{--r:1.5fr}.n2{--r:2.2fr}.n3{--r:3fr}
 .rivals{display:grid;grid-auto-rows:minmax(0,1fr);min-height:0}
@@ -57,22 +57,20 @@ ul,ol{list-style:none}a{color:inherit;text-underline-offset:4px}
 h2{font-weight:600}.n{font-size:var(--f);font-weight:500;color:var(--soft)}.purse .n{color:var(--ink)}.own{display:flex;align-items:flex-end;gap:7px}
 .id{display:flex;align-items:center;gap:7px;height:22px}.who h2{font-size:16px;line-height:21px;max-width:30vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:3px}
 /* how far the hand has come: the three cards that come one by one, two open and one face down */
-.round{display:flex;align-items:center;gap:7px;font-size:15px;font-weight:500;line-height:1.25;white-space:nowrap;margin-top:3px}.round span{display:flex;gap:3px}.round i{width:.72em;height:1em;border-radius:1.5px;overflow:hidden;background:#fff;box-shadow:0 0 0 1px #17181c}.round .yet{background:none;box-shadow:0 0 0 1px #17181c5c}.round svg{display:block;width:100%;height:100%}
+.round{display:flex;align-items:center;gap:7px;font-size:15px;font-weight:500;line-height:1.25;white-space:nowrap;margin-top:3px}.round span{display:flex;gap:3px}.round i{width:.72em;height:1em;border-radius:1.5px;overflow:hidden;background:#17181c;box-shadow:0 0 0 1px #17181c}.round .yet{background:none;box-shadow:0 0 0 1px #17181c5c}.round svg{display:block;width:100%;height:100%}
 /* who started, and the cards that made them */
-.lead{font-style:normal;font-size:14.5px;font-weight:500;color:var(--soft);white-space:nowrap}.cards li{transition:translate .35s cubic-bezier(.3,.7,.3,1)}.led{translate:0 calc(var(--cw)*-.13)}.rival .led{translate:0 calc(var(--cw)*.2)}.led>.card{box-shadow:0 0 0 .5px #17181c42,0 6px 12px -2px #000a}
+.puck{font-style:normal;display:block;flex:none;width:var(--pk,31px)}.puck svg{display:block;width:100%;height:auto;overflow:visible;filter:drop-shadow(1px 2px 1.5px #0007)}.by{display:flex;align-items:center;gap:8px}.by:empty{display:none}.pot>.puck{position:absolute;left:14px;top:50%;translate:0 -50%}.me>.puck{position:absolute;right:62px;bottom:16px}.cards li{transition:translate .35s cubic-bezier(.3,.7,.3,1)}
 .did{font-size:15.5px;line-height:20px;font-weight:500;font-style:normal;color:var(--soft);white-space:nowrap}.hand>.did{align-self:center;padding-right:6px}
 /* whoever we're waiting for */
-.say>b{line-height:1.32}.rival h2,.say>b{padding:0 .34em;margin-left:-.34em;border-radius:.2em;transition:background-color .25s,color .25s}.on h2,.me .say:not(.calm)>b{background:var(--navy);color:#fff;justify-self:start}
+.say>b{line-height:1.24}.rival h2,.say>b{padding:.09em .34em 0;margin-left:-.34em;border-radius:.2em;transition:background-color .25s,color .25s}.on h2,.me .say:not(.calm)>b{background:var(--navy);color:#fff;justify-self:start}
 
 .card{position:relative;display:block;width:100%;aspect-ratio:5/7;border-radius:calc(var(--cw)*.055);overflow:hidden;background:#fff;color:var(--ink);box-shadow:0 0 0 .5px #17181c42,0 1px 3px #0000003d}
 .card.k{color:#101114}.card.r{color:var(--pip)}
 .lift{position:absolute;inset:0}.card .cover{position:absolute;inset:0;z-index:1;box-shadow:0 1px 4px #0008}.card svg{display:block;width:100%;height:100%;fill:currentColor}
 .back{box-shadow:0 0 0 1px #fdfdfb,-2px 1px 4px #000000a6}
-/* once hands are compared: what decided it is pushed forward and lies on top, the rest stay behind, tucked together */
+/* once hands are compared: the cards that won move up, all the others lie in the shade, and none of them changes places */
 .cards{display:flex}.cards li{position:relative;flex:0 1 var(--cw);min-width:0}.cards li>.card{width:var(--cw)}.cards li:last-child{flex-shrink:0}
-.cards.told.told.told{--tuck:calc(var(--cw)*.235);--wide:min(var(--cw)*.6,(var(--room0) - var(--cw)*(1.1 + var(--c)*.12) - (7 - var(--n))*var(--tuck))/max(1,var(--n) - 1));width:calc((7 - var(--n))*var(--tuck) + var(--cw)*(1.1 + var(--c)*.12) + (var(--n) - 1)*var(--wide))}
-.cards.told.told.told li{flex:0 0 var(--tuck)}.cards.told.told.told .key{flex-basis:var(--wide);translate:0 calc(var(--cw)*-.03)}.cards.told.told.told .key:last-child{flex-basis:var(--cw)}.told .cut{margin-left:calc(var(--cw)*.12)}.told .spare+.cut{margin-left:calc(var(--cw)*.1)}
-.told .spare{translate:0 calc(var(--cw)*.13)}.told .spare .card{filter:brightness(.8) saturate(.75)}.told.lost .key .card{filter:brightness(.88) saturate(.8)}.told .spare:has(+.cut)>.card{clip-path:inset(0 calc(100% - var(--tuck) - var(--cw)*.25) -4px 0)}.told .key .card{box-shadow:0 0 0 .5px #17181c42,0 5px 12px -2px #0009}
+.told .card{transition:filter .35s,box-shadow .35s}.told .spare .card{filter:brightness(.82) saturate(.8)}.told .key{translate:0 calc(var(--cw)*-.2)}.told .key .card{box-shadow:0 0 0 .5px #17181c42,0 7px 12px -3px #000a}
 .gone .cards,.cards.gone{filter:grayscale(.55) opacity(.42)}.gone p{visibility:hidden}
 
 /* somebody else's place: who they are and what they have, what they did this round, and their cards */
@@ -80,12 +78,12 @@ h2{font-weight:600}.n{font-size:var(--f);font-weight:500;color:var(--soft)}.purs
 .n2 .rival{--fit:15.5cqw}
 /* only one other person: their cards get a row of their own */
 .n1 .rival{grid-template:auto minmax(0,1fr)/auto minmax(0,1fr);row-gap:8px;--cw:min((100cqh - 78px)*.714,20cqw)}.n1 .rival .hand{grid-area:2/1/3/3}
-.who{min-width:0;position:relative;z-index:1}.who .deck{position:absolute;left:0;bottom:1px;width:var(--dk,36px)}.who:has(>.deck){padding-left:calc(var(--dk,36px) + 9px)}.rival .cards{width:calc(var(--cw) + var(--us)*var(--st) + var(--bs)*var(--bk));--room0:calc(var(--cw)*2.75)}.rival .cards.open{--st:calc(var(--cw)*.27)}.rival .cards li{flex:0 0 var(--st)}.rival .cards .b{flex-basis:var(--bk)}.rival .cards li:last-child{flex-basis:var(--cw)}
+.who{min-width:0;position:relative;z-index:1}.who .deck{position:absolute;left:0;bottom:1px;width:var(--dk,36px)}.who:has(>.deck){padding-left:calc(var(--dk,36px) + 9px)}.rival .cards{width:calc(var(--cw) + var(--us)*var(--st) + var(--bs)*var(--bk))}.rival .cards.open{--st:calc(var(--cw)*.27)}.rival .cards li{flex:0 0 var(--st)}.rival .cards .b{flex-basis:var(--bk)}.rival .cards li:last-child{flex-basis:var(--cw)}
 /* what they say is level with their name, and what they bet is level with their chips */
 .rival .lane{--w:var(--wr);--tall:9;position:relative;display:flex;justify-content:flex-end;align-items:flex-end;gap:6px;min-width:0;height:calc(22px + var(--rw)*1.28)}
 .put{display:flex;align-items:center;justify-content:center}.rival .put{flex-direction:column;align-items:flex-end;height:100%}.rival .put>.lies{margin-top:auto}.rival .put>.word:first-child{margin-bottom:auto}.rival .top{position:absolute;right:0;bottom:0}.rival .lies{margin-right:var(--held,0px)}
 .word{font-size:var(--f);font-weight:600;color:var(--ink);line-height:20px;white-space:nowrap}.word.top1{font-weight:700;color:var(--ink);font-size:calc(var(--f)*1.18)}.cnt.sum1{font-size:var(--f);font-weight:700;line-height:20px;white-space:nowrap}.lies{display:flex;align-items:center;gap:6px}.rival .need0{--w:var(--wr)}
-.one:nth-child(even){translate:0 calc(var(--w)*.13)}
+
 .rival .hand{position:relative}.rival .cards:empty{width:30px}
 
 /* not here, or without chips. Whoever folds only loses their cards. */
@@ -108,10 +106,10 @@ h2{font-weight:600}.n{font-size:var(--f);font-weight:500;color:var(--soft)}.purs
 /* chips that are still expected, and how much that is */
 .cost{align-self:center;font-size:var(--f);font-weight:700;margin-left:5px!important;white-space:nowrap}.word .suit{width:.85em;height:.85em;margin-left:.2em;vertical-align:-.08em}
 
-.shell path{fill:none;stroke:#17181cb8;stroke-width:3.4;stroke-dasharray:9 6}.shell path:first-child{fill:#17181c12}.shell[data-k=r] path{stroke:#a51d2a}.shell[data-k=r] path:first-child{fill:#b3202a26}.shell[data-k=k] path:first-child{fill:#17181c3d}
+:is(.shell,g.soon)>path{fill:none;pointer-events:none;stroke:#17181cc4;stroke-width:3;stroke-dasharray:8 5.5}.ghost{opacity:.26}.shell[data-k=r]>path{stroke:#a51d2a}
 .me .hand{grid-area:2/1;display:flex;align-items:flex-end;justify-content:space-between;position:relative}
 .me .cards{flex:none;position:relative}.pub{width:calc(var(--cw) + 3*var(--st));min-height:calc(var(--cw)*1.4)}.me .cards li{flex:0 0 var(--st)}.me .sec{width:calc(var(--cw) + 2*var(--sm));box-sizing:border-box}.me .sec.two{padding-left:var(--sm)}.me .sec li{flex-basis:var(--sm)}.me .cards li:last-child{flex-basis:var(--cw)}
-.me .all{--st:min(var(--cw)*.6,(100cqw - var(--cw))/6)}.me .told{--room0:100cqw}
+.me .all{--st:min(var(--cw)*.6,(100cqw - var(--cw))/6)}
 .old{position:absolute!important;inset:0;z-index:20;width:var(--cw)!important;pointer-events:none}.sec button.card{cursor:pointer}
 /* Your hidden cards. They lie face down, the left one on top. --l is how much of them is off the table: that much of the
    back is gone from the near side, and the same piece of the face stands up behind it, towards you. The card that lies
@@ -130,7 +128,7 @@ h2{font-weight:600}.n{font-size:var(--f);font-weight:500;color:var(--soft)}.purs
 .me .faced{--sm:calc(var(--cw)*.42)}.me .faced.two{padding-left:0}.sec{position:relative;transition:--p .3s cubic-bezier(.3,.75,.35,1)}.sec:has(.up){--p:1}.sec.two{--room:var(--sm)}.sec::before{content:"";position:absolute;inset:calc((1 - var(--p)*var(--deep,.435))*100% - 6px) 7px auto calc(var(--room,0px) + 7px);height:calc(var(--p)*var(--deep,.435)*52%);background:linear-gradient(#00000094 18%,#0000);filter:blur(5px);opacity:var(--p)}
 /* just dealt and not looked at yet: it lies on top, the way it landed */
 .sec .fresh .back{z-index:9;rotate:7deg;translate:1px -9px}
-.rival li{transition:translate .25s}.rival .b:has(~.sent):not(.sent){translate:-13px}.sent{translate:0 5px}.rival .hand:has(.sent){margin-left:14px}
+.rival li{transition:translate .25s}
 /* somebody else looking: they sit across from you, so the edge that comes up is the far one */
 .b>.card{transform-origin:50% 100%;transition:transform .3s cubic-bezier(.3,.75,.35,1),box-shadow .3s}.held>.card{transform:scaleY(.86);box-shadow:0 0 0 1px #fdfdfb,0 -7px 9px -2px #000000a8}
 /* While you choose, four cards are in your hand: low, at the edge nearest you, facing you, their backs to the others. On the cloth
@@ -144,7 +142,7 @@ h2{font-weight:600}.n{font-size:var(--f);font-weight:500;color:var(--soft)}.purs
 .purse{grid-area:3/1;align-self:end;height:78px;display:flex;align-items:flex-end;gap:9px}.purse .n{font-size:22px;font-weight:700;padding-bottom:2px}.me>.deck{position:absolute;right:14px;bottom:11px;width:40px}
 @property --w{syntax:"<length>";inherits:true;initial-value:28px}
 .purse .stock{--w:var(--w1);gap:7px}
-.slot{position:relative;min-width:var(--w);isolation:isolate;cursor:grab}.spare0{width:var(--w)}button.deck{cursor:grab;position:relative}button.deck::after{content:"";position:absolute;inset:-9px -11px}.me .pub{touch-action:none}.slot::before{content:"";position:absolute;inset:auto -3px -9px;height:calc(var(--w)*(.74 + .084*9) + 14px)}.slot.open{z-index:8}.slot.open::before{top:var(--zt);height:auto}
+.slot{position:relative;min-width:var(--w);isolation:isolate;cursor:grab}.spare0{width:var(--w)}button.deck{cursor:grab;position:relative}button.deck::after{content:"";position:absolute;inset:-9px -11px}.me .pub{touch-action:none}.slot::before{content:"";position:absolute;inset:auto -3px -9px;height:calc(var(--w)*(.74 + .084*9) + 14px)}.slot.open{z-index:8}.slot.open::before{height:calc(var(--w)*(.74 + .084*9) + 34px)}
 .me .old{max-width:420px;margin:4px 0}caption{text-align:left;font-size:16px;color:var(--soft);padding-bottom:4px}
 
 /* What you're taking stands apart from the stack, chip by chip, with what it's worth. What stays goes dark. */
@@ -152,10 +150,12 @@ h2{font-weight:600}.n{font-size:var(--f);font-weight:500;color:var(--soft)}.purs
 .tag{position:absolute;left:50%;bottom:calc(var(--w)*(.68 + (var(--n0) - var(--u))*.084 + .24 + (var(--u) - 1)*.124) + 7px);translate:-38% 0;z-index:5;display:flex;align-items:center;padding:0 8px;border-radius:7px;background:var(--navy);color:#fff;font-size:17px;font-weight:700;line-height:26px;white-space:nowrap;pointer-events:none}:is(.tag,.go .no) .u{border-color:#8fa0e6}
 /* only pointed at, not taken yet */
 .maybe .c:not(.up1) .dim{opacity:.26}.maybe .tag{background:#fff;color:var(--navy);box-shadow:inset 0 0 0 2px var(--navy)}.maybe .tag .u{border-color:var(--navy)}
-/* While you carry chips, every place says what would happen there. Where they can't go steps back. */
-.hold{position:absolute;left:0;top:0;--w:1em}.hold>span{position:absolute;top:-.35em}.hold .stack{--w:1em}#air .hold .stack{position:static}.hold .tag{bottom:auto;top:calc(-.9em - 38px);translate:-50% 0}
-.offer{position:absolute;left:50%;bottom:4px;translate:-50% 0;z-index:12;display:flex;align-items:center;gap:5px;padding:4px 11px;border-radius:8px;white-space:nowrap;font-size:var(--f);font-weight:700;background:#fff;color:var(--navy);box-shadow:0 0 0 2px var(--navy);pointer-events:none}.offer .stack{--w:1.3em;margin-top:-.1em}
-.can{border-radius:14px;background:#ffffff66;box-shadow:inset 0 0 0 2.5px var(--navy)}.can.here{background:#fff;box-shadow:inset 0 0 0 4px var(--navy)}.here .offer{background:var(--navy);color:#fff}.here .offer .u{border-color:#8fa0e6}.cannot>:not(.offer){opacity:.4}.cannot .offer{background:none;box-shadow:none;color:#4b4d54;font-weight:500}
+/* put forward, not in the pile yet */
+.fore{display:flex;align-items:flex-end;gap:3px;--w:var(--w1)}.need0>.one{display:flex;align-items:flex-end;height:calc(var(--w)*(.69 + (var(--n0) - 1)*.084))}.fore button{position:relative;cursor:grab;touch-action:none}.fore .stack{pointer-events:none}.fore .cost{align-self:center}
+.tag small{font-size:14px;font-weight:500;margin-left:6px}html[data-drag=chip] .me .spot{min-width:calc(var(--w1)*3.4);min-height:calc(var(--w1)*1.1);justify-content:center;position:relative;padding:0 14px}
+/* While you carry chips: where they could go they already lie, as a silhouette, with what would happen beside them. */
+.hold{position:absolute;left:0;top:0;--w:1em}.hold>span{position:absolute;top:-.35em}.hold .stack{--w:1em}#air .hold .stack{position:static}.hold .tag{bottom:auto;top:calc(-.9em - 38px);translate:-50% 0}.hold.low .tag{top:calc(.4em + 12px)}#air .stack,.soon{pointer-events:none}
+.own,.heap,.spot{position:relative}.here .ghost{opacity:.8}.soon{align-self:flex-end}.tag i{font-style:normal;font-weight:500;margin:0 2px}.tag .stack{--w:1.25em;margin-top:-.1em}.aim{display:flex;gap:4px;--w:var(--w1)}
 html[data-drag],html[data-drag] *{cursor:grabbing!important}html[data-drag=fold] .keys [data-do=fold]{background:#fff;color:#101114}#air .held2{position:absolute;translate:-50% -50%}.say small .why{color:var(--ink);font-size:inherit;white-space:normal}
 .kept:has(>.touch){z-index:3}
 
@@ -211,10 +211,10 @@ dialog{margin:auto}dialog.trade{position:fixed;inset:auto 20px 100px auto;margin
 @media (min-width:900px) and (min-height:560px) and (min-aspect-ratio:1/1){
 .cloth{--rw:clamp(30px,2.6vw,42px);--w1:clamp(46px,3.9vw,62px);--wr:clamp(34px,2.9vw,46px);--wb:clamp(44px,3.7vw,58px);--f:clamp(19px,1.5vw,24px);--say:clamp(26px,2.2vw,36px);--side:calc(4*var(--w1) + 96px);--free:calc(100vw - 2*var(--side) - 132px)}
 .cloth:not(.door){grid-template:minmax(0,1.06fr) minmax(0,.94fr) auto auto/minmax(0,1fr) minmax(0,1.2fr) minmax(0,1fr)}
-.rivals{display:contents}.patch{padding:12px 24px}.id{height:32px;gap:10px}.who h2{font-size:calc(var(--f)*1.02);line-height:31px;max-width:12em}.did{font-size:var(--f)}.word,.cnt.sum1{line-height:1.2}
-.rival{grid-area:1/1/3/2;grid-template:auto auto 62px/auto;row-gap:10px;align-content:end;justify-content:center;justify-items:center;padding-bottom:4px;--cw:min((100cqh - 196px)*.71,25cqw,8.4vw,126px);--bk:calc(var(--cw)*.13);--gap:0px}.id{justify-content:center}.who .deck{left:auto;right:calc(100% + 18px);bottom:0;width:calc(var(--cw)*.62)}.who:has(>.deck){padding-left:0}
+.rival .id{position:relative;width:max-content;margin-inline:auto}.rival .by{position:absolute;left:calc(100% + 10px)}.rivals{display:contents}.patch{padding:12px 24px}.id{height:32px;gap:10px}.who h2{font-size:calc(var(--f)*1.02);line-height:31px;max-width:12em}.did{font-size:var(--f)}.word,.cnt.sum1{line-height:1.2}
+.rival{grid-area:1/1/3/2;grid-template:auto auto 62px/auto;row-gap:10px;align-content:end;justify-content:center;justify-items:center;padding-bottom:4px;--cw:min((100cqh - 196px)*.71,25cqw,8.4vw,126px);--bk:calc(var(--cw)*.13);--gap:0px}.id{justify-content:center}.who .deck{left:auto;right:calc(100% + 18px);bottom:0;width:calc(var(--cw)*.62)}.who:has(>.deck){padding-left:0}:is(.n2,.n3) .rival:nth-child(1) .deck{right:auto;left:calc(100% + 18px)}
 .n2 .rival:nth-child(2),.n3 .rival:nth-child(3){grid-area:1/3/3/4}.own{gap:9px;justify-content:center}
-.rival .hand{grid-area:2/1;min-height:calc(var(--cw)*1.4)}.rival .hand .cards{--st:min(var(--cw)*.55,(100cqw - var(--cw)*1.45)/3)}.rival .hand .open{--st:min(var(--cw)*.55,(100cqw - var(--cw))/6)}.rival .cards{--room0:min(100cqw,var(--cw)*3.7)}
+.rival .hand{grid-area:2/1;min-height:calc(var(--cw)*1.4)}.rival .hand .cards{--st:min(var(--cw)*.55,(100cqw - var(--cw)*1.45)/3)}.rival .hand .open{--st:min(var(--cw)*.55,(100cqw - var(--cw))/6)}
 .rival .lane{grid-area:3/1;align-self:start;justify-content:center;align-items:center;height:56px;gap:12px}.rival .put{flex-direction:row;align-items:center;gap:12px}.rival .put>.lies{margin-top:0}.rival .put>.word:first-child{margin-bottom:0}.rival .top{position:static}.rival .lies{margin-right:0}
 /* across from you: their cards on the middle line with their bet under them, on its way to the pot, and their chips beside them */
 .cloth:is(.n1,.n3){grid-template-rows:minmax(0,1.26fr) minmax(0,.74fr) auto auto}
@@ -224,9 +224,9 @@ dialog{margin:auto}dialog.trade{position:fixed;inset:auto 20px 100px auto;margin
 .menu{position:absolute;z-index:6;top:14px;right:16px;margin:0;min-width:48px}.menu svg{width:32px;height:32px}
 .me{container-type:normal;grid-area:3/1/4/4;grid-template:auto auto/minmax(var(--side),1fr) auto minmax(var(--side),1fr);column-gap:36px;padding:0 24px 16px}.me,.me>*{--cw:min(15.4vh,var(--free)/4.46,150px);--sm:calc(var(--cw)*.36);--st:min(var(--cw) + 7px,(var(--free) - 30px - var(--cw)*2.72)/3);--gap:0px}.sec,.sec li{--deep:.36;--bend:-38deg}
 .me .lane{grid-area:1/1/2/4;flex-direction:column;gap:7px;height:clamp(96px,13vh,124px);justify-content:flex-end;padding-bottom:22px}.say{flex:none;display:flex;align-self:center;padding:0;justify-content:center;align-items:baseline;gap:0 14px;min-height:1.2em;font-size:var(--say)}.say small{font-size:calc(var(--say)*.66)}.spot{min-height:calc(var(--wb)*.95);gap:10px}
-.me .hand{grid-area:2/2;gap:30px;width:calc(var(--cw)*2.72 + 3*var(--st) + 30px);min-height:calc(var(--cw)*1.4)}.me .all{--st:min(var(--cw)*.82,(100% - var(--cw))/6);width:100%;justify-content:center}.me .told{--room0:calc(var(--cw)*5.2)}.me .hand:has(.all,.told){justify-content:center}
+.me .hand{grid-area:2/2;gap:30px;width:calc(var(--cw)*2.72 + 3*var(--st) + 30px);min-height:calc(var(--cw)*1.4)}.me .all{--st:min(var(--cw)*.82,(100% - var(--cw))/6);width:100%;justify-content:center}.me .hand:has(.all){justify-content:center}
 .purse{grid-area:2/3;height:auto;gap:12px}.purse .n{font-size:30px}.purse .stock{gap:9px}.top .no{height:44px;font-size:20px;padding:0 20px}
-.me>.deck{position:static;grid-area:2/1;justify-self:end;align-self:end;width:calc(var(--cw)*.74)}.me .old{width:420px}
+.me>.deck{position:static;grid-area:2/1;justify-self:end;align-self:end;width:calc(var(--cw)*.74)}.puck{--pk:44px}.me>.puck{position:static;grid-area:2/1;justify-self:end;align-self:start}.pot>.puck{left:calc(50% - 150px);top:30px}.me .old{width:420px}
 .bar{grid-column:1/4;padding:6px 24px 20px}.keys{height:62px;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:14px}.keys>*{grid-column:2}.keys>[data-do=fold]{grid-column:1;justify-self:end}.keys>[data-do=push]{grid-column:3;justify-self:start}.keys>.no:only-child{justify-self:center}.go,.no{flex:none;font-size:25px}.go{min-width:300px;padding:3px 34px}.no{min-width:160px;padding:3px 24px}}
 @media (min-width:900px) and (min-height:560px) and (max-height:760px) and (min-aspect-ratio:1/1){.rival{grid-template-rows:auto auto 44px;row-gap:5px;--cw:min((100cqh - 150px)*.71,25cqw)}.rival .lane{height:42px}.id{height:26px}.who h2{line-height:25px}:is(.n1 .rival,.n3 .rival:nth-child(2)){grid-template-rows:auto 40px;row-gap:4px;padding-top:7px;--cw:min((100cqh - 52px)*.71,8.4vw,126px)}:is(.n1 .rival,.n3 .rival:nth-child(2)) .lane{height:40px}
 .heap{--w:32px;height:60px}.status{font-size:26px}.me .lane{height:88px;padding-bottom:9px;gap:3px}.me{padding-bottom:10px}.keys{height:52px}.bar{padding-block:5px 14px}}
@@ -279,7 +279,7 @@ export const ART = `<svg width="0" height="0" style="position:absolute" aria-hid
 <radialGradient id="shade"><stop stop-opacity=".5"/><stop offset=".7" stop-opacity=".36"/><stop offset="1" stop-opacity="0"/></radialGradient>
 <linearGradient id="chrome" x2="0" y2="1"><stop stop-color="#fdfefe"/><stop offset=".2" stop-color="#c6cbd0"/><stop offset=".42" stop-color="#f1f3f4"/><stop offset=".58" stop-color="#a3aab0"/><stop offset=".8" stop-color="#dde0e3"/><stop offset="1" stop-color="#868d94"/></linearGradient>
 <radialGradient id="rivet" cx=".38" cy=".32" r=".75"><stop stop-color="#fff"/><stop offset=".45" stop-color="#b4bac0"/><stop offset="1" stop-color="#5f656c"/></radialGradient>
-<linearGradient id="alu" x2="0" y2="1"><stop stop-color="#f7f8f9"/><stop offset=".14" stop-color="#bfc3c7"/><stop offset=".22" stop-color="#eceef0"/><stop offset=".3" stop-color="#b9bdc2"/><stop offset=".36" stop-color="#d9dcdf"/><stop offset=".74" stop-color="#cdd1d4"/><stop offset=".8" stop-color="#a5aab0"/><stop offset=".88" stop-color="#eef0f1"/><stop offset="1" stop-color="#8b9096"/></linearGradient>
+<linearGradient id="brass" x1=".2" x2=".8" y2="1"><stop stop-color="#e3cd96"/><stop offset=".55" stop-color="#cdb274"/><stop offset="1" stop-color="#b89a58"/></linearGradient><linearGradient id="brim"><stop stop-color="#7d6330"/><stop offset=".3" stop-color="#c2a566"/><stop offset=".6" stop-color="#a5884a"/><stop offset="1" stop-color="#6b5327"/></linearGradient><linearGradient id="alu" x2="0" y2="1"><stop stop-color="#f7f8f9"/><stop offset=".14" stop-color="#bfc3c7"/><stop offset=".22" stop-color="#eceef0"/><stop offset=".3" stop-color="#b9bdc2"/><stop offset=".36" stop-color="#d9dcdf"/><stop offset=".74" stop-color="#cdd1d4"/><stop offset=".8" stop-color="#a5aab0"/><stop offset=".88" stop-color="#eef0f1"/><stop offset="1" stop-color="#8b9096"/></linearGradient>
 <pattern id="engrave" width="3.8" height="5.32" patternUnits="userSpaceOnUse" x="50" y="50"><path d="M0 0 3.8 5.32M3.8 0 0 5.32" stroke="#fff" stroke-width=".6"/></pattern>
 <pattern id="weave" width="6.25" height="8.75" x="1.4" y="2.6" patternUnits="userSpaceOnUse"><path fill="#13316f" d="M0 0h6.25v8.75H0z"/><path fill="#fff" d="${rope()}"/></pattern><clipPath id="down"><path d="M70 0Q35 55 0 101V140H100V0z"/></clipPath><filter id="haze" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="1.7"/></filter><symbol id="ace" viewBox="0 0 100 140"><clipPath id="acep"><path d="M50 39C58.5 51 74 63 74 79C74 87 68.5 91 63 91C58.5 91 55 88.5 53 85C53 91 55.5 96.5 59.5 101H40.5C44.5 96.5 47 91 47 85C45 88.5 41.5 91 37 91C31.5 91 26 87 26 79C26 63 41.5 51 50 39z"/></clipPath><g stroke="currentColor" stroke-miterlimit="9"><path stroke-width="6.4" d="M50 39C58.5 51 74 63 74 79C74 87 68.5 91 63 91C58.5 91 55 88.5 53 85C53 91 55.5 96.5 59.5 101H40.5C44.5 96.5 47 91 47 85C45 88.5 41.5 91 37 91C31.5 91 26 87 26 79C26 63 41.5 51 50 39z"/><path stroke="#fff" stroke-width="3.4" d="M50 39C58.5 51 74 63 74 79C74 87 68.5 91 63 91C58.5 91 55 88.5 53 85C53 91 55.5 96.5 59.5 101H40.5C44.5 96.5 47 91 47 85C45 88.5 41.5 91 37 91C31.5 91 26 87 26 79C26 63 41.5 51 50 39z"/><path stroke-width="1" d="M50 39C58.5 51 74 63 74 79C74 87 68.5 91 63 91C58.5 91 55 88.5 53 85C53 91 55.5 96.5 59.5 101H40.5C44.5 96.5 47 91 47 85C45 88.5 41.5 91 37 91C31.5 91 26 87 26 79C26 63 41.5 51 50 39z"/><g clip-path="url(#acep)"><path fill="url(#engrave)" stroke="#fff" stroke-width="12.6" d="M50 39C58.5 51 74 63 74 79C74 87 68.5 91 63 91C58.5 91 55 88.5 53 85C53 91 55.5 96.5 59.5 101H40.5C44.5 96.5 47 91 47 85C45 88.5 41.5 91 37 91C31.5 91 26 87 26 79C26 63 41.5 51 50 39z"/><path fill="none" stroke-width="11.2" d="M50 39C58.5 51 74 63 74 79C74 87 68.5 91 63 91C58.5 91 55 88.5 53 85C53 91 55.5 96.5 59.5 101H40.5C44.5 96.5 47 91 47 85C45 88.5 41.5 91 37 91C31.5 91 26 87 26 79C26 63 41.5 51 50 39z"/></g></g></symbol>
 <symbol id="back" viewBox="0 0 100 140"><path fill="url(#weave)" d="M0 0h100v140H0z"/></symbol>

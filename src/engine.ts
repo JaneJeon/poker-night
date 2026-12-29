@@ -324,22 +324,18 @@ export function deal(t: Table, rng: Rng, now = 0, by: string | null = t.dealer, 
   for (let i = 0; i < 4; i++) for (const s of h.seats) s.down.push(deck.pop()!)
 }
 
-// Choose two of the four to turn up. You can change your mind until everyone has chosen.
+// Turn two of the four up. Everyone does it in their own time, and they're there to see at once, so there's no taking them back.
 export function pick(t: Table, id: string, two: number[]) {
   const h = t.hand
   must(h && !h.over && h.street === 0, 'late')
   const s = h!.seats.find(s => s.id === id)
   must(s && !s.folded, 'notyou')
+  must(!s!.pick, 'late')
   must(Array.isArray(two) && two.length === 2 && two[0] !== two[1] && two.every(c => s!.down.includes(c)), 'bad')
   s!.pick = [...two]
-  if (live(h!).every(s => s.pick)) reveal(t, h!)
-}
-function reveal(t: Table, h: Hand) {
-  for (const s of live(h)) {
-    s.up = s.pick!
-    s.down = s.down.filter(c => !s.up.includes(c))
-  }
-  waitForCard(h)
+  s!.up = [...two]
+  s!.down = s!.down.filter(c => !two.includes(c))
+  if (live(h!).every(s => s.pick)) waitForCard(h!)
 }
 // Nothing is dealt by itself. What everyone bet stays in front of them until the dealer deals the next card.
 function waitForCard(h: Hand) { h.due = true; h.turn = -1 }
@@ -478,7 +474,7 @@ export function skip(t: Table, id: string) {
     s!.folded = s!.gone = true
     s!.last = { k: 'fold', n: 0, allin: false }
     if (live(h!).length === 1) finish(t, h!, false)
-    else if (live(h!).every(s => s.pick)) reveal(t, h!)
+    else if (live(h!).every(s => s.pick)) waitForCard(h!)
   } else {
     must(h!.seats[h!.turn]?.id === id, 'late')
     act(t, id, options(t, id)!.check ? { k: 'check' } : { k: 'fold' })
@@ -543,7 +539,7 @@ export function view(t: Table, me: string | null, online: (id: string) => boolea
       first: h.seats[h.first ?? 0].id, fresh: h.seats.every(s => !s.acted),
       next: h.turn < 0 || h.over || h.street === 0 ? null : h.seats[after(t, h)]?.id ?? null,
       turn: h.turn < 0 ? null : h.seats[h.turn].id,
-      lead: h.street > 0 ? h.seats[h.lead].id : null,
+      lead: h.street > 0 ? h.seats[h.lead].id : null, with: h.street > 0 ? rank(h.seats[h.lead].up) : null, // who starts the betting, and with what
       pot: h.pot, sum: h.seats.reduce((n, s) => n + s.paid, 0),
       seats: h.seats.map(s => {
         const open = s.id === me || (!!h.faceUp && !s.folded) || !!h.over?.shown.includes(s.id)
@@ -552,7 +548,6 @@ export function view(t: Table, me: string | null, online: (id: string) => boolea
           hidden: s.folded && !open ? 0 : s.down.length,
           down: open ? s.down : null,
           up: s.folded && !open ? [] : s.up,
-          pick: s.id === me ? s.pick : null,
         }
       }),
     },
