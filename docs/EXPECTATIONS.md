@@ -152,7 +152,7 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 | `round.no-counter` | No squares, dots or other counter show the round. | both | |
 | `card.last-is-hidden` | The last card lies face down, and only its owner sees it, by lifting the near edge. | both | |
 | `peek.near-edges-together` | All the near edges of the hidden cards you may see lift together and reveal their corners. The cards stay face down until shown. A tap leaves the edges raised until another tap or the next turn or deal; a pull lifts them until released. | both | |
-| `peek.others-see-looking` | When someone lifts the edge of their hidden cards, the others see that they look and not what they see. | both | |
+| `peek.others-see-looking` | While someone lifts the edge of their hidden cards, the others see that they look and not what they see. | both | |
 
 ## Your turn
 
@@ -196,7 +196,7 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 | `cloth.carried-as-one` | What lies on the cloth is one bet: touch it anywhere and drag, and all of it comes along, all colours, and it can go only to your bet spot, the heap, or home. | both | |
 | `cloth.to-spot-says-it` | Putting the cloth's chips on your bet spot or the heap says the same as the main button. | both | |
 | `cloth.empties-when-turn-ends` | When your turn ends by anything other than betting those chips, every chip on your cloth goes back to its stack, seen moving. | both | D |
-| `unsaid.others-see-lifted` | Chips another person has taken up show as lifted on that person's own stacks, and their number does not change. | both | |
+| `unsaid.others-see-lifted` | Chips anybody has taken up show as lifted on their own stacks, even when several people take chips at once, and their numbers do not change. | both | |
 | `unsaid.untouched-by-others` | What you hold is not moved by anything another person does, unless their act needs those very chips; then yours go home first. | both | D |
 | `finger.touch-brings-one` | Touching one of your stacks brings its top chip up above the fingertip, with the number 1, at once. | finger | |
 | `finger.deeper-brings-more` | Running the finger down the stack brings one more chip for each chip it passes, so the fingers hold everything above the deepest point reached. | finger | |

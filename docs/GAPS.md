@@ -10,6 +10,8 @@ This page holds only breaks that were read off the code on `master` and that no 
 
 2. **The exchange can return different chips from the ones shown.** A black offered to a holder with four reds and twenty whites shows four reds and ten whites coming back. The two swaps sent return three reds and twenty whites. Breaks `exchange.both-halves-before` and `exchange.from-real-chips`. The candidate fixes this and checks the main exchange button and the heap's round 1 restriction. Live verification remains open.
 
+3. **Somebody can miss another person’s lifted chips or cards.** The old screen drew one player’s unsaid chips at a time and only on that player’s turn. An old player could keep looking at their cards after the new receivers had put the edges down. Breaks `unsaid.others-see-lifted` and `peek.others-see-looking`. The candidate checks both kinds of screen at four seats with simultaneous grips. Live verification remains open.
+
 ## React preview
 
 - `title.case-can-be-touched`: the title shows the original case illustration, which cannot yet be picked up or dragged.

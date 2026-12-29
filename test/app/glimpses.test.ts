@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { Room } from '../../src/room.ts'
 import { moments } from '../../src/app/situations/moments.ts'
 import {
   gestures,
@@ -80,4 +81,16 @@ test('peek.others-see-looking: only positions of the hidden cards come through, 
   heard.glimpse(who, glimpse)
   heard.hear({ ...said, v: said.v + 1 })
   expect(lookedAtCards(table.store.getState())).toEqual([])
+})
+
+test('a versioned legacy glimpse cannot be attached to another hand or turn', () => {
+  const room = new Room()
+  room.take('token', { t: 'sit', name: 'Guest' })
+  const current = { t: 'hold', x: [0, 1, 0], no: 0, n: 0, v: room.t.v }
+  expect(room.glance('token', current)).toMatchObject({
+    held: { x: [0, 1, 0], no: 0, n: 0, v: room.t.v }
+  })
+  expect(room.glance('token', { ...current, no: 1 })).toBeNull()
+  expect(room.glance('token', { ...current, n: 1 })).toBeNull()
+  expect(room.glance('token', { ...current, v: room.t.v + 1 })).toBeNull()
 })

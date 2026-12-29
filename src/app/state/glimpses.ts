@@ -1,36 +1,22 @@
 // A glimpse is a tell, not an act. It can be lost and must never outlive the hand that made it.
 import type { StoreApi } from 'zustand/vanilla'
-import { NONE, worth, type Chips } from '../../engine.ts'
+import { NONE, type Chips } from '../../engine.ts'
 import type { Glimpse } from '../../wire.ts'
+import {
+  AGAIN,
+  LEASE,
+  holdingKey,
+  lookingKey,
+  keyOf,
+  moment,
+  isCurrent,
+  isEmpty
+} from '../../glimpse.ts'
 import { lowerPeek, peekCards } from './peek.ts'
 import { personOf, seatOf, type Said } from '../things/said.ts'
 import { cardsIn, chipsIn, count, KINDS } from '../things/thing.ts'
 import type { TableState } from './state.ts'
 import type { Talk } from '../talk/talk.ts'
-
-const AGAIN = 450
-const LEASE = 1500
-const holdingKey = (who: string) => `held:${who}`
-const lookingKey = (who: string) => `lifts:${who}`
-const keyOf = (who: string, g: Glimpse) =>
-  'held' in g ? holdingKey(who) : lookingKey(who)
-
-const moment = (said: Said) => ({
-  no: said.hand?.no ?? 0,
-  n: said.hand?.n ?? 0,
-  v: said.v
-})
-
-function isCurrent(said: Said | null, g: Glimpse) {
-  const now = said && moment(said)
-  return (
-    !!now &&
-    now.no === g.no &&
-    now.n === g.n &&
-    (g.v === undefined || g.v === now.v)
-  )
-}
-const isEmpty = (g: Glimpse) => ('held' in g ? !worth(g.held) : !g.lifts.length)
 
 /** The other player shows a number of chips of each colour, not their exact stacks. Lift that many chips, from the top of the last stack first. */
 export function liftedChips(s: TableState) {

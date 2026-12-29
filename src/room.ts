@@ -256,9 +256,13 @@ export class Room {
     const me = this.playerOf[token]
     const hand = this.t.hand
     if (!me || (message.v === undefined && !hand)) return null
-    if (message.v !== undefined && message.v !== this.t.v) return null
     const no = hand?.no ?? 0
     const n = hand?.n ?? 0
+    if (
+      message.v !== undefined &&
+      (message.v !== this.t.v || message.no !== no || message.n !== n)
+    )
+      return null
     const when = { no, n, ...(message.v === undefined ? {} : { v: this.t.v }) }
     if (message.t === 'hold') {
       const { x } = message
