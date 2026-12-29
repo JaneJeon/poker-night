@@ -53,6 +53,8 @@ Black is 50, red is 10, white is 1. A colour stands in stacks of ten at most, ea
 
 The other people see less of your unsaid chips than you do: for them, what is in your fingers or on your cloth shows as lifted on your own stacks. So your stacks' number and theirs for you can differ, and each is right for the screen it is on.
 
+A change with the loose heap leaves the chips on every paid bet spot where they are.
+
 These are all the moves there are. Anything else is a fault.
 
 | Move | When, and whose hand |

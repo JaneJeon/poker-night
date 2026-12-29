@@ -58,7 +58,7 @@ export interface Seat {
   bet: number
   paid: number
   last: Last | null
-  put?: Chips // the chips they put in this round, less the change they took
+  put?: Chips // net chips paid this round, or the reserved visible mix of that bet
   gone?: boolean // the others went on without them, and they haven't decided anything since
 }
 export interface Best {
@@ -417,20 +417,28 @@ const barred = (t: Table, id: string) =>
   t.hand!.street < 2 && t.players.some(q => q.id !== id && gives(q.has, 0))
 // What lies in the middle and isn't somebody's bet of this round. Bets stand on their owner's side until the next card, and nobody
 // takes change out of another person's bet.
-function splitBets(h: Hand, pot = h.pot) {
+export function splitBets(h: Hand, pot = h.pot) {
   let left = pot
   let complete = true
+  const side: Record<string, Chips> = {}
   for (const s of h.seats)
     if (s.bet > 0) {
       const p = s.put ?? NONE
       const lies = p.every((n, i) => n >= 0 && n <= left[i])
       const own = lies && worth(p) === s.bet ? p : exact(left, s.bet)
-      if (own) left = plus(left, own, -1)
-      else complete = false
+      if (own) {
+        side[s.id] = own
+        left = plus(left, own, -1)
+      } else complete = false
     }
-  return { left, complete }
+  return { left, complete, side }
 }
-const loose = (h: Hand) => splitBets(h).left
+
+// A loose-heap exchange changes only the unallocated chips. Keep the actual
+// paid mixes as they lay, even if the incoming chips make an older put fit again.
+function keepPaidBets(h: Hand, side: Record<string, Chips>) {
+  for (const s of h.seats) if (side[s.id]) s.put = side[s.id]
+}
 function offer(t: Table, id: string, k: number, who: string): Change | null {
   const [give] = SWAPS[k]
   const pile = who === 'pot'
@@ -440,8 +448,9 @@ function offer(t: Table, id: string, k: number, who: string): Change | null {
   // Only when nobody else at the table could change it are the bets touched as well. Otherwise somebody would be stuck.
   const nobodyElse =
     pile && !t.players.some(q => q.id !== id && gives(q.has, k))
-  const get = gives(pile ? loose(t.hand!) : stacks(t, who), k)
-  if (get) return { k, who, give, get }
+  const paid = pile ? splitBets(t.hand!) : null
+  const get = gives(paid ? paid.left : stacks(t, who), k)
+  if (get) return !paid || paid.complete ? { k, who, give, get } : null
   const fromBets = nobodyElse ? gives(t.hand!.pot, k) : null
   return (
     fromBets && {
@@ -483,7 +492,10 @@ export function swap(
   )
   const c = who ? offer(t, id, k, who) : changer(t, id, k)
   must(c, 'none')
+  const paid = c!.who === 'pot' && !c!.fromBets ? splitBets(t.hand!) : null
+  if (paid) must(paid.complete && theirs(paid.left, c!.get), 'none')
   if (fromWon || !theirs(stacks(t, id), c!.give)) stackWinnings(t, id)
+  if (paid) keepPaidBets(t.hand!, paid.side)
   trade(t, id, c!.who, c!.give, c!.get)
   say(t, 'swap', id, { to: c!.who, c: c!.give, back: c!.get })
   return c!
@@ -530,6 +542,7 @@ export function exchange(t: Table, id: string, quote: ExchangeQuote) {
   must(theirs(own, give), 'none')
   const matches = (has: Chips) =>
     exchangeChoices(give, has, own).some(c => sameChips(c.get, get))
+  let paid: ReturnType<typeof splitBets> | undefined
   if (who === 'pot') {
     must(playing(t), 'none')
     must(!give[0] || !barred(t, id), 'none')
@@ -543,9 +556,13 @@ export function exchange(t: Table, id: string, quote: ExchangeQuote) {
           betsFit(h, give, get),
         'none'
       )
-    } else must(matches(loose(h)) && betsFit(h, give, get), 'none')
+    } else {
+      paid = splitBets(h)
+      must(paid.complete && matches(paid.left), 'none')
+    }
   } else must(matches(stacks(t, who)), 'none')
   if (fromWon) stackWinnings(t, id)
+  if (paid) keepPaidBets(t.hand!, paid.side)
   trade(t, id, who, give, get)
   say(t, 'swap', id, { to: who, c: give, back: get })
 }
