@@ -4,7 +4,8 @@ import interactjs from 'interactjs'
 import courts from '../art/courts.webp'
 import cuts from '../art/cuts.json'
 import recordings from '../art/tape.mp3'
-import { CASE, exact, NONE, plus, SWAPS, worth, type Chips as Mix } from './engine.ts'
+import { exact, NONE, plus, worth, type Chips as Mix } from './engine.ts'
+import { gives, planExchange } from './exchange.ts'
 import { open as playAlone } from './solo.ts'
 import { readGrip } from './grip.ts'
 
@@ -513,7 +514,7 @@ export function client() {
       <div class="words"><p class="status" role="status">${status || (live ? `<b class="sum" aria-label="${T.pot} ${worth(pot)}"><span>${sum}</span></b>` : '')}</p>${wide.matches ? round() : ''}<p class="small">${esc(ui.note)}</p></div></section>`
   }
   // Short of the right chips? Then one has to be changed first, and the button says what for what. It's with whoever really has them.
-  const change = (x: Any) => { const pic = (c: Mix) => { const i = c.findIndex(n => n); return `${c[i] > 1 ? c[i] : ''}${stack(KINDS[i], 1, 4)}` }; return btn('swap', `<span>${T.with(who(x.who) ? esc(who(x.who)) : '')}</span><span>${pic(SWAPS[x.k][0])}<i>→</i>${pic(SWAPS[x.k][1])}</span>`, 'go ante', `${x.k} ${x.who}`) }
+  const change = (x: Any) => { const pic = (c: Mix) => c.map((n, i) => n ? `${n > 1 ? n : ''}${stack(KINDS[i], 1, 4)}` : '').filter(Boolean).join(' '); return btn('swap', `<span>${T.with(who(x.who) ? esc(who(x.who)) : '')}</span><span>${pic(x.give)}<i>→</i>${pic(x.get)}</span>`, 'go ante', `${x.k} ${x.who}`) }
 
   // Everyone here knows the game, so nothing explains its rules. MODEL.md says what there is on the table and what can happen
   // to it. Every chip moves because someone moved it, every card because the dealer dealt it, and the only buttons are the
@@ -1546,21 +1547,14 @@ export function client() {
 
   // What these chips could do in a place, in the few words that stand there while you carry them.
   type Offer = { at: string; ok: boolean; say: string; act?: () => void; why?: string; get?: Mix }
-  // What you'd get for them, from what's really there. When it could be more than one thing, it's what you're shortest of.
-  function trade(c: Mix, has: Mix) {
-    if (c.filter(n => n).length !== 1) return
-    const [k, r, w] = c, own = plus(mine(), c, -1), all: { get: Mix; by: number[] }[] = [] // by: which of SWAPS, one after the other
-    const times = (k: number, n: number) => Array(n).fill(k) as number[]
-    if (k) { all.push({ get: [0, 5 * k, 0], by: times(0, k) }); if (k === 1) all.push({ get: [0, 4, 10], by: [0, 1] }) }
-    if (r) { all.push({ get: [0, 0, 10 * r], by: times(1, r) }); if (r % 5 === 0) all.push({ get: [r / 5, 0, 0], by: times(3, r / 5) }) }
-    if (w && w % 10 === 0) all.push({ get: [0, w / 10, 0], by: times(2, w / 10) })
-    const short = (get: Mix) => Math.min(...get.map((n, i) => (n ? own[i] / CASE[i] : 9)))
-    return all.filter(x => x.get.every((n, i) => has[i] >= n)).sort((a, b) => short(a.get) - short(b.get))[0]
-  }
   // Somebody else gets what you carry. The pile gets that and what you'd already taken.
   function offers(c: Mix, whole: Mix, fromWon?: number): Offer[] {
     const o = S.options, h = S.hand, sum = worth(c), s = h?.seats.find((s: Any) => s.id === S.me), me = S.players.find((p: Any) => p.id === S.me), pic = (c: Mix) => KINDS.map((k, i) => (c[i] ? `${c[i]} ${stack(k, 1, 4)}` : '')).filter(Boolean).join(' ')
-    const swap = (at: string, has: Mix, by: string): Offer | null => { const t = trade(c, has); return t ? { at, ok: true, get: t.get, say: `${T.change} ${pic(c)}<i>→</i>${pic(t.get)}`, act() { for (const k of t.by.slice(0, -1)) shout({ t: 'swap', k, with: by, fromWon }); tell({ t: 'swap', k: t.by.at(-1), with: by, fromWon }) } } : null }
+    const swap = (at: string, has: Mix, by: string): Offer | null => {
+      if (by === 'pot' && c[0] && h.street < 2 && S.players.some((p: Any) => p.id !== S.me && gives(p.has, 0))) return null
+      const t = planExchange(c, has, mine())
+      return t ? { at, ok: true, get: t.get, say: `${T.change} ${pic(c)}<i>→</i>${pic(t.get)}`, act() { for (const k of t.by.slice(0, -1)) shout({ t: 'swap', k, with: by, fromWon }); tell({ t: 'swap', k: t.by.at(-1), with: by, fromWon }) } } : null
+    }
     const why = c.filter(n => n).length > 1 ? T.oneKind : c[2] % 10 ? T.ten : T.noChange
     const out: Offer[] = S.players.filter((p: Any) => p.id !== S.me).map((p: Any) => {
       if (p.chips < 1 && (between() || !h.seats.some((x: Any) => x.id === p.id && !x.folded))) return sum < me.chips ? { at: p.id, ok: true, say: T.lend(sum + U), act: () => tell({ t: 'lend', to: p.id, c, fromWon }) } : { at: p.id, ok: false, say: '' }
