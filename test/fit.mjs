@@ -2,6 +2,7 @@
 // screen, when a word is cut off, or when a word or number lies on another word, a card or a chip.
 // bun test/moments.ts > /tmp/moments.json && node test/fit.mjs dist/page.html /tmp/moments.json [402x666,1040x728] [3,14] [PICTURES_DIR]
 import { createRequire } from 'module'; import fs from 'fs'
+import { act, pickEveryTwo } from './hand.mjs'
 const { webkit } = createRequire(process.env.PLAYWRIGHT ?? '/opt/npm-tools/')('playwright')
 const [file, json, sizes = '440x728,402x666,402x778,375x553,390x664,393x655,430x739,440x763,360x640,1040x728,1440x780', only = '', pics = ''] = process.argv.slice(2), html = fs.readFileSync(file, 'utf8'), all = JSON.parse(fs.readFileSync(json, 'utf8')), dir = new URL('../', import.meta.url).pathname
 const want = only ? only.split(',').map(Number) : all.map((_, i) => i + 1), found = new Map(); let looked = 0
@@ -35,7 +36,10 @@ const work = async () => {
     for (const n of want) {
       const p = await c.newPage(); await p.addInitScript(({ view, keep, ws }) => { for (const k in keep) localStorage.setItem(k, keep[k]); window.WebSocket = class { readyState = 1; constructor() { setTimeout(() => ws === 'gone' ? this.onclose({ code: 4404 }) : this.onmessage({ data: JSON.stringify(view) }), 20) } send(x) { if (x.includes('"hi"')) setTimeout(() => this.onmessage({ data: '{"hi":1}' })) } close() {} } }, all[n - 1])
       await p.goto(`http://table.test${all[n - 1].path ?? '/t/x'}?lang=${j.lang}`); await p.waitForTimeout(700); looked++
-      for (const x of await p.evaluate(measure)) { const k = `${n}. ${all[n - 1].name ?? all[n - 1].title ?? ''}: ${x.replace(/\d+$/, '')}`, f = found.get(k) ?? found.set(k, []).get(k); f.push(`${j.s}${j.lang === 'ko' ? 'ko' : ''}${(x.match(/ (\d+)$/) ?? [''])[0].replace(' ', '+')}`) }
+      await act(p, all[n - 1].doing)
+      const faults = await p.evaluate(measure)
+      if (all[n - 1].name === 'Choose two to show') faults.push(...await pickEveryTwo(p))
+      for (const x of faults) { const k = `${n}. ${all[n - 1].name ?? all[n - 1].title ?? ''}: ${x.replace(/\d+$/, '')}`, f = found.get(k) ?? found.set(k, []).get(k); f.push(`${j.s}${j.lang === 'ko' ? 'ko' : ''}${(x.match(/ (\d+)$/) ?? [''])[0].replace(' ', '+')}`) }
       if (pics) { fs.mkdirSync(pics, { recursive: true }); await p.screenshot({ path: `${pics}/${j.s}-${j.lang}-${n}.png` }) }
       await p.close()
     }
