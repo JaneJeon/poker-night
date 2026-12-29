@@ -39,7 +39,7 @@ jobs:
       # An iPhone 17 as Safari leaves it, a MacBook Air, and the phone again with the keyboard up while you type your name.
       matrix:
         include: # known: how many faults are still being repaired; lower a number with every repair, until it can go
-          - { size: "402x681", known: 9 }
+          - { size: "402x681", known: 5 }
           - { size: "1470x800", known: 76 }
           - { size: "402x350 29,30,34", known: 0 }
     steps:
