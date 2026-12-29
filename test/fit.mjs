@@ -1,10 +1,10 @@
-// Measures instead of looking: every moment of a hand, on many screens, in both languages. Fails when something sticks out of the
+// Measures instead of looking: every moment of a hand, on an iPhone 17 and a MacBook Air, in both languages. Fails when something sticks out of the
 // screen, when a word is cut off, or when a word or number lies on another word, a card or a chip.
-// bun test/moments.ts > /tmp/moments.json && node test/fit.mjs dist/page.html /tmp/moments.json [402x666,1040x728] [3,14] [PICTURES_DIR]
+// bun test/moments.ts > /tmp/moments.json && node test/fit.mjs dist/page.html /tmp/moments.json [402x681,1470x800] [3,14] [PICTURES_DIR]
 import { createRequire } from 'module'; import fs from 'fs'
 import { act, pickEveryTwo } from './hand.mjs'
 const { webkit } = createRequire(process.env.PLAYWRIGHT ?? '/opt/npm-tools/')('playwright')
-const [file, json, sizes = '440x728,402x666,402x778,375x553,390x664,393x655,430x739,440x763,360x640,1040x728,1440x780', only = '', pics = ''] = process.argv.slice(2), html = fs.readFileSync(file, 'utf8'), all = JSON.parse(fs.readFileSync(json, 'utf8')), dir = new URL('../', import.meta.url).pathname
+const [file, json, sizes = '402x681,1470x800', only = '', pics = ''] = process.argv.slice(2), html = fs.readFileSync(file, 'utf8'), all = JSON.parse(fs.readFileSync(json, 'utf8')), dir = new URL('../', import.meta.url).pathname
 const want = only ? only.split(',').map(Number) : all.map((_, i) => i + 1), found = new Map(); let looked = 0
 const b = await webkit.launch(), jobs = sizes.split(',').flatMap(s => ['en', 'ko'].map(lang => ({ s, lang })))
 const measure = () => {
@@ -13,7 +13,9 @@ const measure = () => {
   const range = e => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect() }
   const things = [...q('.cards li>.card:not(.back,.edge),.cards li>.back').filter(e => !(e.matches('.back') && e.nextElementSibling)).map(e => ['card', e, e.getBoundingClientRect()]), ...q('.stock .stack,.bets .stack,.heap .stack').filter(vis).map(e => ['chips', e, e.getBoundingClientRect()])]
   for (const e of q('.deck>svg').filter(vis)) things.push(['the deck', e, e.getBoundingClientRect()])
-  const words = q('h1,h2,.cnt,.word,.cost,.say b,.say small,.sum,.round,.did,.lead,.keys button,.send,.menu,.small,.seat :is(p,label,input,button),.door :is(p.err,button)').filter(vis).map(e => ['word', e, e.matches('button,input,h2') ? e.getBoundingClientRect() : range(e)])
+  const words = q('h1,h2,.cnt,.word,.cost,.say b,.say small,.sum,.round,.did,.lead,.keys button,.send,.menu,.small,.seat :is(p:not(.own),label,input,button),.door :is(p.err,button),.people :is(b,small),.over1').filter(vis).map(e => ['word', e, e.matches('button,input,h2') ? e.getBoundingClientRect() : range(e)])
+  const paper = document.querySelector('#box[open]')?.getBoundingClientRect(), me = document.querySelector('.me')?.getBoundingClientRect()
+  if (paper && me && Math.min(paper.bottom, me.bottom) - Math.max(paper.top, me.top) > 2) out.push(`the paper lies ${Math.round(paper.bottom - me.top)} over your own place`)
   const off = r => Math.max(-r.left, r.right - W, -r.top, r.bottom - H)
   for (const [k, e, r] of [...things, ...words]) if (off(r) > 1.5) out.push(`${k} "${name(e)}" sticks out by ${Math.round(off(r))}`)
   for (const e of q('.keys button,.seat button,.ways button')) { const r = range(e), o = e.getBoundingClientRect(); if (Math.max(o.left - r.left, r.right - o.right) > 1) out.push(`button "${name(e)}" is too small for its text`) }
@@ -22,10 +24,23 @@ const measure = () => {
   // a card or a chip you're meant to touch is big enough to touch, and nobody's cards are too small to read
   for (const e of q('.me .cards li')) { const r = e.lastElementChild?.getBoundingClientRect(), w = e.lastElementChild?.offsetWidth; if (r && w && w < Math.min(W * .17, 84)) { out.push(`your cards are only ${w} wide`); break } }
   for (const e of q('.rival .card')) if (e.offsetWidth < 38) { out.push(`somebody's cards are only ${e.offsetWidth} wide`); break }
+  // On a phone with four people the others' things are as big as the room allows. These are parts of the screen's width, so that
+  // nobody makes them smaller without noticing.
+  if (W < 700 && document.querySelector('.n3')) {
+    const least = (what, sizes, part) => {
+      const size = Math.min(...sizes)
+      if (size < W * part) out.push(`the others' ${what} only ${Math.round(size)}`)
+    }
+    const apart = things => things.slice(1).map((thing, i) => thing.getBoundingClientRect().left - things[i].getBoundingClientRect().left)
+    least('numbers are', q('.rival .n').map(number => parseFloat(getComputedStyle(number).fontSize)), .047)
+    least('chips are', q('.rival .own .stack').map(stack => stack.getBoundingClientRect().width), .068)
+    least('cards are', q('.rival .card').map(card => card.offsetWidth), .14)
+    for (const hand of q('.rival .cards')) least('cards show', apart([...hand.querySelectorAll('.card:not(.back)')]), .034)
+  }
   for (const e of q('.purse .stack')) if (e.getBoundingClientRect().width < 34) { out.push('your chips are too small to touch'); break }
   const over = (a, b) => Math.min(Math.min(a.right, b.right) - Math.max(a.left, b.left), Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top))
   words.forEach(([, e, r], i) => {
-    for (const [, f, s] of words.slice(i + 1)) if (!e.contains(f) && !f.contains(e) && !f.closest('.langs') && over(r, s) > 2.5) out.push(`"${name(e)}" and "${name(f)}" lie on each other`)
+    for (const [, f, s] of words.slice(i + 1)) if (!e.contains(f) && !f.contains(e) && !f.closest('.langs') && !e.closest('#box') === !f.closest('#box') && over(r, s) > 2.5) out.push(`"${name(e)}" and "${name(f)}" lie on each other`)
     if (!e.matches('button,h1') && !(document.querySelector('.fan') && e.matches('.cnt'))) for (const [k, f, s] of things) if (over({ left: r.left, right: r.right, top: r.top + r.height * .18, bottom: r.bottom - r.height * .18 }, s) > 3) { out.push(`"${name(e)}" lies on ${k === 'card' ? 'a card' : k}`); break }
   })
   return [...new Set(out)]

@@ -1,71 +1,202 @@
 // Single player: the same room, the same rules and the same way of keeping it, but all of it in the page. The browser is the store, so it
 // needs no server, works with the network off, and is still there after a reload. page.ts puts this in the page as `window.solo`, and to
-// client.ts it looks like any other connection.
+// client.ts it looks like a WebSocket.
 import * as E from './engine'
 import { carry, choose, decide, STYLES } from './bot'
-import { Hub, type Line } from './hub'
-import { rng, Room, type Msg } from './room'
+import { Hub, type Connection } from './hub'
+import { randomBelow, Room } from './room'
 import { Memory } from './store'
 
-const ID = 'solo', ME = 'me', bot = (p: string) => p[0] === '~'
-class Alone extends Room {
-  online() { return true }
-  starts() { return true } // the next hand is always yours to start, so you can look at the cards as long as you like
-  newNight() { return false }
-  more(me: string, m: Msg) { if (m.t === 'reset') this.set(this.t.v); else super.more(me, m) }
-  set(v = 0) {
-    this.t = E.newTable(); this.t.v = v; this.owners = { [ME]: ME }
+const ID = 'solo'
+const ME = 'me'
+const isBot = (player: string) => player.startsWith('~')
+const styleOf = (bot: string) => STYLES[Number(bot[1])]
+
+class SoloRoom extends Room {
+  online() {
+    return true
+  }
+
+  // The next hand is always yours to start, so you can look at the cards as long as you like.
+  mayStart() {
+    return true
+  }
+
+  isAbandoned() {
+    return false
+  }
+
+  startOver() {
+    const { v } = this.t
+    this.t = { ...E.newTable(), v: v + 1 }
+    this.playerOf = { [ME]: ME }
     E.sit(this.t, ME, '~me')
     STYLES.forEach((_, i) => E.sit(this.t, `~${i}`, `~${i + 1}`))
-    return this
   }
 }
 
-function open(get: () => string | null, set: (text: string) => void) {
-  let spare: string | null = null // where the browser won't keep anything, it lasts as long as the page
-  const store = new Memory({ get: () => spare ?? get(), set(_: string, text: string) { set(text); spare = get() === text ? null : text } })
-  const hub = new Hub(store, { [ID]: () => new Alone().set() }, k => new Alone(k))
-  let next: ReturnType<typeof setTimeout> | undefined, mind: { at: string; move: E.Move } | null = null, picks: Record<string, ReturnType<typeof setTimeout>> = {}
-  // The others do things in their own time, long enough for you to see what happened last. If things have moved on by then, nothing happens.
-  const later = (ms: number, was: E.Hand, f: (t: E.Table) => void) => setTimeout(async () => {
-    const r = await hub.change(ID, r => {
-      const h = r.t.hand
-      if (h?.no !== was.no || h.n !== was.n || h.street !== was.street) return false
-      try { f(r.t) } catch (e) { if (!(e instanceof E.Nope)) console.error(e); return false }
-      r.moved()
-      return true
+function newRoom() {
+  const room = new SoloRoom()
+  room.startOver()
+  return room
+}
+
+// The others do things in their own time, long enough for you to see what happened last.
+class Bots {
+  private hub: Hub
+  private next?: ReturnType<typeof setTimeout>
+  private choosing = new Map<string, ReturnType<typeof setTimeout>>() // by hand and bot
+  private decided: { when: string; move: E.Move } | null = null
+
+  constructor(hub: Hub) {
+    this.hub = hub
+  }
+
+  stop() {
+    clearTimeout(this.next)
+    for (const timer of this.choosing.values()) clearTimeout(timer)
+    this.choosing.clear()
+  }
+
+  think(room: Room) {
+    clearTimeout(this.next)
+    const hand = room.t.hand
+    if (!hand) this.stop()
+    if (!hand || hand.over || !this.hub.count(ID)) return
+    if (hand.due) return this.dealNext(room.t.dealer!, hand)
+    const bots = room.waitingFor().filter(isBot)
+    if (hand.street === 0) return bots.forEach(bot => this.chooseTwo(bot, hand))
+    if (bots.length) this.bet(room.t, bots[0], hand)
+  }
+
+  // If things have moved on by then, nothing happens.
+  private after(ms: number, before: E.Hand, act: (t: E.Table) => void) {
+    return setTimeout(async () => {
+      const room = await this.hub.change(ID, room => {
+        const hand = room.t.hand
+        const sameMoment =
+          hand?.no === before.no &&
+          hand.n === before.n &&
+          hand.street === before.street
+        if (!sameMoment) return false
+        act(room.t)
+        room.t.v++
+        return true
+      })
+      if (room) this.think(room)
+    }, ms)
+  }
+
+  private dealNext(dealer: string, hand: E.Hand) {
+    if (!isBot(dealer)) return
+    const firstCard = hand.street === 0
+    const timeToLook = firstCard ? 1600 : hand.faceUp ? 3200 : 1900
+    this.next = this.after(timeToLook, hand, E.nextCard)
+  }
+
+  // Everybody chooses at once and waits for nobody, but first the cards have to land.
+  private chooseTwo(bot: string, hand: E.Hand) {
+    const name = `${hand.no} ${bot}`
+    if (this.choosing.has(name)) return
+    const timer = this.after(4000 + randomBelow(3000), hand, t => {
+      this.choosing.delete(name)
+      const seat = t.hand!.seats.find(s => s.id === bot)!
+      E.pick(t, bot, choose(seat.down))
     })
-    if (r) think(r)
-  }, ms)
-  function think(r: Room) {
-    clearTimeout(next)
-    const { t } = r, h = t.hand
-    if (!h || h.over || !hub.count(ID)) return
-    if (h.due) { if (bot(t.dealer!)) next = later(h.street ? (h.faceUp ? 3200 : 1900) : 1600, h, E.nextCard); return }
-    const ids = r.waitingOn().filter(bot), who = ids[0], at = `${h.no} ${h.n}`
-    // Everybody chooses at once. Each does it in its own time and waits for nobody, but first the cards have to land.
-    if (!h.street) {
-      for (const id of ids) { const k = `${h.no} ${id}`; picks[k] ??= later(4000 + rng(3000), h, t => { delete picks[k]; E.pick(t, id, choose(t.hand!.seats.find(s => s.id === id)!.down)) }) }
+    this.choosing.set(name, timer)
+  }
+
+  private bet(t: E.Table, bot: string, hand: E.Hand) {
+    const { change, move } = carry(t, bot, this.decisionOf(t, bot, hand))
+    // Short of small chips? Then it changes one first, as a move of its own that everyone can see.
+    if (change) {
+      this.next = this.after(1300, hand, t =>
+        E.swap(t, bot, change.k, change.who)
+      )
       return
     }
-    if (!who) return
-    // Short of small chips? Then it changes one first, as a move of its own that everyone can see. What it has decided stays decided.
-    const plan = () => { if (mind?.at !== at) mind = { at, move: decide(E.view(t, who, () => true), who, STYLES[+who[1]], rng) }; return carry(t, who, mind.move) }
-    const { change, move } = plan()
-    if (change) { next = later(1300, h, t => { E.swap(t, who, change.k, change.who) }); return }
-    const act = (t: E.Table) => { try { E.act(t, who, move) } catch { E.act(t, who, { k: E.options(t, who)!.check ? 'check' : 'fold' }) } }
-    const wait = 1300 + rng(1200)
-    if (move.k !== 'raise') { next = later(wait, h, act); return }
-    next = setTimeout(() => { hub.pass(ID, who, { held: { id: who, x: move.c, no: h.no, n: h.n } }); next = later(750, h, act) }, wait)
+    const act = (t: E.Table) => E.act(t, bot, move)
+    const wait = 1300 + randomBelow(1200)
+    if (move.k !== 'raise') {
+      this.next = this.after(wait, hand, act)
+      return
+    }
+    this.next = setTimeout(() => {
+      this.hub.pass(ID, bot, {
+        held: { id: bot, x: move.c, no: hand.no, n: hand.n }
+      })
+      this.next = this.after(750, hand, act)
+    }, wait)
   }
-  hub.after = (_, r) => { if ((r.t.hand?.no ?? 0) === 0 || !r.t.hand) { for (const k in picks) clearTimeout(picks[k]); picks = {} } think(r) }
-  const line: { readyState: number; onmessage: ((e: { data: string }) => void) | null; onclose: ((e: { code: number }) => void) | null; send(s: string): void; close(): void } = {
-    readyState: 1, onmessage: null, onclose: null,
-    send(s) { hub.hear(me, s) },
-    close() { if (this.readyState > 1) return; this.readyState = 3; clearTimeout(next); for (const k in picks) clearTimeout(picks[k]); hub.exit(me, true); queueMicrotask(() => this.onclose?.({ code: 1000 })) },
+
+  // What it has decided stays decided, also after changing a chip for it.
+  private decisionOf(t: E.Table, bot: string, hand: E.Hand) {
+    const when = `${hand.no} ${hand.n}`
+    if (this.decided?.when !== when) {
+      const sees = E.view(t, bot, () => true)
+      this.decided = {
+        when,
+        move: decide(sees, bot, styleOf(bot), randomBelow)
+      }
+    }
+    return this.decided.move
   }
-  const me: Line = { id: ID, token: ME, name: '1', send(data) { if (line.readyState === 1) line.onmessage?.({ data }) }, close() { line.close() } }
-  setTimeout(() => hub.enter(me))
-  return line
 }
+
+interface Socket {
+  readyState: number
+  onmessage: ((e: { data: string }) => void) | null
+  onclose: ((e: { code: number }) => void) | null
+  send(text: string): void
+  close(): void
+}
+
+// `read` and `write` are the browser's storage.
+function open(
+  read: () => string | null,
+  write: (text: string) => void
+): Socket {
+  let onlyHere: string | null = null // where the browser won't keep anything, it lasts as long as the page
+  const shelf = {
+    get: () => onlyHere ?? read(),
+    set(_: string, text: string) {
+      write(text)
+      onlyHere = read() === text ? null : text
+    }
+  }
+  const hub = new Hub(new Memory(shelf), {
+    permanent: { [ID]: newRoom },
+    build: stored => new SoloRoom(stored)
+  })
+  const bots = new Bots(hub)
+  hub.afterChange = room => bots.think(room)
+
+  const socket: Socket = {
+    readyState: WebSocket.OPEN,
+    onmessage: null,
+    onclose: null,
+    send(text) {
+      hub.receive(me, text)
+    },
+    close() {
+      if (socket.readyState === WebSocket.CLOSED) return
+      socket.readyState = WebSocket.CLOSED
+      bots.stop()
+      hub.exit(me)
+      queueMicrotask(() => socket.onclose?.({ code: 1000 }))
+    }
+  }
+  const me: Connection = {
+    room: ID,
+    token: ME,
+    name: 'page',
+    send(data) {
+      if (socket.readyState === WebSocket.OPEN) socket.onmessage?.({ data })
+    },
+    close: socket.close
+  }
+  setTimeout(() => hub.enter(me))
+  return socket
+}
+
 Object.assign(globalThis, { solo: open })
