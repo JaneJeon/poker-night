@@ -611,11 +611,13 @@ export function client() {
     if (!calm.matches) {
       air.insertAdjacentHTML('beforeend', `<div class="heap" style="--w:${w}px;--hw:${spread(c)}em">${heap(c)}</div>`)
       const e = air.lastElementChild as HTMLElement, put = (p: Any, k: number) => `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) translate(-50%,-50%) scale(${k.toFixed(3)})`
-      e.animate([{ transform: put(from.at, 1) }, { transform: put(to.at, w1 / w) }], { duration: ms, delay: wait, easing: 'cubic-bezier(.45,.05,.25,1)', fill: 'both' }).onfinish = () => e.remove()
+      e.animate([{ opacity: 1 }, { opacity: 1, offset: 0.98 }, { opacity: 0, offset: 0.981 }, { opacity: 0 }], { duration: ms, delay: wait, fill: 'both' }); e.animate([{ transform: put(from.at, 1) }, { transform: put(to.at, w1 / w) }], { duration: ms, delay: wait, easing: 'cubic-bezier(.45,.05,.25,1)', fill: 'both' }).onfinish = () => e.remove()
     }
     // Once it's there, the chips go up into their stacks.
+    // Only as many as came: a stack that's drawn anew because it grew was already there.
     let n = 0
-    for (const x of to.chips ?? []) if (fresh.has(x.e)) {
+    const came = KINDS.flatMap((k, j) => (c[j] ? (to.chips ?? []).filter((x: Any) => x.k === k && fresh.has(x.e)).slice(-c[j]) : []))
+    for (const x of came) {
       const shade = x.e.parentNode.firstElementChild, u = 100 / x.w, late = wait + ms - 20, more1 = (n++ % 12) * 14
       hide(x.e, late); hide(shade, wait + ms + 200)
       if (!calm.matches) x.e.animate([{ translate: `${((to.at.x - x.x) * 0.55 + (n % 5 - 2) * 7) * u}px ${((to.at.y - x.y) * 0.5 + (n % 3) * 5) * u}px` }, { translate: '0 0' }], { duration: 330, delay: late + more1, easing: 'cubic-bezier(.3,.6,.3,1)', fill: 'backwards' })
