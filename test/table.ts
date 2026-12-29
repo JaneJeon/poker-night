@@ -4,12 +4,13 @@ import { createHash } from 'node:crypto'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { createClient } from '@redis/client'
 import { expect } from 'vitest'
+import { unitPort } from './ports.ts'
 
 export const TABLE_KEY = 'link-for-tests'
 
 // Several test files run at once, each in a worker of its own. So each has its own ports, and its own database in a shared Redis.
 const WORKER = Number(process.env.VITEST_POOL_ID)
-let nextPort = 4200 + WORKER * 100
+let nextPort = unitPort(WORKER)
 
 const servers: ChildProcess[] = []
 const phones: Phone[] = []
@@ -37,7 +38,8 @@ export async function until<T>(
   throw new Error(otherwise)
 }
 
-// TEST_REDIS_URL says which Redis to use, and every room in it is deleted. Without it a `redis-server` is started here.
+// TEST_REDIS_URL must name a disposable Redis instance for this invocation. Worker databases are cleared before use.
+// Without it a separate redis-server is started here.
 export async function openRedis() {
   if (process.env.TEST_REDIS_URL)
     redisUrl = `${process.env.TEST_REDIS_URL}/${WORKER}`

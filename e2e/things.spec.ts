@@ -2,10 +2,11 @@
 // parts page, with a mouse and with a finger. Longer, or another order: N=60 SEED=3 npx playwright test things
 import { expect, test, type Page } from '@playwright/test'
 import { follow } from './follow.ts'
+import { partsPort } from '../test/ports.ts'
 
 const N = Number(process.env.N ?? 12)
 const SEEDS = (process.env.SEED ?? '1').split(',').map(Number)
-const PARTS_PAGE = 'http://localhost:3201/part?quick'
+const PARTS_PAGE = `http://localhost:${partsPort}/part?quick`
 const FINGER = 54 // what a finger carries is above it, so the finger has to be that much lower
 
 type Point = [x: number, y: number]
