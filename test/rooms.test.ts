@@ -511,7 +511,8 @@ describe('whose place it is', () => {
     await until(() => !ben.player('Ann').on)
     expect(await ben.ask({ t: 'remove', id })).toBe('taken')
     const dan = await sitDown(two, key, 'Dan')
-    expect(await ben.ask({ t: 'remove', id: dan.me })).toBe('taken')
+    await until(() => ben.names().includes('Dan'))
+    expect(await ben.ask({ t: 'remove', id: dan.me })).toBe('returnstale')
     expect(await ben.ask({ t: 'remove', id })).toBe('done')
     expect(ben.names()).toEqual(['Ben', 'Cat', 'Dan'])
   })
@@ -538,6 +539,102 @@ describe('whose place it is', () => {
     expect(await ann.ask({ t: 'sit', name: 'Ann' })).toBe('done')
     expect(ann.table.paper.length).toBe(4)
     expect(ann.player('Ann').chips).toBe(300)
+  })
+
+  test('free.chips-to-case: a late entrant leaves the paid all-in in place when other stacks can change their chips', async () => {
+    const { key, ann, ben, cat } = await annBenAndCat()
+    const people = [ann, ben, cat]
+    await playUntil(people, t => t.hand?.street === 2)
+    const raiser = await until(() => people.find(p => p.table.options))
+    expect(
+      await raiser.ask({
+        t: 'act',
+        move: { k: 'raise', to: 299, c: [4, 8, 19] },
+        ...raiser.moment
+      })
+    ).toBe('done')
+    await until(() => people.every(p => p.table.hand.high === 299))
+    const before = structuredClone(raiser.table.hand)
+    const dan = await sitDown(two, key, 'Dan')
+    const id = dan.me
+    await until(() => people.every(p => p.table.players.length === 4))
+    dan.close()
+    await until(() => people.every(p => !p.player('Dan').on))
+    expect(await ann.ask({ t: 'remove', id })).toBe('done')
+    await until(() => people.every(p => p.table.players.length === 3))
+    for (const p of people) {
+      expect(p.table.hand.pot).toEqual(before.pot)
+      expect(
+        p.table.hand.seats.map(
+          (s: { id: string; bet: number; put: number[] }) => [
+            s.id,
+            s.bet,
+            s.put
+          ]
+        )
+      ).toEqual(
+        before.seats.map((s: { id: string; bet: number; put: number[] }) => [
+          s.id,
+          s.bet,
+          s.put
+        ])
+      )
+      expect(
+        p.table.paper.find((line: { name: string }) => line.name === 'Dan')
+      ).toMatchObject({ id: null, chips: 300, net: 0 })
+      expect(
+        p.table.players.filter((q: { has: number[] }) => q.has[0] === 2)
+      ).toHaveLength(1)
+    }
+    await dan.open(one)
+    expect(await dan.ask({ t: 'sit', name: 'Dan' })).toBe('done')
+    expect(dan.player('Dan').chips).toBe(300)
+    expect(dan.table.paper).toHaveLength(4)
+  })
+
+  test('free.chips-to-case: freeing a late entrant leaves another winner’s uncollected heap intact', async () => {
+    const { key, ann, ben, cat } = await annBenAndCat()
+    const people = [ann, ben, cat]
+    await playUntil(people, t => t.hand?.street === 2)
+    const raiser = await until(() => people.find(p => p.table.options))
+    expect(
+      await raiser.ask({
+        t: 'act',
+        move: { k: 'raise', to: 299, c: [4, 8, 19] },
+        ...raiser.moment
+      })
+    ).toBe('done')
+    await until(() => people.every(p => p.table.hand.high === 299))
+    await playUntil(people, t => !!t.hand?.over)
+    const before = structuredClone(ann.table.hand.over)
+    const winner = people.find(
+      p =>
+        p.table.players.find(
+          (q: { id: string; chips: number }) => q.id === p.me
+        )?.chips === 900
+    )!
+    expect(before.got[winner.me]).toEqual([12, 24, 60])
+    const dan = await sitDown(two, key, 'Dan')
+    const id = dan.me
+    await until(() => people.every(p => p.table.players.length === 4))
+    dan.close()
+    await until(() => people.every(p => !p.player('Dan').on))
+    expect(await ann.ask({ t: 'remove', id })).toBe('done')
+    await until(() => people.every(p => p.table.players.length === 3))
+    for (const p of people) {
+      expect(p.table.hand.over).toEqual(before)
+      expect(
+        p.table.players.find((q: { id: string }) => q.id === winner.me).has
+      ).toEqual([12, 24, 60])
+      expect(
+        p.table.paper.find((line: { name: string }) => line.name === 'Dan')
+      ).toMatchObject({ id: null, chips: 300, net: 0 })
+    }
+    await winner.open(winner === ann ? two : one)
+    expect(winner.table.hand.over).toEqual(before)
+    expect(
+      winner.table.players.find((q: { id: string }) => q.id === winner.me).has
+    ).toEqual([12, 24, 60])
   })
 
   test('the page gives each browser a token, and keeps the one it has', async () => {

@@ -11,7 +11,15 @@ const cases = [
     side: { a: [0, 0, 7], b: [0, 0, 7], c: [4, 9, 4] },
     left: [0, 1, 2],
     after: [0, 0, 12],
-    refund: { id: 'c', n: 287, c: [4, 8, 7], swaps: [] }
+    refund: {
+      id: 'c',
+      n: 287,
+      c: [4, 8, 7],
+      swaps: [],
+      exchanges: [
+        { after: 0, at: 'heap', with: 'pot', give: [0, 1, 0], get: [0, 0, 10] }
+      ]
+    }
   },
   {
     seed: 28824,
@@ -22,10 +30,10 @@ const cases = [
   }
 ] as const
 
-const quote = (id: string, no: number) => ({
+const quote = (id: string, no: number, seq = 0) => ({
   t: 'exchange',
   from: id,
-  seq: 0,
+  seq,
   with: 'pot',
   c: [0, 0, 10],
   back: [0, 1, 0],
@@ -40,6 +48,9 @@ for (const { seed, side, left, after, refund } of cases) {
       const { room, token, id } = paidHeapRoom(seed)
       const h = room.t.hand!
       const total = E.total(room.t)
+      const seq = room.t.exchanges?.[id]?.seq ?? 0
+      expect(room.view(token)).toMatchObject({ exchangeSeq: seq })
+      expect(seq).toBe(seed === 5529 ? 1 : 0)
       expect(E.splitBets(h)).toEqual({ left, complete: true, side })
       if (seed === 5529) expect(E.stacks(room.t, 'a')[1]).toBe(8)
       else
@@ -51,12 +62,12 @@ for (const { seed, side, left, after, refund } of cases) {
       const before = room.text()
       // A genuine loose quote cannot be silently converted to a bet-funded offer.
       expect(() =>
-        room.take(token, { ...quote(id, h.no), fromBets: true })
+        room.take(token, { ...quote(id, h.no, seq), fromBets: true })
       ).toThrow('none')
       expect(room.text()).toBe(before)
       const message =
         kind === 'exchange'
-          ? quote(id, h.no)
+          ? quote(id, h.no, seq)
           : { t: 'swap', with: 'pot', k: 2, i: 'heap' }
       const own = E.player(room.t, id).has
       const news = room.t.news!.n
@@ -83,7 +94,7 @@ for (const { seed, side, left, after, refund } of cases) {
       expect(restored.text()).toBe(text)
       expect(restored.t.exchanges?.[id]).toEqual({
         id: kind === 'exchange' ? 'heap' : '',
-        seq: 1
+        seq: seq + 1
       })
       // When everyone facing the raise folds, refund the correct unmatched amount.
       const end = restored.t.hand!
@@ -105,7 +116,7 @@ for (const { seed, side, left, after, refund } of cases) {
     const t = room.t
     const h = t.hand!
     const total = E.total(t)
-    room.take(token, quote(id, h.no))
+    room.take(token, quote(id, h.no, room.t.exchanges?.[id]?.seq ?? 0))
     while (E.playing(t) && !h.due)
       room.take(h.seats[h.turn].id, {
         t: 'act',
@@ -127,7 +138,12 @@ test('exchange.from-real-chips: a player-to-player exchange does not rewrite the
   const h = room.t.hand!
   const before = E.splitBets(h)
   const put = h.seats.map(s => s.put)
-  expect(room.take(token, { ...quote(id, h.no), with: 'a' })).toBe(true)
+  expect(
+    room.take(token, {
+      ...quote(id, h.no, room.t.exchanges?.[id]?.seq ?? 0),
+      with: 'a'
+    })
+  ).toBe(true)
   expect(E.splitBets(h)).toEqual(before)
   expect(h.seats.map(s => s.put)).toEqual(put)
 })
@@ -147,8 +163,19 @@ test('exchange.not-possible-goes-back: an incomplete old allocation cannot autho
   const me = turn()
   E.swap(t, a, 2, me)
   E.swap(t, b, 2, me)
-  // A previously accepted legacy last-resort swap can leave the paid spots unrepresentable.
-  expect(E.swap(t, me, 1, 'pot').fromBets).toBe(true)
+  // The old writer accepted this impossible last-resort exchange. The new
+  // writer refuses it, but must also be safe when reading the resulting save.
+  const total = E.total(t)
+  const before = room.text()
+  expect(() => E.swap(t, me, 1, 'pot')).toThrow('none')
+  expect(room.text()).toBe(before)
+  const p = E.player(t, me)
+  p.has = E.plus(E.plus(p.has, [0, 1, 0], -1), [0, 0, 10])
+  p.chips = E.worth(p.has)
+  h.pot = [0, 1, 1]
+  // The same historical success had advanced the sequence before it was saved.
+  E.recordExchange(t, me)
+  expect(E.total(t)).toEqual(total)
   expect(E.splitBets(h).complete).toBe(false)
   expect(E.splitBets(h).left).toEqual([0, 1, 1])
   const saved = room.text()
@@ -160,28 +187,28 @@ test('exchange.not-possible-goes-back: an incomplete old allocation cannot autho
   expect(room.text()).toBe(saved)
 })
 
-test('exchange.bet-spot-only-as-last-resort: an incomplete split does not block the legacy change needed to raise', () => {
+test('bet.spot-holds-what-was-bet: jointly fitting old mixes recover a complete allocation', () => {
   const room = capturedRoundOne()
   const t = room.t
   const h = t.hand!
-  expect(E.splitBets(h)).toEqual({
-    left: [6, 1, 18],
-    side: { '0': [0, 15, 32] },
-    complete: false
+  const before = room.text()
+  const seen = E.splitBets(h)
+  expect(seen).toEqual({
+    left: [0, 0, 3],
+    side: { '0': [3, 3, 2], '1': [3, 3, 3], '2': [0, 10, 42] },
+    complete: true
   })
-  expect(E.options(t, '2')).toMatchObject({ min: 184, max: 234 })
-  expect(E.exact(E.player(t, '2').has, 45, false)).toBeNull()
-  // Nobody else holds ten whites. The fallback is explicitly bet funded,
-  // and the old primitive command remains compatible with the old page.
+  expect(E.view(t, '1', () => true).hand!.seats.map(s => s.put)).toEqual(
+    h.seats.map(s => seen.side[s.id])
+  )
+  expect(room.text()).toBe(before) // read only, including the old stored hints
   expect(E.needs(t, '2', 45, false)).toEqual({
     k: 1,
     who: 'pot',
     give: [0, 1, 0],
     get: [0, 0, 10],
-    fromBets: true,
-    canQuote: false
+    fromBets: true
   })
-  const before = room.text()
   const quote = {
     t: 'exchange',
     from: '2',
@@ -192,27 +219,29 @@ test('exchange.bet-spot-only-as-last-resort: an incomplete split does not block 
     no: h.no,
     i: 'red'
   }
-  // Neither an ordinary quoted exchange nor an unrepresentable bet-funded quote is allowed.
   expect(() => room.take('2', quote)).toThrow('none')
-  expect(() => room.take('2', { ...quote, fromBets: true })).toThrow('none')
   expect(room.text()).toBe(before)
-  expect(
-    room.take('2', { t: 'swap', k: 1, with: 'pot', i: 'legacy-red' })
-  ).toBe(true)
-  expect(E.needs(t, '2', 45, false)).toBeNull()
-  expect(E.exact(E.player(t, '2').has, 45, false)).toEqual([0, 4, 5])
+  expect(room.take('2', { ...quote, fromBets: true })).toBe(true)
+  expect(E.splitBets(h)).toEqual({
+    ...seen,
+    side: { ...seen.side, '2': [0, 11, 32] }
+  })
   room.take('2', { t: 'act', move: { k: 'raise', to: 187 }, no: h.no, n: h.n })
   expect(h.did).toMatchObject({
     k: 'raise',
     bet: 187,
     c: [0, 4, 5],
-    back: [0, 0, 0]
+    back: E.NONE,
+    put: [0, 15, 37]
   })
-  expect(E.splitBets(h).complete).toBe(true)
+  expect(E.splitBets(h)).toEqual({
+    ...seen,
+    side: { ...seen.side, '2': [0, 15, 37] }
+  })
   expect(E.total(t)).toEqual([12, 24, 60])
 })
 
-test('exchange.bet-spot-only-as-last-resort: an explicit legal fallback can restore a complete split', () => {
+test('exchange.bet-spot-only-as-last-resort: explicit trade preserves a recovered complete split', () => {
   const room = capturedRoundOne()
   const t = room.t
   const h = t.hand!
@@ -260,39 +289,18 @@ test('exchange.bet-spot-only-as-last-resort: an explicit legal fallback can rest
   expect(E.total(t)).toEqual([12, 24, 60])
 })
 
-test('owe.short-of-a-colour: the sender chooses a safe alternative to an unrepresentable change', () => {
+test('owe.short-of-a-colour: the sender can use the recovered real paid mix', () => {
   const room = capturedRoundOne()
   const t = room.t
   const h = t.hand!
   const me = '2'
   const preferred = E.needs(t, me, 45, false)
-  expect(preferred?.canQuote).toBe(false)
-  const next = () =>
-    nextQuotedChange(
-      E.player(t, me).has,
-      E.needs(t, me, 45, false),
-      E.view(t, me, () => true).changes
-    )
-  const black = next()!
-  expect(black).toMatchObject({
-    k: 0,
-    who: 'pot',
-    give: [1, 0, 0],
-    get: [0, 5, 0],
-    fromBets: true
-  })
-  room.take(me, {
-    t: 'exchange',
-    from: me,
-    seq: 0,
-    with: black.who,
-    c: black.give,
-    back: black.get,
-    fromBets: true,
-    no: h.no,
-    i: 'black'
-  })
-  const red = next()!
+  const red = nextQuotedChange(
+    E.player(t, me).has,
+    preferred,
+    E.view(t, me, () => true).changes
+  )!
+  expect(red).toEqual(preferred)
   expect(red).toMatchObject({
     k: 1,
     who: 'pot',
@@ -300,25 +308,31 @@ test('owe.short-of-a-colour: the sender chooses a safe alternative to an unrepre
     get: [0, 0, 10],
     fromBets: true
   })
-  room.take(me, {
-    t: 'exchange',
-    from: me,
-    seq: 1,
-    with: red.who,
-    c: red.give,
-    back: red.get,
-    fromBets: true,
-    no: h.no,
-    i: 'red'
-  })
+  expect(
+    room.take(me, {
+      t: 'exchange',
+      from: me,
+      seq: 0,
+      with: red.who,
+      c: red.give,
+      back: red.get,
+      fromBets: true,
+      no: h.no,
+      i: 'red'
+    })
+  ).toBe(true)
   expect(E.exact(E.player(t, me).has, 45, false)).toEqual([0, 4, 5])
-  expect(t.exchanges?.[me]).toEqual({ seq: 2, id: 'red' })
+  expect(t.exchanges?.[me]).toEqual({ seq: 1, id: 'red' })
 })
 
 test('act.not-offered-if-impossible: an unsafe last-resort offer is no quoted exchange', () => {
   const { t } = capturedRoundOne(false)
+  // Same aggregate worth, but no possible complete paid division. Do not
+  // let an unknown remainder authorize a supposed loose or paid offer.
+  t.hand!.pot = [10, 0, 10]
+  expect(E.splitBets(t.hand!).complete).toBe(false)
   const id = '0'
   const choices = E.view(t, id, () => true).changes
-  expect(choices[0]?.canQuote).toBe(false)
+  expect(choices[0]).toBeNull()
   expect(nextQuotedChange(E.player(t, id).has, choices[0], choices)).toBeNull()
 })

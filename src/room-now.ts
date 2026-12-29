@@ -25,6 +25,7 @@ export function roomNow(room: Room, token: string): RoomNow {
         here: room.online(id)
       })),
       full: players.length >= E.MAX_PLAYERS,
+      newBuyIn: players.length < E.MAX_PLAYERS && !!E.seatMix(room.t),
       was: room.formerPlayerOf[token] ?? null
     }
   return {

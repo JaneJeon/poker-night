@@ -29,17 +29,20 @@ export function paidHeapRoom(seed: 5529 | 28824) {
   if (seed === 5529) {
     act('c', { k: 'raise', to: 3 })
     act('a', { k: 'call' })
-    act('b', { k: 'call', c: [0, 1, 0] })
+    act('b', { k: 'call' })
     E.nextCard(t)
+    room.take('b', { t: 'swap', with: 'pot', k: 1 })
     act('a', { k: 'raise', to: 7 })
-    act('b', { k: 'call', c: [0, 1, 0] })
+    act('b', { k: 'call' })
+    room.take('c', { t: 'swap', with: 'b', k: 2 })
     act('c', { k: 'raise', to: 294 })
     return { room, token: 'b', id: 'b' }
   }
   act('b', { k: 'raise', to: 4 })
-  act('c', { k: 'call', c: [0, 1, 0] })
+  act('c', { k: 'call' })
   act('a', { k: 'call' })
   E.nextCard(t)
+  room.take('c', { t: 'swap', with: 'pot', k: 1 })
   act('c', { k: 'raise', to: 287 })
   act('a', { k: 'call' })
   room.take('b', { t: 'swap', with: 'pot', k: 1 })
@@ -49,8 +52,8 @@ export function paidHeapRoom(seed: 5529 | 28824) {
 }
 
 // Round 1, hand 3970 of the 20,000-hand seed. p775 has just changed a black.
-// The old legacy last-resort swap leaves two paid amounts without a complete
-// decomposition, so the apparent remaining 18 whites cannot form a loose quote.
+// The older greedy split left two paid amounts unallocated. The current
+// complete solver uses the jointly fitting actual chips before quoting.
 export function capturedRoundOne(afterBlack = true) {
   const room = roomWith([4, 8, 20], [4, 8, 20], [4, 8, 20])
   const t = room.t

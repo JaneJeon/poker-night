@@ -3,6 +3,7 @@ import { Hub, type Connection } from '../src/hub.ts'
 import { openRedis as openStore } from '../src/redis.ts'
 import { Room } from '../src/room.ts'
 import { roomWith } from './exchange-fixture.ts'
+import { returnRequest } from './return-proof.ts'
 import { closeEverything, openRedis, type Redis } from './table.ts'
 
 function quote(from: string, who: string, seq: number, i: string) {
@@ -145,7 +146,7 @@ test('a replacement occupant cannot pay for a discarded player’s quoted exchan
   const room = fresh()
   const a = quote('0', '1', 0, 'quote-a')
   expect(room.take('0', a)).toBe(true)
-  room.take('0', { t: 'notme', i: 'give-back' })
+  room.take('0', { ...returnRequest(room, '0', 'notme', '0'), i: 'give-back' })
   room.take('0', { t: 'sit', name: 'Replacement', i: 'new-seat' })
   const newOwner = room.playerOf['0']
   expect(newOwner).not.toBe('0')

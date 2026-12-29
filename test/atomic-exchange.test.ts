@@ -250,8 +250,8 @@ test('exchange.bet-spot-only-as-last-resort: a quote cannot consume a paid bet',
   E.swap(t, a, 2, me)
   E.swap(t, b, 2, me)
   expect(h.pot).toEqual([0, 0, 11])
-  expect(E.changer(t, me, 1)).toMatchObject({ who: 'pot', fromBets: true })
-  expect(E.view(t, me, () => true).changes[1]?.canQuote).toBe(false)
+  expect(E.changer(t, me, 1)).toBeNull()
+  expect(E.view(t, me, () => true).changes[1]).toBeNull()
   const saved = room.text()
   const quote = {
     t: 'exchange',
@@ -303,4 +303,16 @@ test('exchange.bet-spot-only-as-last-resort: a bet-funded quote preserves both p
   expect(room.take(me, { ...quote, fromBets: true })).toBe(true)
   expect(h.seats.map(s => s.bet)).toEqual(bets)
   expect(h.pot).toEqual([0, 1, 13])
+  const paid = E.splitBets(h)
+  expect(paid.complete).toBe(true)
+  expect(paid.left).toEqual([0, 0, 3])
+  expect(paid.side[a] === undefined || E.worth(paid.side[a])).toBe(10)
+  expect(paid.side[b] === undefined || E.worth(paid.side[b])).toBe(10)
+  expect([paid.side[a], paid.side[b]].sort()).toEqual([
+    [0, 0, 10],
+    [0, 1, 0]
+  ])
+  expect(h.seats.map(s => s.put)).toEqual(
+    h.seats.map(s => paid.side[s.id] ?? E.NONE)
+  )
 })

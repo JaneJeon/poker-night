@@ -246,7 +246,17 @@ act({ k: 'call' })
 while (E.playing(t)) {
   if (t.hand!.due) E.nextCard(t)
   else {
-    const o = E.options(t, turn())!
+    const id = turn()
+    const o = E.options(t, id)!
+    // Make the real exchanges needed to call before the last card or result.
+    // Do not take change from the other bets just to finish this fixture.
+    if (!o.check) {
+      let payment = E.owes(t, id)!
+      while (!payment.c && payment.change) {
+        E.swap(t, id, payment.change.k, payment.change.who)
+        payment = E.owes(t, id)!
+      }
+    }
     act(
       o.check && o.max && t.hand!.street === 3
         ? { k: 'raise', to: Math.min(o.max, 30) }

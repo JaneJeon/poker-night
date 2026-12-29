@@ -7,6 +7,7 @@ import {
   owes,
   player,
   rank,
+  raiseCanBeCalled,
   type Change,
   type Move,
   type Rng,
@@ -150,19 +151,21 @@ export function carry(
   const { has } = player(t, id)
   const black = h.street > 1
   if (move.k === 'raise') {
-    for (let to = move.to; to >= o.min; to--) {
+    for (let to = Math.min(move.to, o.max); to >= o.min; to--) {
       const n = to - h.seats[h.turn].bet
       const c = exact(has, n, black)
       const change = needs(t, id, n, black)
-      if (c || change) return { move: c ? { k: 'raise', to, c } : move, change }
+      if (c && raiseCanBeCalled(t, id, c))
+        return { move: { k: 'raise', to, c }, change: null }
+      if (change) return { move, change }
     }
     move = { k: o.check ? 'check' : 'call' }
   }
-  return {
-    move,
-    change:
-      move.k === 'call'
-        ? (needs(t, id, o.call, black) ?? owes(t, id)!.change)
-        : null
+  if (move.k === 'call') {
+    const pay = owes(t, id)!
+    const change = needs(t, id, o.call, black) ?? pay.change
+    if (!pay.c && !change) return { move: { k: 'fold' }, change: null }
+    return { move, change }
   }
+  return { move, change: null }
 }

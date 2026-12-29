@@ -34,8 +34,15 @@ export type InRoom =
   | ({ t: 'skip'; id: string } & When)
   | { t: 'sit'; name: string }
   | { t: 'claim'; id: string }
-  | { t: 'notme' }
-  | { t: 'remove'; id: string }
+  | { t: 'notme'; roomRevision?: number; from?: string }
+  | {
+      t: 'remove'
+      id: string
+      roomRevision?: number
+      from?: string
+      awaySince?: number
+      awayObservedAt?: number
+    }
   | { t: 'leave' }
 
 /** Why something that was said doesn't count. Null if it does. */
@@ -85,6 +92,8 @@ export interface AtTheDoor {
   is: 'door'
   people: { id: string; name: string; here: boolean }[]
   full: boolean
+  /** Whether the case can supply a new person without spending saved claims. */
+  newBuyIn?: boolean
   /** The place this browser had until another one took it. */
   was: string | null
 }

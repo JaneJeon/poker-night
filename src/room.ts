@@ -10,10 +10,18 @@ import {
   transferAtGeneration,
   type StackTransfer
 } from './room-stacks.ts'
+import * as dealing from './room-dealing.ts'
+import {
+  checkReturn,
+  returnProofView,
+  returnSeat,
+  freeSeat,
+  type AwayWitness
+} from './return-proof.ts'
 
 const SEALED_AFTER = 6 * 3600_000
 const SKIPPED_AFTER = 4_000
-const SILENT_AFTER = 10_000 // browsers say hello every four seconds
+export const SILENT_AFTER = 10_000 // browsers say hello every four seconds
 const LONGEST_NAME = 14
 const CHANGES_THE_HAND = ['deal', 'pick', 'act', 'skip']
 
@@ -53,6 +61,7 @@ export class Room {
   v = 0
   // A legacy room serializer drops this top-level field, even when the denomination totals happen to agree.
   stackGeneration = 0
+  returningAway?: AwayWitness
   heard: Heard = {}
   now: number
 
@@ -102,13 +111,15 @@ export class Room {
     )
   }
 
-  private lastSeen(player: string) {
+  lastSeen(player: string) {
     return Math.max(0, ...this.connectionsOf(player).map(([, at]) => at))
   }
 
   // Changes whenever somebody comes or goes.
   presence() {
-    return this.t.players.map(p => Number(this.online(p.id))).join('')
+    return this.t.players
+      .map(p => (this.online(p.id) ? 'here' : String(this.lastSeen(p.id))))
+      .join(',')
   }
 
   waitingFor() {
@@ -136,40 +147,14 @@ export class Room {
     ]) as Record<string, number>
   }
 
-  private canPlay(p: E.Player) {
-    return p.chips > 0 && this.online(p.id)
-  }
-
-  // Whoever has the deck: the dealer of the hand, or between hands the last winner. If they can't play, it's the next person clockwise.
   keeper(): string | null {
-    const { players, dealer } = this.t
-    if (E.playing(this.t)) return dealer
-    const from = Math.max(
-      0,
-      players.findIndex(p => p.id === dealer)
-    )
-    const clockwise = [...players.slice(from), ...players.slice(0, from)]
-    const keeper = clockwise.find(p => this.canPlay(p)) ?? clockwise[0]
-    return keeper?.id ?? null
+    return dealing.keeper(this)
   }
-
   mayStart(me: string) {
     return me === this.keeper()
   }
-
   mayDeal(me: string) {
-    const hand = this.t.hand
-    if (!hand || hand.over)
-      return (
-        this.mayStart(me) &&
-        this.t.players.filter(p => this.canPlay(p)).length > 1
-      )
-    if (!hand.due) return false
-    // The same person deals every card, even after folding. If they're gone, anyone in the hand can.
-    return (
-      me === this.t.dealer ||
-      (!this.online(this.t.dealer!) && hand.seats.some(s => s.id === me))
-    )
+    return dealing.mayDeal(this, me)
   }
 
   // ---- what one person may see
@@ -198,6 +183,13 @@ export class Room {
     return {
       ...table,
       stackGeneration: this.stackGeneration,
+      ...returnProofView(this),
+      ...(me
+        ? {}
+        : {
+            newBuyIn:
+              this.t.players.length < E.MAX_PLAYERS && !!E.seatMix(this.t)
+          }),
       hand: this.withoutUnseen(table.hand, token),
       dealer: this.keeper(),
       me,
@@ -205,7 +197,7 @@ export class Room {
       got: this.lastRequestOf[token] ?? null,
       exchangeSeq: me ? (this.t.exchanges?.[me]?.seq ?? 0) : undefined,
       skipIn, // from now, so no clock has to be right
-      deal: !!me && this.mayDeal(me),
+      ...dealing.dealNotice(this, me),
       needed: !!me && E.needed(this.t, me)
     }
   }
@@ -271,12 +263,15 @@ export class Room {
 
   // Says whether anything changed.
   take(token: string, message: Message) {
+    this.returningAway = undefined
     const me = this.playerOf[token]
     const exchange = receipts.exchangeIntent(this.t, me, message)
     if (exchange === null) return false
     if (!exchange && message.i && this.lastRequestOf[token] === message.i)
       return false
     if (this.sealed) throw new E.Nope('sealed')
+    if (message.t === 'remove' || message.t === 'notme')
+      checkReturn(this, message, me)
     if (message.t === 'sit' && !me) this.sit(token, message.name)
     else if (message.t === 'claim' && !me) this.claim(token, message.id)
     else if (!me) throw new E.Nope('seat')
@@ -300,7 +295,12 @@ export class Room {
     if (!name) throw new E.Nope('name')
     if (this.t.players.some(p => p.name === name)) throw new E.Nope('taken')
     const player = newId()
-    E.sit(this.t, player, name)
+    E.sit(
+      this.t,
+      player,
+      name,
+      this.t.players.filter(p => this.online(p.id)).map(p => p.id)
+    )
     this.playerOf[token] = player
   }
 
@@ -323,7 +323,14 @@ export class Room {
     switch (m.t) {
       case 'deal':
         this.mustBeCurrent(m, 'v', t.v)
-        if (!this.mayDeal(me)) throw new E.Nope('wait')
+        if (!this.mayDeal(me))
+          throw new E.Nope(
+            !E.playing(t) &&
+              this.mayStart(me) &&
+              dealing.funded(this).length > 1
+              ? 'change'
+              : 'wait'
+          )
         return this.deal()
       case 'pick':
         this.mustBeCurrent(m, 'no', t.hand?.no)
@@ -357,9 +364,9 @@ export class Room {
       case 'leave':
         return this.foldAndGo(me)
       case 'notme':
-        return this.giveBack(token, me)
+        return returnSeat(this, token, me)
       case 'remove':
-        return this.free(m.id)
+        return freeSeat(this, String(m.id), Number(m.awayObservedAt))
       default:
         throw new E.Nope('bad')
     }
@@ -372,28 +379,8 @@ export class Room {
 
   private deal() {
     if (E.playing(this.t)) return E.nextCard(this.t)
-    const players = this.t.players.filter(p => this.canPlay(p)).map(p => p.id)
+    const players = dealing.funded(this)
     E.deal(this.t, randomBelow, this.now, this.keeper(), players)
-  }
-
-  // The wrong person took this place, or the name came out wrong. Once it has been played from, it waits for its owner.
-  private giveBack(token: string, player: string) {
-    const { name, chips, lent } = E.player(this.t, player)
-    const played =
-      chips !== E.STACK ||
-      !!lent ||
-      !!this.t.hand?.seats.some(s => s.id === player)
-    delete this.playerOf[token]
-    if (played) return
-    E.leave(this.t, player)
-    this.t.putAway = this.t.putAway.filter(p => p.name !== name)
-  }
-
-  // Only when somebody new needs it. Until then the chips of whoever is away stay where they are.
-  private free(player: string) {
-    const needed = this.t.players.length === E.MAX_PLAYERS
-    if (!needed || this.online(player)) throw new E.Nope('taken')
-    E.leave(this.t, player)
   }
 
   // Going without folding needs no message: the connection ends, and that is all the others see.
@@ -451,7 +438,14 @@ export class Room {
     const { players } = this.t
     const full = players.length === E.MAX_PLAYERS
     const taken = players.some(p => p.name === name)
-    if (this.sealed || this.playerOf[token] || full || taken) return false
+    if (
+      this.sealed ||
+      this.playerOf[token] ||
+      full ||
+      taken ||
+      !E.seatMix(this.t, name)
+    )
+      return false
     this.sit(token, name)
     return true
   }

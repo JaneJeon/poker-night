@@ -39,7 +39,7 @@ The deck has one state of its own: top card loose means its holder can deal now.
 
 ## Chips
 
-Black is 50, red is 10, white is 1. A colour stands in stacks of ten at most, each stack in its own fixed spot. As carried or moving chips land, the number by that place counts them. While a chip is on its way, a fresh drawing of the table still shows it only where it is moving.
+Black is 50, red is 10, white is 1. The case contains forty black, forty red and eighty white chips for a room. No other chips come out of it. A colour stands in stacks of ten at most, each stack in its own fixed spot. As carried or moving chips land, the number by that place counts them. While a chip is on its way, a fresh drawing of the table still shows it only where it is moving.
 
 | Place | What it means | Whose |
 |---|---|---|
@@ -53,7 +53,7 @@ Black is 50, red is 10, white is 1. A colour stands in stacks of ten at most, ea
 
 The other people see less of your unsaid chips than you do: for them, what is in your fingers or on your cloth shows as lifted on your own stacks. So your stacks' number and theirs for you can differ, and each is right for the screen it is on. Two people can lift chips at once, and the others can see both. When a person puts them down or is no longer there, their stacks lie flat again.
 
-A change with the loose heap leaves the chips on every paid bet spot where they are. If the paid chips cannot all be counted out, the rest cannot be offered as loose change.
+A change with the loose heap leaves the chips on every paid bet spot where they are. A later bet keeps those paid chips where they were. If a last-resort exchange uses a paid spot, the chips come from that actual spot and the equal-value replacement lies there. If the paid chips cannot all be counted out, the rest cannot be offered as loose change.
 
 These are all the moves there are. Anything else is a fault.
 
@@ -63,15 +63,17 @@ These are all the moves there are. Anything else is a fault.
 | Stacks to fingers | The owner touches their own stack, any time |
 | Fingers to the stack they came from | Let go where nothing takes them, or over your own stacks |
 | Fingers to cloth, cloth to fingers | Only on your turn, only chips that may be bet now |
-| Cloth, fingers or stacks to bet spot | You say a bet: the button, or putting the chips on your bet spot or the heap. Only on your turn, only an amount the rules allow |
+| Cloth, fingers or stacks to bet spot | You say a bet: the button, or putting the chips on your bet spot or the heap. Only on your turn, only an amount the rules allow. A proposed amount must leave the others a supported way to call using real chips and exchanges. |
 | Fingers to another person's stacks, and equal worth back from there | An exchange. Any time. Both halves at once |
 | Fingers to the heap, and equal worth back from it | An exchange, when it is not your turn. On your turn chips put on the heap are a bet and go to your bet spot. If your hand already offered an exchange there, it remains that same offer until you move away, as long as it can still be made. If an offer can no longer be kept, the chips go back. |
-| Fingers to the outline of someone who is out of chips | Lending |
+| Fingers to the outline of someone who is out of chips | Lending, when the requested chips do not take away an already available reply to an accepted bet |
 | Stacks to heap | The ante, when the dealer says "Next hand" |
 | Bet spot to heap | When the next card is dealt, or the last bet is answered |
-| Bet spot to its owner's stacks | Chips nobody matched, as soon as that round of betting is over |
+
+An older hand can still owe a call that was accepted before the current price check. If the last full matched call cannot be made by ordinary exchange or payment, collect all other matched paid spots at acceptance, exchange with that actual heap, pay the exact call into the owner’s prior spot, and then collect it. An optional new price cannot rely on this recovery.
+| Bet spot to its owner's stacks | Chips nobody matched, as soon as that round of betting is over. If the owner's bet needs change first, exchange its chips with the loose heap, then a private stack, then another paid spot only as a last resort. Each exchange is equal and happens before the chips are returned. If nobody can change the chip, the owner may receive more and give the difference back to their bet spot with their own chips. When neither can work, only the other fully matched spots needed to make change may join the loose heap early, after betting has ended. The unmatched owner still receives the actual chips from their own spot. In an older depleted room, if even that cannot work and the same sole winner is entitled to the refund and award, count the two amounts from the real chips together and show their separate final places. No source-specific movement can be claimed. Only the award is the won heap. |
 | Heap to won heap | At the end, after the hands can be read |
-| Won heap to its owner's stacks | The winner touches it, or the next deal. Pulling a chip off the heap takes that chip along, and the rest goes into the stacks. Everyone sees the new place of the chips, also after coming back. |
+| Won heap to its owner's stacks | The winner touches it, the next deal, or a finished hand is put away when a participant’s place is freed. When a seat return would leave too few small chips to count out change, the affected winner’s heap is collected first and then their stack makes change. Pulling a chip off the heap takes that chip along, and the rest goes into the stacks. Everyone sees the new place of the chips, also after coming back. |
 | Stacks to case | A place is freed, or the room is sealed |
 
 Never: taken from the middle of a stack. Moved by anyone but the owner. Left lying in the heap as this round's bet. Exchanged with a bet spot while the heap or another person could make the change. A stack moving over because its neighbour emptied.
@@ -101,7 +103,7 @@ An unsaid move that physically takes up or puts down a thing can be heard. A bet
 | Deck to open, deck to hidden | One card each per round, by the dealer's press |
 | Hidden to open | Everyone at once at the end, or when nobody can bet any more |
 | Anything of yours to folded | You say "Fold", or throw your cards in |
-| Everything to the deck | The next deal |
+| Everything to the deck | The next deal, or a finished hand is put away when a participant’s place is freed |
 
 Never: turned twice for one act. Reordered. Lifted during play for any reason but being held. Shown to others before it is said.
 
@@ -123,6 +125,8 @@ At home there is a case, a table and a piece of paper. The app has the same thre
 | **Paper** | One line per person: took 300, lent or borrowed, has now, or "got up with 420" if their chips were put back. Up or down is has, plus lent, less 300 |
 | **Person** | A name on the room's paper. A device only remembers which name is you |
 | **Place** | One of four sides of the table. It holds one person's chips and cards, and is theirs until it is freed or the room is sealed |
+
+A free place and spare chips are two different things. Before someone new sits down, the case must hold their 300 as well as the amounts written down for people who have got up. The case may give a different mix of the same worth if the usual mix cannot be counted out or would leave the table unable to play. A person coming back gets their saved amount, using their saved mix where possible.
 
 Three things are always true in an open room.
 
@@ -149,11 +153,15 @@ If the connection breaks while you are considering an exchange, the chips you ar
 | Come back, on any device ("That's me") | Your own. During a hand, hidden cards show only in the browser they were dealt to | As they lie | Nothing |
 | Lend, to someone with no chips | | From your stacks to their outline. Never handed back during play | Both lines: lent, borrowed |
 | Lose everything | Stays yours, with the outline of a stack | | Your line shows it |
-| Free the place of someone not here (anyone at the table, while that person holds no cards) | Free | Small ones exchanged first, then all to the case | Their line: got up with 420 |
+| Free the place of someone not here (anyone at the table, while that person holds no cards) | Free | Small ones exchanged where possible, then all to the case | Their line: got up with 420 |
 | Come back after your place was freed | A free one | 420 from the case | The same line goes on |
 | Someone else sits where a person sat before | Theirs | 300 from the case | A new line. Never the old one |
 | The last person leaves | All stay | Stay | Nothing |
 | The room is sealed | Nobody's any more | An unfinished hand is given back first. Then every chip is counted and goes to the case | Borrowing is settled, each line gets its final up or down, the lines add up to zero, and nothing on it can change again |
+
+When someone who was dealt into the finished hand has their place freed, that hand is put away first. The cards return to the deck and the won heaps go to their owners’ stacks. If the departing person was not dealt into the hand, the cards and result stay where they lie. Only a winner whose heap is needed to make change has it collected.
+
+Freeing exchanges small chips for big ones with other people’s stacks first. The loose heap may make change if all paid bets keep the same chips. Before returning a seat during a hand, compare the small-chip value and white count with the ordinary buy-in reserve (100 in small chips and 20 whites for each remaining seat). If the return after visible exchanges would worsen either shortage, wait until the hand ends. The person keeps their place and chips, and someone must ask again after the hand. The request must come from the current room view and person. Free also requires the observed absence of the same target. An old page must be refreshed before asking to free or give back a place. After a finished hand, collect an affected winner’s heap and exchange with their stack if that would help restore the reserve. The original award stays on the record. Any small chips left go back into the case with the rest. A saved room can still lack actual change for the next ante. The dealer cannot start that hand, and the notice says change is needed. Seats, chips and saved claims remain.
 
 Never: a second 300 in one room. Chips or a line passed on to another person. Anything carried from one room into another. A paper that does not add up. A sealed room that changes.
 

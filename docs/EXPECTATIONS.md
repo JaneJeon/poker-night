@@ -31,7 +31,7 @@ True at every moment, on every screen.
 | `stack.keeps-its-spot` | A stack that grows, shrinks or empties never makes another stack move. | both | |
 | `stack.ten-at-most` | No stack is higher than ten chips, so a full stack reads as ten at a glance. | both | D |
 | `stack.none-covered` | Every stack shows its top chip whole, and no stack, card, word or number lies over it. | both | D |
-| `stack.remade-only-at-deal` | Stacks are levelled and winnings stacked only at the deal or when the owner touches a won heap, never at another time. | both | D |
+| `stack.remade-only-at-deal` | Stacks are levelled and winnings stacked at the deal, when the owner touches a won heap, or during the collection required to return a seat. | both | D |
 | `card.order-kept` | Cards lie left to right in the order they came, and the app never reorders them. | both | |
 | `card.turns-once` | A card turns over at most once for one act. | both | |
 | `card.face-after-landing` | A card that travels shows its back until it has landed. | both | |
@@ -87,7 +87,8 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 | `room.four-places` | A room has four places and never seats a fifth person. | both | |
 | `room.full-says-so` | At the door of a full room you are told the table is full and who sits there, and you see nothing of the game. | both | D |
 | `place.free-is-an-outline` | Until the first hand is dealt, each free place shows the outline of the chips that will stand there. | both | |
-| `place.sit-brings-300` | Sitting down in a free place brings 4 black, 8 red and 20 white from the case to it, and you see them arrive. | both | |
+| `place.sit-brings-300` | Sitting down in a free place brings 300 from the case to it, using the normal 4 black, 8 red and 20 white where available, and you see them arrive. | both | |
+| `place.case-reserves-returns` | A new person can sit only if the case can supply their 300 and every saved amount, in actual denominations. If it cannot, the door says so. | both | |
 | `place.sit-mid-hand-waits` | Someone who sits down during a hand gets cards from the next deal, and the running hand is not changed. | both | D |
 | `place.no-second-helping` | Nobody gets a second 300 from the case in one room. | both | |
 | `place.take-back-when-not-here` | At the door, a place whose person is not here, or which this browser held before another device took it, can be sat in under its name ("That's me"), with everything that lies there. | both | |
@@ -294,7 +295,7 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 | `end.hand-is-named` | The name of each shown hand stands by its lifted cards. | both | |
 | `end.read-before-chips` | No chip of the pile moves until the hands lie lifted and named. | both | |
 | `end.pile-goes-whole` | The very chips of the pile go to the winner's place as one heap. | both | |
-| `end.won-stays-a-heap` | The won heap lies beside the winner's stacks with "Won 136" on it until the next deal, and the winner's own stacks and their number are unchanged. | both | |
+| `end.won-stays-a-heap` | The won heap lies beside the winner's stacks with "Won 136" on it until the next deal or collection, and the winner's own stacks and their number are unchanged. | both | |
 | `end.won-heap-can-be-stacked` | The winner touching the won heap stacks it onto their stacks. A chip they pull off it comes along in their fingers. Everyone sees the stacks, also after coming back. The same "Won" word stays by the winner's place until the next deal. | both | D |
 | `end.split-is-several-heaps` | When more than one person takes part of the pile, each gets their own heap with their own "Won". | both | D |
 | `end.folded-stays` | Folded cards and the word by them stay until the next deal. | both | |
@@ -329,7 +330,11 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 | `away.mid-hand` | When the table waits for someone not here, the others can go on without them with two taps. | both | |
 | `away.deck-moves-on` | If the person not here has the deck, between hands it lies with the next person clockwise, and during a hand anyone still in can deal. | both | |
 | `free.at-their-place` | Freeing a place is offered at the place of someone who is not here, to anyone at the table, only while that person holds no cards. | both | D |
-| `free.chips-to-case` | Freeing exchanges that person's small chips for big ones with the others, both halves seen, and then their stacks go to the case. | both | |
+| `free.chips-to-case` | Freeing exchanges that person’s small chips for big ones where possible, from other people’s stacks first and then the loose heap, both halves seen. Paid bets retain their colours and counts. Their remaining stacks go to the case. | both | |
+| `free.late-keeps-won-heap` | If the freed person was not dealt into the finished hand, the other people’s won heaps stay where they lie unless needed to make change. Only an affected winner’s heap is collected, before an equal exchange from their stack. The original award stays by the winner while the cards remain. | both | |
+| `free.retiring-hand-collects` | If the freed person was dealt into a finished hand, the cards go back to the deck and all won heaps go to their owners’ stacks before the exchange. | both | |
+| `free.wait-for-change` | During a hand, Free and Not me wait only when ordinary visible exchanges would still leave a worse shortage of 100 in small-chip value or 20 whites per remaining seat. The person keeps their place, chips, paper and access. The attempted action says why. After the hand someone must ask again. | both | D |
+| `free.fresh-request` | Free and Not me require the current room view and the same occupant. Free also checks the target’s current recorded absence. A lost reply never queues another return. An old page must refresh and choose again. | both | D |
 | `free.line-stays` | After a place is freed, that person's line is still on the paper, with what they got up with. | both | D |
 | `free.back-with-what-they-had` | Someone whose place was freed and who sits down again gets what they got up with, and their line goes on. | both | D |
 | `free.newcomer-is-new` | Someone who sits where another person sat gets their own name, their own line and 300, and nothing of the other's. | both | D |

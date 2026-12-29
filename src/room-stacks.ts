@@ -22,7 +22,13 @@ export function restoreStackGeneration(
   )
     return generation
   for (const p of t.players) delete p.columns
-  if (t.hand?.did) delete t.hand.did.source
+  if (t.hand?.did) {
+    delete t.hand.did.source
+    if (t.hand.did.closing) {
+      delete t.hand.did.closing.exchange.source
+      delete t.hand.did.closing.paymentSource
+    }
+  }
   return version
 }
 

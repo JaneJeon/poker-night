@@ -210,10 +210,29 @@ export class Phone {
   }
 
   // Waits for the answer: 'done', or why not.
-  async ask(message: object) {
+  async ask(
+    message: { t: string; id?: string; roomRevision?: number } & Record<
+      string,
+      unknown
+    >
+  ) {
     const i = `${++this.asked}`
     const refused = this.refusals.length
-    this.say({ ...message, i })
+    const proof =
+      (message.t === 'remove' || message.t === 'notme') &&
+      !('roomRevision' in message)
+        ? {
+            roomRevision: this.table.roomRevision,
+            from: this.me,
+            ...(message.t === 'remove'
+              ? {
+                  awaySince: this.table.returnAway?.[message.id!] ?? 0,
+                  awayObservedAt: this.table.returnObservedAt
+                }
+              : {})
+          }
+        : {}
+    this.say({ ...message, ...proof, i })
     const answered = () =>
       this.table.got === i || this.refusals.length > refused
     await until(answered, `no answer to ${JSON.stringify(message)}`)

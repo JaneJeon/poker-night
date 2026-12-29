@@ -95,7 +95,10 @@ export class Hub {
     for (let attempt = 0; attempt < GIVE_UP_AFTER; attempt++) {
       const room = await this.look(id)
       if (!room || !edit(room)) return room
-      if (await this.store.save(id, room.v, room.text())) {
+      const saved = room.returningAway
+        ? await this.store.save(id, room.v, room.text(), room.returningAway)
+        : await this.store.save(id, room.v, room.text())
+      if (saved) {
         room.v++
         this.tellAll(id, room)
         return room

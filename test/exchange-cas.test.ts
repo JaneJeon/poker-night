@@ -168,6 +168,9 @@ test.each([1, 2])(
       const { room, id, token } = paidHeapRoom(5529)
       const h = room.t.hand!
       const before = E.splitBets(h)
+      const seq = room.t.exchanges?.[id]?.seq ?? 0
+      expect(room.view(token)).toMatchObject({ exchangeSeq: seq })
+      expect(seq).toBe(1)
       expect(await store.save(key, 0, room.text())).toBe(true)
       let attempts = 0
       let intervening = ''
@@ -188,7 +191,7 @@ test.each([1, 2])(
       const quote = {
         t: 'exchange',
         from: id,
-        seq: 0,
+        seq,
         with: 'pot',
         c: [0, 0, 10],
         back: [0, 1, 0],
@@ -205,7 +208,7 @@ test.each([1, 2])(
           side: before.side,
           complete: true
         })
-        expect(accepted.t.exchanges?.[id]).toEqual({ seq: 1, id: 'heap' })
+        expect(accepted.t.exchanges?.[id]).toEqual({ seq: seq + 1, id: 'heap' })
         expect(accepted.t.news).toMatchObject({
           n: room.t.news!.n + 2,
           c: quote.c,
