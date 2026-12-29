@@ -40,7 +40,7 @@ ul,ol{list-style:none}a{color:inherit;text-underline-offset:4px}
 @keyframes spin{from{transform:rotate(-150deg)}}
 .stock,.put,.bet,.more{display:flex;align-items:flex-end}.stock>*,.bet>*,.more>*{position:relative;flex:none}
 .stock{--w:var(--rw,26px);gap:1px;height:calc(var(--w)*(.7 + .084*9))}.stock>*{display:flex;align-items:flex-end;gap:1px}.stock>*+*,.stock>span>*+*{margin-left:calc(var(--w)*var(--over,0)*-1)}
-.deep{display:grid!important;grid-template-columns:auto 1fr;align-items:end}.deep>[data-k=w]{grid-area:1/1/2/3;z-index:1;margin-left:0!important}.deep>[data-k=k]{grid-column:1}.deep>:is([data-k=k],[data-k=r]){grid-row:1;translate:0 calc(var(--w)*-.4)}.deep>[data-k=r]{grid-column:2}
+.deep{display:grid!important;grid-template-columns:auto 1fr;align-items:end}.deep>[data-k=w]{grid-area:1/1/2/3;z-index:1;margin-left:0!important}.deep>[data-k=k]{grid-column:1}.deep>:is([data-k=k],[data-k=r]){grid-row:1;translate:0 calc(var(--w)*-.3)}.deep>[data-k=r]{grid-column:2}
 /* a number lies beside the chips it counts */
 .cnt{font-style:normal;font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1}
 /* a stack takes the room it stands in */
@@ -239,7 +239,7 @@ dialog{margin:auto}dialog.trade{position:fixed;inset:auto 20px 100px auto;margin
 .cloth:not(.door){grid-template:minmax(0,1.06fr) minmax(0,.94fr) auto auto/minmax(0,1fr) minmax(0,1.2fr) minmax(0,1fr)}
 .rival .id{display:flex;position:relative;width:max-content;margin-inline:auto}.nm{display:contents}.who{grid-area:1/1;display:block;padding-left:0}.rival .by{position:absolute;left:calc(100% + 10px)}.rivals{display:contents}.patch{padding:12px 24px}.id{height:32px;gap:10px}.who h2{font-size:calc(var(--f)*1.02);line-height:31px;max-width:12em}.did{font-size:var(--f)}.word,.cnt.sum1{line-height:1.2}
 .rival{grid-area:1/1/3/2;grid-template:auto auto 62px/auto;row-gap:10px;align-content:end;justify-content:center;justify-items:center;padding-bottom:4px;--cw:min((100cqh - 196px)*.71,25cqw,8.4vw,126px);--bk:calc(var(--cw)*.13);--gap:0px}.id{justify-content:center}.who .deck{left:auto;right:calc(100% + 18px);bottom:0;width:calc(var(--cw)*.62)}:is(.n2,.n3) .rival:nth-child(1) .deck{right:auto;left:calc(100% + 18px)}
-.n2 .rival:nth-child(2),.n3 .rival:nth-child(3){grid-area:1/3/3/4}.own{gap:9px;width:calc(var(--rw)*5.2);margin-top:4px}.own>*{flex:none}.deep>:is([data-k=k],[data-k=r]){translate:0 calc(var(--w)*-.3)}
+.n2 .rival:nth-child(2),.n3 .rival:nth-child(3){grid-area:1/3/3/4}.own{gap:9px;width:calc(var(--rw)*5.2);margin-top:4px}.own>*{flex:none}
 .rival .hand{grid-area:2/1;min-height:calc(var(--cw)*1.4)}.rival .hand .cards{--st:min(var(--cw)*.55,(100cqw - var(--cw)*1.45)/3)}.rival .hand .open{--st:min(var(--cw)*.55,(100cqw - var(--cw))/6)}
 .won,.me .won{--w:calc(var(--rw)*.86);flex-direction:row-reverse;gap:8px;width:auto}.won .heap,.me .won .heap{grid-area:auto;width:calc(var(--w)*2.9);height:calc(var(--w)*1.7)}.won .word{line-height:1.2}.rival .hand{align-self:auto}.rival .lane{grid-area:3/1;align-self:start;justify-content:center;align-items:center;height:56px;gap:12px}.rival .put{flex-direction:row;align-items:center;justify-content:center;gap:12px}.by .word{font-size:var(--f)}
 /* across from you: their cards on the middle line with their bet under them, on its way to the pot, and their chips beside them */
