@@ -72,6 +72,7 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 | `title.is-their-case` | The title shows the family's own open case, with "Make a room", single player, and each room this device still has a place in. | both | |
 | `title.case-can-be-touched` | A chip lifted out of the case comes with the hand and drops back when let go. | both | |
 | `title.lists-your-rooms` | A room this device has a place in stands on the title with the names at it, and one tap brings you back to your place. | both | D |
+| `title.lists-room-results` | A room that has ended stands apart from rooms to return to, and one tap shows how it ended. A temporary loss of connection leaves the known rooms and results on the title. | both | D |
 | `language.before-sitting` | The title and the door can be read in Korean or English before you have a name or a place, starting in the browser's language. | both | D |
 | `language.only-your-screen` | Changing the language changes your screen and nobody else's. | both | |
 | `name.asked-once` | Your name is asked once, when you first make or sit in a room, and this device remembers it. | both | D |

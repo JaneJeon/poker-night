@@ -11,6 +11,7 @@ import { AGAIN, LEASE, holdingKey, lookingKey, keyOf, moment, isCurrent, isEmpty
 import { gives, planExchange, exchangeChoices, type ExchangeIntent } from './exchange.ts'
 import { open as playAlone } from './solo.ts'
 import { readGrip } from './grip.ts'
+import { reconcileRoomHistory, type KnownRoom } from './room-history.ts'
 
 import { addStacks, checkedSource, chooseExchangeStacks, chooseStacks, countAt, packed, removeStacks, recipientAvoid, sourceFor, stackLayout, type StackLayout } from './stack-layout.ts'
 
@@ -32,7 +33,7 @@ export function client() {
   keep.set(slot, token)
   if (!as0) doc.cookie = `me=${token};path=/;max-age=31536000;samesite=lax${location.protocol === 'https:' ? ';secure' : ''}`
   // The rooms this browser has sat in, the latest first: the key, who else was there, and when.
-  const rooms = (): { key: string; who: string[]; at: number; over?: boolean }[] => { try { return JSON.parse(keep.get('rooms' + as0) ?? '[]') } catch { return [] } }
+  const rooms = (): KnownRoom[] => { try { return JSON.parse(keep.get('rooms' + as0) ?? '[]') } catch { return [] } }
   let lang: 'en' | 'ko' = (query.get('lang') ?? keep.get('lang' + slot) ?? navigator.languages.find(l => /^(ko|en)/.test(l)) ?? 'en').startsWith('ko') ? 'ko' : 'en'
 
   // ------------------------------------------------------------------ words
@@ -635,14 +636,14 @@ export function client() {
   }
   // The title screen. What you most likely want comes first: the room you were in last.
   function title() {
-    // As many of the older rooms as there's room for, so that nothing lies below the edge.
+    // As many open rooms as there's room for, and a result even when the title has to scroll.
     const high = innerHeight - (innerWidth >= 800 && innerWidth > innerHeight ? 100 : 196 + innerWidth * 0.37) - (ui.err ? 34 : 0)
     const known = rooms(), most = Math.max(1, Math.min(4, Math.floor(high / 62) - 2)), name = (r: Any) => (r.who.length ? T.backTo(r.who.map(esc)) : T.backAlone)
     const back = known.filter(r => !r.over).slice(0, most).map(r => ['room', name(r), r.key]), all = [...back, ['fresh', T.fresh, ''], ['solo', T.solo, '']]
     // One that's over isn't a place to go back to. You can still look at how it ended.
-    const past = known.filter(r => r.over && r.who.length).slice(0, Math.max(0, Math.min(2, most - back.length)))
+    const past = known.filter(r => r.over).slice(0, Math.max(1, Math.min(2, most - back.length)))
     return `<main class="cloth door" style="--k:${all.length + past.length * 0.8 + (ui.err ? 0.5 : 0)}"><section class="case"><h1>${T.title}</h1><p class="langs">${tongues()}</p>${caseIllustration()}</section>
-      <section class="patch form"><p class="err" role="alert">${T[({ gone: 'noRoom', many: 'many', full: 'noMore', net: 'noNet' } as Any)[ui.err]] ?? ''}</p><div class="ways">${all.map(([act, label, arg], i) => btn(act, label, i ? 'no' : 'go', arg)).join('')}${past.map(r => btn('room', `${r.who.map(esc).join(', ')} · ${T.over}`, 'send', r.key)).join('')}</div></section></main>`
+      <section class="patch form"><p class="err" role="alert">${T[({ gone: 'noRoom', many: 'many', full: 'noMore', net: 'noNet' } as Any)[ui.err]] ?? ''}</p><div class="ways">${all.map(([act, label, arg], i) => btn(act, label, i ? 'no' : 'go', arg)).join('')}${past.map(r => btn('room', `${r.who.length ? r.who.map(esc).join(', ') + ' · ' : ''}${T.over}`, 'send', r.key)).join('')}</div></section></main>`
   }
   // A room that's over. How it ended, as plain text on the cloth, and one thing to press.
   const ended = () => `<main class="cloth sealed"><section class="patch"><p class="scores-heading"><span>${T.over}</span><span>${T.inAll}</span></p><ul class="scores">${[...S.sealed].sort((a: Any, b: Any) => b.net - a.net).map((l: Any) => `<li><span>${esc(l.name)}</span><b>${signed(l.net)}</b></li>`).join('')}</ul>
@@ -1370,20 +1371,21 @@ export function client() {
     draw()
   }
   // What has become of a room this browser knows.
-  function note(k: string, how: string) {
-    const was = keep.get('rooms' + as0), now = rooms().filter(r => how !== 'gone' || r.key !== k).map(r => (r.key === k ? { ...r, over: how === 'over' } : r))
+  function rememberSealed(k: string) {
+    const was = keep.get('rooms' + as0), now = rooms().map(r => r.key === k ? { ...r, over: true } : r)
     if (was && was !== JSON.stringify(now)) keep.set('rooms' + as0, JSON.stringify(now))
   }
   async function ask() {
-    const known = rooms().map(r => r.key), was = keep.get('rooms' + as0)
-    if (!known.length) return
-    const how: string[] = await fetch('/rooms/known', { method: 'POST', body: JSON.stringify(known) }).then(r => (r.ok ? r.json() : [])).catch(() => [])
-    how.forEach((x, i) => note(known[i], x))
+    const asked = rooms(), was = keep.get('rooms' + as0)
+    if (!asked.length) return
+    const how: unknown = await fetch('/rooms/known', { method: 'POST', body: JSON.stringify(asked.map(r => r.key)) }).then(r => (r.ok ? r.json() : null)).catch(() => null)
+    const now = reconcileRoomHistory(asked, rooms(), how)
+    if (now) keep.set('rooms' + as0, JSON.stringify(now))
     if (was !== keep.get('rooms' + as0) && !S && !key) draw()
   }
   function remember(m: Any) {
     if (!key) return
-    if (m.sealed) return note(key, 'over')
+    if (m.sealed) return rememberSealed(key)
     if (!m.me) { if (rooms().some(r => r.key === key)) keep.set('rooms' + as0, JSON.stringify(rooms().filter(r => r.key !== key))); return } // only rooms you have a place in
     const who = m.players.filter((p: Any) => p.id !== m.me).map((p: Any) => p.name), all = rooms(), old = all.find(r => r.key === key)
     if (old !== all[0] || !old || String(old.who) !== String(who) || Date.now() - old.at > 6e4) keep.set('rooms' + as0, JSON.stringify([{ key, who, at: Date.now() }, ...all.filter(r => r.key !== key)].slice(0, 12)))
@@ -1515,7 +1517,12 @@ export function client() {
     skip: (id: string) => (ui.skip === id ? tell({ t: 'skip', id, ...at() }) : soft('skip', id, 4000)), claim: (id: string) => tell({ t: 'claim', id }), ask(id: string) { ui.err = ''; ui.claim = id; draw() }, remove: (id: string) => tell({ t: 'remove', id }),
     who: (id: string) => soft('who', ui.who === id ? '' : id, 5000), hands() { ui.hands = !ui.hands; draw() }, again: () => tell({ t: 'again' }), other(on: string) { Object.assign(ui, { other: !!on, claim: '', err: '' }); draw() },
     sheet() { if (box.open) box.close(); else open('menu') },
-    lang(l: Any) { lang = l; keep.set('lang' + slot, l); draw(); if (box.open) box.innerHTML = sheet() },
+    lang(l: Any) {
+      lang = l; keep.set('lang' + slot, l)
+      const url = new URL(location.href)
+      if (url.searchParams.has('lang')) { url.searchParams.set('lang', l); history.replaceState(history.state, '', url) }
+      draw(); if (box.open) box.innerHTML = sheet()
+    },
     // The link is the room. A phone asks whom to send it to. Where it can't, the link is copied and the button says so.
     async invite() {
       const url = location.origin + '/t/' + key
@@ -2154,6 +2161,8 @@ export function client() {
   doc.addEventListener('submit', e => e.preventDefault()) // the button in the form has been pressed, also when it was the keyboard's own
   draw()
   connect()
+  addEventListener('storage', e => { if (!S && !key && !solo && (e.key === 'rooms' + as0 || e.key === null)) draw() })
+  addEventListener('pageshow', e => { if (e.persisted && !S && !key && !solo) { draw(); void ask() } })
   if (!key && !solo) ask()
   setTimeout(() => { if (!S) { ui.slow = true; draw() } }, 900)
 }

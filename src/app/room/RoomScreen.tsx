@@ -13,6 +13,7 @@ import {
   forgetRoom,
   go,
   rememberName,
+  rememberSealedRoom,
   roomPath,
   savedName,
   titlePath
@@ -36,6 +37,7 @@ export function RoomScreen({
         now: state => {
           setEntry({ room, now: state })
           if (state.is === 'door') forgetRoom(roomKey)
+          if (state.is === 'sealed') rememberSealedRoom(roomKey)
         },
         lost: setLost,
         closed: why => {

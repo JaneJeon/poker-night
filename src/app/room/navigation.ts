@@ -1,5 +1,6 @@
 import type { Language } from './Language.tsx'
 import type { YourRoom } from './Title.tsx'
+import { reconcileRoomHistory, type KnownRoom } from '../../room-history.ts'
 
 // Keep the same seat token and room list as the older client during the preview.
 function kept(key: string) {
@@ -37,16 +38,17 @@ export function currentLanguage(): Language {
     'en'
   return language.startsWith('ko') ? 'ko' : 'en'
 }
-export const rememberLanguage = (language: Language) => keep('langme', language)
+export function rememberLanguage(language: Language) {
+  keep('langme', language)
+  const url = new URL(location.href)
+  if (url.searchParams.has('lang')) {
+    url.searchParams.set('lang', language)
+    history.replaceState(history.state, '', url)
+  }
+}
 export const savedName = () => kept('name') ?? ''
 export const rememberName = (name: string) => keep('name', name)
 
-interface KnownRoom {
-  key: string
-  who: string[]
-  at: number
-  over?: boolean
-}
 function knownRooms(): KnownRoom[] {
   try {
     const value: unknown = JSON.parse(kept('rooms') ?? '[]')
@@ -71,7 +73,7 @@ function saveRooms(rooms: KnownRoom[]) {
   keep('rooms', JSON.stringify(rooms.slice(0, 12)))
 }
 export const yourRooms = (): YourRoom[] =>
-  knownRooms().map(({ key, who }) => ({ key, names: who }))
+  knownRooms().map(({ key, who, over }) => ({ key, names: who, over }))
 export function rememberRoom(key: string, who: string[]) {
   const old = knownRooms()
   saveRooms([
@@ -79,11 +81,20 @@ export function rememberRoom(key: string, who: string[]) {
     ...old.filter(room => room.key !== key)
   ])
 }
+// A result belongs in the history only if this browser had a place there.
+export function rememberSealedRoom(key: string) {
+  const rooms = knownRooms()
+  if (rooms.some(room => room.key === key && !room.over))
+    saveRooms(
+      rooms.map(room => (room.key === key ? { ...room, over: true } : room))
+    )
+}
 export function forgetRoom(key: string) {
   saveRooms(knownRooms().filter(room => room.key !== key))
 }
 export async function refreshRooms() {
-  const keys = knownRooms().map(room => room.key)
+  const asked = knownRooms()
+  const keys = asked.map(room => room.key)
   if (!keys.length) return yourRooms()
   try {
     const reply = await fetch('/rooms/known', {
@@ -91,14 +102,9 @@ export async function refreshRooms() {
       body: JSON.stringify(keys)
     })
     if (reply.ok) {
-      const states = (await reply.json()) as string[]
-      const gone = new Set(keys.filter((_, i) => states[i] === 'gone'))
-      const over = new Set(keys.filter((_, i) => states[i] === 'over'))
-      saveRooms(
-        knownRooms()
-          .filter(room => !gone.has(room.key))
-          .map(room => ({ ...room, over: over.has(room.key) }))
-      )
+      const states: unknown = await reply.json()
+      const rooms = reconcileRoomHistory(asked, knownRooms(), states)
+      if (rooms) saveRooms(rooms)
     }
   } catch {
     /* A temporary connection loss does not forget any room. */
@@ -108,7 +114,10 @@ export async function refreshRooms() {
 export const titlePath = '/new'
 export const singlePath = '/new/solo'
 export const roomPath = (key: string) => `/new/t/${encodeURIComponent(key)}`
-export const go = (path: string) => location.assign(path)
+export function go(path: string) {
+  const hasLanguage = new URLSearchParams(location.search).has('lang')
+  location.assign(hasLanguage ? `${path}?lang=${currentLanguage()}` : path)
+}
 export async function makeRoom() {
   const answer = await fetch('/rooms', { method: 'POST' })
   if (!answer.ok) {

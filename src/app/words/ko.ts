@@ -72,6 +72,7 @@ export const ko: Words = {
     singlePlayer: '혼자 하기',
     backTo: names => `${names.join(', ')}랑 하던 방`,
     backToYourRoom: '만들어 둔 방',
+    roomResults: '방 결과',
     roomIsGone: '없어진 방이에요. 링크를 다시 받아 주세요.',
     roomIsBusy:
       '이 방에 접속한 사람이 너무 많아요. 잠시 후 다시 들어와 주세요.',

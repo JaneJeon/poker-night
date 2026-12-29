@@ -22,7 +22,21 @@ export function TitleScreen(
   const [rooms, setRooms] = useState(yourRooms)
   const [notice, setNotice] = useState('')
   useEffect(() => {
+    function fromStorage(event: StorageEvent) {
+      if (event.key === 'rooms' || event.key === null) setRooms(yourRooms())
+    }
+    function returned(event: PageTransitionEvent) {
+      if (!event.persisted) return
+      setRooms(yourRooms())
+      void refreshRooms().then(setRooms)
+    }
+    addEventListener('storage', fromStorage)
+    addEventListener('pageshow', returned)
     void refreshRooms().then(setRooms)
+    return () => {
+      removeEventListener('storage', fromStorage)
+      removeEventListener('pageshow', returned)
+    }
   }, [])
   async function make() {
     setNotice('')

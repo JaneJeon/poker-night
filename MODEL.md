@@ -176,6 +176,7 @@ The link of a sealed room shows how it ended: the paper, as it was sealed. From 
 |---|---|---|
 | Title | "Make a room" | That room's table, at your place |
 | Title | A room listed there, because this device has a place in it | Your place at that table |
+| Title | Results of a room this device played in | How it ended |
 | Title | Single player | The single player table |
 | A link, with no place there | | That room's door |
 | A link, with a place there | | Your place at that table |
