@@ -11,7 +11,7 @@ const measure = () => {
   const name = e => (e.innerText || e.getAttribute?.('aria-label') || '').replace(/\s+/g, ' ').trim().slice(0, 26) || e.className?.baseVal || e.className || e.tagName
   const range = e => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect() }
   const things = [...q('.cards li>.card:not(.back,.edge),.cards li>.back').filter(e => !(e.matches('.back') && e.nextElementSibling)).map(e => ['card', e, e.getBoundingClientRect()]), ...q('.stock .stack,.bets .stack,.heap .stack').filter(vis).map(e => ['chips', e, e.getBoundingClientRect()])]
-  const words = q('h2,.cnt,.word,.cost,.say b,.say small,.sum,.round,.did,.lead,.keys button,.menu span').filter(vis).map(e => ['word', e, e.matches('button') ? e.getBoundingClientRect() : range(e)])
+  const words = q('h2,.cnt,.word,.cost,.say b,.say small,.sum,.round,.did,.lead,.keys button,.menu span').filter(vis).map(e => ['word', e, e.matches('button,h2') ? e.getBoundingClientRect() : range(e)])
   const off = r => Math.max(-r.left, r.right - W, -r.top, r.bottom - H)
   for (const [k, e, r] of [...things, ...words]) if (off(r) > 1.5) out.push(`${k} "${name(e)}" sticks out by ${Math.round(off(r))}`)
   for (const e of q('.keys button')) { const r = range(e), o = e.getBoundingClientRect(); if (Math.max(o.left - r.left, r.right - o.right) > 1) out.push(`button "${name(e)}" is too small for its text`) }
