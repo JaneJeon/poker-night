@@ -12,6 +12,18 @@ const MOVES = {
     await page.mouse.down()
     await page.mouse.move(x - 20, y - 60, { steps: 5 })
   },
+  async press(page, target) {
+    await target.hover()
+    await page.mouse.down()
+  },
+  async lift(page, target) {
+    const box = await target.boundingBox()
+    const x = box.x + box.width / 2
+    const y = box.y + box.height - 8
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    await page.mouse.move(x, y - 60, { steps: 5 })
+  },
 }
 
 export async function act(page, steps = []) {
