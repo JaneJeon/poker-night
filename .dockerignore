@@ -1,4 +1,10 @@
 .git
-dist
-shots
+.env*
 .key
+coverage
+data
+dist
+node_modules
+playwright-report
+shots
+test-results

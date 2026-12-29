@@ -1,8 +1,13 @@
 // Runs in the browser. The server sends the whole visible table after every change, and this
-// draws it. The function is sent to the page as text, so it can't use anything from outside.
+// draws it.
+import interactjs from 'interactjs'
+import courts from '../art/courts.webp'
+import cuts from '../art/cuts.json'
+import recordings from '../art/tape.mp3'
+
 export function client() {
   type Any = any
-  const interact = (window as Any).interact // lib/interact.min.js, put in the page before this
+  const interact = interactjs as Any
   const doc = document, [, , key, sub] = location.pathname.split('/'), practice = sub === 'practice'
   const query = new URLSearchParams(location.search)
   const keep = {
@@ -122,7 +127,7 @@ export function client() {
   // Big letters wherever the screen is small: a phone either way up.
   const small = matchMedia('(max-width:899px),(max-height:519px)'), wide = matchMedia('(min-width:900px) and (min-height:560px) and (min-aspect-ratio:1/1)')
   const face = (c: number) => `<svg viewBox="0 0 100 140" aria-hidden="true">${small.matches ? jumbo(c) : full(c)}</svg>`
-  const court = (s: number, j: number, x: number, y: number, w: number, h: number) => `<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="${s * 280} ${j * 455} 280 455" preserveAspectRatio="none"><image href="/art/ART.webp" width="1120" height="1365"/></svg>`
+  const court = (s: number, j: number, x: number, y: number, w: number, h: number) => `<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="${s * 280} ${j * 455} 280 455" preserveAspectRatio="none"><image href="${courts}" width="1120" height="1365"/></svg>`
   function jumbo(c: number) {
     const r = R[c >> 2], s = c & 3, pip = (x: number, y: number, z = 12.6) => `<use href="#s${s}" width="${z}" height="${z}" transform="${y > 70 ? `rotate(180 ${x} ${y}) ` : ''}translate(${x - z / 2} ${y - z / 2})"/>`
     const corner = `<path d="${BIG[r]}" transform="translate(13.2 7.4)" fill="none" stroke="currentColor" stroke-width="${'JQKA'.includes(r) ? 2.8 : 2.6}"/>${pip(12.9, 47.5, 21.5)}`
@@ -134,7 +139,7 @@ export function client() {
     const big = s > 2 ? 28.1 : 27, pip = (x: number, y: number) => `<use href="#s${s}" width="${big}" height="${big}" transform="${y > 70 ? `rotate(180 ${x} ${y}) ` : ''}translate(${x - big / 2} ${y - big / 2})"/>`
     const corner = `<path transform="scale(.05)" d="${FIG[r]}"/><use href="#s${[5, 1, 6, 4][s]}" width="27" height="27" transform="translate(${(8.1 - 13.5 * w).toFixed(2)} ${(y0 - 13.5 * h).toFixed(2)}) scale(${w} ${h})"/>`
     const middle: string = c === 51 ? '<use href="#ace" width="100" height="140"/>' : SPOTS[r]?.flatMap(([side, y]: number[]) => (side ? [pip(col, y), pip(100 - col, y)] : [pip(50, y)])).join('')
-      ?? `<svg x="15" y="13.7" width="70" height="112.6" viewBox="${s * 280} ${court * 455} 280 455" preserveAspectRatio="none"><image href="/art/ART.webp" width="1120" height="1365"/></svg><path d="M14.8 13.5H85.2V126.5H14.8z" fill="none" stroke="#0c2668" stroke-width="1"/>`
+      ?? `<svg x="15" y="13.7" width="70" height="112.6" viewBox="${s * 280} ${court * 455} 280 455" preserveAspectRatio="none"><image href="${courts}" width="1120" height="1365"/></svg><path d="M14.8 13.5H85.2V126.5H14.8z" fill="none" stroke="#0c2668" stroke-width="1"/>`
     return `${corner}<g transform="rotate(180 50 70)">${corner}</g>${middle}`
   }
   // Chips seen from the side, as they lie in the case. Each one is turned a little differently, and
@@ -870,7 +875,7 @@ export function client() {
   // (Kenney's Casino Audio and Impact Sounds, public domain), one after another on one short tape. The blip at the start marks where the tape begins, because browsers add their own silence first.
   let tape: Any = null, zero = 0, lastClack = 0
   async function load() {
-    const raw = atob(doc.getElementById('tape')!.textContent!), buf = Uint8Array.from(raw, c => c.charCodeAt(0)).buffer
+    const buf = await (await fetch(recordings)).arrayBuffer()
     tape = await new Promise((yes, no) => audio.decodeAudioData(buf, yes, no))
     const d = tape.getChannelData(0)
     let i = 0
@@ -879,7 +884,7 @@ export function client() {
   }
   // Nothing at a real table sounds the same twice. There are many recordings of every kind of knock, they come in a new order
   // each time, and each is played a little faster or slower, brighter or duller, louder or softer, from where it happens on the table.
-  const CUTS: Any = JSON.parse(doc.getElementById('tape')!.dataset.cuts!), bags: Any = {}
+  const CUTS: Any = cuts, bags: Any = {}
   const draw1 = (g: string) => { const l = (bags[g] ??= []); if (!l.length) { l.push(...CUTS[g].keys()); for (let i = l.length - 1; i; i--) { const j = Math.floor(Math.random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]] } if (l.at(-1) === bags[g + 0]) l.reverse() } return (bags[g + 0] = l.pop()) }
   let from0 = 0 // where across the table things are happening, from -1 to 1
   const hear = (x?: number) => { from0 = x == null ? 0 : Math.max(-1, Math.min(1, (x / innerWidth) * 2 - 1)) * 0.7 }

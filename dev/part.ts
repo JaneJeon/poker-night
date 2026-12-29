@@ -1,50 +1,11 @@
-// One part of the table to try by hand, made of the app's own page, so it can never fall behind: bun test/part.ts OUT.html
-// It starts where it's your turn and somebody has bet. Everything runs in the page itself: the rules, and three simple others.
-import { PAGE } from '../src/page'
-const entry = `import * as E from '${import.meta.dir}/../src/engine'; import { choose, decide, STYLES } from '${import.meta.dir}/../src/bot'
-const rng = (n: number) => Math.floor(Math.random() * n)
-let t: any, sock: any, timer: any
-const seat = ['me', '~0', '~1', '~2'], names = ['~me', 'Mom', 'Dad', 'Sis']
-function scene() {
-  for (;;) {
-    t = E.newTable(); seat.forEach((id, i) => E.sit(t, id, names[i])); t.dealer = '~1'
-    const has = [[4, 8, 11], [3, 9, 16], [5, 9, 3], [4, 6, 34]]; t.players.forEach((p: any, i: number) => { p.has = has[i]; p.chips = E.worth(p.has) })
-    ;(E.deal as any)(t, rng, Date.now(), '~1', seat)
-    for (const s of t.hand.seats) E.pick(t, s.id, choose(s.down)); E.nextCard(t)
-    while (!t.hand.due) E.act(t, t.hand.seats[t.hand.turn].id, { k: 'check' }); E.nextCard(t)
-    let bet = false
-    while (t.hand.turn >= 0 && t.hand.seats[t.hand.turn].id !== 'me') { E.act(t, t.hand.seats[t.hand.turn].id, bet ? { k: 'call' } : { k: 'raise', to: 11 }); bet = true }
-    if (bet && t.hand.turn >= 0) break
-  }
-}
-const send = () => sock?.onmessage({ data: JSON.stringify({ ...E.view(t, 'me', () => true), me: 'me', practice: true, was: null, skipIn: {}, deal: E.playing(t) ? !!t.hand.due : true }) })
-function others() {
-  clearTimeout(timer)
-  const h = t.hand
-  if (!h || h.over || h.due) return
-  const who = h.street ? h.seats[h.turn]?.id : h.seats.find((s: any) => s.id !== 'me' && !s.pick)?.id
-  if (!who || who === 'me') return
-  timer = setTimeout(() => { try { if (!h.street) E.pick(t, who, choose(h.seats.find((s: any) => s.id === who).down)); else { try { E.act(t, who, decide(E.view(t, who, () => true) as any, who, STYLES[+who[1]], rng)) } catch { E.act(t, who, E.options(t, who)!.check ? { k: 'check' } : { k: 'call' }) } } } catch { E.skip(t, who) } send(); others() }, h.street ? 1500 : 700)
-}
-;(window as any).WebSocket = class { readyState = 1; onmessage: any; onclose: any
-  constructor() { sock = this; scene(); setTimeout(() => { send(); others() }, 30) }
+// One part of the table to try by hand: your chips, on your turn. `npm run dev`, then http://localhost:5173/part. It's the app's own
+// page, so it can never fall behind. Only the server isn't there: the rules and the others run in the page.
+import { sit } from './scene.ts'
+
+class Table extends EventTarget {
+  readyState = 1
+  onmessage: ((e: { data: string }) => void) | null = null
+  send = sit(data => this.onmessage?.({ data }))
   close() {}
-  send(x: string) {
-    const m = JSON.parse(x)
-    if (m.t === 'hi') return void setTimeout(() => this.onmessage({ data: '{"hi":1}' }))
-    if (m.t === 'hold' || m.t === 'look') return
-    try {
-      if (m.t === 'act') E.act(t, 'me', m.move); else if (m.t === 'pick') E.pick(t, 'me', m.cards); else if (m.t === 'swap') E.swap(t, 'me', m.k, m.with); else if (m.t === 'lend') E.lend(t, 'me', m.to, m.c)
-      else if (m.t === 'reset') scene(); else if (m.t === 'deal') { if (E.playing(t)) E.nextCard(t); else (E.deal as any)(t, rng, Date.now(), 'me', seat) }
-    } catch (e: any) { this.onmessage({ data: JSON.stringify({ no: e.message }) }) }
-    setTimeout(() => { send(); others() }, 60)
-  }
-}`
-await Bun.write('/tmp/part-entry.ts', entry)
-const made = await Bun.build({ entrypoints: ['/tmp/part-entry.ts'], format: 'iife', minify: true, target: 'browser' }), js = (await made.outputs[0].text()).replaceAll('</script', '<\\/script')
-const art = Buffer.from(await Bun.file(import.meta.dir + '/../art/courts.webp').arrayBuffer()).toString('base64')
-let page = PAGE.replaceAll('/art/ART.webp', `data:image/webp;base64,${art}`).replace(/\/art\/DOOR\.jpg/g, '')
-const at = page.indexOf('<script>'); if (at < 0) throw new Error('no script')
-page = page.slice(0, at) + `<script>${js}</script>` + page.slice(at)
-await Bun.write(process.argv[2], page.replaceAll('OGHOST', 'x'))
-console.log(`${process.argv[2]} ${(page.length / 1024).toFixed(0)} KB, ${page.split('data:image/webp').length - 1} pictures`)
+}
+window.WebSocket = Table as unknown as typeof WebSocket

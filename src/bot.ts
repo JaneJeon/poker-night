@@ -1,5 +1,5 @@
 // A practice opponent. It is handed the same view a person gets, so it can't see hidden cards.
-import { best, exact, needs, options, owes, player, rank, type Change, type Move, type Rng, type Table, type view } from './engine'
+import { best, exact, needs, options, owes, player, rank, type Change, type Move, type Rng, type Table, type view } from './engine.ts'
 
 export interface Style { loose: number; push: number; bluff: number } // each roughly 0 to 1
 export const STYLES: Style[] = [

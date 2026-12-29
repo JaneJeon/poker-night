@@ -1,6 +1,6 @@
-// How the bots play among themselves: bun test/bots.ts [HANDS]. A family evening isn't a row of all-ins.
-import * as E from '../src/engine'
-import { carry, choose, decide, STYLES } from '../src/bot'
+// How the bots play among themselves: node test/bots.ts [HANDS]. A family evening isn't a row of all-ins.
+import * as E from '../src/engine.ts'
+import { carry, choose, decide, STYLES } from '../src/bot.ts'
 const N = +(process.argv[2] ?? 400), guest = process.argv[3] ?? '' // guest: pushy (raises half the time) or allin (says all in whenever they can)
 const rng: E.Rng = n => Math.floor(Math.random() * n), pots: number[] = []
 let allin = 0, shown = 0, bust = 0, raises = 0, acts = 0, folds1 = 0, big = 0, changes = 0, most = 0, evenings = 0

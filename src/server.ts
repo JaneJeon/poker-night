@@ -1,13 +1,17 @@
 // One process, one family table, everything in memory with a copy on disk after each change.
 // People need no account: a browser gets a secret token, and the token owns a seat.
-import * as E from './engine'
-import { carry, choose, decide, STYLES } from './bot'
+import fs from 'node:fs'
+import { serve, upgradeWebSocket } from '@hono/node-server'
+import { serveStatic } from '@hono/node-server/serve-static'
+import { Hono } from 'hono'
+import { compress } from 'hono/compress'
+import { WebSocketServer } from 'ws'
+import { carry, choose, decide, STYLES } from './bot.ts'
+import * as E from './engine.ts'
 
-const KEY = Bun.env.TABLE_KEY ?? ''
-const DIR = Bun.env.DATA_DIR ?? '/data'
-// The page and the picture of the court figures sit beside the table on disk, too big for this file. Their
-// fingerprints are written in here when it's built, and nothing else is ever accepted or served as them.
-const HERE = import.meta.dir, FILES: Record<string, [string, string, string]> = { art: ['courts.webp', 'ARTHASH.webp', 'image/webp'], door: ['door.jpg', 'DOORHASH.jpg', 'image/jpeg'] } // the file beside the server, the name it's known by (which changes when it does), and what it is
+const KEY = process.env.TABLE_KEY ?? ''
+const DIR = process.env.DATA_DIR ?? '/data'
+const DIST = `${import.meta.dirname}/../dist` // what Vite makes: the page, and everything it needs under names that change when they do
 const NIGHT = 6 * 3600e3 // a gap this long means a new evening
 // There are no time limits: at a family table people talk. The others may go on without someone only when that
 // person's phone is really gone, and then it's still up to them.
@@ -19,11 +23,11 @@ const rng: E.Rng = n => {
   do crypto.getRandomValues(box); while (box[0] >= limit)
   return box[0] % n
 }
-const fs = process.getBuiltinModule('fs')
 const BOOT = Date.now() // after a restart, give everyone time to reconnect
 const id = () => [...crypto.getRandomValues(new Uint8Array(9))].map(b => b.toString(36).padStart(2, '0')).join('')
 
-type Socket = Bun.ServerWebSocket<{ token: string; room: Room; at: number }>
+interface Socket { data: { token: string; room: Room; at: number }; send(text: string): void }
+type Timer = ReturnType<typeof setTimeout>
 class Room {
   t = E.newTable()
   owners: Record<string, string> = {} // token -> player id
@@ -32,12 +36,14 @@ class Room {
   left: Record<string, number> = {} // player id -> when they dropped off
   timer: Timer | null = null
   used = Date.now()
-  constructor(public file: string | null, public practice = false) {}
+  file: string | null
+  practice: boolean
+  constructor(file: string | null, practice = false) { this.file = file; this.practice = practice }
 
   static async open(file: string) {
     const r = new Room(file)
-    const f = Bun.file(file)
-    if (await f.exists()) Object.assign(r, await f.json())
+    fs.mkdirSync(DIR, { recursive: true })
+    if (fs.existsSync(file)) Object.assign(r, JSON.parse(await fs.promises.readFile(file, 'utf8')))
     E.renew(r.t)
     return r
   }
@@ -47,7 +53,7 @@ class Room {
     const file = this.file, body = JSON.stringify({ t: this.t, owners: this.owners, before: this.before })
     // Write beside it, then swap, so a crash can never leave half a file.
     this.save = this.save.then(async () => {
-      await Bun.write(file + '.new', body)
+      await fs.promises.writeFile(file + '.new', body)
       fs.renameSync(file + '.new', file)
     }).catch(e => console.error('could not save', e))
   }
@@ -100,7 +106,7 @@ class Room {
   maySkip(p: string) { return this.waitingOn().includes(p) && this.goneFor(p) > GONE }
   goneFor = (p: string) => (this.online(p) ? -1 : Date.now() - Math.max(this.left[p] ?? 0, BOOT + 15e3))
   send(s: Socket) {
-    const me = this.owners[s.data.token] ?? null, now = Date.now()
+    const me = this.owners[s.data.token] ?? null
     s.send(JSON.stringify({
       ...E.view(this.t, me, this.online), dealer: this.keeper(), me, practice: this.practice, was: me ? null : this.before[s.data.token] ?? null,
       // Milliseconds from now, so nobody's clock has to be right.
@@ -196,6 +202,7 @@ class Room {
 const cardName = (c: number) => '23456789TJQKA'[c >> 2] + 'chds'[c & 3]
 const chips = (x: unknown): x is E.Chips => Array.isArray(x) && x.length === 3 && x.every(n => Number.isInteger(n) && n >= 0)
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- whatever a phone says; handle() looks at it before it uses it
 type Msg = Record<string, any>
 function handle(room: Room, s: Socket, m: Msg) {
   const { t } = room, token = s.data.token, me = room.owners[token]
@@ -272,51 +279,32 @@ function practiceRoom(token: string) {
 }
 
 const headers = {
-  'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store',
   // The link is the key to the table, so it must not travel to other sites or into search results.
-  'referrer-policy': 'no-referrer', 'x-robots-tag': 'noindex, nofollow', 'x-content-type-options': 'nosniff',
-  'content-security-policy': "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  'cache-control': 'no-store', 'referrer-policy': 'no-referrer', 'x-robots-tag': 'noindex, nofollow', 'x-content-type-options': 'nosniff',
+  'content-security-policy': "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
 }
 const door = `<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width"><title>포커 한판 · Poker night</title>
 <body style="margin:0;min-height:100vh;display:grid;place-content:center;background:#e4e3df;color:#17181c;font:500 20px/1.5 sans-serif;text-align:center;padding:24px">
 <p>가족이 보내 준 링크를 눌러서 들어와 주세요.<p>Open the link your family sent you.`
 
 let page = '' // read once, the first time someone asks
-async function servePage(host: string) {
-  page ||= await Bun.file(`${HERE}/page.html`).text()
-  return new Response(page.replaceAll('OGHOST', host), { headers })
+async function thePage(host: string) {
+  page ||= await fs.promises.readFile(`${DIST}/index.html`, 'utf8')
+  // Whoever makes a link preview fetches the picture from somewhere else, so it needs the whole address.
+  return page.replace('property="og:image" content="/', () => `property="og:image" content="https://${host}/`)
 }
 
-const server = Bun.serve<{ token: string; room: Room; at: number }>({
-  port: Number(Bun.env.PORT ?? 3000),
-  fetch(req, srv) {
-    const url = new URL(req.url), [, dir, key, sub] = url.pathname.split('/')
-    if (url.pathname === '/health') return new Response(family ? 'ok' : 'TABLE_KEY is not set', { status: family ? 200 : 500 })
-    const pic = dir === 'art' && Object.values(FILES).find(f => f[1] === key)
-    if (pic) return new Response(Bun.file(`${HERE}/${pic[0]}`), { headers: { 'content-type': pic[2], 'cache-control': 'public, max-age=31536000, immutable' } })
-    const known = !!family && key === KEY
-    if (dir === 'ws' && known) {
-      const from = req.headers.get('origin')
-      if (from && new URL(from).host !== req.headers.get('host')) return new Response('no', { status: 403 })
-      const token = url.searchParams.get('me') ?? ''
-      if (!/^[0-9a-f]{32}$/.test(token)) return new Response('no', { status: 400 })
-      const room = sub === 'practice' ? practiceRoom(token) : family!
-      if (!room || room.sockets.size >= 24) return new Response('busy', { status: 503 })
-      return srv.upgrade(req, { data: { token, room, at: Date.now() } }) ? undefined : new Response('no', { status: 400 })
-    }
-    if (dir === 't' && known && (!sub || sub === 'practice')) return servePage(req.headers.get('host') ?? '')
-    return new Response(door, { status: url.pathname === '/' ? 200 : 404, headers })
-  },
-  websocket: {
-    maxPayloadLength: 2048, idleTimeout: 60, sendPings: true,
-    open(s) {
-      const { room } = s.data
+const connect = upgradeWebSocket(c => {
+  const room: Room = c.get('room'), token = c.req.query('me')!
+  let s: Socket
+  return {
+    onOpen(_, ws) {
+      s = { data: { token, room, at: Date.now() }, send: text => ws.send(text) }
       room.freshNight()
       room.sockets.add(s)
       room.changed(false)
     },
-    message(s, raw) {
-      const { room } = s.data
+    onMessage({ data: raw }) {
       s.data.at = Date.now()
       try {
         const m = JSON.parse(String(raw))
@@ -330,14 +318,47 @@ const server = Bun.serve<{ token: string; room: Room; at: number }>({
         room.send(s)
       }
     },
-    close(s) {
-      const { room, token } = s.data, p = room.owners[token]
+    onClose() {
+      const p = room.owners[token]
       room.sockets.delete(s)
       if (p && !room.online(p)) room.left[p] = Date.now()
       room.changed(false)
     },
-  },
+  }
 })
+
+const app = new Hono<{ Variables: { room: Room } }>({ strict: false })
+app.get('/health', c => (family ? c.text('ok') : c.text('TABLE_KEY is not set', 500)))
+app.use('/assets/*', compress(), serveStatic({ root: DIST, onFound: (_, c) => c.header('cache-control', 'public, max-age=31536000, immutable') }))
+app.get('/ws/:key/:sub?', async (c, next) => {
+  if (!family || c.req.param('key') !== KEY) return c.notFound()
+  const from = c.req.header('origin'), token = c.req.query('me') ?? ''
+  if (from && URL.parse(from)?.host !== c.req.header('host')) return c.text('no', 403)
+  if (!/^[0-9a-f]{32}$/.test(token)) return c.text('no', 400)
+  const room = c.req.param('sub') === 'practice' ? practiceRoom(token) : family
+  if (!room || room.sockets.size >= 24) return c.text('busy', 503)
+  c.set('room', room)
+  await next()
+}, connect)
+app.get('/t/:key/:sub?', compress(), async c => {
+  const { key, sub } = c.req.param()
+  if (!family || key !== KEY || (sub && sub !== 'practice')) return c.notFound()
+  return c.html(await thePage(c.req.header('host') ?? ''), 200, headers)
+})
+app.notFound(c => c.html(door, c.req.path === '/' ? 200 : 404, headers))
+
+// A phone that goes without a word never closes its connection. So all of them are asked twice a minute, and one that hasn't answered
+// by the next time is closed from here.
+const sockets = new WebSocketServer({ noServer: true, maxPayload: 2048 }), silent = new WeakSet<object>()
+sockets.on('connection', ws => { ws.on('pong', () => silent.delete(ws)) })
+setInterval(() => {
+  for (const ws of sockets.clients) {
+    if (silent.has(ws)) { ws.terminate(); continue }
+    silent.add(ws)
+    ws.ping()
+  }
+}, 30e3)
+
+serve({ fetch: app.fetch, port: Number(process.env.PORT ?? 3000), websocket: { server: sockets } }, at => console.log(`table is open on port ${at.port}`))
 setInterval(() => family?.roll(), 3000)
-process.on('SIGTERM', async () => { await family?.save; server.stop(true); process.exit(0) })
-console.log(`table is open on port ${server.port}`)
+process.on('SIGTERM', async () => { await family?.save; process.exit(0) })
