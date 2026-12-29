@@ -1,12 +1,12 @@
 // While you carry chips: which places would take them, and what would happen there.
-import { plus, worth, type Chips, type Move } from '../../engine.ts'
+import { plus, splitBets, worth, type Chips, type Move } from '../../engine.ts'
 import { gives } from '../../exchange.ts'
 import type { QuotedExchange } from '../../wire.ts'
 import type { StackSource } from '../../stack-layout.ts'
 import { exchangeFor } from './exchange.ts'
 import { limitFor, type Reason } from './limits.ts'
 import type { ChipPlace } from './place.ts'
-import { betsOf, personOf, seatOf, type Said } from './said.ts'
+import { personOf, seatOf, wonBy, type Said } from './said.ts'
 import { chipsIn, count, type Things } from './thing.ts'
 
 export type Offer =
@@ -45,17 +45,29 @@ export function exchangeRequest(
   }
 }
 
+/** A quote can only be offered when the table has supplied the occupant's sequence. */
+export function exchangeActor(
+  table: Said
+): Pick<QuotedExchange, 'from' | 'seq'> | null {
+  const { me, exchangeSeq: seq } = table
+  return me && typeof seq === 'number' && Number.isSafeInteger(seq) && seq >= 0
+    ? { from: me, seq }
+    : null
+}
+
 /** What letting go over this place would do. */
 export function offerAt(
   place: ChipPlace,
   table: Said,
   things: Things,
-  promised?: Extract<Offer, { does: 'exchange' }>
+  promised?: Extract<Offer, { does: 'exchange' }>,
+  fromWon = false
 ): Offer {
   const me = table.me!
+  const actor = exchangeActor(table)
   if (
     promised &&
-    (promised.from !== me || promised.seq !== (table.exchangeSeq ?? 0))
+    (!actor || promised.from !== actor.from || promised.seq !== actor.seq)
   )
     return { does: 'nothing', why: { why: 'table changed' } }
   if (place === `stacks:${me}`) return { does: 'home' }
@@ -76,13 +88,13 @@ export function offerAt(
     )
       return { does: 'nothing', why: null }
     return table.hand && !table.hand.over
-      ? exchange('heap', 'pot', things, held, table, promised)
+      ? exchange('heap', 'pot', things, held, table, promised, fromWon)
       : { does: 'nothing', why: null }
   }
   const [kind, other] = place.split(':')
   if (kind !== 'stacks') return { does: 'nothing', why: null }
   return personOf(table, other)?.chips
-    ? exchange(`stacks:${other}`, other, things, held, table, promised)
+    ? exchange(`stacks:${other}`, other, things, held, table, promised, fromWon)
     : lend(table, other, held)
 }
 const onCloth = (things: Things) => count(chipsIn(things, 'cloth'))
@@ -119,11 +131,13 @@ function exchange(
   things: Things,
   held: Chips,
   table: Said,
-  promised?: Extract<Offer, { does: 'exchange' }>
+  promised: Extract<Offer, { does: 'exchange' }> | undefined,
+  fromWon: boolean
 ): Offer {
-  const me = table.me!
+  const actor = exchangeActor(table)
+  if (!actor) return { does: 'nothing', why: { why: 'table changed' } }
+  const me = actor.from
   const no = table.hand?.no ?? null
-  const seq = table.exchangeSeq ?? 0
   if (
     promised &&
     (promised.no !== no ||
@@ -133,8 +147,17 @@ function exchange(
     return { does: 'nothing', why: whyNoExchange(held) }
   const mine = count(chipsIn(things, `stacks:${me}`))
   const displayed = count(chipsIn(things, place))
-  const theirs =
-    place === 'heap' ? (betsOf(table).get('heap') ?? displayed) : displayed
+  const own = personOf(table, me)!.has
+  const available = fromWon ? own : plus(own, wonBy(table, me), -1)
+  if (!held.every((n, i) => n <= available[i]))
+    return { does: 'nothing', why: whyNoExchange(held) }
+  // An incomplete allocation includes paid chips in its remainder. It is not a loose heap.
+  const paid = place === 'heap' ? splitBets(table.hand!) : null
+  if (paid && !paid.complete)
+    return { does: 'nothing', why: whyNoExchange(held) }
+  const theirs = paid
+    ? paid.left
+    : plus(personOf(table, other)!.has, wonBy(table, other), -1)
   const found = exchangeFor(held, mine, theirs, promised?.gets)
   if (found && !found.gets.every((n, i) => n <= displayed[i]))
     return { does: 'nothing', why: whyNoExchange(held) }
@@ -146,8 +169,7 @@ function exchange(
         give: held,
         gets: found.gets,
         no,
-        from: me,
-        seq
+        ...actor
       })
     : { does: 'nothing', why: whyNoExchange(held) }
 }

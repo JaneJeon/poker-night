@@ -21,7 +21,7 @@ function quote(
   const won = fromWon(hand)
   if (won !== undefined && (won !== table.hand?.no || !table.hand.over))
     return NOTHING
-  const offer = offerAt(place, table, things, promised)
+  const offer = offerAt(place, table, things, promised, won !== undefined)
   if (
     hand?.grip.is === 'cloth' &&
     (offer.does === 'exchange' || offer.does === 'lend')

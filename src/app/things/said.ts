@@ -3,6 +3,7 @@ import {
   exact,
   NONE,
   plus,
+  splitBets,
   worth,
   type Chips,
   type view
@@ -81,8 +82,16 @@ function pile(h: HandSaid, things: Things): Map<ChipPlace, Chips> {
 }
 
 /** The bets of this round, as far as the table alone can say. */
-export const betsOf = (t: Said): Map<ChipPlace, Chips> =>
-  t.hand ? pile(t.hand, []) : new Map<ChipPlace, Chips>()
+export function betsOf(t: Said): Map<ChipPlace, Chips> {
+  const h = t.hand
+  if (!h) return new Map()
+  if (h.over) return new Map([['heap', h.pot]])
+  const paid = splitBets(h)
+  const places = new Map<ChipPlace, Chips>()
+  for (const s of h.seats)
+    if (paid.side[s.id]) places.set(`bet:${s.id}`, paid.side[s.id])
+  return places.set('heap', paid.left)
+}
 
 /** How many chips of each colour lie in each place. Your own unsaid chips count as in your stacks, for that's what the others know. */
 export function chipsSaid(
@@ -92,7 +101,9 @@ export function chipsSaid(
 ): Map<ChipPlace, Chips> {
   const h = t.hand
   const out = h
-    ? pile(h, act === 'exchange' ? [] : things)
+    ? act === 'exchange'
+      ? betsOf(t)
+      : pile(h, things)
     : new Map<ChipPlace, Chips>([['heap', NONE]])
   for (const p of t.players) {
     // Collection is a room act: every screen agrees on whether the winnings are still in a heap.

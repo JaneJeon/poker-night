@@ -49,6 +49,7 @@ function start(column = 0, fullWhite = false) {
     structuredClone({
       ...E.view(t, id, () => true),
       me: id,
+      exchangeSeq: t.exchanges?.[id]?.seq ?? 0,
       deal: false,
       skipIn: {},
       stackGeneration: 0

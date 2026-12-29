@@ -1,11 +1,12 @@
 // The words in both languages: on the table, on the buttons, and for why something can't be done. Each test carries the name of
 // its line in docs/EXPECTATIONS.md.
 import { describe, expect, it } from 'vitest'
-import type { Best } from '../../src/engine.ts'
+import { exact, type Best } from '../../src/engine.ts'
+import { nextQuotedChange } from '../../src/exchange.ts'
 import { buttons } from '../../src/app/signs/buttons.ts'
 import { labels } from '../../src/app/signs/labels.ts'
 import type { Reason } from '../../src/app/things/limits.ts'
-import type { Said } from '../../src/app/things/said.ts'
+import { personOf, type Said } from '../../src/app/things/said.ts'
 import { unpacked } from '../../src/app/things/thing.ts'
 import { en } from '../../src/app/words/en.ts'
 import { ko } from '../../src/app/words/ko.ts'
@@ -81,11 +82,20 @@ describe('the buttons', () => {
   })
   it('button.says-the-cloth: with nothing laid out the main button is a check, a call, an exchange, or all in', () => {
     for (const t of betting.filter(t => t.options)) {
-      const [, main] = buttons(now(t))
-      if (t.options!.check) expect(main.is).toBe('check')
-      else if (t.pay?.change) expect(main.is).toBe('exchange')
-      else expect(['call', 'all in']).toContain(main.is)
-      if (main.is === 'call') expect(main.n).toBe(t.options!.call)
+      const main = buttons(now(t)).find(b => b.side === 'middle')
+      if (t.options!.check) expect(main?.is).toBe('check')
+      else {
+        const has = personOf(t, t.me!)!.has
+        const payable = exact(has, t.options!.call, t.hand!.street > 1)
+        const change = payable
+          ? null
+          : nextQuotedChange(has, t.pay?.change, t.changes)
+        if (change) expect(main?.is).toBe('exchange')
+        else if (payable || t.pay?.c)
+          expect(['call', 'all in']).toContain(main?.is)
+        else expect(main).toBeUndefined()
+      }
+      if (main?.is === 'call') expect(main.n).toBe(t.options!.call)
     }
   })
   it('allin.not-in-round1: "All in" is not there in round 1', () => {

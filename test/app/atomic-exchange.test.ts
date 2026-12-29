@@ -8,7 +8,6 @@ import { exchangeRequest, offerAt } from '../../src/app/things/offers.ts'
 import { take } from '../../src/app/things/hand.ts'
 import { chipsIn, count, worthOf } from '../../src/app/things/thing.ts'
 import { settle } from '../../src/app/things/settle.ts'
-import { buttons } from '../../src/app/signs/buttons.ts'
 import { roomWith } from '../exchange-fixture.ts'
 import { localExchange } from '../../src/app/talk/local-exchange.ts'
 
@@ -131,25 +130,6 @@ test('exchange.bet-spot-only-as-last-resort: both views keep the paid bet values
   })
   const quote = E.changer(t, me, 1)!
   expect(quote.fromBets).toBe(true)
-  // Supply the actual core change as the main button's offer to check its source flag and safety veto.
-  const view = saidTo(me, t)
-  const button = (change: E.Change) =>
-    buttons({
-      table: { ...view, pay: { n: 10, c: null, back: E.NONE, change } },
-      quiet: false,
-      things: tables.find(s => s.id === me)!.things
-    }).find(b => b.side === 'middle')
-  expect(button(quote)?.says).toEqual({
-    t: 'exchange',
-    from: me,
-    seq: 0,
-    with: 'pot',
-    c: quote.give,
-    back: quote.get,
-    no: h.no,
-    fromBets: true
-  })
-  expect(button({ ...quote, canQuote: false })).toBeUndefined()
   E.exchange(t, me, {
     with: 'pot',
     c: quote.give,

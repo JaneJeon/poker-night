@@ -1,4 +1,4 @@
-import type { Chips } from './engine.ts'
+import type { Change, Chips } from './engine.ts'
 import type { RecipientHold, StackSource } from './stack-layout.ts'
 
 export interface ExchangePlan {
@@ -21,6 +21,22 @@ export interface ExchangeQuote {
 export interface ExchangeIntent extends ExchangeQuote {
   from: string
   seq: number
+}
+
+// Present a safe change for an amount that cannot yet be paid with the right chips.
+export function nextQuotedChange(
+  has: Chips,
+  preferred: Change | null | undefined,
+  changes: readonly (Change | null)[] = []
+): Change | null {
+  const usable = (c: Change | null | undefined) =>
+    c?.canQuote === false ? null : (c ?? null)
+  return (
+    usable(preferred) ??
+    usable(changes[has[1] ? 1 : 0]) ??
+    usable(changes[1]) ??
+    usable(changes[0])
+  )
 }
 
 // The same exchange rules run in the engine and both browser clients.
