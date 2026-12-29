@@ -201,7 +201,8 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 | `finger.only-deepest-counts` | Going back up gives no chip back: only the deepest point counts, and moving up is lifting. | finger | |
 | `finger.holding-still-changes-nothing` | However long the finger rests, the number of chips it holds stays the same. | finger | |
 | `finger.takes-from-one-stack` | A grip takes only from the stack touched, and below its bottom chip nothing more comes. | finger | |
-| `finger.let-go-lays-out` | Letting go on the stack, after a tap or a run down it, lays the chips on your cloth on your turn, and puts them back when it is not. | finger | |
+| `finger.tap-lays-out` | A tap on a stack lays its top chip on your cloth on your turn, and puts it back when it is not. | finger | |
+| `finger.let-go-on-stack-is-back` | Several chips gripped and let go on the stack are back in the stack. | finger | |
 | `finger.move-carries` | Moving the finger away from the stack carries the chips it holds. | finger | |
 | `finger.wobble-is-not-a-move` | A finger that shifts less than a quarter of a chip's width has not moved. | finger | D |
 | `finger.cloth-tap-gives-one-back` | A tap on a chip on your cloth sends that one chip back to the stack it came from. | finger | |

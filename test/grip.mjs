@@ -136,7 +136,7 @@ await check('three quick taps are three chips', async expect => {
 // Between two stacks on the cloth, where there's no chip: that's part of the same bet.
 async function touchBetweenStacks() {
   const [left, right] = await page.locator('.me .fore button').evaluateAll(stacks => stacks.map(stack => stack.getBoundingClientRect().toJSON()).sort((a, b) => a.x - b.x))
-  await finger.down((left.right + right.left) / 2, left.bottom - 4)
+  await finger.down((left.right + right.left) / 2, left.top + 4)
 }
 await check('two colours go to the pile as one bet', async (expect, before) => {
   await tap('.slot[data-col=r0] .stack')

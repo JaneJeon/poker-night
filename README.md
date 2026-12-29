@@ -22,6 +22,7 @@ It tries to be the kitchen table and nothing else: chips, cards and a deck that 
 | `src/hub.ts` | Joins the people who are connected to the rooms in the store. |
 | `src/server.ts` | A Bun server: the page, new rooms, connections. It keeps nothing itself. |
 | `src/solo.ts`, `src/bot.ts` | Single player and its bots, all in the page. |
+| `src/grip.ts` | How many chips a finger grips. |
 | `src/client.ts` | Everything in the browser: words, drawing, movement, sound. |
 | `src/page.ts` | The page itself: layout for each screen size, the chip face, the card back. |
 | `lib/interact.min.js` | interact.js, which does the dragging. |
