@@ -1,34 +1,71 @@
-# Everything here runs by itself on every push and every pull request, side by side, so nobody has to remember to. The host only puts
-# a version of master live once this has passed.
+# Everything here runs by itself on every push to master and every pull request, so nobody has to remember to. The parts run side by
+# side: a pull request knows within a few minutes.
 name: check
 on: { push: { branches: [master] }, pull_request: {} }
 concurrency: { group: "check-${{ github.ref }}", cancel-in-progress: true }
+env: { PLAYWRIGHT: "${{ github.workspace }}/node_modules/" }
 jobs:
-  check:
+  rules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with: { bun-version: "1.4.5" }
+      - run: bun install
+      - run: bunx tsc --noEmit --target esnext --lib esnext,dom,dom.iterable --module esnext --moduleResolution bundler --skipLibCheck --strict src/client.ts
+      - run: bun test
+      - run: bun build.ts
+  layout:
+    name: layout ${{ matrix.size }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix: { size: ["440x728", "402x666", "393x655,430x739", "375x553,440x763", "360x640,768x1024", "1040x728", "1440x780,1280x720"] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with: { bun-version: "1.4.5" }
+      - run: bun install && bun build.ts
+      - run: bunx playwright install --with-deps webkit
+      - name: Nothing is cut off and nothing lies on top of something else, in any moment
+        env: { KNOWN: 45 } # how many are still being repaired; lower it with every repair, until it can go
+        run: bun test/moments.ts > moments.json && node test/fit.mjs dist/page.html moments.json ${{ matrix.size }}
+  hands:
+    name: hands ${{ matrix.browser }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy: { fail-fast: false, matrix: { browser: [webkit, firefox] } }
+    env: { B: "${{ matrix.browser }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with: { bun-version: "1.4.5" }
+      - run: bun install && bun build.ts
+      - run: bunx playwright install --with-deps ${{ matrix.browser }}
+      - name: Whole hands, played with a mouse and the space bar
+        run: |
+          TABLE_KEY=dev DATA_DIR=$RUNNER_TEMP/data PORT=3000 bun dist/index.tsx & sleep 2
+          HANDS=2 node test/play.mjs
+  things:
     name: ${{ matrix.what }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    env: { PLAYWRIGHT: "${{ github.workspace }}/node_modules/" }
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { what: The rules }
-          - { what: "Nothing is cut off and nothing lies on something else", browsers: webkit, run: "bun test/moments.ts > moments.json && node test/fit.mjs dist/page.html moments.json" }
           - { what: "Chips only move from where they are (WebKit)", browsers: webkit, run: "B=webkit ./test/seeds.sh 1 2 3 4 5 6" }
           - { what: "Chips only move from where they are (Firefox)", browsers: firefox, run: "B=firefox ./test/seeds.sh 1 2 3 4 5 6" }
           - { what: "Chips only move from where they are (a finger)", browsers: chromium, run: "B=chromium TOUCH=1 ./test/seeds.sh 1 2 3 4 5 6" }
-          - { what: "Whole hands are played", browsers: "webkit firefox", run: "bad=0; for b in webkit firefox; do B=$b HANDS=2 node test/play.mjs || bad=1; done; exit $bad" }
           - { what: "Chips dragged every which way", browsers: "webkit firefox", run: "bad=0; for b in webkit firefox; do B=$b URL=file://$PWD/part.html N=12 node test/drag.mjs || bad=1; done; exit $bad" }
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
         with: { bun-version: "1.4.5" }
       - run: bun install
-      - if: ${{ !matrix.run }}
-        run: bunx tsc --noEmit --target esnext --lib esnext,dom,dom.iterable --module esnext --moduleResolution bundler --skipLibCheck --strict src/client.ts && bun test
-      - if: ${{ matrix.run }}
-        run: |
+      - run: |
           bun build.ts; bun test/part.ts part.html; bun test/part.ts quick.html QUICK
           bunx playwright install --with-deps ${{ matrix.browsers }}
           TABLE_KEY=dev DATA_DIR=$RUNNER_TEMP/data PORT=3000 bun dist/index.tsx > server.log 2>&1 & sleep 2

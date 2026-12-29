@@ -9,7 +9,7 @@ await p.goto((process.env.BASE ?? 'http://localhost:3000/t/dev') + '/practice');
 const point = async (kind, n) => { // points at the nth chip from the top of a stack, the way it lies once it's open
   const s = p.locator(`.slot[data-arg=${kind}]`).last(), r = await s.locator('.stack').boundingBox(), x = r.x + r.width / 2; await p.mouse.move(700, 560); await w(30)
   const top = await s.evaluate(e => e.querySelector('g.c:last-of-type').getBoundingClientRect().top); await p.mouse.move(x, top + 8); await w(150)
-  if (n > 1) { const y = await s.evaluate((e, n) => { const l = [...e.querySelectorAll('g.c')].reverse(); return l[n - 1].firstElementChild.getBoundingClientRect().bottom - 6 }, n); await p.mouse.move(x, y); await w(150) }
+  if (n > 1) { const y = await s.evaluate((e, n) => { const l = [...e.querySelectorAll('g.c')].reverse(); return l[Math.min(n, l.length) - 1].firstElementChild.getBoundingClientRect().bottom - 6 }, n); await p.mouse.move(x, y); await w(150) }
   return +(await s.evaluate(e => e.style.getPropertyValue('--u')))
 }
 let tested = 0, hands = 0
