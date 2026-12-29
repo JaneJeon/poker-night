@@ -5,7 +5,7 @@ import { caseIllustration } from './case.ts'
 import courts from '../art/courts.webp'
 import cuts from '../art/cuts.json'
 import recordings from '../art/tape.mp3'
-import { exact, NONE, plus, worth, splitBets, type Chips as Mix } from './engine.ts'
+import { exact, NONE, plus, worth, splitBets, raiseCanBeCalled, type Chips as Mix } from './engine.ts'
 import type { Glimpse } from './wire.ts'
 import { AGAIN, LEASE, holdingKey, lookingKey, keyOf, moment, isCurrent, isEmpty, newsMoment, atCurrentNews, missedNews } from './glimpse.ts'
 import { gives, planExchange, exchangeChoices, nextQuotedChange, type ExchangeIntent } from './exchange.ts'
@@ -47,7 +47,7 @@ export function client() {
       backs: (x: Any) => `You get ${x} back`, howBet: 'Take chips to bet', howRaise: 'Take chips to raise', allMine: 'You have every chip',
       wait: (n: Any) => `Waiting for ${n}`, choosing: (n: Any) => `Waiting for ${n}`, 
       fold: 'Fold', check: 'Check', call: 'Call', bet: 'Bet', raise: 'Raise', allin: 'All in', cap: '4 at most to open round 1',
-      raiseTo: (n: Any) => `Raise to ${n}`, betGo: (n: Any) => `Bet\u00a0${n}`, one: (n: Any) => `Take back ${n}`, peek: 'Look at your card', noBlack: 'No black in round 1', noAllin: (n: Any, x: Any) => (n ? `${n} has ${x} left. ` : '') + 'No all-ins in round 1', chip: { k: 'Black', r: 'Red', w: 'White' },
+      raiseTo: (n: Any) => `Raise to ${n}`, betGo: (n: Any) => `Bet\u00a0${n}`, one: (n: Any) => `Take back ${n}`, peek: 'Look at your card', noBlack: 'No black in round 1', checkChips: 'Check your chips', noRaise: (n: number) => `We can’t make change for every call at ${n}`, noAllin: (n: Any, x: Any) => (n ? `${n} has ${x} left. ` : '') + 'No all-ins in round 1', chip: { k: 'Black', r: 'Red', w: 'White' },
       did: { fold: 'Folded', check: 'Checked', call: 'Called', bet: 'Bet', raise: 'Raised to' }, ready: 'Ready', 
       anteChange: 'Need change for the ante', deal: 'Deal', next: (n: Any) => `${n} deals`, won: (k: Any) => `Won ${k}`, again0: 'Next hand',
       skip: (n: Any) => `Go on without ${n}`, away: 'Away', broke: 'Out of chips',
@@ -71,7 +71,7 @@ export function client() {
       backs: (x: Any) => `${x} 거슬러 받아요`, howBet: '칩을 집으면 베팅', howRaise: '칩을 집으면 레이즈', allMine: '칩을 다 땄어요!',
       wait: (n: Any) => `${n}님이 돌아오면 다시 시작해요`, choosing: (n: Any) => `${n} 고르는 중이에요`, 
       fold: '다이', check: '체크', call: '콜', bet: '베팅', raise: '레이즈', allin: '올인', cap: '첫 베팅은 4개까지예요',
-      raiseTo: (n: Any, c: Any, x: Any) => `${c}\u00a0받고\u00a0${x}\u00a0더`, betGo: (n: Any) => `베팅 ${n}`, one: (n: Any) => `${n} 도로 가져오기`, peek: '내 카드 보기', noBlack: '첫 베팅 때는 검은 칩 못 써요', noAllin: (n: Any, x: Any) => (n ? `${n} 칩이 ${x}밖에 안 남았어요. ` : '') + '첫 베팅 때는 올인 못 해요', chip: { k: '검은 칩', r: '빨간 칩', w: '흰 칩' },
+      raiseTo: (n: Any, c: Any, x: Any) => `${c}\u00a0받고\u00a0${x}\u00a0더`, betGo: (n: Any) => `베팅 ${n}`, one: (n: Any) => `${n} 도로 가져오기`, peek: '내 카드 보기', noBlack: '첫 베팅 때는 검은 칩 못 써요', checkChips: '칩을 확인해 주세요', noRaise: (n: number) => `지금은 ${n}이면 모든 콜에 필요한 칩을 맞출 수 없어요`, noAllin: (n: Any, x: Any) => (n ? `${n} 칩이 ${x}밖에 안 남았어요. ` : '') + '첫 베팅 때는 올인 못 해요', chip: { k: '검은 칩', r: '빨간 칩', w: '흰 칩' },
       did: { fold: '다이', check: '체크', call: '콜', bet: '베팅', raise: '레이즈' }, ready: '골랐어요', 
       anteChange: '흰 칩을 준비해야 시작할 수 있어요', deal: '카드 돌리기', next: (n: Any) => `카드 돌리는 건 ${n} 차례예요`, won: (k: Any) => `${k} 땄어요`, again0: '다음 판',
       skip: (n: Any) => `${n} 빼고 계속하기`, away: '자리에 없어요', broke: '칩 없음',
@@ -341,7 +341,7 @@ export function client() {
   const word = (t: string, cls = '') => `<b class="word ${cls}" data-k="b1">${t}</b>`
   const between = () => !S.hand || (!!S.hand.over && !S.hand.over.still)
   const owes = (s: Any, chips: number) => { const h = S.hand; return !s || s.folded || !h.street || h.due || h.over ? 0 : Math.min(h.high - s.bet, chips) }
-  const count1 = (has: Mix, n: number) => { const black = S.hand.street > 1; return exact(has, n, black) ?? exact([99, 99, 99], n, black)! }
+  const count1 = (has: Mix, n: number) => exact(has, n, black()) ?? NONE
   // Everything that's bet is in the pile at once. Until the next card, what each of them put in this round stands together on their own
   // side of it, so you can see whose it is, and what they still owe stands there as an outline. If they paid with a big chip and took
   // change, other chips from the pile stand for it. (An upright phone has no room around the pile. There it's in each person's own row.)
@@ -364,8 +364,8 @@ export function client() {
   // outline is where you lay the chips out, so here it only shows while you carry some that would go in.
   function bet(s: Any, h: Any, chips: number): [string, string] {
     const real = sides(h).side[s.id] ?? NONE, n = owes(s, chips), has = S.players.find((p: Any) => p.id === s.id)?.has ?? NONE
-    if (s.id === S.me && !wide.matches) return [stake(s.id, real, S.options && ui.hand && !ui.hand.done && ui.x >= S.options.call ? ui.bag : NONE), n > 0 || !s.bet || s.folded ? '' : said(s, h, chips)]
-    if (s.id === S.me && S.options) return [stake(s.id, real, ui.x ? ui.bag : n > 0 ? lacks(n, has) : NONE), cost(ui.x || n)]
+    if (s.id === S.me && !wide.matches) return [stake(s.id, real, S.options && ui.hand && !ui.hand.done && ui.x >= S.options.call && !raiseRefusal(ui.bag) ? ui.bag : NONE), n > 0 || !s.bet || s.folded ? '' : said(s, h, chips)]
+    if (s.id === S.me && S.options) return [stake(s.id, real, ui.x ? (raiseRefusal(ui.bag) ? NONE : ui.bag) : n > 0 ? lacks(n, has) : NONE), cost(ui.x || n)]
     return [stake(s.id, real, n > 0 ? count1(has, n) : NONE), n > 0 ? cost(n) : s.folded || !s.bet ? '' : said(s, h, chips)]
   }
   const staked = (s: Any, h: Any, chips: number) => bet(s, h, chips).join('')
@@ -386,7 +386,7 @@ export function client() {
     // Use the same columns for local collection and its accepted answer.
     return stacked(p.id) && worth(heap) ? addStacks(layout, heap) : layout
   }
-  const currentSource = (layout: StackLayout, take: Lift) => sourceFor(layout,take,S.stackGeneration)
+  const currentSource = (layout: StackLayout, take: Lift) => S.stackSources && Number.isSafeInteger(S.stackGeneration) ? sourceFor(layout,take,S.stackGeneration) : undefined
   function won(id: string) {
     const over = S.hand?.over, gain = over?.gain[id]
     const chips = wonBy(id)
@@ -608,13 +608,16 @@ export function client() {
     } else if (o) {
       // Only what you could say right now, and each always in the same place: fold on the left, what goes on in the middle, all in
       // on the right. You can fold even when it costs nothing to stay: then nobody ever sees your cards.
-      const raise = ui.x > o.call, sum = s.bet + ui.x, closing = closingOffer(), first1 = exchangeActor() ? nextQuotedChange(me.has, S.pay?.change, S.changes) : null
-      if (o.call > worth(ui.fore)) gap = true
+      const raise = ui.x > o.call, sum = s.bet + ui.x, closing = closingOffer(), rejection = raise ? raiseRefusal(ui.bag) : '', pay = callPlan(ui.bag), left = plus(me.has, ui.bag, -1), push = pushPlan()
+      const available = (c: Any) => c?.give.every((n: number, i: number) => n <= left[i]) ? c : null
+      const first1 = exchangeActor() ? nextQuotedChange(left, available(S.pay?.change), (S.changes ?? []).map(available)) : null
+      if (o.call > worth(ui.fore) && worth(lacks(o.call - worth(ui.fore), plus(me.has, ui.fore, -1)))) gap = true
       keys = btn('fold', T.fold, 'no left')
         // Call says what it costs you, which is what the empty spots show. A raise says what it's raised to, as people do.
-        + (raise ? btn('raise', me.chips === ui.x ? `${T.allin} ${ui.x}${U}` : h.high ? T.raiseTo(sum + U, h.high + U, sum - h.high + U) : T.betGo(sum + U), 'go') : o.check && !ui.x ? btn('check', T.check, 'go') : closing ? closingButton(closing) : o.call && !exact(me.has, o.call, black()) && first1 ? change(first1) : o.call && !exact(me.has, o.call, black()) && !S.pay?.c ? '' : btn('call', `${o.call === me.chips ? T.allin : T.call} ${o.call}${U}`, 'go'))
-        + (me.chips !== ui.x && h.street > 1 && o.max && ui.x < o.max - s.bet && o.call < me.chips ? btn('push', `${T.allin} ${o.max - s.bet}${U}`, 'no push') : '')
-      if (closing) hint = `${T.with('')} · ${T.backs(worth(closing.back) + U)}`
+        + (raise ? rejection ? '' : btn('raise', me.chips === ui.x ? `${T.allin} ${ui.x}${U}` : h.high ? T.raiseTo(sum + U, h.high + U, sum - h.high + U) : T.betGo(sum + U), 'go') : o.check && !ui.x ? btn('check', T.check, 'go') : closing ? closingButton(closing) : !pay && first1 ? change(first1) : pay || callWithChange(ui.bag) ? btn('call', `${o.call === me.chips ? T.allin : T.call} ${o.call}${U}`, 'go') : '')
+        + (me.chips !== ui.x && push && ui.x < worth(push) && o.call < me.chips ? btn('push', `${T.allin} ${worth(push)}${U}`, 'no push') : '')
+      if (rejection) hint = `<b class="why">${rejection}</b>`
+      else if (closing) hint = `${T.with('')} · ${T.backs(worth(closing.back) + U)}`
       else if (o.max && !/data-do="swap"/.test(keys) && !ui.x && !knows('bet')) hint = o.check ? T.howBet : T.howRaise
     } else {
       say = slow && h.turn && h.turn !== S.me && !h.just ? esc(T.turn(who(h.turn))) : ''
@@ -628,7 +631,7 @@ export function client() {
     const owe = owes(s, me.chips), carried = ui.hand, put0 = (carried?.front ? NONE : ui.fore) as Mix, rest = Math.max(0, owe - worth(put0)), asked0: Mix = rest && !wide.matches ? lacks(rest, plus(me.has, put0, -1)) : NONE
     const there = KINDS.filter((_, j) => put0[j] || asked0[j]); ui.order = worth(put0) ? [...ui.order, ...there.filter((k: string) => !ui.order.includes(k))] : there
     ui.asked = asked0; ui.owe = wide.matches ? 0 : owe
-    if ((owe > 0 && !wide.matches) || worth(put0)) need = laid(put0, asked0, Math.max(ui.owe, worth(put0)))
+    if ((owe > 0 && !wide.matches) || worth(put0)) need = laid(put0, asked0, worth(put0) ? worth(plus(put0, asked0)) : ui.owe)
     // Something just couldn't be done, and this says why, until you touch something else.
     const why = ui.why || (ui.err === 'net' ? T.noNet : '')
     if (why) hint = `<b class="why">${why}</b>`
@@ -1671,7 +1674,36 @@ export function client() {
   const paymentSource = (c: Mix) => { const columns=myColumns(), take=chooseStacks(columns,c,staged()); if (take) return currentSource(columns,take); hold({}); return currentSource(columns,chooseStacks(columns,c) ?? {}) }
   const mine = () => S.players.find((p: Any) => p.id === S.me).has as Mix, black = () => S.hand?.street !== 1
   // The chips still missing for the call: the outlines in front of you.
-  const lacks = (n = Math.max(0, (S.options?.call ?? 0) - ui.x), left = plus(mine(), ui.bag, -1)) => { return exact(left, n, black()) ?? exact([99, 99, 99], n, black())! }
+  const lacks = (n = Math.max(0, (S.options?.call ?? 0) - ui.x), left = plus(mine(), ui.bag, -1)) => n > 0 && left.every(n => n >= 0) ? exact(left, n, black()) ?? NONE : NONE
+  // A staged amount can be adjusted. Only the exact proposed payment can be said.
+  function raiseRefusal(c: Mix) {
+    const o = S.options, n = worth(c)
+    if (!o || n <= o.call) return ''
+    if (c.some((n, i) => n > mine()[i])) return T.checkChips
+    const { most, why } = limit(c[0] ? 'k' : 'w')
+    if (n > most) return why
+    const s = S.hand.seats.find((s: Any) => s.id === S.me)
+    return raiseCanBeCalled(S, S.me, c) ? '' : T.noRaise(s.bet + n)
+  }
+  function callPlan(laid: Mix): Mix | null {
+    const o = S.options
+    if (!o || !o.call || worth(laid) > o.call || (!black() && laid[0])) return null
+    const left = plus(mine(), laid, -1)
+    if (left.some(n => n < 0)) return null
+    const rest = exact(left, o.call - worth(laid), black())
+    return rest ? plus(laid, rest) : null
+  }
+  function callWithChange(laid: Mix): Mix | null {
+    const pay = S.pay, c = pay?.c as Mix | null
+    return !worth(laid) && !pay?.closing && c && S.options?.call === pay.n && worth(c) - worth(pay.back) === pay.n && c.every((n, i) => n <= mine()[i]) && (black() || !c[0]) ? c : null
+  }
+  function pushPlan(): Mix | null {
+    if (!S.options || !black()) return null
+    const seat = S.hand.seats.find((s: Any) => s.id === S.me), n = S.options.max - seat.bet
+    if (n <= 0) return null
+    const c = exact(mine(), n, true)
+    return c && !raiseRefusal(c) ? c : null
+  }
   const open = (page: string) => { ui.hands = ui.go = false; ui.page = page; box.innerHTML = sheet(); box.className = 'book'; box.style.maxHeight = aboveMe(); if (!box.open) box.show(); doc.activeElement?.closest('#box') && (doc.activeElement as HTMLElement).blur() }
   // A peek. Your hidden cards stay where they are, face down, and their near edges come up together. Do it again
   // and they drop. The others see that you're looking, as they would.
@@ -1737,9 +1769,10 @@ export function client() {
         if (!current || JSON.stringify(current) !== JSON.stringify(offered)) { ui.why = T.noChange; draw(); return }
         return tell({ t: 'act', move: { k: 'call', c: offered.c, source: paymentSource(offered.c) }, no: offered.no, n: offered.n })
       }
-      const o = S.options, rest = ui.x && exact(plus(mine(), ui.bag, -1), o.call - ui.x, black()); return tell({ t: 'act', move: { k: 'call', ...(rest ? { c: plus(rest, ui.bag), source: paymentSource(plus(rest,ui.bag)) } : {}) }, ...at() }) },
+      const c = callPlan(ui.bag) ?? callWithChange(ui.bag)
+      if (S.options && c) return tell({ t: 'act', move: { k: 'call', c, source: paymentSource(c) }, ...at() }) },
     // A touch on the empty spots brings what's missing, when it's your turn.
-    fill() { const n = S.options.call - worth(ui.fore), left = plus(mine(), ui.fore, -1), c = lacks(n, left); if (n > 0) c.every((n, i) => n <= left[i]) ? hold(both(ui.out, off0(c, myColumns(), ui.out))) : (root.querySelector('.keys [data-do=swap]') as Any)?.click() },
+    fill() { const n = S.options.call - worth(ui.fore), left = plus(mine(), ui.fore, -1), c = lacks(n, left); if (n > 0) worth(c) === n ? hold(both(ui.out, off0(c, myColumns(), ui.out))) : (root.querySelector('.keys [data-do=swap]') as Any)?.click() },
     // Up and down on the keyboard: one more, one fewer.
     add(k: string, b: Any) { if (S.options && !busy()) grabbed(b, (ui.lift[b.dataset.col] ?? 0) + Math.max(1, ui.x < S.options.call ? lacks()[KINDS.indexOf(k)] : 1)); else hop(b) },
     // One of them comes back to your stack.
@@ -1752,8 +1785,8 @@ export function client() {
     },
     take(k: string) { const col = Object.keys(ui.lift).filter(c => c[0] === k).sort().at(-1); if (col) hold(ui.out, both(ui.lift, { [col]: 1 }, -1)); else go.unfore(k) },
     // All in, or as much as anyone could still match. It's one thing to say, so it's one press.
-    push() { const s = S.hand.seats.find((s: Any) => s.id === S.me); for (let n = S.options.max - s.bet; n > 0; n--) { const c = exact(mine(), n, black()); if (c) return tell({ t: 'act', move: n > S.options.call ? { k: 'raise', to: s.bet + n, c, source: paymentSource(c) } : { k: 'call', c, source: paymentSource(c) }, ...at() }) } },
-    raise() { learn('bet'); return tell({ t: 'act', move: { k: 'raise', to: S.hand.seats.find((s: Any) => s.id === S.me).bet + ui.x, c: ui.bag, source: currentSource(myColumns(),staged()) }, ...at() }) },
+    push() { const c = pushPlan(); if (!c) return; const n = worth(c), s = S.hand.seats.find((s: Any) => s.id === S.me); return tell({ t: 'act', move: n > S.options.call ? { k: 'raise', to: s.bet + n, c, source: paymentSource(c) } : { k: 'call', c, source: paymentSource(c) }, ...at() }) },
+    raise() { if (!S.options || ui.x <= S.options.call) return; const why = raiseRefusal(ui.bag); if (why) { ui.why = why; draw(); return } learn('bet'); return tell({ t: 'act', move: { k: 'raise', to: S.hand.seats.find((s: Any) => s.id === S.me).bet + ui.x, c: ui.bag, source: currentSource(myColumns(),staged()) }, ...at() }) },
     swap(what: string) { const quote = JSON.parse(decodeURIComponent(what)); if (!exchangeActor() || !sameQuoteActor(quote, S) || quote.no !== (S.hand?.no ?? null)) return; hold({}); return sendExchange(quote) },
     reset() { box.close(); return tell({ t: 'reset' }) }, deal: () => tell({ t: 'deal', v: S.v }),
     skip: (id: string) => (ui.skip === id ? tell({ t: 'skip', id, ...at() }) : soft('skip', id, 4000)), claim: (id: string) => tell({ t: 'claim', id }), ask(id: string) { ui.err = ''; ui.claim = id; draw() }, remove: (id: string) => tell({ t: 'remove', id }),
@@ -2049,7 +2082,8 @@ export function client() {
     let pot: Offer | null = null
     if (o) {
       const { most, why: no } = limit(whole[0] ? 'k' : 'w'), sum = worth(whole), to = s.bet + sum
-      pot = sum < o.call && sum < me.chips ? null : sum > most ? { at: 'pot', ok: false, say: no } : { at: 'pot', ok: true, say: sum === me.chips ? `${T.allin} ${sum}${U}` : sum === o.call ? `${T.call} ${sum}${U}` : h.high ? T.raiseTo(to + U, h.high + U, to - h.high + U) : T.betGo(sum + U), act: () => tell({ t: 'act', move: sum === o.call ? { k: 'call', c: whole, source: currentSource(myColumns(),ui.hand?.front ? ui.out : both(ui.out,carried())) } : { k: 'raise', to, c: whole, source: currentSource(myColumns(),ui.hand?.front ? ui.out : both(ui.out,carried())) }, ...at() }) }
+      const rejection = raiseRefusal(whole)
+      pot = sum < o.call && sum < me.chips ? null : sum > most || rejection ? { at: 'pot', ok: false, say: rejection || no } : { at: 'pot', ok: true, say: sum === me.chips ? `${T.allin} ${sum}${U}` : sum === o.call ? `${T.call} ${sum}${U}` : h.high ? T.raiseTo(to + U, h.high + U, to - h.high + U) : T.betGo(sum + U), act: () => tell({ t: 'act', move: sum === o.call ? { k: 'call', c: whole, source: currentSource(myColumns(),ui.hand?.front ? ui.out : both(ui.out,carried())) } : { k: 'raise', to, c: whole, source: currentSource(myColumns(),ui.hand?.front ? ui.out : both(ui.out,carried())) }, ...at() }) }
       pot ??= { at: 'pot', ok: false, say: T.short(o.call - sum + U) } // on your turn the pile is for putting in, and for nothing else
     } else if (h && !h.over) pot = swap('pot', looseForExchange(h), 'pot') ?? { at: 'pot', ok: false, say: h.turn ? esc(T.turn(who(h.turn))) : '' }
     // The cloth in front of you: there they wait until you say so.
@@ -2386,7 +2420,8 @@ export function client() {
     }
     announce(g, false)
     ui.why = (!off && !g.to && (g.not?.why || (g.not?.at === 'pot' && g.not.say))) || ''
-    const h = ui.hand, to = off || g.no !== (S.hand?.no ?? null) || (g.to?.quote && (!exchangeActor() || !sameQuoteActor(g.to.quote, S))) ? null : g.to
+    const h = ui.hand, rejection = g.to?.at === 'pot' && !g.to.quote && g.all ? raiseRefusal(g.all) : '', to = off || rejection || g.no !== (S.hand?.no ?? null) || (g.to?.quote && (!exchangeActor() || !sameQuoteActor(g.to.quote, S))) ? null : g.to
+    if (rejection && !off) ui.why = rejection
     if (!h) return
     // Given to somebody or put in the pile: they lie where you let go until everybody's table says so, and go on from there.
     if (to?.act && to.at !== 'fore') { h.done = true; h.until = performance.now() + 2500; setTimeout(() => { if (ui.hand === h) draw() }, 2550); return to.act() }
