@@ -628,10 +628,5 @@ export function view(t: Table, me: string | null, online: (id: string) => boolea
     options: me ? options(t, me) : null,
     pay: me ? owes(t, me) : null,
     changes: me && t.players.some(p => p.id === me) ? SWAPS.map((_, k) => changer(t, me, k)) : [], // which of SWAPS you could do now, and with whom
-    mine: mineSoFar(t, me),
   }
-}
-function mineSoFar(t: Table, me: string | null) {
-  const s = t.hand?.seats.find(s => s.id === me)
-  return s && !t.hand!.over ? best([...s.down, ...s.up]) : null
 }

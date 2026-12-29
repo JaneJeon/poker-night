@@ -123,6 +123,26 @@ fresh(['me', 'mom', 'dad', 'sis'])
 keep('Dad is away from a full table, and somebody touches his name', 'Free his place.', { dealer: 'me', players: without('dad') })
 press('.rival h2 button')
 
+// Her phone died, and she takes her place back in another browser.
+const unseen = (known: number) => {
+  const { hand } = structuredClone(E.view(t, 'me', on))
+  const mine: { down: (number | null)[] } = hand!.seats.find(seat => seat.id === 'me')!
+  mine.down = mine.down.map((card, i) => (i < known ? null : card))
+  return { hand }
+}
+fresh()
+run(11)
+keep('Your four cards were dealt to another browser', 'Wait for the next hand.', unseen(4))
+fresh()
+run(s1)
+show()
+while (t.hand!.street < 3) {
+  if (t.hand!.due) E.nextCard(t)
+  else act({ k: 'check' })
+}
+until('me')
+keep('Two of your hidden cards were dealt to another browser', 'Check or bet, and look at the third.', unseen(2))
+
 fresh(['me', 'mom', 'dad', 'sis'])
 t.players[1].name = '엄마'
 Object.assign(E.player(t, 'dad'), { has: [0, 0, 0], chips: 0 })

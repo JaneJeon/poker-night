@@ -68,6 +68,18 @@ jobs:
           HANDS=2 node test/play.mjs
       - name: Chips are drawn in one place while you carry some or while they fly
         run: bun test/moments.ts > moments.json && node test/carry.mjs dist/page.html moments.json
+  finger:
+    if: github.event_name == 'pull_request' && !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    container: # the browsers and everything they need are in it, so no job depends on a download on its way
+      image: mcr.microsoft.com/playwright:v1.63.0-noble
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v6
+      - run: npm install --global bun@1.4.5
+      - run: bun install && bun test/part.ts part.html QUICK
+      - name: Chips taken, carried and put down with a finger
+        run: URL=file://$PWD/part.html node test/grip.mjs
   together:
     if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
