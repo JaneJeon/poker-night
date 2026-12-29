@@ -65,4 +65,12 @@ title('The title screen, first time', 'New room.', [])
 title('The title screen, back again', 'Back to the same room.', [{ key: 'a', who: ['Mom', 'Dad'] }])
 title('The title screen, three rooms and long names', 'Back to one of them.', [{ key: 'a', who: ['할아버지할머니', 'Grandma Soonja', 'Maximiliana'] }, { key: 'b', who: ['엄마', '아빠'] }, { key: 'c', who: [] }])
 out.push({ name: 'A link to a room that isn’t there any more', ask: 'Make a new one.', ws: 'gone', view: null } as any)
+// what your own hand is doing, which nobody else at the table knows of
+const doing = (name: string, ask: string, moment: string, steps: [what: 'tap' | 'carry', selector: string, which?: number][]) => out.push({ ...out.find(m => m.name === moment)!, name, ask, doing: steps } as any)
+const card = '.fan [data-do=mark]', whites = '.purse .slot[data-arg=w]'
+doing('One of your four is picked', 'Pick one more.', 'Choose two to show', [['tap', card, 1]])
+doing('Two of your four are picked', 'Show them, or put one back.', 'Choose two to show', [['tap', card, 0], ['tap', card, 0]])
+doing('A card is in your fingers', 'Let go over an empty place.', 'Choose two to show', [['carry', card, 2]])
+doing('Chips are in your fingers', 'Let go over the pile, or in front of you.', 'Your turn, 4 to call', [['carry', whites, -1]])
+doing('Chips are laid out in front of you', 'Raise, or take them back.', 'Your turn, 4 to call', [['tap', whites, -1]])
 console.log(JSON.stringify(out))

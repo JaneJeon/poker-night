@@ -59,8 +59,8 @@ ul,ol{list-style:none}a{color:inherit;text-underline-offset:4px}
 /* the family's own white cotton, from photographs of it (art/cloth.py): the threads, repeated, over the folds of the whole cloth */
 background:${photo('weave.webp')} 0 0/108px,${photo('folds.webp')} 50% 50%/cover,#fff;background-blend-mode:multiply}
 @media (min-aspect-ratio:1/1){.cloth{background-image:${photo('weave.webp')},${photo('folds-wide.webp')};background-size:150px,cover}}
-.cloth:not(.door){grid-template:minmax(0,var(--r,0fr)) auto minmax(0,3.2fr) auto/minmax(0,1fr)}
-.n1{--r:1.5fr}.n2{--r:2.1fr}.n3{--r:2.75fr}
+.cloth:not(.door){grid-template:auto minmax(0,var(--r,0fr)) auto minmax(0,3.2fr) auto/minmax(0,1fr)}
+.n1{--r:1.9fr}.n2{--r:2.1fr}.n3{--r:2.75fr}
 .rivals{display:grid;grid-auto-rows:minmax(0,1fr);min-height:0}
 .patch{position:relative;padding:5px 14px;min-width:0;min-height:0}
 /* the line is dead: so is the table */
@@ -94,7 +94,7 @@ h2{font-weight:600}.n{font-size:var(--f);font-weight:500;color:var(--soft)}.purs
 .rival .lane{grid-area:2/2;align-self:end;--w:var(--wr);min-width:0;display:flex;padding-right:7px}.put{display:flex;align-items:flex-end}.by .word,.line .word:not(.top1){font-weight:600}.by .word{color:var(--soft);font-weight:500}
 .need0.bets{--w:var(--wr)}.need0.bets>*+*{margin-left:calc(var(--w)*var(--over,0)*-1 + 1px)!important}.bets .lot>.one+.one{margin-left:calc(var(--w)*var(--over,0)*-1 + 1px)}
 /* what somebody has just won, as it lay in the middle */
-.won{--w:calc(var(--wr)*.68);display:flex;flex-direction:column-reverse;align-items:flex-end;gap:1px;width:calc(var(--wr)*2.7);margin-bottom:-17px}.won .heap{width:100%;height:calc(var(--w)*1.8)}.won .heap .stack{top:68%}.won .word{line-height:17px;font-size:calc(var(--f)*.94)}
+.won{--w:calc(var(--wr)*.68);display:flex;flex-direction:column-reverse;align-items:flex-end;gap:1px;width:calc(var(--wr)*2.7);margin-bottom:calc(var(--f)*-1)}.won .heap{width:100%;height:calc(var(--w)*1.8)}.won .heap .stack{top:68%}.won .word{line-height:var(--f);font-size:calc(var(--f)*.94)}
 .word{font-size:var(--f);font-weight:600;color:var(--ink);line-height:20px;white-space:nowrap}.word.top1{font-weight:700;color:var(--ink);font-size:calc(var(--f)*1.18)}.cnt.sum1{font-size:var(--f);font-weight:700;line-height:20px;white-space:nowrap}
 
 .rival .hand{position:relative}.rival .cards:empty{width:0}
@@ -102,22 +102,44 @@ h2{font-weight:600}.n{font-size:var(--f);font-weight:500;color:var(--soft)}.purs
 /* not here, or without chips. Whoever folds only loses their cards. */
 .absent :is(.nm,.own){opacity:.42;transition:opacity .4s}.out h2{font-weight:500}
 /* the middle: the pot, and on a phone the menu */
-.pot{--cw:52px;display:grid;grid-template-columns:var(--bx) calc(var(--wr)*3.2) minmax(0,1fr) auto;align-items:center;min-height:62px;padding-block:3px}.pot>.round{grid-area:1/1}.pot>:is(.heap,.deck){grid-area:1/2;justify-self:center}.words{grid-area:1/3;min-width:0;padding-left:26px}.pot>.corner{grid-area:1/3/2/5;justify-self:end}
+.pot{--cw:52px;display:grid;grid-template-columns:var(--bx) calc(var(--wr)*3.2) minmax(0,1fr);align-items:center;min-height:54px;padding-block:3px}.pot>:is(.heap,.deck){grid-area:1/2;justify-self:center}.words{grid-area:1/3;min-width:0;padding-left:26px}
 .heap{--w:var(--wr);height:48px;flex:none}.pot .heap{width:100%}.idle .heap{display:none}
 .status{font-size:23px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums;text-wrap:balance}.small{font-size:15px;line-height:1.25;color:var(--soft)}.small:empty,.status:empty{display:none}.small span{white-space:nowrap}
 
-.menu{flex:none;min-width:44px;height:48px;display:flex;align-items:center;justify-content:center;gap:8px;margin-right:-8px;color:#33363cb0}.menu svg{width:27px;height:27px;stroke:currentColor;stroke-width:2.1;stroke-linecap:round}
 .deck{display:block;width:calc(var(--cw)*.8);flex:none;padding:0}button.deck{cursor:pointer}.deck svg{display:block;width:100%;height:auto;filter:drop-shadow(1px 2px 1.5px #0007)}.next0{transition:transform .3s cubic-bezier(.3,.7,.3,1);opacity:0}.off .next0{opacity:1;transform:translate(-30px,15px) rotate(-7deg)}.deck svg{overflow:visible}
 .sheet p a{display:inline-block;padding:11px 0}.credit a{padding:0!important}.plain{min-height:48px;min-width:52px;padding:0 4px;text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1px}
 
-/* the room's own corner: its menu, and its link while there's a free place */
-.corner{display:flex;align-items:center;gap:6px;z-index:6}.send{min-height:48px;padding:0 8px;font-size:17px;font-weight:700;color:var(--navy);text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1.5px;white-space:nowrap}
+/* what's about the table and doesn't lie on it: each of the three has its own spot, whether the others are there or not */
+.strip{
+  position:relative;
+  z-index:8;
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto auto;
+  align-items:center;
+  gap:20px;
+  height:30px;
+  padding:0 14px;
+  font-size:17px;
+}
+.strip .round{grid-column:1}
+.strip .send{grid-column:2}
+.strip .menu{grid-column:3;font-weight:600;color:var(--soft)}
+/* a finger needs more room than the word */
+.strip button{position:relative;white-space:nowrap}
+.strip button::after{content:"";position:absolute;inset:-4px -10px -14px}
+.send{
+  font-weight:700;
+  color:var(--navy);
+  text-decoration:underline;
+  text-underline-offset:4px;
+  text-decoration-thickness:1.5px;
+}
 /* a place nobody has taken yet: only the outline of the chips that will stand there */
 .free{pointer-events:none}.free .ghost{display:none}.free .shell>path,.seat .shell>path{stroke:#17181c;stroke-opacity:.42;stroke-width:2.6}.free .shell[data-k=r]>path,.seat .shell[data-k=r]>path{stroke:#a51d2a;stroke-opacity:.5}
 /* the room before you sit down: your side of the table is where you say who you are */
-.outside:not(.door){grid-template-rows:minmax(0,3fr) auto minmax(0,3.2fr) auto}.outside.full:not(.door){grid-template-rows:minmax(0,4fr) auto auto auto}
-.seat{display:flex;flex-direction:column;justify-content:center;gap:10px;font-size:19px;font-weight:600}.seat form{width:100%}.seat .go,.ways .go,.ways .no,.seat .no{flex:none;min-height:58px;font-size:21px;padding:8px 22px}.seat .picks .no{min-height:50px;font-size:19px;padding:4px 18px}.before{margin-top:8px;font-size:17px;font-weight:500;color:var(--soft)}
-.ways{display:grid;gap:10px;max-width:480px}.ways>*{text-wrap:balance;line-height:1.15}.ways .go,.ways .no{min-height:52px;padding-block:4px}
+.outside:not(.door){grid-template-rows:auto minmax(0,3fr) auto minmax(0,3.2fr) auto}.outside.full:not(.door){grid-template-rows:auto minmax(0,4fr) auto auto auto}
+.seat{display:flex;flex-direction:column;justify-content:center;gap:10px;font-size:19px;font-weight:600}.seat form{width:100%}.seat .go,.ways .go,.ways .no,.seat .no{flex:none;min-height:61px;font-size:21px;padding:8px 22px}.seat .picks .no{min-height:53px;font-size:19px;padding:4px 18px}.before{margin-top:8px;font-size:17px;font-weight:500;color:var(--soft)}
+.ways{display:grid;gap:10px;max-width:480px}.ways>*{text-wrap:balance;line-height:1.15}.ways .go,.ways .no{min-height:55px;padding-block:4px}
 
 /* You: whose turn it is, what you're betting, your cards and your chips. */
 .me{display:grid;grid-template:var(--lh) minmax(0,1fr) auto/minmax(0,1fr);container-type:size;padding-block:4px 9px;--gap:0px}
@@ -127,7 +149,7 @@ h2{font-weight:600}.n{font-size:var(--f);font-weight:500;color:var(--soft)}.purs
 .spot{display:flex;align-items:stretch;min-width:0}.spot .put{align-items:center}
 /* your side of the pile, and beside it, nearer to you, what you're laying out: the word or number over the chips, as everywhere */
 .me .side{width:calc(var(--wb)*3.2 + 6px);flex:none;display:flex;flex-direction:column;justify-content:flex-end;gap:3px;padding-bottom:7px}.me .need0.bets{--w:var(--wb)}.me .side>:is(.word,.cost){order:-1;margin:0!important;line-height:20px}.me .need0.fore{--w:var(--wb);align-items:flex-end}.me .need0.fore{flex-wrap:nowrap}.me .fore>.cost{order:-1;width:0;margin:0!important;line-height:20px;overflow:visible;align-self:flex-end;translate:0 calc(var(--w)*-.69 - var(--w)*.084*(var(--high,1) - 1) - 4px)}.me .won{--w:calc(var(--wb)*.72);margin:0;flex-direction:row-reverse;width:auto;gap:12px}.me .won .heap{width:calc(var(--w)*3);height:calc(var(--w)*2)}.me .won .word{font-size:20px}
-.spot .put:empty,.top:empty{display:none}.need0{display:flex;align-items:flex-end;--w:var(--wb);position:relative}button.need0::after{content:"";position:absolute;inset:-9px -7px}.put:has(.bet)+.top:not(:empty){margin-left:calc(var(--wb)*-.35)}.spot .top0{--wr:var(--wb)}
+.spot .put:empty{display:none}.need0{display:flex;align-items:flex-end;--w:var(--wb);position:relative}button.need0::after{content:"";position:absolute;inset:-9px -7px}
 /* chips that are still expected, and how much that is */
 .cost{align-self:center;font-size:var(--f);font-weight:700;margin-left:5px!important;white-space:nowrap}.word .suit{width:.85em;height:.85em;margin-left:.2em;vertical-align:-.08em}
 
@@ -160,7 +182,8 @@ h2{font-weight:600}.n{font-size:var(--f);font-weight:500;color:var(--soft)}.purs
    are two gaps for the ones you lay down. What you hold over them is still in your hand until you say so. */
 .gap{border-radius:calc(var(--cw)*.055)}.me .pub .gap,.me .pub .sel{flex:0 0 calc(var(--cw) + 10px)!important}.gap::before{content:"";display:block;width:var(--cw);aspect-ratio:5/7;border-radius:calc(var(--cw)*.07);border:2px dashed #17181ca6;background:#17181c12}
 .hole{pointer-events:none}.me .cards li.drag{z-index:12;rotate:0deg;transition:none;translate:0 0}.drag>.card{box-shadow:0 0 0 .5px #17181c55,0 22px 26px -8px #000a}.gap.here::before{background:#25347c2e;border-color:var(--navy)}.sel.here>.card{outline:3px solid var(--navy);outline-offset:2px}.choosing .me{z-index:6}.choosing .me .hand{grid-area:1/1/3/2;--cw:var(--cc)}.choosing .me .pub{position:absolute;top:0;left:calc(var(--bx) + (100% - var(--bx))/2);translate:-50% 0;width:calc(2*var(--cw) + 20px)}
-.fan{--fw:min(var(--cw),calc((100vw - 18px)/4.46));position:absolute!important;left:50%;bottom:min(5px,var(--low,calc(100cqh - var(--ph) - 17px - var(--cw)*2.8)));translate:-50% 0;z-index:8}.me .fan li,.me .fan li:last-child{flex:0 0 calc(var(--fw)*.92);rotate:calc(var(--f)*4.5deg);transform-origin:50% 170%}.fan li>.card{width:var(--fw)}
+/* as wide as four cards, whether all four are still in it or not: an empty place has no width of its own to give to the row */
+.fan{--fw:min(var(--cw),calc((100vw - 18px)/4.46));position:absolute!important;width:calc(var(--fw)*3.76);left:50%;bottom:min(5px,var(--low,calc(100cqh - var(--ph) - 17px - var(--cw)*2.8)));translate:-50% 0;z-index:8}.me .fan li,.me .fan li:last-child{flex:0 0 calc(var(--fw)*.92);rotate:calc(var(--f)*4.5deg);transform-origin:50% 170%}.fan li>.card{width:var(--fw)}
 :is(.fan,.pub) li:has(>[data-do=mark]){z-index:1}li:has(>[data-do=mark])>.back{position:absolute;inset:0;opacity:0}button.card{cursor:pointer;touch-action:none;box-shadow:0 0 0 .5px #17181c55,0 14px 20px -6px #000a,0 2px 5px #0005}
 .sel{translate:0 -7px}@media (hover:hover){.fan li:hover{translate:0 -12px}}.fan li{transition:translate .2s,rotate .3s}.me .pub .ready{translate:0 -10px}
 .sec [data-do=mark],.slot{touch-action:none}
@@ -181,17 +204,49 @@ h2{font-weight:600}.n{font-size:var(--f);font-weight:500;color:var(--soft)}.purs
 /* While you carry chips: where they could go they already lie, as a silhouette, with what would happen beside them. */
 .hold{position:absolute;left:0;top:0;--w:1em}.hold>span{position:absolute;top:-.35em}.hold .stack{--w:1em}#air .hold .stack{position:static}.hold .tag{bottom:auto;top:calc(-.9em - 38px);translate:-50% 0}.hold.low .tag{top:calc(.4em + 12px)}#air .stack,.soon{pointer-events:none}
 .own,.heap,.spot{position:relative}.here .ghost{opacity:.8}.soon{align-self:flex-end}.tag i{font-style:normal;font-weight:500;margin:0 2px}.tag .stack{--w:1.25em;margin-top:-.1em}.lot{display:flex;align-items:flex-end;min-width:var(--w)}.lot>.one+.one{margin-left:calc(var(--w)*-.62)}.hold .tag{transition:opacity .1s}.hold.quiet .tag{opacity:0}
-html[data-drag],html[data-drag] *{cursor:grabbing!important}html[data-drag=deck] .deck .next0{opacity:0!important}html[data-drag=fold] .keys [data-do=fold]{background:#fff;color:#101114}#air .held2{position:absolute;translate:-50% -50%}.say small .why{color:var(--ink);font-size:inherit;white-space:normal}
+html[data-drag],html[data-drag] *{cursor:grabbing!important}html[data-drag=deck] .deck .next0{opacity:0!important}html[data-drag=fold] .keys [data-do=fold]{--face:#fff;color:#101114}#air .held2{position:absolute;translate:-50% -50%}.say small .why{color:var(--ink);font-size:inherit;white-space:normal}
 .kept:has(>.touch){z-index:3}
 
 /* What you could say or do right now. Nothing to say, nothing there. */
 .bar{position:relative;z-index:7;padding:8px 12px calc(12px + env(safe-area-inset-bottom));transition:opacity .2s}.bar{pointer-events:none}.bar button{pointer-events:auto}.bar.wait{opacity:0;transition:none}.bar.wait button{pointer-events:none}
 .keys{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr) minmax(0,1.1fr);gap:9px;min-width:0;height:60px}.keys>*{grid-row:1;grid-column:2}.keys .left{grid-column:1}.keys .push{grid-column:3}
 /* a button is a slab: a cream one that goes on, and at most a dark one beside it. No slab, nothing to press. */
-.go,.no{min-width:0;padding:3px 10px;font-size:21px;font-weight:700;line-height:1.12;border-radius:6px;flex:1 1 0}
-.go{color:var(--ink);background:linear-gradient(var(--navy) 0 0) 0 0/7px 100% no-repeat,linear-gradient(var(--navy) 0 0) 100% 0/7px 100% no-repeat,var(--ivory);box-shadow:0 3px 0 #8f8c7f,0 6px 9px -2px #0007;flex-grow:2}
-.no{color:#fff;background:#34363e;box-shadow:0 3px 0 #1d1e23,0 6px 9px -2px #0007}.no.push{color:var(--navy);background:#fff;box-shadow:inset 0 0 0 2px var(--navy),0 3px 0 #16204d,0 6px 9px -2px #0007}.top .no{position:relative;flex:none;height:36px;font-size:17px;padding:0 16px}.top .no::after{content:"";position:absolute;inset:-6px}
-:is(.go,.no):active,:is(.go,.no):disabled{transform:translateY(3px);box-shadow:none}:is(.go,.no):disabled{filter:brightness(.72)}
+.go,.no{
+  position:relative;
+  isolation:isolate;
+  flex:1 1 0;
+  min-width:0;
+  margin-bottom:-3px;
+  border-bottom:3px solid #0000;
+  border-radius:6px;
+  padding:3px 10px;
+  background:var(--edge);
+  box-shadow:0 3px 9px -2px #0007;
+  font-size:21px;
+  font-weight:700;
+  line-height:1.12;
+}
+/* the button itself is the front edge, 3px of it to be seen, and on it lies the face */
+:is(.go,.no)::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:-1;
+  border-radius:inherit;
+  background:var(--face);
+}
+.go{
+  --face:linear-gradient(90deg,var(--navy) 7px,var(--ivory) 0 calc(100% - 7px),var(--navy) 0);
+  --edge:linear-gradient(90deg,#16204d 7px,#b3ad96 0 calc(100% - 7px),#16204d 0);
+  flex-grow:2;
+  color:var(--ink);
+}
+.no{--face:#34363e;--edge:#1d1e23;color:#fff}
+.no.push{--face:#fff;--edge:#16204d;color:var(--navy)}
+.no.push::before{border:2px solid var(--navy);background-clip:padding-box}
+/* pressed: the face lies on the cloth and there's no edge left to see */
+:is(.go,.no):is(:active,.pressed,:disabled){transform:translateY(3px);background:none;box-shadow:none}
+:is(.go,.no):disabled{filter:brightness(.72)}
 .ante{display:flex;align-items:center;justify-content:center;gap:4px 14px}.ante>span{display:flex;align-items:center;gap:7px;white-space:nowrap}.ante .stack{--w:32px;width:32px}.ante i{font-style:normal;font-weight:500}.mini{width:20px;height:28px;flex:none;border-radius:2px;overflow:hidden;box-shadow:0 0 0 1px #17181c55,2px 2px 0 #fff,2px 2px 0 1px #17181c55}.mini svg{display:block;width:100%;height:100%}
 
 .door{display:flex;flex-direction:column;overflow:auto}
@@ -199,7 +254,7 @@ html[data-drag],html[data-drag] *{cursor:grabbing!important}html[data-drag=deck]
 .case{position:relative;flex:none;background:radial-gradient(circle at 3px 4px,#ffffff17 .7px,#0000 1px) 0 0/11px 13px,radial-gradient(circle at 2px 9px,#ffffff0f .7px,#0000 1px) 0 0/17px 19px,radial-gradient(circle at 6px 2px,#ffffff14 .6px,#0000 .9px) 0 0/23px 7px,#0c0d0f;color:#fff;padding:20px 22px 0}
 .case svg.open{display:block;width:calc(100% + 44px);height:clamp(37vw,100dvh - 206px - var(--k)*62px,76.9vw);clip-path:inset(0 -20px -80px);margin:16px -22px -21.6vw;position:relative;z-index:1;overflow:visible;pointer-events:none}
 h1{font-size:clamp(44px,13vw,72px);font-weight:400;line-height:1.02;letter-spacing:-.045em;margin-left:-.055em}
-.door .patch{padding:16px 22px;flex:none}.door .case+.form{padding-top:calc(21.6vw + 38px)}
+.door .patch{padding:16px 22px;flex:none}.door .case+.form{flex:1 0 auto;justify-content:center;padding-top:calc(21.6vw + 38px)}
 .form{display:flex;flex-direction:column;gap:10px;font-size:18px}.form:last-child{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
 form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 8px;max-width:460px}form label{grid-column:1/3}
 input{background:#fff;color:var(--ink);padding:0 14px;height:58px;font-size:22px;user-select:text;-webkit-user-select:text;min-width:0;border-radius:5px;box-shadow:inset 0 0 0 1.5px var(--ink)}
@@ -228,9 +283,9 @@ dialog{margin:auto}dialog.trade{position:fixed;inset:auto 20px 100px auto;margin
 /* tablet, upright: the same rows, bigger */
 @media (min-width:600px) and (max-aspect-ratio:1/1){.cloth{--dk:56px;--bx:38vw;--rw:40px;--w1:80px;--wr:46px;--wb:60px;--lh:118px;--ph:122px;--nl:32px;--f:25px;--say:34px}.patch{padding-inline:24px}
 .who h2{font-size:24px;line-height:31px}.did,.say small{font-size:22px}.word{line-height:30px}.say .word,.me .won .word,.round{font-size:29px}
-.pot{min-height:96px}.pot .heap{height:72px}.status{font-size:33px}.small{font-size:21px}.menu svg{width:38px;height:38px}
+.pot{min-height:80px}.pot .heap{height:72px}.status{font-size:33px}.small{font-size:21px}.strip{height:44px;padding-inline:24px;font-size:24px}
 .purse{gap:16px}.purse .n{font-size:32px}.purse .stock{gap:12px}.me>.deck{width:66px;right:24px}
-.keys{height:78px}.bar{padding:12px 24px 22px}.go,.no{font-size:30px}.top .no{height:52px;font-size:24px}}
+.keys{height:78px}.bar{padding:12px 24px 22px}.go,.no{font-size:30px}}
 
 /* Laptop: four sides of a table. The next player sits on your left, then across, then on your right. The pot, the person
    across from you, your bet, your cards and your buttons all stand on the same middle line. */
@@ -249,13 +304,13 @@ dialog{margin:auto}dialog.trade{position:fixed;inset:auto 20px 100px auto;margin
 .pot{--w:38px;grid-area:1/2/3/3;align-self:end;display:grid;grid-template:calc(var(--w)*1.5) calc(var(--w)*2) calc(var(--w)*1.5) auto/minmax(0,1fr) auto minmax(0,1fr);gap:4px 10px;align-items:center;justify-items:center;text-align:center;padding:0 0 calc(10px + var(--up,0px));min-height:0;pointer-events:none}.pot>*{pointer-events:auto}.words{grid-area:4/1/5/4;display:flex;align-items:baseline;gap:14px;padding:0}.pot>:is(.heap,.deck){grid-area:2/2}.round{font-size:21px;font-weight:600}.pot .heap{--w:inherit;width:max(var(--hw),3em);height:calc(var(--w)*2)}
 /* each person's side of the pile */
 .side{display:flex;align-items:flex-end;gap:8px;white-space:nowrap}.side .bets{display:flex;align-items:flex-end;gap:2px;--w:inherit}.side .cost,.side .word{align-self:center}.side.t{grid-area:1/1/2/4;align-self:end}.side.b{grid-area:3/1/4/4;align-self:start}.side.l{grid-area:2/1;justify-self:end}.side.r{grid-area:2/3;justify-self:start}.side:is(.l,.r){flex-direction:column;align-items:center;gap:2px}.side .word{font-size:calc(var(--f)*1.02);line-height:1.15}.status{font-size:32px}.small{font-size:19px}
-.corner{position:absolute;top:14px;right:16px}.menu{margin:0;min-width:48px}.menu svg{width:32px;height:32px}.send{font-size:19px}
+.strip{position:absolute;top:12px;right:24px;padding:0;font-size:19px}
 .outside:not(.door){grid-template-rows:minmax(0,1.26fr) minmax(0,.74fr) auto auto}.seat{grid-area:3/1/4/4;width:min(480px,100%);justify-self:center;min-height:calc(min(15.4vh,var(--free)/4,150px)*1.4 + var(--lh) + 16px)}.seat form .go{min-width:0}.full .seat{grid-area:4/1/5/4;min-height:0;padding-block:0 20px;align-items:center}.full .bar{display:none}
 .full .rival:nth-child(4){grid-area:3/1/4/4;grid-template:auto/auto;padding-block:0 26px}.full .rival:nth-child(4) :is(.hand,.lane){display:none}
 .me{container-type:normal;grid-area:3/1/4/4;grid-template:auto auto/minmax(var(--side),1fr) auto minmax(var(--side),1fr);column-gap:36px;padding:0 24px 16px}.me,.me>*{--c0:min(15.4vh,var(--free)/4,150px);--cw:var(--c0);--cc:min(var(--c0),(var(--lh) + var(--up,0px) + var(--c0)*1.4 - 12px)/2.8);--sm:calc(var(--cw)*.36);--st:min(var(--cw) + 7px,(var(--free) - 30px - var(--cw)*2.72)/3);--gap:0px}.sec,.sec li{--deep:.36;--bend:-38deg}
 .me .side{width:auto}.me .lane{display:flex;grid-area:1/2;height:var(--lh);width:0;min-width:100%;align-items:flex-end;padding-bottom:16px;gap:0}.say{width:auto;min-width:215px;align-self:flex-end;padding:0;justify-items:start;gap:5px;grid-template-rows:auto calc(var(--say)*.66*1.1);font-size:var(--say)}.choosing .me .lane{grid-area:1/1;justify-content:flex-end;align-items:flex-start;padding-top:8px;translate:calc(min(var(--free),var(--c0)*5.72 + 51px)/2 - var(--cc)) 0}.done .me .say{grid-template-rows:auto}.choosing .me .hand{grid-area:1/2/3/3;min-height:calc(var(--lh) + var(--c0)*1.4);width:min(var(--free),calc(var(--c0)*5.72 + 51px))}.choosing .me .pub{left:50%;top:calc(var(--up,0px)*-1)}.choosing .me .fan{--low:-10px}:is(.choosing,.done) .me .say{min-width:0}.choosing .spot{display:none}.rival:has(.told) .lane{translate:0 8px}.say small{font-size:calc(var(--say)*.66)}.spot{min-height:calc(var(--wb)*.95);gap:10px}
 .me .hand{grid-area:2/2;gap:30px;width:calc(var(--cw)*2.72 + 3*var(--st) + 30px);min-height:calc(var(--cw)*1.4)}.me .all{--st:min(var(--cw)*.82,(100% - var(--cw))/6);width:100%;justify-content:center}.me .hand:has(.all){justify-content:center}
-.purse{grid-area:2/3;height:auto;gap:12px}.purse .n{font-size:30px}.purse .stock{gap:9px}.top .no{height:44px;font-size:20px;padding:0 20px}
+.purse{grid-area:2/3;height:auto;gap:12px}.purse .n{font-size:30px}.purse .stock{gap:9px}
 .me>.deck{position:static;grid-area:2/1;justify-self:end;align-self:end;width:calc(var(--cw)*.74)}.me .old{width:420px}
 .bar{grid-column:1/4;padding:6px 24px 20px}.keys{height:62px;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:14px}.keys>*{grid-column:2}.keys>[data-do=fold]{grid-column:1;justify-self:end}.keys>[data-do=push]{grid-column:3;justify-self:start}.keys>.no:only-child{justify-self:center}.go,.no{flex:none;font-size:25px}.go{min-width:300px;padding:3px 34px}.no{min-width:160px;padding:3px 24px}}
 @media (min-width:900px) and (min-height:560px) and (max-height:760px) and (min-aspect-ratio:1/1){.rival{grid-template-rows:auto auto 44px;row-gap:5px;--cw:min((100cqh - 150px)*.71,25cqw)}.rival .lane{height:42px}.id{height:26px}.who h2{line-height:25px}:is(.n1 .rival,.n3 .rival:nth-child(2)){grid-template-rows:auto 40px;row-gap:4px;padding-top:7px;--cw:min((100cqh - 52px)*.71,8.4vw,126px)}:is(.n1 .rival,.n3 .rival:nth-child(2)) .lane{height:40px}
@@ -265,20 +320,20 @@ dialog{margin:auto}dialog.trade{position:fixed;inset:auto 20px 100px auto;margin
 @media (hover:hover) and (pointer:fine) and (min-width:900px){.keys button::after{content:"Space";font-size:14px;font-weight:600;line-height:1;padding:3px 8px;margin-left:14px;border-radius:4px;box-shadow:inset 0 0 0 1.5px;opacity:.55;vertical-align:.2em}.keys [data-do=fold]::after{content:"F"}.keys [data-do=push]::after{content:"A"}.keys :is([data-do=skip],[data-arg=some])::after{display:none}}
 /* a phone on its side: the others on the left, you on the right */
 @media (max-height:559px) and (min-aspect-ratio:1/1),(max-width:899px) and (min-aspect-ratio:1/1){.cloth{--dk:29px;--bx:17.5vw;--rw:21px;--w1:35px;--wr:23px;--wb:30px;--lh:58px;--ph:48px;--nl:19px;--f:15px;--say:19px}
-.cloth:not(.door){grid-template:auto minmax(0,1fr) auto/minmax(0,1fr) minmax(0,1.2fr)}.rivals{grid-row:1/4}
+.cloth:not(.door){grid-template:auto auto minmax(0,1fr) auto/minmax(0,1fr) minmax(0,1.2fr)}.strip{grid-column:1/3;height:26px;padding-inline:12px;font-size:15px}.rivals{grid-row:2/5}
 .rival{padding-inline:12px;--fit:15cqw}.who h2{font-size:15px;line-height:18px}.did{font-size:14px}
-.pot{min-height:42px;padding-block:1px}.pot .heap{height:34px}.status{font-size:19px}.small{font-size:14px}.menu{height:42px}
+.pot{min-height:36px;padding-block:1px}.pot .heap{height:34px}.status{font-size:19px}.small{font-size:14px}
 .me{padding-block:1px 4px}.say small{font-size:13.5px}.say .word,.me .won .word{font-size:17px}
-.purse{gap:7px}.purse .n{font-size:18px}.purse .stock{gap:5px}.top .no{height:28px;font-size:15px;padding:0 12px}.me>.deck{width:30px;bottom:5px}
+.purse{gap:7px}.purse .n{font-size:18px}.purse .stock{gap:5px}.me>.deck{width:30px;bottom:5px}
 .keys{height:44px}.bar{padding:3px 12px calc(9px + env(safe-area-inset-bottom))}.go,.no{font-size:18px}}
 
 /* the smallest phones */
 @media (max-height:600px) and (max-aspect-ratio:1/1),(max-width:350px){.cloth{--dk:29px;--rw:min(22px,5.7vw);--w1:44px;--wr:min(24px,6.1vw);--wb:min(31px,8.2vw);--lh:60px;--ph:62px;--nl:19px;--f:15.5px;--say:20px}.patch{padding-inline:11px}.who h2{font-size:15px;line-height:18px}.did{font-size:13.5px}.word{line-height:18px}
 .rival{padding-block:3px}
-.pot{min-height:48px}.pot .heap{height:38px}.status{font-size:20px}.small{font-size:14px}.me{padding-block:2px 6px}.say small{font-size:13.5px}.say .word,.me .won .word{font-size:18px}.me>.deck{width:32px;right:11px}
-.purse{gap:7px}.purse .n{font-size:20px}.purse .stock{gap:5px}.top .no{height:32px;font-size:15.5px}.keys{height:52px}.bar{padding:6px 10px calc(10px + env(safe-area-inset-bottom))}.go,.no{font-size:19px}h1{font-size:40px}.case{padding-top:12px}.case svg.open{margin-top:6px}}
+.strip{height:26px;font-size:16px}.pot{min-height:36px}.pot .heap{height:30px}.status{font-size:20px}.small{font-size:14px}.me{padding-block:2px 6px}.say small{font-size:13.5px}.say .word,.me .won .word{font-size:18px}.me>.deck{width:32px;right:11px}
+.purse{gap:7px}.purse .n{font-size:20px}.purse .stock{gap:5px}.keys{height:52px}.bar{padding:6px 10px calc(10px + env(safe-area-inset-bottom))}.go,.no{font-size:19px}h1{font-size:40px}.case{padding-top:12px}.case svg.open{margin-top:6px}}
 /* The keyboard is up, and in some browsers the page itself gets smaller then. Nothing matters but what you're typing. */
-@media (max-height:480px) and (max-width:560px){.outside:not(.door){display:flex;flex-direction:column;justify-content:center;overflow:auto}.outside :is(.rivals,.pot,.bar),.outside>.corner{display:none}.seat{gap:6px;padding-block:8px}.seat form{grid-template-columns:minmax(0,1fr) auto}}
+@media (max-height:480px) and (max-width:560px){.outside:not(.door){display:flex;flex-direction:column;justify-content:center;overflow:auto}.outside :is(.rivals,.pot,.bar),.outside>.strip{display:none}.seat{gap:6px;padding-block:8px}.seat form{grid-template-columns:minmax(0,1fr) auto}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 `
 // The chip face, measured off the family's own chips and photos of the same type: six blocks at the rim that
