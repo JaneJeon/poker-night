@@ -39,7 +39,7 @@ The deck has one state of its own: top card loose means its holder can deal now.
 
 ## Chips
 
-Black is 50, red is 10, white is 1. A colour stands in stacks of ten at most, each stack in its own fixed spot.
+Black is 50, red is 10, white is 1. A colour stands in stacks of ten at most, each stack in its own fixed spot. As carried or moving chips land, the number by that place counts them.
 
 | Place | What it means | Whose |
 |---|---|---|

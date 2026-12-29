@@ -744,7 +744,21 @@ export function client() {
   type Spot = { key: string; g: string; k: string; e: Any; id?: number }
   type Flight = { e: Any; to: Any; a: Animation; hid: Animation[] } // what flies, where it will lie, and what's hidden until then
   let ledger = new Map<string, number>(), chips = 0
-  const colour = new Map<number, string>(), flying = new Map<number, Flight>(), shown = new Map<string, number>()
+  const colour = new Map<number, string>(), flying = new Map<number, Flight>(), fading = new Map<number, Animation>()
+  let counts: { e: HTMLElement; value: number; incoming: Spot[] }[] = []
+  // Count the chips that have actually arrived at this place, also across a redraw while they are in the air.
+  function countLandings() {
+    // An outline redraw can replace a fading chip. Its replacement is already visible.
+    for (const [id, fade] of fading) {
+      const target = (fade.effect as KeyframeEffect).target
+      if (!target?.isConnected || target.getAttribute('data-id') !== String(id)) { fading.delete(id); fade.cancel() }
+    }
+    for (const { e, value, incoming } of counts) {
+      const pending = incoming.reduce((n, s) => n + (flying.has(s.id!) || fading.has(s.id!) ? VAL[s.k] : 0), 0)
+      const actual = String(value - pending)
+      if (e.textContent !== actual) e.textContent = actual
+    }
+  }
   // Every spot a chip can lie in, as it's drawn right now. `g` is whose it is or what: s: somebody's stacks, f what's in front of you,
   // h your fingers, b: a bet, heap, w: what somebody has just won.
   function lying(): Spot[] {
@@ -783,7 +797,7 @@ export function client() {
   const away = (f: Flight, e: Any) => { f.to = e; f.hid.push(e.animate([{ opacity: 0 }, { opacity: 0 }], { duration: 1e5, fill: 'backwards' })) }
   const land = (id: number, f = flying.get(id)) => { if (!f) return; for (const h of f.hid) h.cancel(); f.e.remove(); f.a.cancel(); if (flying.get(id) === f) flying.delete(id) }
   function moveChips(was: Map<number, Any>, out0: string[]) {
-    const now = lying(), left = new Map(ledger), next = new Map<string, number>(), open: Spot[] = [], t0 = performance.now(), due = new Map<string, number>()
+    const now = lying(), left = new Map(ledger), next = new Map<string, number>(), open: Spot[] = []
     for (const s of now) { const id = ledger.get(s.key); if (id != null && colour.get(id) === s.k) { s.id = id; next.set(s.key, id); left.delete(s.key) } else open.push(s) }
     const lost = [...left].map(([key, id]) => ({ id, k: colour.get(id)!, g: key.split('/')[0], to: null as Spot | null })), kinds = (l: { g: string }[]) => [...new Set(l.map(x => x.g))]
     const trips: { a: string; b: string; k: string; l: { id: number; to: Spot }[] }[] = []
@@ -794,7 +808,7 @@ export function client() {
     // Whatever is still open comes out of the case, and whatever is still over goes back into it.
     const dealt: Any[] = []
     for (const s of open) if (s.id == null) { s.id = ++chips; colour.set(s.id, s.k); next.set(s.key, s.id); if (out0.includes(s.g)) dealt.push(s.e.closest('.stack')) }
-    for (const x of lost) if (!x.to) { colour.delete(x.id); land(x.id) }
+    for (const x of lost) if (!x.to) { colour.delete(x.id); land(x.id); fading.get(x.id)?.cancel(); fading.delete(x.id) }
     ledger = next
     for (const s of now) s.e.dataset.id = s.id
     if (dealt.length) drop([...new Set(dealt)], 150)
@@ -814,14 +828,19 @@ export function client() {
       paths.forEach(({ id, to, p, q }, i) => {
         const end = wait + ms, svg = to.e.closest('svg')
         land(id)
+        fading.get(id)?.cancel(); fading.delete(id)
         if (b === 'h') { to.e.animate([{ translate: `${((p.x - q.x) * 100) / q.w}px ${((p.y - q.y) * 100) / q.w}px` }, { translate: '0 0' }], { duration: ms, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'backwards' }); return }
-        if (calm.matches) move(to.e, [], { duration: ms, delay: wait })
-        else {
+        if (calm.matches) {
+          const fade = move(to.e, [], { duration: ms, delay: wait })
+          fading.set(id, fade)
+          const arrived = () => { if (fading.get(id) === fade) { fading.delete(id); countLandings() } }
+          fade.finished.then(arrived, arrived)
+        } else {
           air.insertAdjacentHTML('beforeend', `<svg class="stack" viewBox="0 0 100 69" aria-hidden="true" data-fly="${id}">${i ? '' : '<ellipse cx="53" cy="43" rx="57" ry="34" fill="url(#shade)"/>'}${to.e.outerHTML.replace(/translate\([^)]*\)/, 'translate(0,0)').replace(/ data-id="\d+"/, '')}</svg>`)
           const e = air.lastElementChild as Any, put = (p: Any) => `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) scale(${(p.w / 40).toFixed(3)})`
           const trip = e.animate([{ transform: put(p) }, { transform: put(q) }], { duration: ms, delay: wait, easing: a === 'h' ? 'cubic-bezier(.3,.7,.3,1)' : 'cubic-bezier(.4,.05,.2,1)', fill: 'both' })
           const f: Flight = { e, to: to.e, a: trip, hid: [] }
-          flying.set(id, f); away(f, to.e); trip.finished.then(() => land(id, f), () => {})
+          flying.set(id, f); away(f, to.e); trip.finished.then(() => { land(id, f); countLandings() }, () => {})
         }
         seen.set(svg, Math.min(seen.get(svg) ?? 1e9, end))
       })
@@ -829,7 +848,7 @@ export function client() {
       // On its own it lands on the cloth. On top of others it clicks.
       const end = wait + ms, n = l.length
       hear(z.x); if (b[0] === 'w') clatter(wait + 120, end, 14, true); else if (n < 2) clack(end - 20, 0.95, first); else clatter(end - 20, end, n, first)
-      due.set(b, Math.max(due.get(b) ?? 0, end)); if (a !== b) landed = Math.max(landed, end)
+      if (a !== b) landed = Math.max(landed, end)
     }
     // A stack that isn't there yet throws no shadow.
     for (const [svg, end] of seen) if ([...svg.querySelectorAll('g.c')].every((e: Any) => { const f = flying.get(+e.dataset.id); return !!f })) { const s = svg.querySelector('ellipse'); if (s) hide(s, end) }
@@ -837,11 +856,8 @@ export function client() {
     for (const s of now) { const f = flying.get(s.id!); if (f && f.to !== s.e) away(f, s.e) }
     // A number counts the chips it lies next to, so it changes when they arrive and not before.
     const nums: [string, Any][] = [...S.players.map((p: Any) => ['s:' + p.id, root.querySelector(p.id === S.me ? '.purse .n' : `.rival[data-id="${p.id}"] .own .n`)]), ['heap', root.querySelector('.sum span')]] as Any
-    for (const [g, e] of nums) {
-      const v = e ? +e.textContent : 0, old = shown.get(g), at = due.get(g)
-      shown.set(g, v)
-      if (e && old && v > old && at) { const run = (e.dataset.run = String(t0)); e.textContent = old; setTimeout(() => { if (e.dataset.run === run) { e.textContent = String(v); delete e.dataset.run } }, at) }
-    }
+    counts = nums.filter(([, e]) => e).map(([g, e]) => ({ e, value: +e.textContent, incoming: now.filter(s => s.g === g && (flying.has(s.id!) || fading.has(s.id!))) }))
+    countLandings()
   }
   // Stacks set down out of the case, one after the other.
   function drop(all: Any[], wait = 0) {
@@ -1619,6 +1635,7 @@ export function client() {
     g.shown = over
     if (t && over) { t.innerHTML = to?.say || `${worth(g.c)}`; aside0(t) }
     for (const s of lying()) { const id = ledger.get(s.key); if (id != null) s.e.dataset.id = id }
+    if (fading.size) countLandings()
   }
   // What's in your fingers, drawn from what's known about it like everything else: `ui.hand`.
   function drawHand() {
