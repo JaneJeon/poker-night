@@ -51,5 +51,35 @@ export const en: Words = {
   pickTwo: () => 'Pick two',
   round: ({ round }) => ['Round 1', 'Round 2', 'Last round'][round - 1],
   won: ({ n }) => `Won ${n}`,
-  hand: ({ best }) => hand(best)
+  hand: ({ best }) => hand(best),
+  button: {
+    deal: () => 'Deal',
+    'next hand': () => 'Next hand',
+    show: () => 'Show these two',
+    fold: () => 'Fold',
+    check: () => 'Check',
+    call: ({ n }) => `Call ${n}`,
+    bet: ({ n }) => `Bet ${n}`,
+    raise: ({ n }) => `Raise to ${n}`,
+    'all in': ({ n }) => `All in ${n}`,
+    exchange: ({ exchange }, name) => {
+      const withPile = !exchange || exchange.with === 'pot'
+      return `Exchange with ${withPile ? 'the pile' : name(exchange.with)}`
+    }
+  },
+  reason: {
+    'no black in round 1': () => 'No black in round 1',
+    'at most this to open': ({ n }) => `${n} at most to open round 1`,
+    'no all-in in round 1': ({ who, has }, name) => {
+      const rule = 'No all-ins in round 1'
+      return who ? `${name(who)} has ${has} left. ${rule}` : rule
+    },
+    'they only have': ({ who, has }, name) =>
+      `${name(who)} only has ${has} left`,
+    'more to call': ({ n }) => `${n} more to call`,
+    'ten whites make a red': () => '10 whites make a red',
+    'one colour at a time': () => 'One colour at a time',
+    'nobody can change it': () => 'No change',
+    'keep some for yourself': () => 'Keep some for yourself'
+  }
 }

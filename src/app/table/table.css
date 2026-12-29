@@ -28,6 +28,17 @@
 .count {
   font-weight: 500;
 }
+/* A plain word by a name: who starts, who is away, who checked. Flat, with a plain edge, never the dashed outline. */
+.tag {
+  margin-left: 0.5em;
+  padding-inline: 0.3em;
+  border: 1px solid currentColor;
+  border-radius: 0.2em;
+  font-size: 0.72em;
+}
+.said {
+  font-weight: 600;
+}
 .lit {
   padding-inline: 0.34em;
   margin-left: -0.34em;

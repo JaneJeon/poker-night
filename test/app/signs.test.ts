@@ -2,17 +2,19 @@
 // docs/EXPECTATIONS.md.
 import { describe, expect, it } from 'vitest'
 import { worth, type Best } from '../../src/engine.ts'
+import { buttons } from '../../src/app/signs/buttons.ts'
 import { shown } from '../../src/app/signs/end.ts'
 import { labels, type Label } from '../../src/app/signs/labels.ts'
 import { lit } from '../../src/app/signs/lit.ts'
 import { outlines, type Outline } from '../../src/app/signs/outlines.ts'
 import type { Word } from '../../src/app/signs/word.ts'
 import { evening } from '../../src/app/situations/evening.ts'
+import type { Reason } from '../../src/app/things/limits.ts'
 import type { Said } from '../../src/app/things/said.ts'
 import { unpacked } from '../../src/app/things/thing.ts'
 import { en } from '../../src/app/words/en.ts'
 import { ko } from '../../src/app/words/ko.ts'
-import { text } from '../../src/app/words/words.ts'
+import { onButton, text, whyNot } from '../../src/app/words/words.ts'
 
 /** Every moment of forty evenings with two, three and four people, as each of them sees it. */
 const SEEN: Said[] = Array.from({ length: 40 }, (_, seed) => seed).flatMap(
@@ -330,5 +332,100 @@ describe('both languages', () => {
     expect(text(en, { say: 'hand', best: nines })).toBe('Pair of nines')
     expect(text(ko, { say: 'hand', best: nines })).toBe('9 원페어')
     expect(text(en, { say: 'hand', best: lowest })).toBe('Straight to the five')
+  })
+})
+
+describe('the buttons', () => {
+  const now = (table: Said, quiet = false) => ({
+    table,
+    quiet,
+    things: nothingHeld
+  })
+  const said = (t: Said) => buttons(now(t)).map(b => b.is)
+
+  it('act.not-offered-if-impossible: no button while something is going on', () => {
+    for (const t of SEEN) expect(buttons(now(t, true))).toEqual([])
+  })
+  it('fold.beside-check: on your turn Fold is always there, also when you could check', () => {
+    const mine = betting.filter(t => t.options)
+    for (const t of mine) expect(said(t)[0]).toBe('fold')
+    expect(mine.filter(t => t.options!.check).length).toBeGreaterThan(50)
+  })
+  it('button.says-the-cloth: with nothing laid out the main button is a check, a call, an exchange, or all in', () => {
+    for (const t of betting.filter(t => t.options)) {
+      const [, main] = buttons(now(t))
+      if (t.options!.check) expect(main.is).toBe('check')
+      else if (t.pay?.change) expect(main.is).toBe('exchange')
+      else expect(['call', 'all in']).toContain(main.is)
+      if (main.is === 'call') expect(main.n).toBe(t.options!.call)
+    }
+  })
+  it('allin.not-in-round1: "All in" is not there in round 1', () => {
+    const round1 = betting.filter(t => t.options && t.hand!.street === 1)
+    expect(round1.length).toBeGreaterThan(50)
+    for (const t of round1) expect(said(t)).not.toContain('all in')
+  })
+  it('turn.only-betting: nobody has betting buttons when it is not their turn', () => {
+    const betWords = ['fold', 'check', 'call', 'bet', 'raise', 'all in']
+    for (const t of SEEN.filter(t => !t.options))
+      for (const is of said(t)) expect(betWords).not.toContain(is)
+  })
+  it('deal.one-press: whoever may deal has that one button, and nobody else has it', () => {
+    for (const t of SEEN) {
+      const deals = said(t).filter(is => is === 'deal' || is === 'next hand')
+      expect(deals).toHaveLength(t.deal ? 1 : 0)
+      if (t.deal) expect(said(t)).toHaveLength(1)
+    }
+  })
+  it('pick.show-needs-two: "Show these two" is not there until two cards lie in your spots', () => {
+    for (const t of choosing) expect(said(t)).not.toContain('show')
+  })
+  it('word.own-language: every button reads as something in Korean and in English', () => {
+    const name = (id: string) => id
+    const all = SEEN.flatMap(t => buttons(now(t)))
+    const kinds = new Set(all.map(b => b.is))
+    expect(kinds.size).toBeGreaterThan(5)
+    for (const button of all) {
+      expect(onButton(en, button, name)).toMatch(/\S/)
+      expect(onButton(ko, button, name)).toMatch(/\S/)
+    }
+  })
+  it('exchange.word: the button says "Exchange" and with whom', () => {
+    const offered = SEEN.flatMap(t => buttons(now(t))).filter(
+      b => b.is === 'exchange'
+    )
+    expect(offered.length).toBeGreaterThan(0)
+    for (const button of offered) {
+      const withPile = button.exchange!.with === 'pot'
+      expect(onButton(en, button, id => `(${id})`)).toBe(
+        `Exchange with ${withPile ? 'the pile' : `(${button.exchange!.with})`}`
+      )
+    }
+  })
+})
+
+describe('why something can’t be done', () => {
+  it('act.forbidden-goes-back-with-why: every reason reads as something in both languages', () => {
+    const name = () => 'Ann'
+    const reasons: Reason[] = [
+      { why: 'no black in round 1' },
+      { why: 'at most this to open', n: 4 },
+      { why: 'no all-in in round 1', who: 'p1', has: 12 },
+      { why: 'no all-in in round 1', who: '', has: 12 },
+      { why: 'they only have', who: 'p1', has: 12 },
+      { why: 'more to call', n: 3 },
+      { why: 'ten whites make a red' },
+      { why: 'one colour at a time' },
+      { why: 'nobody can change it' },
+      { why: 'keep some for yourself' }
+    ]
+    for (const reason of reasons) {
+      expect(whyNot(en, reason, name)).toMatch(/\S/)
+      expect(whyNot(ko, reason, name)).toMatch(/\S/)
+    }
+    expect(whyNot(en, reasons[2], name)).toBe(
+      'Ann has 12 left. No all-ins in round 1'
+    )
+    expect(whyNot(en, reasons[3], name)).toBe('No all-ins in round 1')
   })
 })
