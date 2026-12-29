@@ -7,9 +7,9 @@ import {
   storedStackLayout,
   transferAtGeneration
 } from '../../room-stacks.ts'
-import type { Said } from '../things/said.ts'
 import type { Hears, Say, Talk } from './talk.ts'
 import { localExchange } from './local-exchange.ts'
+import { nextPracticeDeal, practiceView } from './practice-view.ts'
 
 const YOU = 'you'
 const BOTS = ['1', '2', '3']
@@ -70,7 +70,7 @@ function load(): PracticeSave {
         nextGeneration(saved.stackGeneration)
       )
       saved.table = storedStackLayout(saved.table)
-      seen(saved.table, saved.stackGeneration)
+      practiceView(saved.table, saved.stackGeneration, YOU)
       return saved
     }
   } catch {
@@ -131,7 +131,7 @@ export function practice(hears: Hears): Talk {
     clearTimeout(timer)
     const bot = nextBot()
     save(session)
-    hears.said(seen(table, session.stackGeneration))
+    hears.said(practiceView(table, session.stackGeneration, YOU))
     if (bot) timer = setTimeout(() => attempt(bot.does), bot.takes)
   }
   const attempt = (act: () => void, refused?: (why: string) => void) => {
@@ -229,21 +229,9 @@ function take({ table, stackGeneration }: PracticeSave, say: Say) {
       return transferAtGeneration(table, YOU, say, stackGeneration)
   }
 }
-/** Here you can always start the next hand, so that nobody waits for a bot. */
-const deal = (table: E.Table) => E.deal(table, dice, 0, keeper(table))
-const keeper = (table: E.Table) => table.dealer ?? YOU
-
-function seen(table: E.Table, stackGeneration: number): Said {
-  const deals = E.playing(table)
-    ? !!table.hand!.due && table.dealer === YOU
-    : table.players.filter(p => p.chips).length > 1
-  return structuredClone({
-    ...E.view(table, YOU, () => true),
-    stackGeneration,
-    dealer: keeper(table),
-    me: YOU,
-    exchangeSeq: table.exchanges?.[YOU]?.seq ?? 0,
-    deal: deals,
-    skipIn: {}
-  })
+/** The player starts the next hand, even when a bot has the deck. */
+const deal = (table: E.Table) => {
+  const { who, by, enough, ready } = nextPracticeDeal(table, YOU)
+  if (enough && !ready) throw new E.Nope('change')
+  return E.deal(table, dice, 0, by, who)
 }

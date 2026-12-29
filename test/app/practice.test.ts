@@ -7,6 +7,9 @@ import {
 import type { Said } from '../../src/app/things/said.ts'
 import * as E from '../../src/engine.ts'
 import { sourceFor } from '../../src/stack-layout.ts'
+import { blockedDeal } from '../../src/app/signs/lit.ts'
+import { buttons } from '../../src/app/signs/buttons.ts'
+import { createTable } from '../../src/app/state/play.ts'
 
 function arrive() {
   const heard: Said[] = []
@@ -35,6 +38,63 @@ afterEach(() => {
 })
 
 describe('single player', () => {
+  it('a depleted saved practice hand waits for actual ante change even when a bot has the deck', () => {
+    const table = E.newTable()
+    const mixes: E.Chips[] = [
+      [1, 0, 0],
+      [4, 3, 0],
+      [1, 0, 0],
+      [0, 0, 0]
+    ]
+    for (const [i, id] of ['you', '1', '2', '3'].entries()) {
+      E.sit(table, id, i ? `~${i}` : '~me')
+      Object.assign(E.player(table, id), {
+        has: mixes[i],
+        chips: E.worth(mixes[i])
+      })
+    }
+    table.dealer = '1'
+    // A historical depleted save can still be loaded. Its case reserve is
+    // unavailable for an ordinary exchange between the players.
+    table.putAway = [
+      { name: 'B', has: [15, 28, 0], lent: 100 },
+      { name: 'A', has: [0, 6, 80], lent: -100 }
+    ]
+    expect(E.canDeal(table, '1', ['you', '1', '2'])).toBe(false)
+    store.set('react-practice-v1', JSON.stringify({ table, wants: null }))
+    const first = arrive()
+    const before = first.now()
+    expect(before).toMatchObject({
+      dealer: '1',
+      deal: false,
+      dealBlocked: 'change',
+      dealBlockedFor: 'you'
+    })
+    const view = createTable()
+    view.hear(before)
+    expect(buttons(view.store.getState())).toEqual([])
+    expect(blockedDeal(view.store.getState())).toEqual({
+      why: 'ante needs change'
+    })
+    view.stop()
+    const saved = store.get('react-practice-v1')
+    first.talk.say({ t: 'deal', v: before.v })
+    expect(first.refused).toHaveBeenCalledWith('change', expect.anything())
+    expect(first.now()).toEqual(before)
+    expect(store.get('react-practice-v1')).toBe(saved)
+    first.talk.leave()
+
+    // Restart still requires a deliberate choice, after which ordinary play works.
+    resetPractice()
+    const fresh = arrive()
+    expect(fresh.now().deal).toBe(true)
+    expect(fresh.now().dealBlocked).toBeUndefined()
+    expect(fresh.now().dealBlockedFor).toBeUndefined()
+    fresh.talk.say({ t: 'deal', v: fresh.now().v })
+    expect(fresh.now().hand?.pot).toEqual([0, 0, 4])
+    fresh.talk.leave()
+  })
+
   it('reload.stays: the same cards, chips and choices are heard after returning', () => {
     const first = arrive()
     expect(first.now().players.map(p => p.name)).toEqual([
