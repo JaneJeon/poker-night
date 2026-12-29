@@ -118,7 +118,7 @@ test.describe('two people', { tag: '@phone' }, () => {
   }) => {
     await bothSit(page, laptop)
     await playUntilDadChooses(page, laptop)
-    await laptop.locator('[data-do=sheet]').click()
+    await laptop.locator('.strip [data-do=sheet]').click()
     await laptop.locator('#box [data-do=leave]').click()
     await expect(laptop.locator('#box')).toContainText('Fold and leave')
     await laptop.locator('#box [data-do=leave]').click()
@@ -177,12 +177,16 @@ test.describe('two people', { tag: '@phone' }, () => {
   }) => {
     await makeRoom(page)
     const paper = page.locator('#box[open]')
-    await page.locator('[data-do=sheet]').click()
+    await page.locator('.strip [data-do=sheet]').click()
     await paper.locator('[data-do=hands]').click()
     await paper.locator('[data-do=sheet]').click()
     await expect(paper).toHaveCount(0)
-    await page.locator('[data-do=sheet]').click()
+    await page.locator('.strip [data-do=sheet]').click()
     await expect(paper).toBeVisible()
+    await expect(paper.locator('[data-do=hands]')).toHaveAttribute(
+      'aria-expanded',
+      'false'
+    )
     await page.mouse.click(20, 650)
     await expect(paper).toHaveCount(0)
   })
@@ -221,7 +225,7 @@ test.describe('two people', { tag: '@phone' }, () => {
     const first = await context.newPage()
     await first.goto(link)
     await sitDown(first, '할머니')
-    await first.locator('[data-do=sheet]').click()
+    await first.locator('.strip [data-do=sheet]').click()
     await first.locator('#box [data-do=invite]').click()
     await expect(first.locator('#box')).toContainText('링크 복사했어요')
     await first.close()
