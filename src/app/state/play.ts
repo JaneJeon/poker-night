@@ -6,10 +6,11 @@ import type { QuotedExchange } from '../../wire.ts'
 import {
   exchangeStep,
   matchingExchange,
-  releasedState,
+  recoveredPending,
   resyncedState
 } from './exchange.ts'
-import { letGo } from '../things/hand.ts'
+import { exchangesFor } from './pending-exchange.ts'
+import { exchangeActor } from '../things/offers.ts'
 import type { Said } from '../things/said.ts'
 import { happen, settle, type Settled } from '../things/settle.ts'
 import { homePositions } from '../things/stack-places.ts'
@@ -27,6 +28,9 @@ export interface PlayedTable {
   releaseExchange: (quote: QuotedExchange) => void
   sendExchange: (quote: QuotedExchange) => boolean
   confirmExchange: (quote?: QuotedExchange) => void
+  interruptExchange: () => void
+  uncertainExchange: (quote: QuotedExchange) => void
+  unconfirmedExchange: (quote: QuotedExchange) => void
   /** Your hand moved things. They take so many milliseconds to get there, and so do those it lets go of without having moved them. */
   move: (
     things: Things,
@@ -49,6 +53,14 @@ export function createTable(): PlayedTable {
   let playing = false
   let unknownAfterRollback = false
   const contacts = contactsFor(store, after)
+  const exchange = exchangesFor(store, {
+    newest: () => newest,
+    resync,
+    move,
+    resume: () => {
+      if (!playing) next()
+    }
+  })
 
   function after(ms: number, then: () => void) {
     const timer = setTimeout(() => {
@@ -100,6 +112,7 @@ export function createTable(): PlayedTable {
       )
     } else if (
       pendingExchange?.answered &&
+      !pendingExchange.uncertain &&
       table &&
       newest?.exchangeSeq !== pendingExchange.quote.seq
     ) {
@@ -137,18 +150,33 @@ export function createTable(): PlayedTable {
     stop,
     muteQueued: () => contacts.muteQueued(waiting),
     hear(said, looking = true) {
-      const recovery = stackRecovery(newest, said, unknownAfterRollback)
+      const previous = newest
+      const ready = !!exchangeActor(said)
+      const recovery = stackRecovery(previous, said, unknownAfterRollback)
+      if (!ready || recovery.snap || (previous && previous.me !== said.me))
+        exchange.interruptExchange()
+      const interrupted = !store.getState().exchangeReady
+      store.setState({ exchangeReady: ready })
       unknownAfterRollback = recovery.unknownAfterRollback
       if (recovery.snap) {
         stop()
-        store.setState(recoveredTable(store.getState(), said))
+        const state = store.getState()
+        store.setState({
+          ...recoveredTable(state, said),
+          pendingExchange: recoveredPending(state, said)
+        })
         newest = said
         return
       }
       const { pendingExchange } = store.getState()
       if (newest && newest.me !== said.me) return resync(said)
-      // A server without the receipt sequence cannot establish this quote's transfer.
-      if (pendingExchange && said.exchangeSeq === undefined) return resync(said)
+      // Reconcile held pictures against the current numbers during a capability gap.
+      if (
+        pendingExchange &&
+        !pendingExchange.uncertain &&
+        (interrupted || !ready)
+      )
+        return resync(said, true)
       if (!looking) {
         // Keep the matching accepted view through a catch-up even if its animation has not started yet.
         const accepted =
@@ -164,73 +192,36 @@ export function createTable(): PlayedTable {
       }
       waiting.push(...steps(looking ? newest : null, said))
       newest = said
-      if (!pendingExchange) store.setState({ said: false })
+      if (!pendingExchange || pendingExchange.uncertain)
+        store.setState({ said: false })
       if (!playing) next()
     },
-    releaseExchange,
-    sendExchange(quote) {
-      if (store.getState().pendingExchange?.sent) return false
-      releaseExchange(quote)
-      const pending = store.getState().pendingExchange
-      if (!pending) return false
-      store.setState({ pendingExchange: { ...pending, sent: true } })
-      return true
-    },
-    confirmExchange(quote) {
-      const { pendingExchange } = store.getState()
-      if (!pendingExchange || (quote && pendingExchange.quote !== quote)) return
-      store.setState({
-        pendingExchange: { ...pendingExchange, answered: true }
-      })
-      if (!playing) next()
-    },
-    refuse(exchange = false, why = 'none', request) {
+    ...exchange,
+    refuse(isExchange = false, why = 'none', request) {
+      if (isExchange) return exchange.refuseExchange(why, request)
       unknownAfterRollback = false
       const { things, table, pendingExchange } = store.getState()
-      if (!table) return
-      if (
-        exchange &&
-        (!pendingExchange || (request && pendingExchange.quote !== request))
-      ) {
-        if (why !== 'none') store.setState({ why: { why: 'table changed' } })
-        return
-      }
-      if (exchange && why !== 'none' && newest) return resync(newest)
-      if (pendingExchange) {
-        if (!exchange) return
-        const back = letGo(things, table.me!)
-        move(
-          back,
-          260,
-          {
-            pendingExchange: null,
-            said: false,
-            why: { why: 'nobody can change it' }
-          },
-          [],
-          true
-        )
-        if (!playing) next()
-        return
-      }
+      if (!table || (pendingExchange && !pendingExchange.uncertain)) return
       const back = settle(things, table, 'refused')
       contacts.send(back.things, trips(back.moved, 'refused'), { said: false })
     },
     move
   }
 
-  function resync(said: Said) {
+  function resync(said: Said, uncertain = false) {
     const state = store.getState()
     const pending = state.pendingExchange
     const observed = pending && waiting.find(s => exchangeStep(pending, s))
     stop()
     newest = said
-    store.setState(resyncedState(state, said, observed?.table))
-  }
-  function releaseExchange(quote: QuotedExchange) {
-    const state = store.getState()
-    if (!state.table || state.pendingExchange) return
-    store.setState(releasedState(state, quote, newest?.news?.n ?? 0))
+    store.setState(
+      resyncedState(
+        state,
+        said,
+        uncertain && !pending?.answered ? undefined : observed?.table,
+        uncertain ? recoveredPending(state, said) : null
+      )
+    )
   }
   function move(
     things: Things,

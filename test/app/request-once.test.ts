@@ -184,3 +184,30 @@ test('exchange.both-halves-move: a late answer keeps the chips from an observed 
     vi.useRealTimers()
   }
 })
+
+test('a known acceptance cannot be undone by a stale refusal before its view arrives', () => {
+  vi.useFakeTimers()
+  try {
+    const room = fresh()
+    const table = createTable()
+    const state = table.store.getState
+    const view = () => saidTo('0', room.t)
+    table.hear(view())
+    const { quote, red } = redOffer(table)
+    expect(table.sendExchange(quote)).toBe(true)
+    localExchange(room.t, '0', quote)
+    table.confirmExchange(quote)
+    table.refuse(true, 'late', quote)
+    expect(state().pendingExchange?.answered).toBe(true)
+    table.hear(view())
+    vi.runAllTimers()
+    expect(state().pendingExchange).toBeNull()
+    expect(state().things.find(c => c.id === red.id)?.place).toBe('stacks:1')
+    expect(count(chipsIn(state().things, 'stacks:0'))).toEqual([4, 7, 30])
+    table.refuse(true, 'late', quote)
+    expect(state().why).toBeNull()
+    expect(count(chipsIn(state().things, 'stacks:0'))).toEqual([4, 7, 30])
+  } finally {
+    vi.useRealTimers()
+  }
+})

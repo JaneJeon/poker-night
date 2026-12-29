@@ -53,9 +53,8 @@ export function PlayingTable({
       if (document.hidden) putDown()
     }
     document.addEventListener('visibilitychange', lookAway)
-    if (lost) putDown()
     return () => document.removeEventListener('visibilitychange', lookAway)
-  }, [table, touch, lost])
+  }, [table, touch])
 
   return (
     <Table

@@ -51,7 +51,8 @@ export interface Button {
   side: 'left' | 'middle' | 'right'
 }
 
-export type Now = Pick<TableState, 'table' | 'quiet' | 'things'>
+export type Now = Pick<TableState, 'table' | 'quiet' | 'things'> &
+  Partial<Pick<TableState, 'exchangeReady' | 'pendingExchange'>>
 export function buttons(s: Now): Button[] {
   const { table } = s
   if (!table || s.quiet) return []
@@ -124,6 +125,11 @@ function main(s: Now): Button | null {
 
 /** Choose one safe exchange from the table's offers. Laid and carried chips are still yours, but aren't in the stacks. */
 function changeButton(s: Now): Button | null {
+  if (
+    s.exchangeReady === false ||
+    (s.pendingExchange && !s.pendingExchange.uncertain)
+  )
+    return null
   const table = s.table!
   const actor = exchangeActor(table)
   if (!actor) return null

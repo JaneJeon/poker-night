@@ -1,5 +1,5 @@
-// A room on the server: its door, the table where other people sit too, and how it ended. Coming back after a gap, noticing a dead line
-// and saying again what wasn't answered is all socket.io's work.
+// A room on the server: its door, the table where other people sit too, and how it ended.
+// Socket.IO reconnects and retries; the exchange sender keeps the original receipt across those attempts.
 import { io, type Socket } from 'socket.io-client'
 import type {
   Closed,
@@ -11,6 +11,7 @@ import type {
 } from '../../wire.ts'
 import type { Said } from '../things/said.ts'
 import type { Hears, Say, Talk } from './talk.ts'
+import { roomExchanges } from './room-exchange.ts'
 
 /** Lines break all the time and are back at once: a phone changes masts, a server is replaced. That's nobody's business unless it lasts. */
 const PATIENCE = 2000
@@ -49,15 +50,7 @@ export function enterRoom(
   })
   let said: Said | null = null
   let atTable: Hears | null = null
-  let stale: { why: string; say: Extract<Say, { t: 'exchange' }> } | null = null
   let patience: ReturnType<typeof setTimeout> | undefined
-
-  const showStale = () => {
-    if (!stale || !atTable || !said) return
-    const { why, say } = stale
-    stale = null
-    atTable.refused(why, say)
-  }
 
   const wait = () => {
     patience ??= setTimeout(hears.lost, PATIENCE, true)
@@ -67,17 +60,26 @@ export function enterRoom(
     patience = undefined
     hears.lost(false)
   }
-  const say = (say: Say) =>
+  const send = (say: Say, i: string) =>
     new Promise<Refusal>(answered => {
       const answer = (lost: Error | null, refused: Refusal) =>
         answered(lost ? 'lost' : refused)
       // With `retries`, socket.io puts an error in front of every answer. Its types only know that for `timeout()`.
-      socket.emit('say', { ...say, i: crypto.randomUUID() }, answer as never)
+      socket.emit('say', { ...say, i }, answer as never)
     })
+
+  const say = (say: Say) => send(say, crypto.randomUUID())
+  const exchange = roomExchanges(
+    socket,
+    () => said,
+    () => atTable
+  )
 
   wait()
   socket.on('connect', isBack)
   socket.on('disconnect', () => {
+    exchange.disconnected()
+    said = null
     atTable?.forgetGlimpses?.()
     wait()
   })
@@ -85,13 +87,16 @@ export function enterRoom(
     if (!socket.active) hears.closed(e.message as Closed)
   })
   socket.on('room', now => {
-    if (now.is !== 'table') said = null
+    if (now.is !== 'table' && said) {
+      said = null
+    }
     hears.now(now)
   })
   socket.on('said', now => {
+    const previous = said
     said = now
     atTable?.said(now)
-    showStale()
+    exchange.heard(previous, now)
   })
   socket.on('glimpse', (who, glimpse) => atTable?.glimpse(who, glimpse))
 
@@ -100,23 +105,15 @@ export function enterRoom(
     table(hears) {
       atTable = hears
       if (said) hears.said(said)
-      showStale()
+      exchange.attached()
       return {
         say(something) {
-          // Never send a new quote to a server that has not supplied the sequence contract.
-          if (something.t === 'exchange' && said?.exchangeSeq === undefined) {
-            hears.refused('bad', something)
+          if (something.t === 'exchange') {
+            exchange.say(something, hears)
             return
           }
           void say(something).then(refused => {
-            if (
-              refused &&
-              something.t === 'exchange' &&
-              (atTable !== hears || !said)
-            ) {
-              stale = { why: refused, say: something }
-              showStale()
-            } else if (refused) hears.refused(refused, something)
+            if (refused) hears.refused(refused, something)
             else hears.accepted?.(something)
           })
         },

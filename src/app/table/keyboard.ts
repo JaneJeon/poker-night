@@ -97,7 +97,7 @@ function moveWhite(table: PlayedTable, out: boolean): boolean {
     !me ||
     !said.options ||
     !isYourTurn(said) ||
-    state.pendingExchange ||
+    (state.pendingExchange && !state.pendingExchange.uncertain) ||
     chipsIn(things, 'fingers').length
   )
     return false

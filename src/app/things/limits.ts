@@ -14,6 +14,7 @@ export type Reason =
   | { why: 'one colour at a time' }
   | { why: 'nobody can change it' }
   | { why: 'table changed' }
+  | { why: 'exchange unknown' }
   | { why: 'keep some for yourself' }
 
 export interface Limit {

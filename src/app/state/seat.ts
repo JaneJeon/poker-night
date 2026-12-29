@@ -10,7 +10,7 @@ export interface Seat {
   /** Begins to listen. What it returns ends that. */
   arrive: () => () => void
   /** The promise is kept when the table has answered, whichever way. */
-  say: (say: Say) => Promise<void>
+  say: (say: Say, exchangePress?: number) => Promise<void>
 }
 
 /** `join` is where the table is: a room on the server, or the practice table in the page. */
@@ -41,12 +41,15 @@ export function takeSeat(join: (hears: Hears) => Talk): Seat {
             say?.t === 'exchange' ? say : undefined
           )
         },
+        uncertainExchange: table.uncertainExchange,
+        unconfirmedExchange: table.unconfirmedExchange,
         accepted: say => {
           if (say.t === 'exchange') table.confirmExchange(say)
         },
         glimpse: seen.glimpse,
         forgetGlimpses: () => {
           recovering = true
+          table.interruptExchange()
           table.muteQueued()
           store.setState({ soundPaused: true })
           seen.clear()
@@ -65,13 +68,23 @@ export function takeSeat(join: (hears: Hears) => Talk): Seat {
         talk = null
       }
     },
-    say(say) {
+    say(say, exchangePress) {
       if (!talk) return Promise.resolve()
       if (say.t === 'exchange') {
-        if (!store.getState().pendingExchange)
+        if (
+          exchangePress !== undefined &&
+          exchangePress !== store.getState().exchangePress
+        )
+          return Promise.resolve()
+        const pending = store.getState().pendingExchange
+        if (!pending || pending.uncertain)
           say = quoteWithRecipient(store.getState(), say)
         if (!table.sendExchange(say)) return Promise.resolve()
-      } else if (store.getState().pendingExchange) return Promise.resolve()
+      } else if (
+        store.getState().pendingExchange &&
+        !store.getState().pendingExchange?.uncertain
+      )
+        return Promise.resolve()
       store.setState({ said: true, why: null })
       return new Promise(answered => {
         const stop = store.subscribe(s => {
