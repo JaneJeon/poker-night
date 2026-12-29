@@ -38,6 +38,8 @@ export interface Said extends Omit<View, 'hand' | 'players' | 'stackSources'> {
   deal: boolean
   /** A new hand cannot yet collect its antes. */
   dealBlocked?: 'change'
+  /** Practice lets its player start the hand even when a bot has the deck. */
+  dealBlockedFor?: string
   /** Who the others may go on without, and in how many milliseconds. */
   skipIn: Record<string, number>
 }

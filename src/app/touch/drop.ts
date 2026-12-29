@@ -48,6 +48,16 @@ export function dropChips(hands: Hands, place = placeOf(hands)) {
       return table.move(letGo(things, me), GOES_BACK, { ...LET_GO })
     case 'nothing': {
       const why = offer.does === 'nothing' ? offer.why : null
+      if (why?.why === 'unmatchable raise' && hand?.grip.is === 'cloth')
+        // A refused commitment returns an already laid payment to the cloth.
+        // Its amount stays editable and the middle of the table still says why.
+        return table.move(
+          layOut(things),
+          GOES_BACK,
+          { ...LET_GO, why: null },
+          [],
+          true
+        )
       return table.move(
         letGo(things, me),
         GOES_BACK,

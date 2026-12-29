@@ -42,6 +42,7 @@ export const en: Words = {
   bet: ({ n }) => `Bet ${n}`,
   raisedTo: ({ n }) => `Raised to ${n}`,
   called: () => 'Called',
+  owes: ({ n }) => `Owes ${n}`,
   allIn: ({ n }) => `All in ${n}`,
   checked: () => 'Checked',
   folded: () => 'Folded',
@@ -68,6 +69,8 @@ export const en: Words = {
       return `Exchange with ${withPile ? 'the pile' : name(exchange.with)}`
     }
   },
+  closingPile: 'Pile exchange',
+  closingBack: n => `You get ${n} back`,
   room: {
     title: 'Poker night',
     makeRoom: 'New room',
@@ -146,6 +149,8 @@ export const en: Words = {
     'they only have': ({ who, has }, name) =>
       `${name(who)} only has ${has} left`,
     'more to call': ({ n }) => `${n} more to call`,
+    'unmatchable raise': ({ n }) =>
+      `We can’t make change for every call at ${n}`,
     'ante needs change': () => 'Need change for the ante',
     'ten whites make a red': () => '10 whites make a red',
     'one colour at a time': () => 'One colour at a time',
@@ -153,6 +158,7 @@ export const en: Words = {
     'table changed': () => 'Check your chips',
     'exchange unknown': () =>
       'Couldn’t confirm the exchange. Check your chips.',
-    'keep some for yourself': () => 'Keep some for yourself'
+    'keep some for yourself': () => 'Keep some for yourself',
+    'loan leaves call': () => 'That would leave a call without change'
   }
 }

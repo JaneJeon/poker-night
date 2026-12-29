@@ -8,10 +8,21 @@ export function callRemainder(
   owed: number
 ): Chips | null {
   const already = worth(laid)
+  if (table.hand!.street === 1 && laid[0]) return null
   if (already >= owed) return NONE
+  const own = personOf(table, table.me!)!.has
   const { pay } = table
-  if (!already && pay?.n === owed && pay.c && !worth(pay.back)) return pay.c
-  const left = plus(personOf(table, table.me!)!.has, laid, -1)
+  if (
+    !already &&
+    pay?.n === owed &&
+    pay.c &&
+    !worth(pay.back) &&
+    worth(pay.c) === owed &&
+    pay.c.every((n, i) => n <= own[i]) &&
+    (table.hand!.street > 1 || !pay.c[0])
+  )
+    return pay.c
+  const left = plus(own, laid, -1)
   if (left.some(n => n < 0)) return null
   return exact(left, owed - already, table.hand!.street > 1)
 }

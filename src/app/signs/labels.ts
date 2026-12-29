@@ -1,7 +1,7 @@
 // Every word on the table and the thing it stands by. A word labels one thing, or is something a person at the table would say.
 import { youChoose, yourTurn } from './lit.ts'
 import type { Word } from './word.ts'
-import { NONE, worth } from '../../engine.ts'
+import { exact, NONE, worth } from '../../engine.ts'
 import {
   personOf,
   wonBy,
@@ -27,17 +27,35 @@ export function labels(said: Said, quiet: boolean): Label[] {
   if (!hand) return away
   return [
     ...away,
-    ...hand.seats.flatMap(seat => ofSeat(hand, seat)),
+    ...hand.seats.flatMap(seat => ofSeat(said, hand, seat, quiet)),
     ...ofRound(hand),
     ...ofYou(said, quiet),
     ...ofTheEnd(said, hand)
   ]
 }
 
-function ofSeat(hand: HandSaid, seat: SeatSaid): Label[] {
+function ofSeat(
+  table: Said,
+  hand: HandSaid,
+  seat: SeatSaid,
+  quiet: boolean
+): Label[] {
   const who = seat.id
   // Folded cards lie there until the next deal, and so does the word by them.
   if (seat.folded) return [{ at: 'cards', who, word: { say: 'folded' } }]
+  const person = personOf(table, who)
+  const n = Math.min(hand.high - seat.bet, person?.chips ?? 0)
+  // A numbered obligation survives when there are no actual chips to outline.
+  if (
+    !quiet &&
+    !hand.over &&
+    !hand.due &&
+    hand.street > 0 &&
+    n > 0 &&
+    person &&
+    !exact(person.has, n, hand.street > 1)
+  )
+    return [{ at: 'bet', who, word: { say: 'owes', n } }]
   const said = seat.last
   if (hand.over || !said || said.k === 'fold') return []
   if (said.k === 'check') {

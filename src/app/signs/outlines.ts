@@ -32,20 +32,12 @@ function owed(said: Said, things: Things): Outline[] {
     const mine = seat.id === said.me
     const chips = mine
       ? callRemainder(said, laid, n)
-      : owedChips(person.has, n, hand.street > 1)
+      : exact(person.has, n, hand.street > 1)
     return chips && worth(chips)
       ? [{ of: 'chips', place: mine ? 'cloth' : `bet:${seat.id}`, chips }]
       : []
   })
 }
-/** For the other seats we can show what their stacks might pay. These are their obligations, as seen before they choose any chips. */
-function owedChips(has: Chips, n: number, black: boolean): Chips {
-  const fewest: Chips = black
-    ? [Math.floor(n / 50), Math.floor((n % 50) / 10), n % 10]
-    : [0, Math.floor(n / 10), n % 10]
-  return exact(has, n, black) ?? fewest
-}
-
 function spots(said: Said, things: Things): Outline[] {
   if (!youChoose(said)) return []
   const cards = 2 - cardsIn(things, 'spots').length

@@ -1,7 +1,7 @@
 // The signs and words of the table, checked against whole random evenings. Each test carries the name of its line in
 // docs/EXPECTATIONS.md.
 import { describe, expect, it } from 'vitest'
-import { worth } from '../../src/engine.ts'
+import { exact, worth } from '../../src/engine.ts'
 import { shown } from '../../src/app/signs/end.ts'
 import { labels, type Label } from '../../src/app/signs/labels.ts'
 import { lit } from '../../src/app/signs/lit.ts'
@@ -86,7 +86,9 @@ describe('your turn', () => {
 describe('what somebody said', () => {
   it('other.bet-by-their-chips: a word for a bet stands by chips on that person’s bet spot', () => {
     for (const t of playing)
-      for (const label of labels(t, false).filter(l => l.at === 'bet')) {
+      for (const label of labels(t, false).filter(
+        l => l.at === 'bet' && l.word.say !== 'owes'
+      )) {
         const seat = t.hand!.seats.find(s => s.id === label.who)!
         expect(seat.bet).toBeGreaterThan(0)
       }
@@ -223,14 +225,16 @@ describe('the end of a hand', () => {
 })
 
 describe('outlines the table waits for', () => {
-  it('owe.outline-for-everyone: everybody who still has to answer a bet shows what they owe', () => {
+  it('owe.outline-for-everyone: every person shows a real payable outline or an amount owed', () => {
     for (const t of betting) {
       const owing = t.hand!.seats.filter(seat => {
-        const has = t.players.find(p => p.id === seat.id)!.chips
-        const owes = !seat.folded && seat.bet < t.hand!.high && has > 0
-        // A personal outline promises the exact payment. A call needing change is represented by the action instead.
-        const exact = seat.id !== t.me || (!!t.pay?.c && !worth(t.pay.back))
-        return owes && exact
+        const person = t.players.find(p => p.id === seat.id)!
+        const n = Math.min(t.hand!.high - seat.bet, person.chips)
+        if (seat.folded || n <= 0) return false
+        // Where a mix is unavailable, do not draw it. The amount still lives at that bet spot.
+        if (exact(person.has, n, t.hand!.street > 1)) return true
+        expect(wordsAt(t, 'bet', seat.id)).toContainEqual({ say: 'owes', n })
+        return false
       })
       expect(owed(t).map(o => o.place)).toEqual(
         owing.map(s => (s.id === t.me ? 'cloth' : `bet:${s.id}`))

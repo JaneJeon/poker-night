@@ -13,6 +13,8 @@ export type Words = {
 } & {
   /** What stands on each button: what you would say. */
   button: Record<Button['is'], (button: Button, name: Name) => string>
+  closingPile: string
+  closingBack: (n: number) => string
   /** The screens around the table. */
   room: RoomWords
   /** Why something you tried can't be done, as someone at the table would put it. */

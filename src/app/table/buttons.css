@@ -47,3 +47,27 @@
   width: 22px;
   height: auto;
 }
+
+.closing-call-words {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+}
+.closing-exchange {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font-size: min(11px, 2.8vw);
+}
+.closing-exchange .exchange-chips,
+.closing-exchange .chip-example {
+  gap: 1px;
+}
+.closing-exchange .chip-example svg {
+  width: 12px;
+}
+.closing-call-words small {
+  font-size: min(12px, 3vw);
+  font-weight: 500;
+}

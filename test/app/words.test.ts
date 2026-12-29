@@ -31,6 +31,7 @@ describe('both languages', () => {
         'first',
         'folded',
         'hand',
+        'owes',
         'pickTwo',
         'raisedTo',
         'round',

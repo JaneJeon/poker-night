@@ -203,6 +203,8 @@ export function createTable(): PlayedTable {
       const { things, table, pendingExchange } = store.getState()
       if (!table || (pendingExchange && !pendingExchange.uncertain)) return
       const back = settle(things, table, 'refused')
+      if (why === 'loanchange')
+        store.setState({ why: { why: 'loan leaves call' } })
       contacts.send(back.things, trips(back, 'refused'), { said: false })
     },
     move

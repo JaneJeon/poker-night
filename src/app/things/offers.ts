@@ -1,5 +1,13 @@
 // While you carry chips: which places would take them, and what would happen there.
-import { plus, splitBets, worth, type Chips, type Move } from '../../engine.ts'
+import {
+  canLendWithoutStranding,
+  plus,
+  raiseCanBeCalled,
+  splitBets,
+  worth,
+  type Chips,
+  type Move
+} from '../../engine.ts'
 import { gives } from '../../exchange.ts'
 import type { QuotedExchange } from '../../wire.ts'
 import type { StackSource } from '../../stack-layout.ts'
@@ -117,9 +125,20 @@ export function bet(table: Said, chips: Chips): Offer {
   const n = worth(chips)
   const why = tooMuch(table, chips)
   if (why !== false) return { does: 'nothing', why }
+  const has = personOf(table, table.me!)!.has
+  if (chips.some((n, i) => n > has[i]))
+    return { does: 'nothing', why: { why: 'table changed' } }
   if (n < o.call && n < personOf(table, table.me!)!.chips)
     return { does: 'nothing', why: { why: 'more to call', n: o.call - n } }
   const to = seatOf(table, table.me)!.bet + n
+  if (n > o.call && !raiseCanBeCalled(table, table.me!, chips))
+    return {
+      does: 'nothing',
+      why: {
+        why: 'unmatchable raise',
+        n: to
+      }
+    }
   const move: Move =
     n <= o.call ? { k: 'call', c: chips } : { k: 'raise', to, c: chips }
   return { does: 'bet', move, chips }
@@ -185,8 +204,15 @@ function lend(table: Said, to: string, chips: Chips): Offer {
     const seat = seatOf(table, id)
     return !!seat && !seat.folded && !table.hand?.over
   }
-  if (plays(to) || plays(table.me!)) return { does: 'nothing', why: null }
-  return worth(chips) < personOf(table, table.me!)!.chips
-    ? { does: 'lend', to, chips }
-    : { does: 'nothing', why: { why: 'keep some for yourself' } }
+  const from = personOf(table, table.me!)!
+  const recipient = personOf(table, to)
+  if (!recipient || recipient.chips || plays(to) || plays(from.id))
+    return { does: 'nothing', why: null }
+  if (!worth(chips) || chips.some((n, i) => n > from.has[i]))
+    return { does: 'nothing', why: { why: 'table changed' } }
+  if (worth(chips) >= from.chips)
+    return { does: 'nothing', why: { why: 'keep some for yourself' } }
+  if (!canLendWithoutStranding(table, from.id, to, chips))
+    return { does: 'nothing', why: { why: 'loan leaves call' } }
+  return { does: 'lend', to, chips }
 }

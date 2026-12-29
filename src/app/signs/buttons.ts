@@ -1,12 +1,5 @@
 // What you could say right now. A button is there only while what it says can be said.
-import {
-  exact,
-  plus,
-  worth,
-  type Change,
-  type Chips,
-  type Move
-} from '../../engine.ts'
+import { exact, plus, worth, type Change, type Chips } from '../../engine.ts'
 import { nextQuotedChange } from '../../exchange.ts'
 import { fromWon } from '../state/grip.ts'
 import type { TableState } from '../state/state.ts'
@@ -47,6 +40,8 @@ export interface Button {
   n?: number
   /** For an exchange: with whom ('pot' is the heap), and what for what. */
   exchange?: { with: string; give: Chips; get: Chips }
+  /** An already accepted final call may change with the collected pile first. */
+  closing?: { give: Chips; get: Chips; back: Chips }
   says: Say
   /** Where it stands: folding at the left, what goes on in the middle, all in at the right. */
   side: 'left' | 'middle' | 'right'
@@ -113,15 +108,36 @@ function main(s: Now): Button | null {
   }
   if (o.check) return { is: 'check', says: act(table, { k: 'check' }), side }
   const own = personOf(table, table.me!)!.has
-  if (!exact(own, o.call, table.hand!.street > 1)) {
-    const change = changeButton(s)
+  let chips = exact(own, o.call, table.hand!.street > 1)
+  let closing: Button['closing']
+  if (!chips) {
+    const pay = table.pay
+    // The authoritative closing payment has already ruled out an ordinary
+    // named exchange. An unrelated generic quote must not hide this Call.
+    const change = pay?.closing && !pay.change ? null : changeButton(s)
     if (change) return change
     // Keep the existing legal payment with change when no safe quoted change exists.
-    if (!table.pay?.c) return null
+    if (
+      !pay?.c ||
+      pay.n !== o.call ||
+      worth(pay.c) - worth(pay.back) !== o.call ||
+      pay.c.some((n, i) => n > own[i]) ||
+      (table.hand!.street === 1 && pay.c[0])
+    )
+      return null
+    chips = pay.c
+    if (pay.closing && !pay.change)
+      closing = { ...pay.closing.exchange, back: pay.back }
   }
   const everything = o.call === personOf(table, table.me!)!.chips
-  const says = act(table, { k: 'call' })
-  return { is: everything ? 'all in' : 'call', n: o.call, says, side }
+  const says = act(table, { k: 'call', c: chips })
+  return {
+    is: everything ? 'all in' : 'call',
+    n: o.call,
+    says,
+    side,
+    ...(closing ? { closing } : {})
+  }
 }
 
 /** Choose one safe exchange from the table's offers. Laid and carried chips are still yours, but aren't in the stacks. */
@@ -223,6 +239,12 @@ function allIn(s: Now): Button | null {
   const laid = worth(count(chipsIn(s.things, 'cloth')))
   const chips = exact(me.has, max - on)
   if (!chips || laid >= max - on) return null
-  const move: Move = { k: 'raise', to: max, c: chips }
-  return { is: 'all in', n: max - on, says: act(table, move), side: 'right' }
+  const offer = bet(table, chips)
+  if (offer.does !== 'bet' || offer.move.k !== 'raise') return null
+  return {
+    is: 'all in',
+    n: max - on,
+    says: act(table, offer.move),
+    side: 'right'
+  }
 }

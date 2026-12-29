@@ -6,6 +6,7 @@ export type Word =
   | { say: 'bet'; n: number }
   | { say: 'raisedTo'; n: number }
   | { say: 'called' }
+  | { say: 'owes'; n: number }
   | { say: 'allIn'; n: number }
   | { say: 'checked' }
   | { say: 'folded' }

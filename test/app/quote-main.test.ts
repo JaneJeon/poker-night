@@ -26,18 +26,13 @@ for (const afterBlack of [false, true]) {
         vi.runAllTimers()
       }
       hear()
-      expect(E.owes(t, ME)?.change).toBeNull()
-      expect(E.needs(t, ME, 41, false)?.canQuote).toBe(false)
+      expect(E.owes(t, ME)?.c?.[0] ?? 0).toBe(0)
       expect(E.exact(E.player(t, ME).has, 41, false)).toBeNull()
       const expected = afterBlack
-        ? [
+        ? [[0, 1, 0]]
+        : [
             [1, 0, 0],
             [0, 1, 0]
-          ]
-        : [
-            [0, 1, 0],
-            [0, 1, 0],
-            [1, 0, 0]
           ]
       const total = E.total(t)
       for (const [seq, c] of expected.entries()) {
@@ -80,21 +75,51 @@ for (const afterBlack of [false, true]) {
       })
       expect(h.did).toMatchObject({ bet: 187, c: [0, 4, 5], back: [0, 0, 0] })
       expect(E.total(t)).toEqual(total)
-      // The exact wager is accepted; preserving every paid spot after it is the separate core gap in docs/GAPS.md.
-      // The prior call-with-change exception remains a separate rule decision, not a refused quote fallback.
-      if (!afterBlack) {
-        const next = h.seats[h.turn].id
-        expect(E.owes(t, next)).toMatchObject({
-          n: 5,
-          c: [1, 0, 0],
-          back: [0, 4, 5],
-          change: null
-        })
-        const player = createTable()
+      // The next caller cannot wager a black. They can exchange it for five
+      // reds, then one red for whites, without waiting for the raiser.
+      const next = h.seats[h.turn].id
+      const player = createTable()
+      const nextState = player.store.getState
+      const hearing = () => {
         player.hear(saidTo(next, t))
-        expect(main(player)).toMatchObject({ is: 'call', n: 5 })
-        player.stop()
+        vi.runAllTimers()
       }
+      hearing()
+      for (const [seq, c] of [
+        [1, 0, 0],
+        [0, 1, 0]
+      ].entries()) {
+        expect(
+          outlines(nextState().table!, nextState().things).some(
+            o => o.place === 'cloth'
+          )
+        ).toBe(false)
+        const quote = main(player)?.says
+        expect(quote).toMatchObject({ t: 'exchange', c, seq, fromBets: true })
+        if (quote?.t !== 'exchange') throw Error('expected change')
+        expect(player.sendExchange(quote)).toBe(true)
+        expect(room.take(next, { ...quote, i: `next-${seq}` })).toBe(true)
+        hearing()
+        player.confirmExchange(quote)
+        vi.runAllTimers()
+      }
+      const call = main(player)?.says
+      expect(call).toMatchObject({ t: 'act', move: { k: 'call' } })
+      if (call?.t !== 'act') throw Error('expected call')
+      expect(room.take(next, { ...call, i: 'call-five' })).toBe(true)
+      expect(h.did?.c).toEqual([0, 0, 5])
+      const last = h.seats[h.turn].id
+      const third = createTable()
+      third.hear(saidTo(last, t))
+      const reply = main(third)?.says
+      expect(reply).toMatchObject({ t: 'act', move: { k: 'call' } })
+      if (reply?.t !== 'act') throw Error('expected call')
+      expect(room.take(last, { ...reply, i: 'call-four' })).toBe(true)
+      expect(h.did?.c).toEqual([0, 0, 4])
+      expect(h.due).toBe(true)
+      expect(E.total(t)).toEqual(total)
+      player.stop()
+      third.stop()
       table.stop()
     } finally {
       vi.useRealTimers()
@@ -106,9 +131,9 @@ test('owe.short-of-a-colour: a canQuote:false preferred change selects the safe 
   const room = capturedRoundOne(true)
   const t = room.t
   const view = saidTo(ME, t)
-  const preferred = E.needs(t, ME, 41, false)!
-  expect(preferred.canQuote).toBe(false)
-  // The actual preferred red change supplied by the core is unsafe, even though this saved game's call-with-change would fit.
+  // An older server could mark the preferred paid-spot quote as unavailable.
+  const preferred = { ...E.needs(t, ME, 41, false)!, canQuote: false as const }
+  view.changes[1] = preferred
   view.pay = { n: 41, c: null, back: E.NONE, change: preferred }
   const table = createTable()
   table.hear(view)
@@ -124,6 +149,37 @@ test('owe.short-of-a-colour: a canQuote:false preferred change selects the safe 
   older.hear(view)
   expect(main(older)).toBeUndefined()
   older.stop()
+
+  // An older writer could offer a black overpayment. It is not a legal round-one Call.
+  view.pay = { n: 41, c: [1, 0, 0], back: [0, 0, 9], change: null }
+  view.changes = []
+  const oldCall = createTable()
+  oldCall.hear(view)
+  expect(main(oldCall)).toBeUndefined()
+  expect(
+    outlines(view, oldCall.store.getState().things).some(
+      o => o.place === 'cloth'
+    )
+  ).toBe(false)
+  oldCall.stop()
+
+  // A legal red overpayment with known change remains usable without quote capability.
+  const red = saidTo(ME, t)
+  delete red.exchangeSeq
+  const withChange = createTable()
+  withChange.hear(red)
+  const action = main(withChange)?.says
+  expect(action).toMatchObject({
+    t: 'act',
+    move: { k: 'call', c: [0, 5, 0] }
+  })
+  if (action?.t !== 'act') throw Error('expected red overpayment')
+  expect(room.take(ME, { ...action, i: 'old-red' })).toBe(true)
+  expect(t.hand!.did).toMatchObject({
+    c: [0, 5, 0],
+    back: [0, 0, 9]
+  })
+  withChange.stop()
 })
 
 test('button.says-the-cloth: change takes only stacked chips while the staged red remains yours', () => {
@@ -140,10 +196,7 @@ test('button.says-the-cloth: change takes only stacked chips while the staged re
     hear()
     const red = chipsIn(state().things, `stacks:${ME}`, 'red').at(-1)!
     table.move(layOut(take(state().things, [red])), 0)
-    for (const [seq, c] of [
-      [1, 0, 0],
-      [0, 1, 0]
-    ].entries()) {
+    for (const [seq, c] of [[0, 1, 0]].entries()) {
       const quote = main(table)?.says
       expect(quote).toMatchObject({ t: 'exchange', c, seq, fromBets: true })
       if (quote?.t !== 'exchange') throw Error('expected safe exchange')

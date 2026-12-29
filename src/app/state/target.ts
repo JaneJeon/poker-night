@@ -4,7 +4,7 @@ import { offerAt, type Offer } from '../things/offers.ts'
 import type { ChipPlace } from '../things/place.ts'
 import { chipsIn } from '../things/thing.ts'
 import { fromWon } from './grip.ts'
-import { stackSource } from '../things/stack-places.ts'
+import { stackSource, unsaidChips } from '../things/stack-places.ts'
 import type { DropTarget, TableState } from './state.ts'
 
 export type Carrying = Pick<
@@ -31,6 +31,21 @@ function quote(
     (offer.does === 'exchange' || offer.does === 'lend')
   )
     return NOTHING
+  if (
+    offer.does === 'bet' &&
+    stackSource(table, unsaidChips(things), offer.chips) === null
+  )
+    return { does: 'nothing', why: { why: 'table changed' } }
+  if (
+    offer.does === 'lend' &&
+    stackSource(
+      table,
+      chipsIn(things, 'fingers'),
+      offer.chips,
+      won !== undefined
+    ) === null
+  )
+    return { does: 'nothing', why: { why: 'table changed' } }
   if (offer.does === 'exchange') {
     if (
       state.exchangeReady === false ||

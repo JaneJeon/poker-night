@@ -41,7 +41,8 @@ export function blockedDeal(s: TableState): Reason | null {
     (pendingExchange && !pendingExchange.uncertain)
   )
     return null
-  return table.me === table.dealer && dealNeedsChange(table)
+  return table.me === (table.dealBlockedFor ?? table.dealer) &&
+    dealNeedsChange(table)
     ? { why: 'ante needs change' }
     : null
 }

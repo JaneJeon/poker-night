@@ -238,7 +238,7 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 | `other.word-is-what-was-said` | The word on a bet is the one the person pressed: "Raise to 12" becomes "Raised to 12". | both | |
 | `other.checked-by-name` | "Checked" stands by the name, and goes with the next bet or card. | both | |
 | `other.you-have-no-bet-buttons` | You have no betting buttons, and your chips can still be taken up for an exchange. | both | D |
-| `owe.outline-for-everyone` | After a bet or raise, each other person who still has to answer shows the outline of what they owe. Your own outline is based on what you still need to lay out. | both | |
+| `owe.outline-for-everyone` | After a bet or raise, each other person who still has to answer shows the outline of what they owe if their stacks can pay it exactly. Otherwise the amount they owe remains visible. Your own outline is based on what you still need to lay out. | both | |
 
 ## Owing
 

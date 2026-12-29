@@ -38,6 +38,7 @@ export const ko: Words = {
   bet: ({ n }) => `베팅 ${n}`,
   raisedTo: ({ n }) => `레이즈 ${n}`,
   called: () => '콜',
+  owes: ({ n }) => `${n} 더 내야 해요`,
   allIn: ({ n }) => `올인 ${n}`,
   checked: () => '체크',
   folded: () => '다이',
@@ -66,6 +67,8 @@ export const ko: Words = {
         : `${name(exchange.with)}한테서 바꾸기`
     }
   },
+  closingPile: '판돈에서 바꾸기',
+  closingBack: n => `${n}개 거슬러 받아요`,
   room: {
     title: '포커 한판',
     makeRoom: '방 만들기',
@@ -143,12 +146,15 @@ export const ko: Words = {
     'they only have': ({ who, has }, name) =>
       `${name(who)} 칩이 ${has}밖에 안 남았어요`,
     'more to call': ({ n }) => `콜 하려면 ${n} 더`,
+    'unmatchable raise': ({ n }) =>
+      `지금은 ${n}이면 모든 콜에 필요한 칩을 맞출 수 없어요`,
     'ante needs change': () => '흰 칩을 준비해야 시작할 수 있어요',
     'ten whites make a red': () => '흰 칩 10개가 빨간 칩 1개예요',
     'one colour at a time': () => '한 가지 색만 바꿀 수 있어요',
     'nobody can change it': () => '바꿔 줄 칩이 없어요',
     'table changed': () => '칩을 확인해 주세요',
     'exchange unknown': () => '교환됐는지 알 수 없어요. 칩을 확인해 주세요.',
-    'keep some for yourself': () => '다 빌려줄 수는 없어요'
+    'keep some for yourself': () => '다 빌려줄 수는 없어요',
+    'loan leaves call': () => '이대로 빌려주면 콜할 때 바꿀 칩이 부족해요'
   }
 }
