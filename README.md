@@ -56,12 +56,16 @@ Cheapest first.
 
 | Run | What it checks |
 |---|---|
-| `npm test` | The rules. The words and buttons of the hand-picked moments (`test/words/`). The named situation combinations and reasons they cannot occur (`test/situations.test.ts`). Rooms, with several servers on one real Redis: two people acting at once, a server that is killed in the middle of a hand, limits, leaving and coming back. It starts a `redis-server` if there is one, or uses `TEST_REDIS_URL` and deletes every room in it. |
+| `npm test` | The rules. The words and buttons of the hand-picked moments (`test/words/`). The named situation combinations and reasons they cannot occur (`test/situations.test.ts`). Rooms, with several servers on one real Redis: two people acting at once, a server that is killed in the middle of a hand, limits, leaving and coming back. It starts a `redis-server` if there is one, or uses `TEST_REDIS_URL` and clears the test room keys in each worker database. |
 | `npm run dev`, then `/part` | One part of the table (the chips, on your turn) to try by hand. The quickest way to judge how something feels. It isn't in a build. |
 | `npx playwright test moments` | Makes stills of the hand-picked moments in both languages on phone and laptop. Adds representative views from seeded evenings for the remaining named combinations. Each added situation is pictured and measured on both layouts, alternating languages. Look at the stills before anything else when judging a change. |
 | `npx playwright test drag` | Drags chips every which way, in Firefox and WebKit. After each drag: nothing hangs in the air, nothing appeared or went, no outline is left behind. |
 | `npx playwright test play` | Plays whole hands of single player with mouse and space bar and says what went wrong. |
 | `npx playwright test together` | Two people in two browsers: a room, its link, a hand while the server is replaced, leaving in the middle of one, coming back, another browser, a chat app's browser. |
+
+When running tests in parallel worktrees, set `TEST_PORT_BASE` to a different, unused port range for each invocation. The default is 3200. The browser uses that port for the app and the next for the parts page; replacement servers and their local Redis instances start 100 and 200 above the base. Unit test workers each reserve a block of 100 ports, starting 1000 above the base. Choose ranges that do not overlap, for example 10000 and 20000.
+
+If you set `TEST_REDIS_URL`, give each concurrent invocation its own disposable Redis instance, with a URL such as `redis://127.0.0.1:6381`. Unit tests select their own database numbers and delete their test room keys; Redis publishes news across databases, so different database numbers within the same instance cannot isolate concurrent runs. Without `TEST_REDIS_URL`, each test invocation starts its own Redis instances if `redis-server` is installed.
 
 `npx playwright` tests what `npm run build` made last. `npx playwright show-report` shows the stills and what went wrong.
 
