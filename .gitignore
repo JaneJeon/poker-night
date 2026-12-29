@@ -16,3 +16,6 @@ art/*.wav
 
 .claude/worktrees
 .claude/settings.local.json
+dist-gallery
+.vitest
+storybook-static
