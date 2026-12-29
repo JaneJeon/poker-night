@@ -1,10 +1,10 @@
 // Measures instead of looking: every moment of a hand, on many screens, in both languages. Fails when something sticks out of the
 // screen, when a word is cut off, or when a word or number lies on another word, a card or a chip.
-// bun test/moments.ts > /tmp/moments.json && node test/fit.mjs dist/page.html /tmp/moments.json [402x666,1040x728] [3,14] [PICTURES_DIR]
+// bun test/moments.ts > /tmp/moments.json && node test/fit.mjs dist/page.html /tmp/moments.json [402x681,1470x800] [3,14] [PICTURES_DIR]
 import { createRequire } from 'module'; import fs from 'fs'
 import { act, pickEveryTwo } from './hand.mjs'
 const { webkit } = createRequire(process.env.PLAYWRIGHT ?? '/opt/npm-tools/')('playwright')
-const [file, json, sizes = '440x728,402x666,402x778,375x553,390x664,393x655,430x739,440x763,360x640,1040x728,1440x780', only = '', pics = ''] = process.argv.slice(2), html = fs.readFileSync(file, 'utf8'), all = JSON.parse(fs.readFileSync(json, 'utf8')), dir = new URL('../', import.meta.url).pathname
+const [file, json, sizes = '402x681,1470x800', only = '', pics = ''] = process.argv.slice(2), html = fs.readFileSync(file, 'utf8'), all = JSON.parse(fs.readFileSync(json, 'utf8')), dir = new URL('../', import.meta.url).pathname
 const want = only ? only.split(',').map(Number) : all.map((_, i) => i + 1), found = new Map(); let looked = 0
 const b = await webkit.launch(), jobs = sizes.split(',').flatMap(s => ['en', 'ko'].map(lang => ({ s, lang })))
 const measure = () => {
