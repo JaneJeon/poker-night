@@ -1,4 +1,4 @@
-// The server: pages, new rooms and connections. It holds nothing that matters. Rooms are in Redis (REDIS_URL), so any number of these can 
+// The server: pages, new rooms and connections. It holds nothing that matters. Rooms are in Redis (REDIS_URL), so any number of these can
 // run side by side and any of them can stop at any moment. People need no account: a browser has a secret token, and the token owns a seat.
 import { Hub, type Connection } from './hub'
 import { openRedis } from './redis'
