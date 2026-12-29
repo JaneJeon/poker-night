@@ -2089,7 +2089,7 @@ export function client() {
     const b = (KEYS[k] ? root.querySelector(KEYS[k]) : null) as HTMLButtonElement | null
     if (b) { e.preventDefault(); moved = false; b.click() }
     else if (n >= 0 && root.querySelector('.choosing') && !(S.hand.seats.find((s: Any) => s.id === S.me)?.ready) && faces()[n] != null) go.mark(String(faces()[n]))
-    else if (k === 'ArrowUp' && S?.options) { e.preventDefault(); const l = root.querySelectorAll('.slot[data-arg=w]'); if (l.length) go.add('w', l[l.length - 1]) }
+    else if (k === 'ArrowUp' && S?.options) { e.preventDefault(); const next = [...root.querySelectorAll<HTMLElement>('.slot[data-arg=w]')].findLast(b => count0(b) > lift1(b)); if (next) go.add('w', next) }
     else if (k === 'ArrowDown' && ui.bag[2]) { e.preventDefault(); go.take('w') }
   })
   // The ring round whatever has the focus is only for people moving about with Tab.

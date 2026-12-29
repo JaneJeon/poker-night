@@ -166,6 +166,39 @@ async function tap(pointer: Awaited<ReturnType<typeof hand>>, at: Point) {
 }
 
 test(
+  'the white keyboard shortcut skips an empty stack',
+  { tag },
+  async ({ page }) => {
+    await open(page, turn, 'en')
+    const pointer = await hand(page, true)
+    const last = page.locator('.me .slot[data-col=w1]')
+    const first = page.locator('.me .slot[data-col=w0]')
+    const count = (await look(page)).stacks.w1
+    expect(count).toBeGreaterThan(0)
+    for (let i = 0; i < count; i++) {
+      await tap(pointer, await middle(last.locator('.stack')))
+      await settle(page)
+    }
+    await expect(last).toHaveClass(/empty/)
+    expect((await look(page)).front).toBe(count)
+    await page.keyboard.press('ArrowUp')
+    expect(
+      await first.evaluate(e =>
+        getComputedStyle(e).getPropertyValue('--u').trim()
+      )
+    ).toBe('1')
+    expect((await look(page)).front).toBe(count)
+    await page.keyboard.press('ArrowDown')
+    expect(
+      await first.evaluate(e =>
+        getComputedStyle(e).getPropertyValue('--u').trim()
+      )
+    ).toBe('0')
+    expect((await look(page)).front).toBe(count)
+  }
+)
+
+test(
   'finger.fast-taps-all-count and finger.cloth-tap-gives-one-back',
   { tag },
   async ({ page }) => {
