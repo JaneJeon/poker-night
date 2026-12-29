@@ -480,6 +480,11 @@ describe('chips are real', () => {
     expect(E.view(t, b, () => true).hand!.seats.find(s => s.id === a)!.down).toBeNull()
     E.show(t, a)
     expect(h.over!.showdown).toBe(true)
+    // the pot lies there until the winner takes it, and the deck goes over after that
+    expect(h.over!.taken).toBe(false)
+    E.take(t)
+    expect(h.over!.taken).toBe(true)
+    expect(() => E.take(t)).toThrow()
   })
   test('the very chips you push in are the ones that lie there, and the winner gets exactly those', () => {
     const t = two(); for (const x of ['a', 'b', 'c']) E.ante(t, x)

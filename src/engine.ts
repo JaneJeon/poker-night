@@ -38,6 +38,8 @@ export interface Over {
   pots: Pot[]; gain: Record<string, number>; got: Record<string, Chips>; back: { id: string; n: number; c: Chips } | null
   best: Record<string, Best>; shown: string[]; showdown: boolean
   bySuit: boolean // two hands were identical, so the suit decided the main pot
+  dealt: string | null // who had the deck during this hand. They keep it until the pot has been taken
+  taken: boolean // the pot lies in the middle until the winner takes it
 }
 export interface Hand {
   no: number; seats: Seat[]; deck: number[]; pot: Chips; lead: number
@@ -184,13 +186,13 @@ export function swap(t: Table, id: string, k: number) {
   must(a && a.every((n, i) => p.has[i] >= n), 'bad')
   give(p, a, -1)
   give(p, b)
-  say(t, 'swap', id)
 }
 
 // Starting a hand and putting in your white are two things. First whoever has the deck gathers the cards, and with that the
 // last hand is over for everybody. Then everyone puts in their own white, and that is how you join. Then the dealer deals.
 export function start(t: Table) {
   must(!playing(t) && !t.open, 'late')
+  if (t.hand?.over) t.hand.over.taken = true
   t.hand = null
   t.open = true
 }
@@ -437,8 +439,15 @@ function finish(t: Table, h: Hand, showdown: boolean) {
   }
   const top = pots[0], same = (id: string) => found[id].score >> 2 === found[top.win].score >> 2
   const bySuit = showdown && top.who.some(id => id !== top.win && same(id))
-  h.over = { pots, gain, got, back, best: found, shown: showdown ? live(h).map(s => s.id) : [], showdown, bySuit }
+  h.over = { pots, gain, got, back, best: found, shown: showdown ? live(h).map(s => s.id) : [], showdown, bySuit, dealt: t.dealer, taken: false }
   t.dealer = top.win // the best hand won, even if someone else took more from a side pot
+}
+
+// The winner pulls the pot in. Until then everyone can look as long as they like. The chips were already counted out to them.
+export function take(t: Table) {
+  const o = t.hand?.over
+  must(o && !o.taken, 'late')
+  o!.taken = true
 }
 
 // You turn your own cards over: when the betting is done, or after the hand to prove a point.

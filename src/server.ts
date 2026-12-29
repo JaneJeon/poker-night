@@ -66,11 +66,17 @@ class Room {
   keeper(): string | null {
     const { t } = this
     if (E.playing(t)) return t.dealer
+    if (t.hand?.over && !t.hand.over.taken) return t.hand.over.dealt // the deck goes over after the pot
     const at = Math.max(0, t.players.findIndex(p => p.id === t.dealer)), around = [...t.players.slice(at), ...t.players.slice(0, at)]
     return (around.find(p => !p.away && this.online(p.id)) ?? around[0])?.id ?? null
   }
   // They also say when the next hand starts. On the practice table the bots leave that to you.
-  mayStart(me: string | null) { return !!me && !E.playing(this.t) && !this.t.open && (this.practice || me === this.keeper()) }
+  mayStart(me: string | null) { return !!me && !E.playing(this.t) && !this.t.open && !(this.t.hand?.over && !this.t.hand.over.taken) && (this.practice || me === this.keeper()) }
+  // Whoever won takes the pot. If their phone is gone, anyone can push it over to them.
+  mayTake(me: string | null) {
+    const o = this.t.hand?.over
+    return !!o && !o.taken && !!me && (me === o.pots[0].win || !this.online(o.pots[0].win))
+  }
   // They deal once at least two people have put their white in.
   mayDeal(me: string | null) {
     const { t } = this, h = t.hand
@@ -97,7 +103,7 @@ class Room {
       ...E.view(this.t, me, this.online), dealer: this.keeper(), me, practice: this.practice, was: me ? null : this.before[s.data.token] ?? null,
       // Milliseconds from now, so nobody's clock has to be right.
       skipIn: Object.fromEntries(this.waitingOn().filter(p => p !== me && !this.online(p)).map(p => [p, Math.max(0, GONE - this.goneFor(p))])),
-      deal: this.mayDeal(me), start: this.mayStart(me),
+      deal: this.mayDeal(me), start: this.mayStart(me), take: this.mayTake(me),
     }))
   }
   // Chips someone has picked up but not bet yet, and cards they've lifted to look at. Everyone sees both at a
@@ -130,6 +136,8 @@ class Room {
     if (!E.playing(t)) {
       // Between hands they wait for you. Once you've started the next one they put their whites in, and if one of them won,
       // it deals when yours is in too.
+      const o = t.hand?.over
+      if (o && !o.taken) { if (this.isBot(o.pots[0].win)) soon(o.showdown ? 9500 : 4200, () => E.take(t)); return } // time to look at the cards first
       if (!t.open) return
       const next = t.players.find(p => this.isBot(p.id) && !t.in.includes(p.id)), d = this.keeper(), all = t.players.every(p => p.away || t.in.includes(p.id))
       if (next) soon(900 + rng(700), () => { if (next.chips < 1) E.restack(t, next.id); fit(t, next.id, E.ANTE); E.ante(t, next.id) })
@@ -203,6 +211,13 @@ function handle(room: Room, s: Socket, m: Msg) {
   } else if (m.t === 'skip') {
     if (!room.maySkip(m.id)) throw new E.Nope('wait')
     E.skip(t, m.id)
+  } else if (m.t === 'reset') {
+    // Only when practising: a new table, everyone back at three hundred.
+    if (!room.practice) throw new E.Nope('bad')
+    room.t = practiceTable(me, t.v)
+  } else if (m.t === 'take') {
+    if (!room.mayTake(me)) throw new E.Nope('wait')
+    E.take(t)
   } else if (m.t === 'show') E.show(t, me)
   else if (m.t === 'stack') E.restack(t, me)
   else if (m.t === 'swap') E.swap(t, me, m.k)
@@ -218,6 +233,13 @@ function handle(room: Room, s: Socket, m: Msg) {
 
 const family = KEY ? await Room.open(`${DIR}/table.json`) : null
 const practice = new Map<string, Room>()
+function practiceTable(me: string, v = 0) {
+  const t = E.newTable()
+  E.sit(t, me, '~me')
+  STYLES.forEach((_, i) => E.sit(t, `~${i}`, `~${i + 1}`))
+  t.v = v
+  return t
+}
 function practiceRoom(token: string) {
   let r = practice.get(token)
   if (!r) {
@@ -225,8 +247,7 @@ function practiceRoom(token: string) {
     if (practice.size >= 40) return null
     r = new Room(null, true)
     const me = id()
-    E.sit(r.t, me, '~me')
-    STYLES.forEach((_, i) => E.sit(r!.t, `~${i}`, `~${i + 1}`))
+    r.t = practiceTable(me)
     r.owners[token] = me
     practice.set(token, r)
   }
@@ -239,9 +260,9 @@ const headers = {
   'referrer-policy': 'no-referrer', 'x-robots-tag': 'noindex, nofollow', 'x-content-type-options': 'nosniff',
   'content-security-policy': "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
 }
-const door = `<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width"><title>가족 포커 · Family poker</title>
+const door = `<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width"><title>포커 한판 · Poker night</title>
 <body style="margin:0;min-height:100vh;display:grid;place-content:center;background:#e4e3df;color:#17181c;font:500 20px/1.5 sans-serif;text-align:center;padding:24px">
-<p>가족에게 받은 링크로 들어와 주세요.<p>Open the link your family sent you.`
+<p>가족이 보내 준 링크를 눌러서 들어와 주세요.<p>Open the link your family sent you.`
 
 // Anyone may offer the picture, but only the exact file this code was built with is ever kept.
 const hash = (b: ArrayBuffer) => new Bun.CryptoHasher('sha256').update(b).digest('hex')
@@ -256,7 +277,7 @@ async function keep(req: Request, kind: string) {
 let page = '' // read once, the first time someone asks
 async function servePage(host: string) {
   if (!page && (await stored('page').exists())) page = await stored('page').text()
-  return page ? new Response(page.replaceAll('OGHOST', host), { headers }) : new Response('One moment, the table is being set up.', { status: 503, headers: { 'retry-after': '20' } })
+  return page ? new Response(page.replaceAll('OGHOST', host), { headers }) : new Response('잠깐만요, 자리를 준비하고 있어요.\nOne moment, the table is being set up.', { status: 503, headers: { 'retry-after': '20', 'content-type': 'text/plain; charset=utf-8' } })
 }
 
 const server = Bun.serve<{ token: string; room: Room; at: number }>({

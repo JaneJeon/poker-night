@@ -1,7 +1,7 @@
 Every sound is a real recording. None of them is made by the computer.
 
-Chips and cards: Casino Audio, by Kenney (www.kenney.nl)
-The rap on the table: Impact Sounds, by Kenney (www.kenney.nl), taken from the npm package game-sound-effects
+Chips and cards: Casino Audio, by Kenney (www.kenney.nl), taken from the same package
+The rap on the table and the cloth: Impact Sounds, by Kenney (www.kenney.nl), taken from the npm package game-sound-effects
 
 Both are Creative Commons Zero (CC0): http://creativecommons.org/publicdomain/zero/1.0/
-tape.py puts them one after another in tape.mp3.
+tape.py cuts them into single sounds and puts them one after another in tape.mp3. cuts.json says where each one is.

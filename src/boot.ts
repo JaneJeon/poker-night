@@ -1,4 +1,4 @@
-// Family poker. This little file is all that Railway runs. The table itself is a file on the disk beside the scores,
+// Poker night. This little file is all that Railway runs. The table itself is a file on the disk beside the scores,
 // known by its fingerprint, so a new version is: set SERVER to the new fingerprint, then send the file (send.sh).
 // Nothing but that exact file is ever accepted or run.
 const code = Bun.env.SERVER ?? '', dir = Bun.env.DATA_DIR ?? '/data', at = `${dir}/server-${code.slice(0, 16)}.ts`
