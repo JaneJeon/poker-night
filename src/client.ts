@@ -410,8 +410,11 @@ export function client() {
     const k = s.last?.k, now = h.just?.id === s.id, o = h.over
     if (o) {
       // What they had. If two hands were the same, the suit is what decided.
-      const b = o.best[s.id], tie = b && o.bySuit && o.best[o.pots[0].win].score >> 2 === b.score >> 2
-      return b ? word(`${s.id === S.me ? T.hand(b) : tag(b)}${tie ? suit(b.score & 3) : ''}`) : ''
+      const b = o.best[s.id]
+      if (!b) return ''
+      const tie = o.bySuit && o.best[o.pots[0].win].score >> 2 === b.score >> 2
+      const name = s.id === S.me ? T.hand(b) : tag(b)
+      return word(`${name}${tie ? suit(b.score & 3) : ''}`, letters(name) > 14 ? 'long' : '')
     }
     if (!h.street) return ''
     if (s.folded) return now ? word(T.did.fold) : ''
@@ -440,8 +443,8 @@ export function client() {
   // Out of chips: where the stacks stood there's room for new ones, as many as everybody starts with, and whoever has some can put
   // them there.
   const EMPTY = () => ([['k', 4], ['r', 8], ['w', 10], ['w', 10]] as const).map(([k, n]) => `<i class="col">${partly(k, 0, n)}</i>`).join('')
-  // Four Korean letters are as wide as eight Latin ones.
-  const short = (name: string) => [...name].reduce((width, letter) => width + (letter > '\u1100' ? 2 : 1), 0) <= 8
+  // How wide a text is, counted in Latin letters. A Korean one is as wide as two.
+  const letters = (text: string) => [...text].reduce((width, letter) => width + (letter > '\u1100' ? 2 : 1), 0)
   function rival(p: Any) {
     const h = S.hand, s = h?.seats.find((s: Any) => s.id === p.id), over = h?.over, best = over?.best?.[p.id], open = !!s?.down, eyes = h && ui.looks[p.id]?.no === h.no ? ui.looks[p.id].i : []
     const end = best && open ? told([...s.down, ...s.up], p.id) : null
@@ -455,7 +458,7 @@ export function client() {
     const line = wide.matches || !s ? state : over ? said(s, h, p.chips) || state : state || what || aside(s, h, p.chips)
     // On a phone the number stands by the name, right above the stacks it counts. On a laptop it stands beside them.
     const count = worth(has) ? `<b class="cnt n" data-k="n">${worth(has)}</b>` : ''
-    return `<article data-k="${p.id}" data-id="${p.id}" class="patch rival ${short(nm(p)) ? 'short' : ''} ${waiting().includes(p.id) ? 'on' : ''} ${gone ? 'out' : ''} ${!p.on || p.away || broke ? 'absent' : ''}">
+    return `<article data-k="${p.id}" data-id="${p.id}" class="patch rival ${letters(nm(p)) <= 8 ? 'short' : ''} ${waiting().includes(p.id) ? 'on' : ''} ${gone ? 'out' : ''} ${!p.on || p.away || broke ? 'absent' : ''}">
       <div class="who"><div class="id" data-k="id"><span class="nm" data-k="nm"><h2>${esc(nm(p))}</h2>${wide.matches ? '' : count}<span class="by" data-k="by">${first(s, h) ? starts() : ''}${!wide.matches ? '' : state || (s && !over ? aside(s, h, p.chips) : '')}</span></span>${wide.matches || !line ? '' : `<span class="line" data-k="line">${line}</span>`}</div>${dealing() === p.id ? (deckReady() ? deck.replace('class="deck"', 'class="deck soon"') : deck) : ''}<p class="own" data-k="own"><span class="stock ${heaped(has) ? 'deep' : ''}" data-k="stock" style="${rows(p.chips || !between() ? has : [4, 8, 20], wide.matches ? 5 : 4)}">${p.chips || !between() ? stock(has, lifts(has, lifting(p.id))) : EMPTY()}</span>${wide.matches ? count : ''}</p></div>
       <div class="lane"><div class="put" data-k="put">${!s ? '' : over ? (wide.matches ? said(s, h, p.chips) : '') + won(p.id) : on}</div></div>
       <div class="hand"><ul class="cards ${open ? 'open' : ''} ${end ? 'told' : ''}"${best && open ? ` aria-label="${esc(T.hand(best))}"` : ''} style="--us:${s ? Math.max(0, s.up.length + (open ? s.down.length : 0) - 1) : 0};--bs:${s && !open ? s.hidden - (s.up.length ? 0 : 1) : 0}">${cards}</ul></div></article>`

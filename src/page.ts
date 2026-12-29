@@ -57,7 +57,7 @@ ul,ol{list-style:none}a{color:inherit;text-underline-offset:4px}
    make do with what's beside it. */
 /* the measures everything on a phone is made of */
 .cloth{
-  --pad:14px;
+  --pad:min(14px,3.2vw);
   /* somebody else's row: the deck, four stacks, their bet */
   --dk:min(31px,7.2vw);
   --rw:min(30px,7vw);
@@ -69,10 +69,10 @@ ul,ol{list-style:none}a{color:inherit;text-underline-offset:4px}
   --f:min(17px,4.2vw);
   --num:min(20px,5vw);
   /* your own side: what you bet, your cards, your stacks */
-  --w1:50px;
-  --wb:min(33px,7.6vw);
-  --lh:62px;
-  --ph:78px;
+  --w1:clamp(40px,7dvh,50px);
+  --wb:min(33px,7.6vw,4.6dvh);
+  --lh:clamp(48px,8.6dvh,62px);
+  --ph:calc(var(--w1)*1.456 + 5px);
   --say:min(23px,5.6vw);
   /* the strip, the pile's band and the buttons */
   --strip:30px;
@@ -136,14 +136,14 @@ h2{font-weight:600}.n{font-size:var(--num);font-weight:600;color:var(--soft)}.pu
   grid-template:var(--nl) calc(var(--rw)*1.46)/var(--bx) var(--bets) minmax(0,1fr);
   align-content:center;
   row-gap:2px;
-  padding-block:3px;
+  padding-block:1px;
 }
 .who{display:contents}
 .id{grid-area:1/1/2/3;z-index:1;display:flex;align-items:flex-end}
 /* A name gives way to what's said beside it, but a short one is never cut. */
 .nm{
   flex:0 1000 var(--bx);
-  min-width:calc(72px + var(--num)*2.2);
+  min-width:calc(66px + var(--num)*2.2);
   display:flex;
   align-items:center;
   gap:6px;
@@ -155,9 +155,10 @@ h2{font-weight:600}.n{font-size:var(--num);font-weight:600;color:var(--soft)}.pu
 .who .deck{grid-area:2/1;align-self:end;width:var(--dk)}
 .rival .own{grid-area:2/1;padding-left:var(--in)}
 .line{flex:1 1 auto;min-width:0;min-height:var(--nl);display:flex;align-items:flex-end}
-.line>*{flex:1 1 auto;white-space:normal;line-height:1.1;padding-bottom:3px}
+.line>:is(.word,.did){flex:1 1 auto;white-space:normal;line-height:1.1;padding-bottom:3px}
 .line .word:not(.top1){font-weight:600}
 .line .word.top1{font-size:var(--f)}
+.line .long,.rival:not(.short) .line .word{font-size:calc(var(--f)*.88)}
 .line .cost{margin:0!important}
 .rival .lane{grid-area:2/2;align-self:end}
 .rival .hand{grid-area:1/3/3/4;align-self:center;justify-self:end}
@@ -179,7 +180,7 @@ h2{font-weight:600}.n{font-size:var(--num);font-weight:600;color:var(--soft)}.pu
 .need0.bets>*+*{margin-left:calc(var(--w)*var(--over,0)*-1 + 1px)!important}
 .bets .lot>.one+.one{margin-left:calc(var(--w)*var(--over,0)*-1 + 1px)}
 /* what somebody has just won, as it lay in the middle */
-.won{--w:calc(var(--wr)*.6);display:flex;flex-direction:column-reverse;align-items:flex-end;gap:1px;width:var(--bets);margin-bottom:-4px}.won .heap{width:calc(var(--w)*3);height:calc(var(--w)*1.7)}.won .heap .stack{top:68%}.won .word.top1{line-height:var(--f);font-size:var(--f)}
+.won{--w:calc(var(--wr)*.6);display:flex;flex-direction:column-reverse;align-items:flex-end;gap:1px;width:var(--bets);margin-bottom:-4px}.won .heap{width:calc(var(--w)*3);height:calc(var(--w)*1.7)}.won .heap .stack{top:68%}.won .word.top1{line-height:var(--f);font-size:calc(var(--f)*.9)}
 .word{font-size:var(--f);font-weight:600;color:var(--ink);line-height:20px;white-space:nowrap}.word.top1{font-weight:700;color:var(--ink);font-size:calc(var(--f)*1.18)}.cnt.sum1{font-size:var(--f);font-weight:700;line-height:20px;white-space:nowrap}
 
 .rival .hand{position:relative}.rival .cards:empty{width:0}
@@ -233,7 +234,7 @@ h2{font-weight:600}.n{font-size:var(--num);font-weight:600;color:var(--soft)}.pu
 .say{min-width:0;line-height:1.1;align-self:start;padding-top:2px;display:grid;gap:3px;justify-items:start}.mine{align-self:end;padding-bottom:7px}.mine .word{font-size:20px;line-height:26px}.done .mine{padding-bottom:calc(var(--c0)*.2 + 2px)}.done .me .spot{padding-bottom:calc(var(--c0)*.2)}.say .word{font-size:20px;line-height:26px;color:var(--ink);font-weight:600}.say b{font-size:var(--say);color:var(--navy);white-space:nowrap}.calm b{color:var(--soft);font-weight:500;font-size:calc(var(--say)*.87);white-space:normal;text-wrap:balance}.say small{font-size:15px;color:var(--ink)}
 .spot{display:flex;align-items:stretch;min-width:0}.spot .put{align-items:center}
 /* your side of the pile, and beside it, nearer to you, what you're laying out: the word or number over the chips, as everywhere */
-.me .side{width:calc(var(--wb)*3.2 + 6px);flex:none;display:flex;flex-direction:column;justify-content:flex-end;gap:3px;padding-bottom:7px}.me .need0.bets{--w:var(--wb)}.me .side>:is(.word,.cost){order:-1;margin:0!important;line-height:20px}.me .need0.fore{--w:var(--wb);align-items:flex-end}.me .need0.fore{flex-wrap:nowrap}.me .fore>.cost{order:-1;width:0;margin:0!important;line-height:20px;overflow:visible;align-self:flex-end;translate:0 calc(var(--w)*-.69 - var(--w)*.084*(var(--high,1) - 1) - 4px)}.me .won{--w:calc(var(--wb)*.72);margin:0;flex-direction:row-reverse;width:auto;gap:12px}.me .won .heap{width:calc(var(--w)*3);height:calc(var(--w)*1.7)}.me .won .word{font-size:20px}
+.me .side{width:calc(var(--wb)*3.2 + 6px);flex:none;display:flex;flex-direction:column;justify-content:flex-end;gap:3px;padding-bottom:7px}.me .need0.bets{--w:var(--wb)}.me .side>:is(.word,.cost){order:-1;margin:0!important;line-height:20px}.me .need0.fore{--w:var(--wb);align-items:flex-end}.me .need0.fore{flex-wrap:nowrap}.me .fore>.cost{order:-1;width:0;margin:0!important;line-height:20px;overflow:visible;align-self:flex-end;translate:0 calc(var(--w)*-.69 - var(--w)*.084*(var(--high,1) - 1) - 4px)}.me .won{--w:calc(var(--wb)*.72);margin:0;align-items:center;flex-direction:row-reverse;width:auto;gap:12px}.me .won .heap{width:calc(var(--w)*3);height:calc(var(--w)*1.7)}.me .won .word{font-size:20px}
 .spot .put:empty{display:none}.need0{display:flex;align-items:flex-end;--w:var(--wb);position:relative}button.need0::after{content:"";position:absolute;inset:-9px -7px}
 /* chips that are still expected, and how much that is */
 .cost{align-self:center;font-size:var(--f);font-weight:700;margin-left:5px!important;white-space:nowrap}.word .suit{width:.85em;height:.85em;margin-left:.2em;vertical-align:-.08em}
@@ -428,7 +429,7 @@ dialog{margin:auto}dialog.trade{position:fixed;inset:auto 20px 100px auto;margin
 .keys{height:44px}.bar{padding:3px 12px calc(9px + env(safe-area-inset-bottom))}.go,.no{font-size:18px}}
 
 /* the smallest phones */
-@media (max-height:600px) and (max-aspect-ratio:1/1),(max-width:350px){.cloth{--pad:11px;--w1:44px;--wb:min(31px,8.2vw);--lh:56px;--ph:62px;--nl:20px;--f:15px;--num:18px;--say:20px;--strip:26px;--band:44px;--bar:68px}.who h2{font-size:15px;line-height:18px}.did{font-size:13.5px}.word{line-height:18px}
+@media (max-height:600px) and (max-aspect-ratio:1/1),(max-width:350px){.cloth{--pad:11px;--nl:20px;--f:15px;--num:18px;--say:20px;--strip:26px;--band:42px;--bar:68px}.who h2{font-size:15px;line-height:18px}.did{font-size:13.5px}.word{line-height:18px}
 .strip{font-size:16px}.pot .heap{height:30px}.status{font-size:20px}.small{font-size:14px}.me{padding-block:2px 6px}.say small{font-size:13.5px}.say .word,.me .won .word{font-size:18px}.me>.deck{width:32px;right:11px}
 .purse{gap:7px}.purse .n{font-size:20px}.purse .stock{gap:5px}.keys{height:52px}.bar{padding:6px 10px calc(10px + env(safe-area-inset-bottom))}.go,.no{font-size:19px}h1{font-size:40px}.case{padding-top:12px}.case svg.open{margin-top:6px}}
 /* The keyboard is up, and in some browsers the page itself gets smaller then. Nothing matters but what you're typing. */
