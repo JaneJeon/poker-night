@@ -94,6 +94,11 @@ export const ko: Words = {
     here: '자리에 있어요',
     freePlace: '빈자리',
     freeThisPlace: '자리 비우기',
+    returnWait:
+      '이번 판이 끝나면 다시 해 주세요. 지금은 이 칩으로 잔돈을 바꿔야 할 수 있어요.',
+
+    returnRefresh: '새로고침한 뒤 다시 선택해 주세요.',
+    returnStale: '테이블이 바뀌었어요. 다시 선택해 주세요.',
     away: '자리에 없어요',
     corner: '메뉴',
     close: '닫기',

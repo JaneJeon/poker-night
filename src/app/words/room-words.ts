@@ -28,6 +28,9 @@ export interface RoomWords {
   here: string
   freePlace: string
   freeThisPlace: string
+  returnWait: string
+  returnRefresh: string
+  returnStale: string
   away: string
 
   /** What the three lines open, for somebody who can't see them. */

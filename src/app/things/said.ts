@@ -26,6 +26,9 @@ type Person = Omit<View['players'][number], 'columns' | 'columnReset'> & {
 export interface Said extends Omit<View, 'hand' | 'players' | 'stackSources'> {
   players: Person[]
   stackSources?: true
+  roomRevision?: number
+  returnAway?: Record<string, number>
+  returnObservedAt?: number
   stackGeneration?: number
   hand: (Omit<HandSeen, 'seats'> & { seats: Seat[] }) | null
   me: string | null

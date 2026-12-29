@@ -27,6 +27,9 @@ export function RoomControls({ at, lost, ...language }: Props) {
   const [open, setOpen] = useState(false)
   const [copied, setCopied] = useState(false)
   const [notice, setNotice] = useState('')
+  const [waitingHand, setWaitingHand] = useState<number | null>(null)
+  const returnWait =
+    waitingHand !== null && table?.hand?.no === waitingHand && !table.hand.over
   const me = table?.me ?? null
   const seat = table?.hand?.seats.find(s => s.id === me)
   const mine = table?.players.find(p => p.id === me)
@@ -79,6 +82,8 @@ export function RoomControls({ at, lost, ...language }: Props) {
         <PlaceActions
           room={at.room}
           onLost={() => setNotice(words.noConnection)}
+          onReturnWait={setWaitingHand}
+          onReturnNotice={setNotice}
         />
       )}
       <div className="table-controls">
@@ -89,9 +94,9 @@ export function RoomControls({ at, lost, ...language }: Props) {
         )}
         <CornerSign words={words} onPress={() => setOpen(true)} />
       </div>
-      {(lost || notice) && (
+      {(lost || notice || returnWait) && (
         <div className="table-notice" role="status">
-          {lost ? words.connectionLost : notice}
+          {lost ? words.connectionLost : returnWait ? words.returnWait : notice}
         </div>
       )}
       <Corner

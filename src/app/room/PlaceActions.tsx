@@ -20,10 +20,14 @@ export function placesToFree(table: Said): string[] {
 
 export function PlaceActions({
   room,
-  onLost
+  onLost,
+  onReturnWait,
+  onReturnNotice
 }: {
   room: Room
   onLost: () => void
+  onReturnWait: (hand: number | null) => void
+  onReturnNotice: (notice: string) => void
 }) {
   const layout = useLayout()
   const words = useWords().room
@@ -31,7 +35,19 @@ export function PlaceActions({
   if (!now.table || now.quiet || now.trips.size || now.hand) return null
   const table = now.table
   const speak = async (say: Say) => {
-    if ((await room.say(say)) === 'lost') onLost()
+    const refusal = await room.say(say)
+    if (refusal === 'lost') onLost()
+    if (say.t === 'remove') {
+      onReturnWait(refusal === 'returnwait' ? (table.hand?.no ?? null) : null)
+      if (refusal !== 'lost')
+        onReturnNotice(
+          refusal === 'returnrefresh'
+            ? words.returnRefresh
+            : refusal === 'returnstale'
+              ? words.returnStale
+              : ''
+        )
+    }
   }
   const out =
     table.all && table.players.find(p => p.id === table.me && !p.chips)
@@ -44,7 +60,16 @@ export function PlaceActions({
         <PlaceAction
           key={id}
           box={layout.seats[id].placeAction!}
-          onPress={() => speak({ t: 'remove', id })}
+          onPress={() =>
+            speak({
+              t: 'remove',
+              id,
+              roomRevision: table.roomRevision,
+              from: table.me ?? undefined,
+              awaySince: table.returnAway?.[id],
+              awayObservedAt: table.returnObservedAt
+            })
+          }
         >
           {words.freeThisPlace}
         </PlaceAction>

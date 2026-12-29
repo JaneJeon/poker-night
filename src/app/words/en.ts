@@ -98,6 +98,10 @@ export const en: Words = {
     here: 'Here',
     freePlace: 'Free place',
     freeThisPlace: 'Free this place',
+    returnWait: 'Finish this hand first. We may need these chips for change.',
+
+    returnRefresh: 'Refresh the page, then choose again.',
+    returnStale: 'The table changed. Choose again.',
     away: 'Away',
     corner: 'Menu',
     close: 'Close',

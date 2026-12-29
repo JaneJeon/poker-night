@@ -65,7 +65,51 @@ export function enterRoom(
       const answer = (lost: Error | null, refused: Refusal) =>
         answered(lost ? 'lost' : refused)
       // With `retries`, socket.io puts an error in front of every answer. Its types only know that for `timeout()`.
-      socket.emit('say', { ...say, i }, answer as never)
+      const message = { ...say, i }
+      // Returning a place requires a fresh deliberate attempt. A lost reply
+      // must not enqueue an eviction that can arrive after the hand ends.
+      if (say.t === 'remove' || say.t === 'notme') {
+        if (!socket.connected) return answered('lost')
+        // Free uses the view that displayed the choice, not a newer view
+        // that may be waiting in the animation queue.
+        const roomRevision =
+          'roomRevision' in say ? say.roomRevision : said?.roomRevision
+        const from = 'from' in say ? say.from : said?.me
+        const awaySince =
+          say.t === 'remove'
+            ? 'awaySince' in say
+              ? say.awaySince
+              : said?.returnAway?.[say.id]
+            : undefined
+        const awayObservedAt =
+          say.t === 'remove'
+            ? 'awayObservedAt' in say
+              ? say.awayObservedAt
+              : said?.returnObservedAt
+            : undefined
+        if (
+          !Number.isSafeInteger(roomRevision) ||
+          !from ||
+          (say.t === 'remove' &&
+            (!Number.isSafeInteger(awaySince) ||
+              !Number.isSafeInteger(awayObservedAt)))
+        )
+          return answered('returnrefresh')
+        const proof =
+          say.t === 'remove'
+            ? {
+                ...say,
+                i: message.i,
+                roomRevision,
+                from,
+                awaySince,
+                awayObservedAt
+              }
+            : { ...say, i: message.i, roomRevision, from }
+        socket.volatile.timeout(5000).emit('say', proof, answer as never)
+        return
+      }
+      socket.emit('say', message, answer as never)
     })
 
   const say = (say: Say) => send(say, crypto.randomUUID())
@@ -79,6 +123,14 @@ export function enterRoom(
   socket.on('connect', isBack)
   socket.on('disconnect', () => {
     exchange.disconnected()
+    // A throttled ping timeout can queue even a volatile packet. A seat
+    // return chosen before this disconnect must never drain after it.
+    socket.sendBuffer = socket.sendBuffer.filter(packet => {
+      const data = packet.data as [string, { t?: string }] | undefined
+      return (
+        data?.[0] !== 'say' || !['remove', 'notme'].includes(data[1]?.t ?? '')
+      )
+    })
     said = null
     atTable?.forgetGlimpses?.()
     wait()
