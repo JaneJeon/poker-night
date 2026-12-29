@@ -1,0 +1,19 @@
+name: look
+on: { push: { branches: [rows-look] } }
+concurrency: { group: look, cancel-in-progress: true }
+env: { PLAYWRIGHT: "${{ github.workspace }}/node_modules/" }
+jobs:
+  look:
+    name: look ${{ matrix.size }}
+    runs-on: ubuntu-latest
+    container: { image: "mcr.microsoft.com/playwright:v1.63.0-noble" }
+    timeout-minutes: 12
+    strategy: { fail-fast: false, matrix: { size: ["402x681", "1470x800"] } }
+    env: { HOME: /root, KNOWN: 999 }
+    steps:
+      - uses: actions/checkout@v6
+      - run: npm install --global bun@1.4.5
+      - run: bun install && bun build.ts
+      - run: bun test/moments.ts > moments.json && node test/fit.mjs dist/page.html moments.json ${{ matrix.size }} "" pics | tee pics.txt; mv pics.txt pics/
+      - uses: actions/upload-artifact@v4
+        with: { name: "look-${{ matrix.size }}", path: pics, retention-days: 1 }
