@@ -1,5 +1,5 @@
 // Makes dist/, a folder that runs on its own: index.tsx, the whole server in one file, page.html, everything a browser needs,
-// and the pictures. The host builds it from the repository after every push to main (Dockerfile).
+// and the pictures. The host builds it from the repository after every push to master (Dockerfile).
 import { mkdirSync } from 'node:fs'
 import { PAGE } from './src/page'
 const sha = (b: string | ArrayBuffer) => new Bun.CryptoHasher('sha256').update(b).digest('hex')

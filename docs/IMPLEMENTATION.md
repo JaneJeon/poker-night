@@ -114,7 +114,7 @@ Size, colour and tilt already mean something on a table (a smaller stack is fewe
 
 ## Going live
 
-`bun build.ts` makes `dist/`, a folder that runs on its own. The host builds it from `main` after every push (`Dockerfile`), once the checks have passed. It's told one thing, `TABLE_KEY`, the secret part of the link, which is never written in this repository, and keeps one folder, `/data`.
+`bun build.ts` makes `dist/`, a folder that runs on its own. The host builds it from `master` after every push (`Dockerfile`), once the checks have passed. It's told one thing, `TABLE_KEY`, the secret part of the link, which is never written in this repository, and keeps one folder, `/data`.
 
 ## Traps
 
