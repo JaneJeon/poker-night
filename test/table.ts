@@ -59,19 +59,52 @@ export async function openRedis() {
   return { redis, redisUrl }
 }
 
-// The servers of this file lose the connection on which they hear each other.
-export async function loseTheNews(redis: Redis) {
-  const list = ['CLIENT', 'LIST', 'TYPE', 'pubsub']
-  const reply = await redis.sendCommand<string>(list)
-  const database = process.env.TEST_REDIS_URL ? WORKER : 0
-  const ours = reply
-    .split('\n')
-    .filter(line => line.includes(` db=${database} `))
-  for (const line of ours) {
-    const id = /^id=(\d+)/.exec(line)![1]
-    await redis.sendCommand(['CLIENT', 'KILL', 'ID', id])
+// Give one server its own Redis user so it can lose news without losing access to the rooms.
+export async function withNewsLost(
+  redis: Redis,
+  play: (server: Server, hearTheNewsAgain: () => Promise<void>) => Promise<void>
+) {
+  const user = `poker-test-news-${newToken()}`
+  const url = new URL(redisUrl)
+  url.username = user
+  url.password = 'test'
+  const acl = (...rules: string[]) =>
+    redis.sendCommand(['ACL', 'SETUSER', user, ...rules])
+  const listening = async () => {
+    const reply = await redis.sendCommand<string>([
+      'CLIENT',
+      'LIST',
+      'TYPE',
+      'pubsub'
+    ])
+    return reply.split('\n').some(line => line.includes(` user=${user} `))
   }
-  return ours.length
+  await acl('on', 'nopass', '+@all', '~*', '&*')
+  let server: Server | undefined
+  try {
+    server = await startServer({ REDIS_URL: url.href })
+    // A killed subscriber reconnects at once. Deny SUBSCRIBE until the test lets it listen again.
+    await acl('-subscribe')
+    expect(
+      await redis.sendCommand<number>([
+        'CLIENT',
+        'KILL',
+        'TYPE',
+        'pubsub',
+        'USER',
+        user
+      ])
+    ).toBe(1)
+    expect(await listening()).toBe(false)
+    await play(server, async () => {
+      expect(await listening()).toBe(false)
+      await acl('+subscribe')
+      await until(listening, 'the server never subscribed again')
+    })
+  } finally {
+    server?.process.kill('SIGKILL')
+    await redis.sendCommand(['ACL', 'DELUSER', user])
+  }
 }
 
 export async function startServer(

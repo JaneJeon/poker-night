@@ -6,7 +6,6 @@ import {
   askForRoom,
   chipsOnTable,
   closeEverything,
-  loseTheNews,
   newRoom,
   newToken,
   openRedis,
@@ -17,6 +16,7 @@ import {
   startServer,
   TABLE_KEY,
   until,
+  withNewsLost,
   type Redis,
   type Server
 } from './table.ts'
@@ -259,16 +259,30 @@ describe('one table over two servers', () => {
   })
 
   test('news that gets lost is found out with the next hello', async () => {
-    const { ann, ben } = await annAndBen()
-    const redsOfAnn = () => ben.player('Ann').has[1]
-    expect(await loseTheNews(redis)).toBe(2)
-    await ann.ask({ t: 'swap', k: 0, with: ben.me })
-    expect(redsOfAnn()).toBe(8)
-    ben.say({ t: 'hi' })
-    await until(() => redsOfAnn() === 13)
-    await sleep(900)
-    await ann.ask({ t: 'swap', k: 3, with: ben.me })
-    await until(() => redsOfAnn() === 8, 'the server never listened again')
+    await withNewsLost(redis, async (other, hearTheNewsAgain) => {
+      // Open the room after the listening connection is lost, so no earlier news can still be in flight.
+      const key = await newRoom(one)
+      const ann = await sitDown(one, key, 'Ann')
+      const ben = await sitDown(other, key, 'Ben')
+      await until(() => ann.table.players.length === 2)
+      const redsOfAnn = () => ben.player('Ann').has[1]
+      const storedVersion = () => redis.hGet(`poker:room:${roomId(key)}`, 'v')
+      const version = Number(await storedVersion())
+      expect(redsOfAnn()).toBe(8)
+      expect(await ann.ask({ t: 'swap', k: 0, with: ben.me })).toBe('done')
+      expect(ann.player('Ann').has[1]).toBe(13)
+      expect(await storedVersion()).toBe(String(version + 1))
+      expect(redsOfAnn()).toBe(8)
+      ben.say({ t: 'hi' })
+      await until(() => redsOfAnn() === 13)
+      await hearTheNewsAgain()
+      expect(await ann.ask({ t: 'swap', k: 3, with: ben.me })).toBe('done')
+      await until(
+        () => redsOfAnn() === 8,
+        'the server never heard the news again'
+      )
+      expect(await storedVersion()).toBe(String(version + 2))
+    })
   })
 
   test('looking at one’s cards is seen by the others only', async () => {
