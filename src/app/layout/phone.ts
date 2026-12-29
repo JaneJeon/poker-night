@@ -3,6 +3,7 @@ import type { CardGround, Layout, Screen, Seat, StackGround } from './layout.ts'
 
 const DESIGNED = { width: 440, height: 728 }
 const STRIP = 34
+const MARGIN = 14
 const HAS = { black: 1, red: 1, white: 2 }
 const OTHER_HAS = { black: 1, red: 1, white: 2 }
 const BETS = { black: 1, red: 1, white: 2 }
@@ -10,6 +11,7 @@ const OTHER_BETS = { black: 1, red: 1, white: 1 }
 
 export function phone({ width, height }: Screen, people: string[]): Layout {
   const s = Math.min(width / DESIGNED.width, height / DESIGNED.height)
+  const margin = MARGIN * s
   const [me, ...others] = people
   const fromRight = (x: number) => width - x * s
   const fromBottom = (y: number) => height - y * s
@@ -33,7 +35,7 @@ export function phone({ width, height }: Screen, people: string[]): Layout {
   const stacks: StackGround = {
     is: 'stacks',
     size: 46 * s,
-    x: 14 * s,
+    x: margin,
     floor: fromBottom(101),
     columns: HAS
   }
@@ -54,10 +56,10 @@ export function phone({ width, height }: Screen, people: string[]): Layout {
   const betX = (twoSeats ? 174 : 114) * s
   const clothX = fromRight(210)
   const mine = {
-    name: { x: 14 * s, y: laneTop, width: 180 * s, height: 30 * s },
+    name: { x: margin, y: laneTop, width: 180 * s, height: 30 * s },
     stacks,
     count: {
-      x: 14 * s,
+      x: margin,
       y: ownFloor + 2 * s,
       width: 190 * s,
       height: 20 * s
@@ -80,20 +82,20 @@ export function phone({ width, height }: Screen, people: string[]): Layout {
     won: { is: 'heap', size: 32 * s, x: clothX + 81 * s, y: ownFloor - 34 * s },
     wonWord: { x: clothX, y: ownFloor + 2 * s, width: 185 * s, height: 26 * s },
     handName: {
-      x: twoSeats ? clothX : 14 * s,
+      x: twoSeats ? clothX : margin,
       y: twoSeats ? laneTop - 18 * s : fromBottom(336),
-      width: twoSeats ? 190 * s : width - 28 * s,
+      width: twoSeats ? 190 * s : width - 2 * margin,
       height: 27 * s
     },
     deck: {
       is: 'cards',
       size: card,
-      x: fromRight(98),
+      x: width - margin - card,
       y: cardsY,
       step: 0
     },
     hand: cards(fromRight(298), 0.42),
-    open: cards(14 * s, 0.34),
+    open: cards(margin, 0.34),
     hidden: cards(fromRight(249), 0.34),
     clothCount: {
       x: clothX,
@@ -118,12 +120,12 @@ export function phone({ width, height }: Screen, people: string[]): Layout {
       height: 28 * s
     },
     buttons: {
-      x: 14 * s,
+      x: margin,
       y: fromBottom(68),
-      width: width - 28 * s,
+      width: width - 2 * margin,
       height: 56 * s
     },
-    strip: { x: 14 * s, y: 0, width: width - 28 * s, height: STRIP * s },
+    strip: { x: margin, y: 0, width: width - 2 * margin, height: STRIP * s },
     bigLetters: true
   }
 }
@@ -134,14 +136,18 @@ function row(width: number, top: number, s: number, people: number): Seat {
   const alone = people <= 1
   const floor = top + (alone ? 121 : roomy ? 62 : 66) * s
   const chips = (alone ? 34 : roomy ? 28 : 18.5) * s
-  const stacksX = 14 * s
+  const margin = MARGIN * s
+  const stacksX = margin
   const betX = (alone ? 110 : roomy ? 14 : 151) * s
   const betFloor = roomy ? top + (alone ? 160 : 104) * s : top + 66 * s
   const card = (alone ? 76 : roomy ? 65 : 54) * s
-  // The largest possible rank in the corner fits within this exposed width.
-  const step = roomy ? card * 0.32 : 58 * 0.32 * s
-  // Keep a strip of bare cloth between the deck and the backs beside it.
-  const cardsX = width - (roomy ? 10 : 4) * s - card - 6 * step
+  const deckX = (alone ? 14 : roomy ? 146 : 209) * s
+  // On the four-seat table, use the space between the deck and the common right edge for all seven cards.
+  const deckGap = 8 * s
+  const step = roomy
+    ? card * 0.32
+    : (DESIGNED.width * s - margin - deckX - deckGap - 2 * card) / 6
+  const cardsX = width - margin - card - 6 * step
   const cards = (x: number): CardGround => ({
     is: 'cards',
     size: card,
@@ -150,7 +156,6 @@ function row(width: number, top: number, s: number, people: number): Seat {
     step
   })
   const nameWidth = 132 * s
-  const deckX = (alone ? 14 : roomy ? 146 : 209) * s
   const wordX = roomy ? betX : 130 * s
   const betWord = {
     x: wordX,

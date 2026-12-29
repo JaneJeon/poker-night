@@ -36,6 +36,7 @@ True at every moment, on every screen.
 | `card.turns-once` | A card turns over at most once for one act. | both | |
 | `card.face-after-landing` | A card that travels shows its back until it has landed. | both | |
 | `thing.all-on-screen` | Every thing lies wholly on the screen, and the table does not scroll. | both | |
+| `table.phone-right-edge` | On an upright phone, the full card rows of the other people, your deck spot and the outer betting buttons follow the same right margin. | both | |
 | `thing.only-theirs-look-solid` | Only chips, cards, the deck and the case are drawn as objects; everything else is flat. | both | |
 | `word.stands-by-its-thing` | Every word and number stands by the thing it labels, as in the word table of `MODEL.md`. | both | |
 | `word.never-overlaps` | No word or number overlaps a thing or another word, is cut off by the screen, or runs out of its button. | both | |

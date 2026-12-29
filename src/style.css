@@ -36,14 +36,14 @@ ul,ol{list-style:none}a{color:inherit;text-underline-offset:4px}
    have bet. None of these ever changes with what is going on. */
 /* --bx is where the place for this round's bets begins, in every row and in front of you. It comes first: names, words and numbers
    make do with what's beside it. */
-.cloth{--dk:36px;--in:calc(var(--dk) + 9px);--bx:min(174px,39.5vw);--rw:min(25px,5.7vw);--w1:50px;--wr:min(27px,6.1vw);--wb:min(36px,8.2vw);--lh:74px;--ph:78px;--nl:22px;--f:17px;--say:23px;position:relative;isolation:isolate;height:100%;overflow:clip;display:grid;
+.cloth{--table-pad:14px;--dk:36px;--in:calc(var(--dk) + 9px);--bx:min(174px,39.5vw);--rw:min(25px,5.7vw);--w1:50px;--wr:min(27px,6.1vw);--wb:min(36px,8.2vw);--lh:74px;--ph:78px;--nl:22px;--f:17px;--say:23px;position:relative;isolation:isolate;height:100%;overflow:clip;display:grid;
 /* the family's own white cotton, from photographs of it (art/cloth.py): the threads, repeated, over the folds of the whole cloth */
 background:url(../art/weave.webp) 0 0/108px,url(../art/folds.webp) 50% 50%/cover,#fff;background-blend-mode:multiply}
 @media (min-aspect-ratio:1/1){.cloth{background-image:url(../art/weave.webp),url(../art/folds-wide.webp);background-size:150px,cover}}
 .cloth:not(.door){grid-template:auto minmax(0,var(--r,0fr)) auto minmax(0,3.2fr) auto/minmax(0,1fr)}
 .n1{--r:1.9fr}.n2{--r:2.1fr}.n3{--r:2.75fr}
 .rivals{display:grid;grid-auto-rows:minmax(0,1fr);min-height:0}
-.patch{position:relative;padding:5px 14px;min-width:0;min-height:0}
+.patch{position:relative;padding:5px var(--table-pad,14px);min-width:0;min-height:0}
 /* the line is dead: so is the table */
 .dead>:not(.bar){filter:grayscale(1) opacity(.45)}
 h2{font-weight:600}.n{font-size:var(--f);font-weight:500;color:var(--soft)}.purse .n{color:var(--ink)}.own{display:flex;align-items:flex-end;gap:7px}
@@ -99,7 +99,7 @@ h2{font-weight:600}.n{font-size:var(--f);font-weight:500;color:var(--soft)}.purs
   align-items:center;
   gap:20px;
   height:30px;
-  padding:0 14px;
+  padding:0 var(--table-pad,14px);
   font-size:17px;
 }
 .strip .round{grid-column:1}
@@ -181,7 +181,7 @@ h2{font-weight:600}.n{font-size:var(--f);font-weight:500;color:var(--soft)}.purs
 :is(.fan,.pub) li:has(>[data-do=mark]){z-index:1}li:has(>[data-do=mark])>.back{position:absolute;inset:0;opacity:0}button.card{cursor:pointer;touch-action:none;box-shadow:0 0 0 .5px #17181c55,0 14px 20px -6px #000a,0 2px 5px #0005}
 .sel{translate:0 -7px}@media (hover:hover){.fan li:hover{translate:0 -12px}}.fan li{transition:translate .2s,rotate .3s}.me .pub .ready{translate:0 -10px}
 .sec [data-do=mark],.slot{touch-action:none}
-.purse{grid-area:3/1;align-self:end;height:var(--ph);display:flex;align-items:flex-end;gap:9px}.purse .n{font-size:22px;font-weight:700;padding-bottom:2px}.purse .cnt:not(.n){font-size:var(--f);color:var(--soft);padding-bottom:4px;white-space:normal;max-width:3.6em;line-height:1.15}.me>.deck{position:absolute;right:14px;bottom:11px;width:40px}
+.purse{grid-area:3/1;align-self:end;height:var(--ph);display:flex;align-items:flex-end;gap:9px}.purse .n{font-size:22px;font-weight:700;padding-bottom:2px}.purse .cnt:not(.n){font-size:var(--f);color:var(--soft);padding-bottom:4px;white-space:normal;max-width:3.6em;line-height:1.15}.me>.deck{position:absolute;right:var(--table-pad,14px);bottom:11px;width:40px}
 @property --w{syntax:"<length>";inherits:true;initial-value:28px}
 .purse .stock{--w:var(--w1);gap:7px}
 .slot{position:relative;min-width:var(--w);isolation:isolate;cursor:grab}.spare0{width:var(--w)}button.deck{cursor:grab;position:relative}button.deck::after{content:"";position:absolute;inset:-9px -11px}.me .pub{touch-action:none}.slot::before{content:"";position:absolute;inset:auto -3px -9px;height:calc(var(--w)*(.74 + .084*9) + 14px)}.slot.open{z-index:8}.slot.open::before{height:calc(var(--w)*(.74 + .084*9) + 34px)}
@@ -202,7 +202,7 @@ html[data-drag],html[data-drag] *{cursor:grabbing!important}html[data-drag=deck]
 .kept:has(>.touch){z-index:3}
 
 /* What you could say or do right now. Nothing to say, nothing there. */
-.bar{position:relative;z-index:7;padding:8px 12px calc(12px + env(safe-area-inset-bottom));transition:opacity .2s}.bar{pointer-events:none}.bar button{pointer-events:auto}.bar.wait{opacity:0;transition:none}.bar.wait button{pointer-events:none}
+.bar{position:relative;z-index:7;padding:8px var(--table-pad,14px) calc(12px + env(safe-area-inset-bottom));transition:opacity .2s}.bar{pointer-events:none}.bar button{pointer-events:auto}.bar.wait{opacity:0;transition:none}.bar.wait button{pointer-events:none}
 .bar.wait:has([data-do=swap].pressed){opacity:1}.bar.wait:has([data-do=swap].pressed) button:not(.pressed){visibility:hidden}.bar.wait [data-do=swap].pressed{pointer-events:auto}
 .keys{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr) minmax(0,1.1fr);gap:9px;min-width:0;height:60px}.keys>*{grid-row:1;grid-column:2}.keys>[data-do=invite]{grid-column:1/4;justify-self:center;padding-inline:26px}.keys .left{grid-column:1}.keys .push{grid-column:3}
 /* a button is a slab: a cream one that goes on, and at most a dark one beside it. No slab, nothing to press. */
@@ -456,10 +456,10 @@ dialog :is(button,a){user-select:none;-webkit-user-select:none}
 .keys{height:44px}.bar{padding:3px 12px calc(9px + env(safe-area-inset-bottom))}.go,.no{font-size:18px}}
 
 /* the smallest phones */
-@media (max-height:600px) and (max-aspect-ratio:1/1),(max-width:350px){.cloth{--dk:29px;--rw:min(22px,5.7vw);--w1:44px;--wr:min(24px,6.1vw);--wb:min(31px,8.2vw);--lh:60px;--ph:62px;--nl:19px;--f:15.5px;--say:20px}.patch{padding-inline:11px}.who h2{font-size:15px;line-height:18px}.did{font-size:13.5px}.word{line-height:18px}
+@media (max-height:600px) and (max-aspect-ratio:1/1),(max-width:350px){.cloth{--table-pad:11px;--dk:29px;--rw:min(22px,5.7vw);--w1:44px;--wr:min(24px,6.1vw);--wb:min(31px,8.2vw);--lh:60px;--ph:62px;--nl:19px;--f:15.5px;--say:20px}.who h2{font-size:15px;line-height:18px}.did{font-size:13.5px}.word{line-height:18px}
 .rival{padding-block:3px}
-.strip{height:26px;font-size:16px}.pot{min-height:36px}.pot .heap{height:30px}.status{font-size:20px}.small{font-size:14px}.me{padding-block:2px 6px}.say small{font-size:13.5px}.say .word,.me .won .word{font-size:18px}.me>.deck{width:32px;right:11px}
-.purse{gap:7px}.purse .n{font-size:20px}.purse .stock{gap:5px}.keys{height:52px}.bar{padding:6px 10px calc(10px + env(safe-area-inset-bottom))}.go,.no{font-size:19px}h1{font-size:40px}.case{padding-top:12px}.case svg.open{margin-top:6px}}
+.strip{height:26px;font-size:16px}.pot{min-height:36px}.pot .heap{height:30px}.status{font-size:20px}.small{font-size:14px}.me{padding-block:2px 6px}.say small{font-size:13.5px}.say .word,.me .won .word{font-size:18px}.me>.deck{width:32px}
+.purse{gap:7px}.purse .n{font-size:20px}.purse .stock{gap:5px}.keys{height:52px}.bar{padding:6px var(--table-pad) calc(10px + env(safe-area-inset-bottom))}.go,.no{font-size:19px}h1{font-size:40px}.case{padding-top:12px}.case svg.open{margin-top:6px}}
 /* The keyboard is up, and in some browsers the page itself gets smaller then. Nothing matters but what you're typing. */
 @media (max-height:480px) and (max-width:560px){.outside:not(.door){display:flex;flex-direction:column;justify-content:center;overflow:auto}.outside :is(.rivals,.pot,.bar),.outside>.strip{display:none}.seat{gap:6px;padding-block:8px}.seat form{grid-template-columns:minmax(0,1fr) auto}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

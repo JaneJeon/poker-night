@@ -103,6 +103,8 @@ The near edges of your hidden cards lift together. A tap leaves them up until an
 
 The deck lies with the dealer for the whole hand, then goes to the winner. It is one size and always wholly on the cloth.
 
+On an upright phone, the full card rows of the other people, your deck spot and the outer betting buttons share one right margin. The deck spot is the right edge of your card and deck group. Empty card and colour spots keep their places.
+
 ## The room and its paper
 
 At home there is a case, a table and a piece of paper. The app has the same three, and does the dull parts by itself: counting, writing, and putting chips away.

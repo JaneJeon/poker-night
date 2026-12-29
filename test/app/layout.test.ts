@@ -112,3 +112,29 @@ test('deck.lies-with-dealer: the other deck stays apart from the bet and cards w
     expect(seat.word.x + seat.word.width).toBeLessThan(deck.x)
   }
 })
+
+test('table.phone-right-edge: the full card rows, deck and buttons share a margin', () => {
+  for (const screen of [
+    { width: 402, height: 681 },
+    { width: 375, height: 647 },
+    { width: 440, height: 728 }
+  ]) {
+    for (const people of [
+      ['a', 'b'],
+      ['a', 'b', 'c'],
+      ['a', 'b', 'c', 'd']
+    ]) {
+      const layout = layoutFor(screen, people)
+      const right = layout.buttons.x + layout.buttons.width
+      expect(layout.strip.x + layout.strip.width).toBeCloseTo(right)
+      expect(layout.mine.deck.x + layout.mine.deck.size).toBeCloseTo(right)
+      for (const id of people.slice(1)) {
+        const seat = layout.seats[id]
+        const last = cardSpot(layout, { place: `open:${id}`, spot: 3 }, rest)
+        expect(last.x + last.width).toBeCloseTo(right)
+        // The big face's top-left rank and suit fit within the first 28% of the card.
+        expect(seat.open.step).toBeGreaterThan(seat.open.size * 0.28)
+      }
+    }
+  }
+})
