@@ -255,6 +255,7 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 | `pile.on-turn-is-a-bet` | On your turn, chips put on the heap or on your bet spot are a bet. | both | |
 | `pile.off-turn-is-an-exchange` | When it is not your turn, chips put on the heap are an exchange with it. | both | |
 | `pile.outline-says-which` | While you carry chips over the heap, what shows there tells which it will be: your bet's outline on your bet spot, or the chips that would come back lifting off the heap. | both | D |
+| `drag.offer-stays-the-same` | While the hand remains over a place, the same offer is shown and honoured, or withdrawn if it cannot be kept. A change of turn cannot make an exchange into a bet. | both | |
 | `exchange.bet-spot-only-as-last-resort` | An exchange takes chips from a bet spot only when neither the heap nor any other person can make the change, and the bet stays worth what it was. | both | |
 | `exchange.from-stacks-only` | An exchange starts from your stacks, not from your cloth. | both | D |
 | `exchange.worth-unchanged` | After an exchange both holders are worth what they were before. | both | |
