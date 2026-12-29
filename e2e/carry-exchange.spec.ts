@@ -140,6 +140,8 @@ for (const reds of [4, 5]) {
           expect.objectContaining({
             no,
             fromWon: true,
+            from: id,
+            seq: 0,
             with: '1',
             c: [1, 0, 0],
             back: [0, 4, 10]

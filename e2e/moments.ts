@@ -38,6 +38,7 @@ const keep = (
     view: {
       ...v,
       me: 'me',
+      exchangeSeq: 0,
       was: null,
       skipIn: {},
       deal:

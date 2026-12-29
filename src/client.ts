@@ -5,7 +5,7 @@ import courts from '../art/courts.webp'
 import cuts from '../art/cuts.json'
 import recordings from '../art/tape.mp3'
 import { exact, NONE, plus, worth, type Chips as Mix } from './engine.ts'
-import { gives, planExchange, exchangeChoices, type ExchangeQuote } from './exchange.ts'
+import { gives, planExchange, exchangeChoices, type ExchangeIntent } from './exchange.ts'
 import { open as playAlone } from './solo.ts'
 import { readGrip } from './grip.ts'
 
@@ -513,13 +513,14 @@ export function client() {
     return `<section data-k="pot" class="patch pot ${live ? '' : 'idle'}">${!live && !dealing() ? deck : ''}${around}<div class="heap" data-k="heap" style="--hw:${live ? spread(low) : 0}em">${live ? heap(low) : ''}</div>
       <div class="words"><p class="status" role="status">${status || (live ? `<b class="sum" aria-label="${T.pot} ${worth(pot)}"><span>${sum}</span></b>` : '')}</p>${wide.matches ? round() : ''}<p class="small">${esc(ui.note)}</p></div></section>`
   }
+  const exchangeActor = () => !exchangeResync && typeof S.me === 'string' && Number.isSafeInteger(S.exchangeSeq) && S.exchangeSeq >= 0 ? { from: S.me as string, seq: S.exchangeSeq as number } : null
   // Short of the right chips? Then one has to be changed first, and the button says what for what. It's with whoever really has them.
   const change = (x: Any) => {
     // A pressed exchange still says what it said when the finger went down.
     const pressed = finger?.taken && finger.on?.dataset.do === 'swap' ? finger.on : [...down].find(b => b.isConnected && b.dataset.do === 'swap')
     if (pressed) return pressed.outerHTML
     const pic = (c: Mix) => c.map((n, i) => n ? `${n > 1 ? n : ''}${stack(KINDS[i], 1, 4)}` : '').filter(Boolean).join(' ')
-    return btn('swap', `<span>${T.with(who(x.who) ? esc(who(x.who)) : '')}</span><span>${pic(x.give)}<i>→</i>${pic(x.get)}</span>`, 'go ante', encodeURIComponent(JSON.stringify({ with: x.who, c: x.give, back: x.get, no: S.hand?.no ?? null, fromBets: x.fromBets })), false, 'swap')
+    return btn('swap', `<span>${T.with(who(x.who) ? esc(who(x.who)) : '')}</span><span>${pic(x.give)}<i>→</i>${pic(x.get)}</span>`, 'go ante', encodeURIComponent(JSON.stringify({ ...exchangeActor(), with: x.who, c: x.give, back: x.get, no: S.hand?.no ?? null, fromBets: x.fromBets })), false, 'swap')
   }
 
   // Everyone here knows the game, so nothing explains its rules. MODEL.md says what there is on the table and what can happen
@@ -596,12 +597,12 @@ export function client() {
     } else if (o) {
       // Only what you could say right now, and each always in the same place: fold on the left, what goes on in the middle, all in
       // on the right. You can fold even when it costs nothing to stay: then nobody ever sees your cards.
-      const usable = (c: Any) => c?.canQuote === false ? null : c, changes = S.changes?.map(usable)
+      const usable = (c: Any) => c?.canQuote === false || !exchangeActor() ? null : c, changes = S.changes?.map(usable)
       const raise = ui.x > o.call, sum = s.bet + ui.x, first1 = usable(S.pay?.change) ?? changes?.[me.has[1] ? 1 : 0] ?? changes?.[1] ?? changes?.[0]
       if (o.call > worth(ui.fore)) gap = true
       keys = btn('fold', T.fold, 'no left')
         // Call says what it costs you, which is what the empty spots show. A raise says what it's raised to, as people do.
-        + (raise ? btn('raise', me.chips === ui.x ? `${T.allin} ${ui.x}${U}` : h.high ? T.raiseTo(sum + U, h.high + U, sum - h.high + U) : T.betGo(sum + U), 'go') : o.check && !ui.x ? btn('check', T.check, 'go') : o.call && !exact(me.has, o.call, black()) && first1 ? change(first1) : btn('call', `${o.call === me.chips ? T.allin : T.call} ${o.call}${U}`, 'go'))
+        + (raise ? btn('raise', me.chips === ui.x ? `${T.allin} ${ui.x}${U}` : h.high ? T.raiseTo(sum + U, h.high + U, sum - h.high + U) : T.betGo(sum + U), 'go') : o.check && !ui.x ? btn('check', T.check, 'go') : o.call && !exact(me.has, o.call, black()) && first1 ? change(first1) : o.call && !exact(me.has, o.call, black()) && !S.pay?.c ? '' : btn('call', `${o.call === me.chips ? T.allin : T.call} ${o.call}${U}`, 'go'))
         + (me.chips !== ui.x && h.street > 1 && o.max && ui.x < o.max - s.bet && o.call < me.chips ? btn('push', `${T.allin} ${o.max - s.bet}${U}`, 'no push') : '')
       if (o.max && !/data-do="swap"/.test(keys) && !ui.x && !knows('bet')) hint = o.check ? T.howBet : T.howRaise
     } else {
@@ -1133,7 +1134,7 @@ export function client() {
   let ws: Any = null, tries = 0, dead: Any = 0, deadAt = 0
   // What you said last, until the table has answered. If the line breaks in between, it's said again on the next one. Each has a name of
   // its own, so the table never does it twice.
-  let asking: Any = null, sitting = !!key && !!pass('sit')
+  let asking: Any = null, sitting = !!key && !!pass('sit'), exchangeResync = false
   // Lines break all the time and are back at once: a phone changes masts, the server is replaced. That's nobody's business unless it lasts.
   const PATIENCE = 2000, lost = () => !online && performance.now() - ui.gone > PATIENCE
   const LONG = 8000
@@ -1150,6 +1151,7 @@ export function client() {
   }
   // It says "try again", so what was asked is off. Said once more by itself when the line is back, it would be done twice.
   const tooLong = () => {
+    if (asking?.t === 'exchange') exchangeResync = true
     asking = null
     ui.sent = going = false
     ui.stacked = undefined
@@ -1185,6 +1187,14 @@ export function client() {
       if (m.look) { ui.looks[m.look.id] = m.look; if (S?.hand) draw(); return }
       if (m.go) { ws = null; w.close(); return location.replace(`/t/${m.go}${location.search}`) } // you asked to play again
       if (m.no) {
+        // A stale or unrecognized exchange may already have counted. Wait for the table itself
+        // before returning the carried chips or letting another exchange be offered.
+        if (asking?.t === 'exchange' && m.no !== 'none') {
+          asking = null
+          exchangeResync = true
+          ui.why = ''
+          return
+        }
         if (asking?.t === 'exchange') ui.why = T.noChange
         ui.err = m.no
         ui.sent = false
@@ -1211,7 +1221,14 @@ export function client() {
         seenNews = m.news.n
         if (say) { const p = m.players.find((p: Any) => p.id === m.news.who); ui.note = say(p ? nm(p) : ''); setTimeout(() => { ui.note = ''; draw() }, 4500) }
       }
-      play(m)
+      if (exchangeResync) {
+        exchangeResync = false
+        ui.stacked = undefined
+        if (ui.hand?.done) ui.hand = null
+        clearTimeout(beat); steps = []; beat = 0; newest = S = m
+        answered()
+        draw()
+      } else play(m)
       wake()
     }
     w.onclose = (e: CloseEvent) => {
@@ -1231,7 +1248,7 @@ export function client() {
   function nowhere() {
     keep.set('rooms' + as0, JSON.stringify(rooms().filter(r => r.key !== key)))
     clearTimeout(beat); steps = []; beat = 0; newest = null
-    ws = null; key = ''; S = null; online = false; asking = null; Object.assign(ui, { err: 'gone', sent: false, lie: null }); if (box.open) box.close()
+    ws = null; key = ''; S = null; online = false; asking = null; exchangeResync = false; Object.assign(ui, { err: 'gone', sent: false, lie: null }); if (box.open) box.close()
     history.replaceState(null, '', '/' + location.search)
     draw()
   }
@@ -1573,10 +1590,11 @@ export function client() {
   doc.addEventListener('pointerleave', leave)
 
   // What these chips could do in a place, in the few words that stand there while you carry them.
-  type Offer = { at: string; ok: boolean; say: string; act?: () => void; why?: string; get?: Mix; quote?: ExchangeQuote }
+  type Offer = { at: string; ok: boolean; say: string; act?: () => void; why?: string; get?: Mix; quote?: ExchangeIntent }
   // Somebody else gets what you carry. The pile gets that and what you'd already taken.
   const exchangeOwn = () => plus(plus(mine(), wonBy(S.me), -1), ui.fore, -1)
-  const exchangeAllowed = (quote: ExchangeQuote) => {
+  const exchangeAllowed = (quote: ExchangeIntent) => {
+    if (quote.from !== S.me || quote.seq !== S.exchangeSeq || !exchangeActor()) return false
     if (quote.no !== (S.hand?.no ?? null)) return false
     const h = S.hand, holder = S.players.find((p: Any) => p.id === quote.with)
     if (quote.with === 'pot' && (!h || h.over || (quote.c[0] && h.street < 2 && S.players.some((p: Any) => p.id !== S.me && gives(p.has, 0))))) return false
@@ -1587,13 +1605,14 @@ export function client() {
     const o = S.options, h = S.hand, sum = worth(c), s = h?.seats.find((s: Any) => s.id === S.me), me = S.players.find((p: Any) => p.id === S.me), pic = (c: Mix) => KINDS.map((k, i) => (c[i] ? `${c[i]} ${stack(k, 1, 4)}` : '')).filter(Boolean).join(' ')
     const swap = (at: string, has: Mix, by: string): Offer | null => {
       if (by === 'pot' && c[0] && h.street < 2 && S.players.some((p: Any) => p.id !== S.me && gives(p.has, 0))) return null
-      if (ui.hand?.front) return null
+      const actor = exchangeActor()
+      if (!actor || ui.hand?.front) return null
       const t = planExchange(c, has, exchangeOwn())
       if (!t) return null
-      const quote: ExchangeQuote = { with: by, c, back: t.get, no: S.hand?.no ?? null, ...(fromWon === undefined ? {} : { fromWon: true }) }
+      const quote: ExchangeIntent = { ...actor, with: by, c, back: t.get, no: S.hand?.no ?? null, ...(fromWon === undefined ? {} : { fromWon: true }) }
       return { at, ok: true, get: t.get, quote, say: `${T.change} ${pic(c)}<i>→</i>${pic(t.get)}`, act() { tell({ t: 'exchange', ...quote }) } }
     }
-    const why = c.filter(n => n).length > 1 ? T.oneKind : c[2] % 10 ? T.ten : T.noChange
+    const why = !exchangeActor() ? '' : c.filter(n => n).length > 1 ? T.oneKind : c[2] % 10 ? T.ten : T.noChange
     const out: Offer[] = S.players.filter((p: Any) => p.id !== S.me).map((p: Any) => {
       if (p.chips < 1 && (between() || !h.seats.some((x: Any) => x.id === p.id && !x.folded))) return sum < me.chips ? { at: p.id, ok: true, say: T.lend(sum + U), act: () => tell({ t: 'lend', to: p.id, c, fromWon }) } : { at: p.id, ok: false, say: '' }
       return swap(p.id, plus(p.has, wonBy(p.id), -1), p.id) ?? { at: p.id, ok: false, say: '', why }
@@ -1684,7 +1703,7 @@ export function client() {
     g.offers = g.no !== (S.hand?.no ?? null) ? [] : offers(g.c, g.all ?? g.c, g.fromWon)
     // While over the same place, hold on to the quote originally shown.
     if (g.locked) {
-      const locked = g.locked as Offer, keep = exchangeAllowed(locked.quote!) ? locked : { at: locked.at, ok: false, say: '', why: T.noChange }
+      const locked = g.locked as Offer, quote = locked.quote!, keep = exchangeAllowed(quote) ? locked : { at: locked.at, ok: false, say: '', why: quote.from === S.me && quote.seq === S.exchangeSeq ? T.noChange : '' }
       g.offers = [...g.offers.filter((o: Offer) => o.at !== locked.at), keep]
     }
   }

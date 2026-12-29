@@ -4,12 +4,17 @@ import type { Message, Room } from '../src/room.ts'
 import { roomWith } from '../test/exchange-fixture.ts'
 import { middle } from './hand.ts'
 
-async function open(page: Page, room: Room, me: string) {
+async function open(page: Page, room: Room, me: string, quoted = true) {
   for (const p of room.t.players) room.heard[p.id + ' socket'] = Date.now()
   const messages: Message[] = []
   let send = () => {}
   await page.routeWebSocket(/\/ws\//, socket => {
-    send = () => socket.send(JSON.stringify(room.view(me)))
+    send = () =>
+      socket.send(
+        JSON.stringify(
+          quoted ? room.view(me) : { ...room.view(me), exchangeSeq: undefined }
+        )
+      )
     socket.onMessage(raw => {
       const m = JSON.parse(String(raw)) as { t: string } & Record<
         string,
@@ -63,6 +68,8 @@ test(
       .toEqual([
         expect.objectContaining({
           with: '1',
+          from: '0',
+          seq: 0,
           c: [1, 0, 0],
           back: [0, 5, 0],
           no: null
@@ -105,6 +112,8 @@ test(
       .toEqual([
         expect.objectContaining({
           with: 'pot',
+          from: me,
+          seq: 0,
           c: [0, 1, 0],
           back: [0, 0, 10],
           no: h.no
@@ -144,6 +153,8 @@ test(
       .toEqual([
         expect.objectContaining({
           with: other,
+          from: me,
+          seq: 0,
           c: [1, 0, 0],
           back: [0, 5, 0],
           no: h.no
@@ -183,6 +194,8 @@ test(
       .toEqual([
         expect.objectContaining({
           with: '2',
+          from: me,
+          seq: 0,
           c: [1, 0, 0],
           back: [0, 4, 10],
           no: h.no
@@ -225,11 +238,71 @@ test(
       .toEqual([
         expect.objectContaining({
           with: '1',
+          from: '0',
+          seq: 0,
           c: [1, 0, 0],
           back: [0, 4, 10],
           no: h.no
         })
       ])
+    expect(room.text()).toBe(saved)
+  }
+)
+
+test(
+  'lost.said-once: a held quote cannot acquire another tab’s exchange sequence',
+  { tag: '@laptop' },
+  async ({ page }) => {
+    const room = roomWith([1, 8, 0], [0, 5, 20], [0, 0, 10])
+    const { messages, send } = await open(page, room, '0')
+    const tag = await carry(page, 'k', '.rival[data-id="1"] .own')
+    await expect(tag).toHaveText(/Exchange 1\s*→\s*4\s+10/)
+    room.take('0', {
+      t: 'exchange',
+      from: '0',
+      seq: 0,
+      with: '2',
+      c: [0, 1, 0],
+      back: [0, 0, 10],
+      no: null,
+      i: 'other-tab'
+    })
+    const saved = room.text()
+    send()
+    await expect(tag).not.toContainText('Exchange')
+    await page.mouse.up()
+    await expect(page.locator('#air .hold,[data-fly]')).toHaveCount(0)
+    expect(messages).toEqual([])
+    expect(room.text()).toBe(saved)
+    const fresh = await carry(page, 'k', '.rival[data-id="1"] .own')
+    await expect(fresh).toHaveText(/Exchange 1\s*→\s*4\s+10/)
+    await page.mouse.up()
+    await expect
+      .poll(() => messages.filter(m => m.t === 'exchange'))
+      .toEqual([
+        expect.objectContaining({
+          from: '0',
+          seq: 1,
+          with: '1',
+          c: [1, 0, 0],
+          back: [0, 4, 10]
+        })
+      ])
+  }
+)
+
+test(
+  'lost.said-once: an old server does not enable the new page to send individual swaps',
+  { tag: '@laptop' },
+  async ({ page }) => {
+    const room = roomWith([1, 8, 0], [0, 5, 20])
+    const { messages } = await open(page, room, '0', false)
+    const saved = room.text()
+    const tag = await carry(page, 'k', '.rival[data-id="1"] .own')
+    await expect(tag).not.toContainText('Exchange')
+    await page.mouse.up()
+    await expect(page.locator('#air .hold,[data-fly]')).toHaveCount(0)
+    expect(messages).toEqual([])
     expect(room.text()).toBe(saved)
   }
 )

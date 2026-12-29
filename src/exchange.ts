@@ -14,6 +14,12 @@ export interface ExchangeQuote {
   fromBets?: true
 }
 
+// The actor and their accepted exchange count are captured with the offer.
+export interface ExchangeIntent extends ExchangeQuote {
+  from: string
+  seq: number
+}
+
 // The same rules run in the engine and in the legacy page, which embeds this function as text.
 export function exchangeRules() {
   const SWAPS: [Chips, Chips][] = [

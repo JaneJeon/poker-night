@@ -2,14 +2,15 @@
 // with every message to the page, and what it returns takes everything the page says.
 import { choose, decide, STYLES } from '../src/bot.ts'
 import * as E from '../src/engine.ts'
-import type { ExchangeQuote } from '../src/exchange.ts'
+import type { ExchangeIntent } from '../src/exchange.ts'
+import { Room } from '../src/room.ts'
 
 type Message =
   | { t: 'hi' | 'hold' | 'look' | 'reset' | 'deal' }
   | { t: 'act'; move: E.Move }
   | { t: 'pick'; cards: number[] }
   | { t: 'swap'; k: number; with?: string; fromWon?: number }
-  | ({ t: 'exchange' } & ExchangeQuote)
+  | ({ t: 'exchange'; i: string } & ExchangeIntent)
   | { t: 'lend'; to: string; c: E.Chips; fromWon?: number }
   | { t: 'stack'; no: number }
 
@@ -66,14 +67,14 @@ function otherMoves(t: E.Table, who: string) {
   }
 }
 
-function youDo(t: E.Table, m: Message): E.Table {
+function youDo(t: E.Table, m: Message, room: Room): E.Table {
   if (m.t === 'act') E.act(t, ME, m.move)
   if (m.t === 'pick') E.pick(t, ME, m.cards)
   if (m.t === 'stack') {
     if (m.no !== t.hand?.no) throw new E.Nope('late')
     E.stackWinnings(t, ME)
   }
-  if (m.t === 'exchange') E.exchange(t, ME, m)
+  if (m.t === 'exchange') room.take(ME, m)
   if (m.t === 'swap' || m.t === 'lend') {
     const fromWon = m.fromWon !== undefined
     if (fromWon && m.fromWon !== t.hand?.no) throw new E.Nope('late')
@@ -82,16 +83,23 @@ function youDo(t: E.Table, m: Message): E.Table {
   }
   if (m.t === 'deal' && E.playing(t)) E.nextCard(t)
   else if (m.t === 'deal') deal(t, ME)
-  return m.t === 'reset' ? yourTurn() : t
+  if (m.t !== 'reset') return t
+  const next = yourTurn()
+  next.exchanges = t.exchanges
+  return next
 }
 
 // `quick`: the others don't take their time.
 export function sit(tell: (text: string) => void, quick = false) {
   let t = yourTurn()
+  const room = new Room()
+  room.t = t
+  room.playerOf[ME] = ME
   let timer: ReturnType<typeof setTimeout> | undefined
 
   function show() {
     const more = {
+      exchangeSeq: t.exchanges?.[ME]?.seq ?? 0,
       me: ME,
       practice: true,
       was: null,
@@ -124,7 +132,8 @@ export function sit(tell: (text: string) => void, quick = false) {
       return
     }
     try {
-      t = youDo(t, m)
+      t = youDo(t, m, room)
+      room.t = t
     } catch (e) {
       tell(JSON.stringify({ no: (e as Error).message }))
     }
