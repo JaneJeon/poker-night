@@ -6,7 +6,14 @@ import { act, pickEveryTwo } from './hand.mjs'
 const { webkit } = createRequire(process.env.PLAYWRIGHT ?? '/opt/npm-tools/')('playwright')
 const [file, json, sizes = '402x681,1470x800', only = '', pics = ''] = process.argv.slice(2), html = fs.readFileSync(file, 'utf8'), all = JSON.parse(fs.readFileSync(json, 'utf8')), dir = new URL('../', import.meta.url).pathname
 const want = only ? only.split(',').map(Number) : all.map((_, i) => i + 1), found = new Map(); let looked = 0
-const b = await webkit.launch(), jobs = sizes.split(',').flatMap(s => ['en', 'ko'].map(lang => ({ s, lang })))
+// What comes from elsewhere, the fonts, is fetched once and not again for every page.
+const fetched = new Map()
+const elsewhere = async route => {
+  const url = route.request().url()
+  if (!fetched.has(url)) fetched.set(url, route.fetch().then(async answer => ({ contentType: answer.headers()['content-type'], headers: { 'access-control-allow-origin': '*' }, body: await answer.body() })))
+  await route.fulfill(await fetched.get(url))
+}
+const b = await webkit.launch(), jobs = sizes.split(',').flatMap(s => ['en', 'ko'].flatMap(lang => [0, 1].map(half => ({ s, lang, half }))))
 const measure = () => {
   const W = innerWidth, H = innerHeight, out = [], q = s => [...document.querySelectorAll(s)], vis = e => { const r = e.getBoundingClientRect(); return r.width > 1 && r.height > 1 && +getComputedStyle(e).opacity > .05 && !e.closest('.next0,#air,.edge,.back') }
   const name = e => (e.innerText || e.getAttribute?.('aria-label') || '').replace(/\s+/g, ' ').trim().slice(0, 26) || (e.className?.baseVal ?? e.className) || e.tagName
@@ -77,8 +84,8 @@ const measure = () => {
 const work = async () => {
   for (let j; (j = jobs.shift());) {
     const [w, h] = j.s.split('x').map(Number), phone = w < 700, c = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: pics ? 2 : 1, hasTouch: phone, isMobile: phone, locale: j.lang })
-    await c.route('**/*', r => { const u = new URL(r.request().url()); return u.pathname.startsWith('/art/') ? r.fulfill({ path: `${dir}art/${u.pathname.endsWith('.jpg') ? 'door.jpg' : 'courts.webp'}` }) : u.host === 'table.test' ? r.fulfill({ contentType: 'text/html; charset=utf-8', body: html }) : r.continue() })
-    for (const n of want) {
+    await c.route('**/*', r => { const u = new URL(r.request().url()); return u.pathname.startsWith('/art/') ? r.fulfill({ path: `${dir}art/${u.pathname.endsWith('.jpg') ? 'door.jpg' : 'courts.webp'}` }) : u.host === 'table.test' ? r.fulfill({ contentType: 'text/html; charset=utf-8', body: html }) : elsewhere(r) })
+    for (const n of want.filter((_, i) => i % 2 === j.half)) {
       const p = await c.newPage(); await p.addInitScript(({ view, keep, ws }) => { for (const k in keep) localStorage.setItem(k, keep[k]); window.WebSocket = class { readyState = 1; constructor() { setTimeout(() => ws === 'gone' ? this.onclose({ code: 4404 }) : this.onmessage({ data: JSON.stringify(view) }), 20) } send(x) { if (x.includes('"hi"')) setTimeout(() => this.onmessage({ data: '{"hi":1}' })) } close() {} } }, all[n - 1])
       await p.goto(`http://table.test${all[n - 1].path ?? '/t/x'}?lang=${j.lang}`); await p.waitForTimeout(700); looked++
       await act(p, all[n - 1].doing)
@@ -91,7 +98,7 @@ const work = async () => {
     await c.close()
   }
 }
-await Promise.all([work(), work(), work()]); await b.close()
+await Promise.all([work(), work(), work(), work()]); await b.close()
 for (const [k, v] of [...found].sort((a, b) => b[1].length - a[1].length)) console.log(`${String(v.length).padStart(3)}  ${k}   ${v.slice(0, 4).join(' ')}${v.length > 4 ? ' …' : ''}`)
 // KNOWN: how many of these the last version had. Fewer is fine, one more isn't, so nothing gets worse while the rest is being repaired.
 const known = +(process.env.KNOWN ?? 0); console.log(`${looked} looked at, ${found.size} kinds of trouble${known ? `, ${known} known` : ''}`); process.exit(found.size > known ? 1 : 0)
