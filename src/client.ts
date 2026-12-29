@@ -48,7 +48,7 @@ export function client() {
       fold: 'Fold', check: 'Check', call: 'Call', bet: 'Bet', raise: 'Raise', allin: 'All in', cap: '4 at most to open round 1',
       raiseTo: (n: Any) => `Raise to ${n}`, betGo: (n: Any) => `Bet\u00a0${n}`, one: (n: Any) => `Take back ${n}`, peek: 'Look at your card', noBlack: 'No black in round 1', noAllin: (n: Any, x: Any) => (n ? `${n} has ${x} left. ` : '') + 'No all-ins in round 1', chip: { k: 'Black', r: 'Red', w: 'White' },
       did: { fold: 'Folded', check: 'Checked', call: 'Called', bet: 'Bet', raise: 'Raised to' }, ready: 'Ready', 
-      deal: 'Deal', next: (n: Any) => `${n} deals`, won: (k: Any) => `Won ${k}`, again0: 'Next hand',
+      anteChange: 'Need change for the ante', deal: 'Deal', next: (n: Any) => `${n} deals`, won: (k: Any) => `Won ${k}`, again0: 'Next hand',
       skip: (n: Any) => `Go on without ${n}`, away: 'Away', broke: 'Out of chips',
       name: 'Your name', noName: 'Type a name first.', sit: 'Sit down', back: 'I was here before', who: 'Who are you?', other: 'Sit down with another name', free: 'Free', full: 'All four places are taken.', notme: 'Not me', taken: 'Someone here already has that name.',
       fresh: 'New room', solo: 'Single player', backTo: (l: string[]) => `Back to the room with ${l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' : ''}${l.at(-1)}`, backAlone: 'Back to your room', noRoom: 'That room isn’t there any more. Ask for the link again.', many: 'That’s a lot of new rooms. Try again in an hour.', noMore: 'No more rooms can be made right now.', noNet: 'No connection. Try again.', leave: 'Leave', foldLeave: 'Fold and leave', stay: 'Stay', needChips: 'Someone needs more chips first', invite: 'Send the link', invite1: 'Send the invite link', areYou: (n: Any) => `Are you ${n}?`, itsMe: 'Yes, that’s me', later: 'Next hand', copied: 'Link copied',
@@ -72,7 +72,7 @@ export function client() {
       fold: '다이', check: '체크', call: '콜', bet: '베팅', raise: '레이즈', allin: '올인', cap: '첫 베팅은 4개까지예요',
       raiseTo: (n: Any, c: Any, x: Any) => `${c}\u00a0받고\u00a0${x}\u00a0더`, betGo: (n: Any) => `베팅 ${n}`, one: (n: Any) => `${n} 도로 가져오기`, peek: '내 카드 보기', noBlack: '첫 베팅 때는 검은 칩 못 써요', noAllin: (n: Any, x: Any) => (n ? `${n} 칩이 ${x}밖에 안 남았어요. ` : '') + '첫 베팅 때는 올인 못 해요', chip: { k: '검은 칩', r: '빨간 칩', w: '흰 칩' },
       did: { fold: '다이', check: '체크', call: '콜', bet: '베팅', raise: '레이즈' }, ready: '골랐어요', 
-      deal: '카드 돌리기', next: (n: Any) => `카드 돌리는 건 ${n} 차례예요`, won: (k: Any) => `${k} 땄어요`, again0: '다음 판',
+      anteChange: '흰 칩을 준비해야 시작할 수 있어요', deal: '카드 돌리기', next: (n: Any) => `카드 돌리는 건 ${n} 차례예요`, won: (k: Any) => `${k} 땄어요`, again0: '다음 판',
       skip: (n: Any) => `${n} 빼고 계속하기`, away: '자리에 없어요', broke: '칩 없음',
       name: '이름', noName: '이름을 적어 주세요.', sit: '들어가기', back: '전에 앉았던 자리', who: '누구세요?', other: '다른 이름으로 들어가기', free: '빈자리', full: '자리가 다 찼어요.', notme: '저 아니에요', taken: '이미 있는 이름이에요.',
       fresh: '방 만들기', solo: '혼자 하기', backTo: (l: string[]) => l.join(', '), backAlone: '만들어 둔 방', noRoom: '없어진 방이에요. 링크를 다시 받아 주세요.', many: '방을 너무 많이 만들었어요. 한 시간쯤 있다가 다시 해 보세요.', noMore: '지금은 방을 더 만들 수 없어요.', noNet: '인터넷 연결이 안 돼요. 다시 해 보세요.', leave: '나가기', foldLeave: '다이하고 나가기', stay: '아니요, 더 할래요', needChips: '칩 떨어진 분이 칩을 더 받아야 시작해요', invite: '링크 보내기', invite1: '초대 링크 보내기', areYou: (n: Any) => `${n} 맞으세요?`, itsMe: '네, 맞아요', later: '다음 판부터', copied: '링크 복사했어요',
@@ -427,7 +427,8 @@ export function client() {
   }
   // Everyone looks at whoever they're waiting for. On a screen, that person's name is lit.
   // Who would be dealt in now.
-  const ready = () => !S.all && S.players.filter((p: Any) => p.on && p.chips > 0).length > 1
+  const needsAnteChange = () => between() && S.dealBlocked === 'change'
+  const ready = () => !needsAnteChange() && !S.all && S.players.filter((p: Any) => p.on && p.chips > 0).length > 1
   // Chips someone has picked up and not put in yet are still theirs: they stand apart from their stack, for everyone to see.
   function heldLift(table: Any, p: Any, x: Glimpse | undefined): Lift | null {
     if (!(p?.on && x && 'held' in x && isCurrent(table,x))) return null
@@ -563,7 +564,9 @@ export function client() {
       // Between two hands. The old cards stay to be looked at until whoever has the deck starts the next hand. That's one press for
       // the whole table: everyone's white goes in and the cards go round.
       const here = (f: (p: Any) => boolean) => S.players.some(f)
-      if (S.all && S.players.length > 1) {
+      if (needsAnteChange()) {
+        if (dealing() === S.me) say = T.anteChange
+      } else if (S.all && S.players.length > 1) {
         // While what you've won still lies there, it says so itself.
         if (S.all === S.me && !worth(wonBy(S.me))) {
           say = T.allMine
