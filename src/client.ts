@@ -531,13 +531,14 @@ export function client() {
     // What you let go of over somebody or over the pile is on its way. It's theirs as soon as your chips say so.
     // And what you still hold goes home first when your own chips change under you, or when it was a bet and your turn is over.
     const h0 = ui.hand
-    const unknown = (col: string) => me.localReset?.includes(col[0])
+    const recovery = pendingResets(me).map(reset => reset.colour)
+    const unknown = (col: string) => recovery.includes(col[0])
     if (h0 && (h0.has.join() !== me.has.join() || Object.keys(h0.front ? ui.out : h0.cols).some(unknown) || (h0.done && now > h0.until) || (h0.front && !h0.done && !o))) { ui.hand = null; if (grip?.kind === 'chip' || grip?.kind === 'fore') { grip = null; flag('') } }
     const ownLayout = stackLayout(plus(me.has, wonBy(S.me), -1), me.localColumns)
     if (o && ui.hadColumns) {
       const changed = (k: string) => unknown(k) || countAt(ui.hadColumns, k) !== countAt(ownLayout, k)
       if (Object.keys(both(ui.out, ui.lift)).some(changed)) {
-        const remaining = (held: Lift) => me.localReset?.length ? Object.fromEntries(Object.entries(held).filter(([col]) => !changed(col))) : {}
+        const remaining = (held: Lift) => recovery.length ? Object.fromEntries(Object.entries(held).filter(([col]) => !changed(col))) : {}
         const out = remaining(ui.out), lift = remaining(ui.lift), fore = amount(out), bag = plus(fore, amount(lift))
         Object.assign(ui, { bag, lift, out, fore, x: worth(bag) })
       }
@@ -1036,7 +1037,7 @@ export function client() {
     // Only somebody who really sits down gets chips out of the case. Whoever comes back finds the table as it is.
     const came = !seated ? [] : here0 ? S.players.filter((p: Any) => !here0.includes(p.id)).map((p: Any) => 's:' + p.id) : ui.door ? ['s:' + S.me] : []
     ui.here = seated ? S.players.map((p: Any) => p.id) : undefined; ui.door = !!S && !seated
-    if (seated) { const owner = ownerOf(S), recovery = owner?.localReset; if (owner) delete owner.localReset; try { moveChips(doc.hidden ? new Map() : at0, doc.hidden ? [] : came, recovery) } catch (e) { console.error(e) } } else { for (const id of flying.keys()) land(id); for (const id of fading.keys()) stopFade(id); counts = []; ledger = new Map() }
+    if (seated) { const owner = ownerOf(S), pending = pendingResets(owner), recovery = pending.map(reset => reset.colour); for (const reset of pending) reset.applied = true; if (owner) delete owner.localReset; try { moveChips(doc.hidden ? new Map() : at0, doc.hidden ? [] : came, recovery) } catch (e) { console.error(e) } } else { for (const id of flying.keys()) land(id); for (const id of fading.keys()) stopFade(id); counts = []; ledger = new Map() }
     // If a movement ever goes wrong, the table itself must still be right.
     if (was && lies && !doc.hidden) { try { rest(settle(was, lies).cards, was) } catch (e) { console.error(e) } }
     ui.lie = lies
@@ -1169,12 +1170,22 @@ export function client() {
     const was = columns.map(row => row.reduce((n, m) => n + m, 0)) as Mix, packed = stackLayout(was)
     return KINDS.filter((_, i) => JSON.stringify(columns[i]) !== JSON.stringify(packed[i]))
   }
+  // Several queued drawings can share a recovery. Once the affected places have been drawn, it is over.
+  type LocalReset = { colour: string; applied: boolean }
+  const resetsFor = (colours: string[]): LocalReset[] => colours.map(colour => ({ colour, applied: false }))
+  const pendingResets = (owner: Any): LocalReset[] => (owner?.localReset ?? []).filter((reset: LocalReset) => !reset.applied)
+  function retainResets(m: Any, discarded: Step[]) {
+    const owner = ownerOf(m)
+    if (!owner || !m.hand) return
+    const pending = discarded.flatMap(([view]) => view.me === m.me && view.hand?.no === m.hand.no ? pendingResets(ownerOf(view)) : [])
+    if (pending.length) owner.localReset = [...new Set([...pendingResets(owner), ...pending])]
+  }
   function setLocalColumns(owner: Any, has: Mix, columns?: StackLayout) {
     if (!columns) return { ...owner, localColumns: undefined, localReset: undefined }
     const layout = stackLayout(has, columns)
     // Recover affected sparse rows directly; ordinary packed movements already have their usual places.
     const localReset = sparseKinds(columns).filter(k => { const i = KINDS.indexOf(k); return JSON.stringify(layout[i]) !== JSON.stringify(columns[i]) })
-    return { ...owner, localColumns: layout, localReset }
+    return { ...owner, localColumns: layout, localReset: resetsFor(localReset) }
   }
   // The table right after someone's move, before the turn passes on.
   function acted(a: Any, did: Any, columns?: StackLayout, continuous = true): Any {
@@ -1184,7 +1195,7 @@ export function client() {
     const a = newest?.hand, b = m.hand, same = a && b && a.no === b.no
     const transfer = acceptedTransfer(m, continuous), before = ownerOf(newest), owner = ownerOf(m)
     const forget = same && (!continuous || doc.hidden) && before?.id === owner?.id ? sparseKinds(before?.localColumns) : []
-    if (forget.length) m.players = m.players.map((p: Any) => p.id === m.me ? { ...p, localReset: forget } : p)
+    if (forget.length) m.players = m.players.map((p: Any) => p.id === m.me ? { ...p, localReset: resetsFor(forget) } : p)
     if (localTransfer && (m.got === localTransfer.i || !same || !continuous || doc.hidden || b.n !== localTransfer.n || (m.news?.n ?? 0) > localTransfer.news)) localTransfer = null
     if (same && continuous && !doc.hidden && before && owner && before.id === owner.id) {
       let columns: StackLayout | undefined = transfer?.columns ?? before.localColumns
@@ -1192,16 +1203,17 @@ export function client() {
       if (columns && knownBack) columns = addStacks(columns, knownBack)
       if (columns && (news?.n ?? 0) - (newest.news?.n ?? 0) > 1 && !transfer) {
         const localReset = sparseKinds(columns)
-        m.players = m.players.map((p: Any) => p.id === m.me ? { ...p, localReset } : p)
+        m.players = m.players.map((p: Any) => p.id === m.me ? { ...p, localReset: resetsFor(localReset) } : p)
         columns = undefined
       }
       if (columns) m.players = m.players.map((p: Any) => p.id === m.me ? setLocalColumns(p, stockHas(m, p), columns) : p)
     }
     const still = { options: null, pay: null, skipIn: {}, deal: false, landing: true }
     // Nobody decided anything: chips were changed, or someone's connection came or went.
-    if (same && a.n === b.n && a.street === b.street && a.due === b.due && !!a.over === !!b.over) { newest = m; if (beat) steps[steps.length - 1] = [m, 0, steps.at(-1)?.[2]]; else { S = m; draw() } return }
+    if (same && a.n === b.n && a.street === b.street && a.due === b.due && !!a.over === !!b.over) { newest = m; if (beat) { retainResets(m, steps.slice(-1)); steps[steps.length - 1] = [m, 0, steps.at(-1)?.[2]] } else { S = m; draw() } return }
     // Not looking, a new hand, or something missed: go straight to how things are.
     if (doc.hidden || !same || forget.length || a.over || b.street > a.street + 1 || b.n > a.n + 2) {
+      retainResets(m, steps)
       clearTimeout(beat); steps = []
       // A new hand: the whites go in, the old cards go back, the new ones come round, and nothing is asked of anyone before they've landed.
       if (newest && !doc.hidden && !same && b?.changed?.length && !b.street) {
