@@ -169,6 +169,8 @@ h2{font-weight:600}.n{font-size:var(--num);font-weight:600;color:var(--soft)}.pu
 .rival .won .heap{--w:calc(var(--wr)*.75)}
 .rival .won.big .heap{--w:calc(var(--wr)*.55)}
 .rival .won .long{font-size:calc(var(--f)*.8)}
+/* the words may come up to the cards, so that they stay clear of the deck */
+.rival .won .word{margin-right:-9px}
 /* seven open cards are wider than any hand in play, and nobody bets any more then: they take a little of the bet's place */
 .rival:has(.told) :is(.line,.lane){padding-right:calc(var(--cw)*.06)}
 }
@@ -281,7 +283,7 @@ h2{font-weight:600}.n{font-size:var(--num);font-weight:600;color:var(--soft)}.pu
 .sec .card{pointer-events:none}.sec .edge{position:absolute;inset:0;z-index:calc(10 + var(--i));overflow:visible;background:none;box-shadow:none;opacity:calc(var(--p)*30);transform-origin:50% calc(var(--l)*100%);transform:translateY(calc((1 - 2*var(--l))*100%)) perspective(calc(var(--cw)*5)) rotateX(var(--bend,-47deg))}
 .sec .edge>svg{--r:calc(var(--cw)*.055);background:#fff;clip-path:inset(0 0 var(--y) round var(--r) var(--r) 0 0)}
 .sec .edge::before,.sec .edge::after{content:"";position:absolute;inset:0 0 auto;height:calc(var(--l)*100%);border-radius:calc(var(--cw)*.055) calc(var(--cw)*.055) 0 0}.sec .edge::before{box-shadow:0 -4px 9px #000000ad,0 0 0 .5px #17181c60}.sec .edge::after{background:linear-gradient(#0000 60%,#0000001c 82%,#00000052)}
-.me .faced{--sm:calc(var(--cw)*.42)}.me .faced.two{padding-left:0}.sec{position:relative;transition:--p .3s cubic-bezier(.3,.75,.35,1)}.sec:has(.up){--p:1}.sec.two{--room:var(--sm)}.sec::before{content:"";position:absolute;inset:calc((1 - var(--p)*var(--deep,.435))*100% - 6px) 7px auto calc(var(--room,0px) + 7px);height:calc(var(--p)*var(--deep,.435)*52%);background:linear-gradient(#00000094 18%,#0000);filter:blur(5px);opacity:var(--p)}
+.me .faced{--sm:calc(var(--cw)*.42)}.sec{position:relative;transition:--p .3s cubic-bezier(.3,.75,.35,1)}.sec:has(.up){--p:1}.sec.two{--room:var(--sm)}.sec::before{content:"";position:absolute;inset:calc((1 - var(--p)*var(--deep,.435))*100% - 6px) 7px auto calc(var(--room,0px) + 7px);height:calc(var(--p)*var(--deep,.435)*52%);background:linear-gradient(#00000094 18%,#0000);filter:blur(5px);opacity:var(--p)}
 /* just dealt and not looked at yet: it lies on top, the way it landed */
 .sec .fresh .back{z-index:9;rotate:7deg;translate:1px -9px}
 .rival li{transition:translate .25s}
@@ -297,7 +299,7 @@ h2{font-weight:600}.n{font-size:var(--num);font-weight:600;color:var(--soft)}.pu
 @media not all and (min-width:900px) and (min-height:560px) and (min-aspect-ratio:1/1){
 /* the first button begins on the left line and the last one ends on the right one */
 .keys>.go:last-child{grid-column-end:-1}
-.keys>.go:only-child{grid-column:1/-1}
+.keys>.go:only-child{grid-column:1/-1;justify-self:stretch}
 /* The two outlines are the first two places of your open row, and the four lie where the rest of your cards will be. The row is as
    wide as four cards from the start: an empty place adds no width of its own. */
 .choosing .me .pub{width:calc(var(--cw) + var(--st))}
@@ -554,7 +556,7 @@ dialog :is(button,a){user-select:none;-webkit-user-select:none}
 .cloth{--num:var(--f);--lh:clamp(96px,13vh,124px);--rw:clamp(30px,2.6vw,42px);--w1:clamp(46px,3.9vw,62px);--wr:clamp(34px,2.9vw,46px);--wb:clamp(44px,3.7vw,58px);--f:clamp(19px,1.5vw,24px);--say:clamp(26px,2.2vw,36px);--side:calc(4*var(--w1) + 96px);--free:calc(100vw - 2*var(--side) - 132px)}
 .cloth:not(.door){grid-template:minmax(0,1.06fr) minmax(0,.94fr) auto auto/minmax(0,1fr) minmax(0,1.2fr) minmax(0,1fr)}
 .rival .id{display:flex;position:relative;width:max-content;margin-inline:auto}.nm{display:contents}.who{grid-area:1/1}.rival .by{position:absolute;left:calc(100% + 10px);white-space:nowrap}:is(.n2 .rival:nth-child(2),.n3 .rival:nth-child(3)) .by:has(.send){left:auto;right:calc(100% + 10px)}.seat>.rival{height:100px}.rivals{display:contents}.patch{padding:12px 24px}.id{height:32px;gap:10px}.who h2{font-size:calc(var(--f)*1.02);line-height:31px;max-width:12em}.did{font-size:var(--f)}.word,.cnt.sum1{line-height:1.2}
-.rival{grid-area:1/1/3/2;grid-template:auto auto 62px/auto;row-gap:10px;align-content:end;justify-content:center;justify-items:center;padding-bottom:4px;--cw:min((100cqh - 196px)*.71,25cqw,7.6vw,126px);--bk:calc(var(--cw)*.13);--gap:0px}.id{justify-content:center}.who .deck{position:absolute;right:calc(100% + 18px);bottom:0;width:clamp(52px,5.2vw,78px)}:is(.n2,.n3) .rival:nth-child(1) .deck{right:auto;left:calc(100% + 64px)}
+.rival{grid-area:1/1/3/2;grid-template:auto auto 62px/auto;row-gap:10px;align-content:end;justify-content:center;justify-items:center;padding-bottom:4px;--cw:min((100cqh - 196px)*.71,25cqw,7.6vw,126px);--bk:calc(var(--cw)*.13);--gap:0px}.id{justify-content:center}.who .deck{position:absolute;right:calc(100% + 18px);bottom:0;width:clamp(44px,4vw,60px)}:is(.n2,.n3) .rival:nth-child(1) .deck{right:auto;left:calc(100% + 64px)}
 .n2 .rival:nth-child(2),.n3 .rival:nth-child(3){grid-area:1/3/3/4}.rival h2{margin-inline:-.34em}.own{gap:9px;position:relative;width:calc(var(--rw)*4 + 3px);margin:4px auto 0}.own>*{flex:none}.rival .n{position:absolute;left:calc(100% + 9px);bottom:0;font-weight:500}
 .rival .hand{grid-area:2/1;min-height:calc(var(--cw)*1.4)}.rival .hand .cards{--st:min(var(--cw)*.55,(100cqw - var(--cw)*1.45)/3)}.rival .hand .open{--st:min(var(--cw)*.55,(100cqw - var(--cw))/6)}
 .won,.me .won{--w:calc(var(--rw)*.86);flex-direction:row-reverse;gap:8px;width:auto}.won .heap,.me .won .heap{grid-area:auto;width:calc(var(--w)*2.9);height:calc(var(--w)*1.7)}.won .word{line-height:1.2}.rival .hand{align-self:auto}.rival .lane{grid-area:3/1;align-self:start;justify-content:center;align-items:center;height:56px;gap:12px}.rival .put{flex-direction:row;align-items:center;justify-content:center;gap:12px}.by .word{font-size:var(--f)}
