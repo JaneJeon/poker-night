@@ -1,139 +1,126 @@
-# Where the app breaks the model
+# Where the app and the plan break the model
 
-The model is `MODEL.md`. L and P numbers are the stills that `test/moments.ts` and `test/moments.mjs` make: L is the laptop, P is the phone in Korean. This list was made from the stills of 29 December; things fixed since stay listed until someone has looked at a new still.
+The model is `MODEL.md`. Each break names the line of `docs/EXPECTATIONS.md` it breaks. Worst first: how badly a person would be misled, or stopped.
 
-Ranked by how badly a person would be misled. L = laptop picture, P = phone picture, "code" = src/client.ts line.
-I only saw stills. Anything about movement is listed at the end as not checked.
+- **App** means today's app, judged from the phone stills of 29 December (440 by 728, English). P and a number is the moment in `test/moments.ts`. Only stills were looked at, so nothing here is about movement.
+- **Plan** means the rebuild in progress on the branch `things`: every chip and card one object in one place, taking chips with a finger, picking two by dragging or tapping, bets on a fixed spot, a won heap, rooms.
+- A break stays listed until someone has looked at a new still, or a test carrying the name passes.
 
-**Do first: 1, 2, 3, 4, 5.**
-
-Updated 29 December after decisions on the coin, the word "Exchange", the end of a hand and staging. Closed: the brass marker (gone), the four cards below the laptop edge (a still taken before they rise; to be confirmed once), Fold beside Check (wanted: you can leave without showing your cards).
-
----
-
-### 1. Someone is out of chips and the evening stops
-- **Where:** L19, P19, L20, P20. Code 439–440, 384.
-- **Expects:** something to do. At home someone slides chips over.
-- **Gets:** L19: "Dad has every chip" and no button. Nothing on Dad's screen says he can carry chips to anyone. L20: one dashed white chip under "Out of chips". It stands in the spot where chips owed to the pile always stand, so it reads "Sis owes 1". When everyone is out, there is no outline at all.
-- **Should be:** an outline of a stack where that person's stacks stood. Same sign as everywhere: chips are awaited here. Anyone with chips can carry some onto it. No sentence needed.
-- Also: the Korean line "Dad 칩을 다 땄어요" has no particle after the name. It reads as "won all of Dad's chips", the opposite. Have a native speaker check.
-
-
-### 2. The three small squares
-- **Where:** L6–13, L16–18, L20–21, same on phone. Code 404.
-- **Expects:** card-shaped boxes are cards. An empty box is the outline sign: something is expected here.
-- **Gets:** a counter to decode. Is one filled square "one done" or "in the first"? The word beside it says the same thing again. The person it's for found it the most confusing thing on the table.
-- **Should be:** gone. The round shows in the cards: three up, four up, third hidden card. If more is wanted, show the cards still to come as outlines in your own row only. That sign is already known to work.
-
-
-### 3. Short of whites: wrong hint, and the phone button is broken
-- **Where:** L17, P17. Code 407, 461, 463.
-- **Expects:** to call 4.
-- **Gets:** the line says "Take chips to raise", the button says "Change red → 10 white" (now "Exchange", with both sides shown at once: check that the still shows from whom), and there is no Call. The button does not say who the whites come from. On the phone the word "바꾸기" spills out of the button over the Fold button, and the white chip hangs outside it on the right.
-- **Should be:** no hint here. The button fits its box. It shows whose whites: an outline of ten whites lifting off that person's stack, or off the pile, while the button is there.
-
-
-### 4. The unit ring reads as a zero
-- **Where:** every number. L3 "4○", L7 "Bet 4○", P8.
-- **Expects:** "4o" is 40.
-- **Gets:** a small blue ring that has to be learned. The Change button uses a real chip picture for the same idea, so there are two symbols for "whites".
-- **Should be:** one symbol: the small white chip as drawn on the table, with its edge marks. Or leave the unit off where the number stands on top of chips.
-
-
-### 5. The end of a hand does not tell the story to someone coming back
-- **Where:** L14, P14, L15.
-- **Expects:** who was in, who won, how much, what now.
-- **Gets:** the winner's stacks become one long smear of chips (605). The pot and what they had before cannot be told apart. On the phone the cards lie on top of it. "Folded" has gone from Sis, who now looks as if never dealt in. "Won 455○" is the only trace of the pot.
-- **Should be:** the winner's stacks stay as they were. The pile lies beside them as the heap it was, until the next deal. "Folded" stays until then.
-
-- Also the same kind as sorting cards: the app rearranges the winner's chips by itself. And code 490 reorders your own hidden cards when the last one comes.
-
-### 6. Shade and grey still mean three things
-- **Where:** L19, P19, L20 and the end of any hand. Styles `.absent`, `.told .spare`, `.lost`, hint text.
-- **Settled on 29 December:** nothing is raised or named during play. At the end nothing is sorted. Only the winner's deciding cards move up, everything else stays where it lay, in shade. So "lifted" is no longer a gap, as long as it is used for nothing else during play but a thing being held.
-- **What is left:** shade now means "these cards did not win". Grey is also the name of someone out of chips, and the hint line. In L19 three people have grey names and shaded cards for two different reasons.
-- **Should be:** shade for cards only. Someone out of chips is told by having no stacks, not by a grey name. Check too that the last hidden card, which lies askew when new, does not read as raised.
-
-### 7. A lit name also means "just did something"
-- **Where:** code 363 (`if (h.just) return [h.just.id]`).
-- **Expects:** lit = we are waiting for them.
-- **Gets:** right after someone acts, their name is the lit one.
-- **Should be:** nobody is lit while something is moving. What they did is told by their word and by the chips.
-
-
-### 8. The door is a picture
-- **Where:** code 248–264, 514. No still of it.
-- **Expects:** chips and a deck in an open case can be touched.
-- **Gets:** a drawing. Nothing responds. It is the first screen, so it teaches "these are pictures".
-- **Should be:** the same chips and deck as on the table. Lift a chip and it comes, let go and it drops back. Lift the top card edge. No words about it. Also: the case shows blue and green chips and the table has none. Fine if that is how they play at home. Check.
-
-
-### 9. The new "1st" label (check, I have not seen it)
-- **Settled:** the coin is gone. Nobody at their table knows a dealer button. "First" is a flat label by the name.
-- **Check three things:** its edge is a plain line, not the dashed outline, which means "a thing is expected here". It is in the same spot for you as for the others. It is simply absent when nobody starts, and does not rest in the middle or in the menu row.
-
-### 10. The deck leaves the screen and changes size
-- **Where:** L15 (deck cut off at the left edge when the left seat deals). L9 against L10 and L13 (deck is bigger when Dad has fewer stacks).
-- **Should be:** one size, always fully on the cloth.
-
-
-### 11. Sentences that explain
-- **Where:** "Take chips to bet / raise" (L8, L12, L16, L21). "Dad deals" (L1, L15). "카드 돌리는 건 Dad 차례예요" (P1, P15). "칩을 집으면 레이즈" (P8).
-- **Expects:** nothing. A lit name and a loose deck already say who deals.
-- **Should be:** drop "X deals": it repeats two signs. The chip hint is how the app works, not table talk. If people do not find raising, that is a fault in how the chips look, and belongs on the parts page.
-
-
-### 12. Korean words
-- "베팅" is two things on one screen: the act ("베팅 4") and the round ("첫 베팅"). P8.
-- You say "4 받고 8 더" on the button, and afterwards the table says "레이즈 12". The word after should be the word said.
-- "내 차례" is you speaking. "두 장 고르세요" is the app speaking to you. Pick one voice.
-- Dealing is still called a "차례" ("카드 돌릴 차례"), the same word as the betting turn. English was fixed, Korean was not.
-- "칩 없음" is a label, not something anyone says.
-- All of these need one native reader.
-
-
-### 13. Words and numbers on top of things
-- P19: "땄어요" is printed over "1200". L18, L13: the pile covers the top of its own number. P3: your four cards cover your stacks and their number. P14: cards cover the chips.
-- **Should be:** a word or number never overlaps a thing or another word.
-
-
-### 14. Three kinds of button
-- L12, L13: Fold is dark, Check is cream with blue bars, All in is white with a blue line.
-- **Expects:** a different look means a different kind of act.
-- **Should be:** say what each look means, or use one.
-
-
-### 15. Buttons drawn as slabs lying on the cloth
-- **Where:** every button, L2, L8, L12. They have a thick edge and a drop shadow like the chips.
-- **Expects:** by the rule that came out of the coin, what looks solid is a thing from their table.
-- **Should be:** ask. The labels so far have read as labels, so this may be fine. If not, flatten them.
-
-### 16. Words with no thing to label
-- **Where:** "Folded" (the cards are gone), "Out of chips" (the stacks are gone), "Won 455" (the heap has melted into the stacks), "Round 1" (nothing).
-- **Expects:** a word points at something.
-- **Should be:** see the word table in `MODEL.md`. Folded cards lie face down where they were. An outline stands for missing stacks. The winner's heap stays a heap. The round word goes.
-
-### 17. Bets on the phone
-- The model says a bet is in the pile at once, on its owner's side. The phone has the others in rows and the pile has no sides. Keeping bets in each person's row brings back chips that are neither with the person nor in the pile, and the pile's number then either leaves them out or counts chips that are not there. Make one phone still of each way and show it before building.
+**Do first: 1 to 6.**
 
 ---
 
-## Added 29 December, when dragging was found buggy on the live site
+## 1. One person has every chip and the evening stops (app)
 
-- While choosing two, the cards left in your hand slide back to the centre when one leaves (code 499, `i - (l.length - 1) / 2`). Same fault as the staging area re-centring: things moving that nobody moved.
-- After the move to a drag library: check on the parts page, on a phone, that taking from the top, sliding down for more, "over your own stacks means back" and the outlines at the pile and on other people's stacks all still work. Then on the live site.
-- One number per group of chips. If the carried chips and their spot both show a number, say which is which or drop one.
+- **Breaks:** `out.one-has-everything`, `end.something-to-do`, `word.never-overlaps`, `out.name-not-grey`
+- **Where:** P19.
+- **Gets:** a sentence saying who has every chip, and no button. The winner's 1200 has melted into one smear of chips, "Won 120" is cut off by the cards, the others' names are grey, and the outline at their places is one white chip.
+- **Should be:** the won heap beside the winner's stacks, the outline of a stack at each empty place, and nothing else. Carrying chips onto an outline is what there is to do.
 
-## Added 29 December: a bet has nothing to point at
+## 2. The heap's number counts chips that are not in the heap (app)
 
-- For the others, "Bet 1" is a word with no chips behind it, and the outline of what someone owes stands in front of them, where no chip ever lies. Model now: a bet stands on its owner's side of the pile until the next card, and the outline stands in that same spot. The phone layout is the weak part. Make one still of each (laptop, phone) and show it before building.
+- **Breaks:** `number.counts-its-place`, `chip.one-place`, `end.pile-goes-whole`
+- **Where:** P8 (16 beside four whites), P13 (318 beside a heap of whites and one red), P18 (1200 beside a heap of whites while every chip stands in the rows as "All in 295").
+- **Gets:** a number that adds in the bets standing elsewhere, and a heap drawn from stock chips, not from the chips that went in.
+- **Should be:** the number counts the heap. Each bet has its own word and number. The heap is made of the very chips.
+
+## 3. The engine has one pile, the plan has a heap and bet spots (plan)
+
+- **Breaks:** `exchange.never-with-bet-spot`, `bet.spot-holds-what-was-bet`, `exchange.from-real-chips`
+- **Where:** `src/engine.ts`: `hand.pot` holds this round's bets too, and `seat.put` is only an amount. An exchange "with the pile", and change for a chip that is too big, can be paid out of chips the screen shows on someone's bet spot. P17 offers ten whites from a pile that shows four.
+- **Should be:** an exchange with the pile reaches only the heap: the pot less what stands on bet spots. If the heap cannot make it, the exchange is with a person.
+
+## 4. The pile means "bet" on your turn and "exchange" otherwise (plan)
+
+- **Breaks:** `exchange.heap-takes-no-bet`, `cloth.apart-from-bet-spot`
+- **Where:** the old model said the pile takes bets on your turn and nothing else. The plan keeps the pile as a drop target and adds a bet spot.
+- **Should be:** your bet spot takes bets. The heap takes exchanges. Neither ever does the other.
+
+## 5. What somebody won melts into their stacks (app). The plan's heap locks it away (plan)
+
+- **Breaks:** `end.won-stays-a-heap`, `stack.none-covered`, `stack.ten-at-most`, `end.won-heap-can-be-stacked`
+- **Where:** P14 (605), P15 ("Won 4" beside 303), P24 (630). The winner's stacks become an overlapping smear and "Won" labels nothing.
+- **Plan:** a heap that stays until the next deal is right, but the winner may need those chips before the deal, to lend. Touching the heap has to stack it.
+
+## 6. While you pick two, your cards lie over your chips, and the spots are not where the cards will lie (app, plan)
+
+- **Breaks:** `stack.none-covered`, `finger.top-thing-gets-touch`, `pick.two-outlines`, `pick.show-moves-nothing`, `pick.others-hold-still`
+- **Where:** P3. The four cards cover your stacks and half their number. The two outlines stand in the middle, and the open row is at the left, so "Show these two" has to move the cards.
+- **Plan:** says nothing about where the spots are.
+- **Should be:** the spots are the first two places of the open row. The hand of four lies over nothing that can be taken.
+
+## 7. Folded leaves nothing behind (app). The plan has no place for folded cards (plan)
+
+- **Breaks:** `fold.cards-stay-folded`, `end.folded-stays`, `back.still-table-tells`
+- **Where:** P13 ("Folded" by a name with no cards). P14 and P15: the word is gone as well, so those people look as if never dealt in.
+
+## 8. Things and words cut off or lying over each other (app)
+
+- **Breaks:** `thing.all-on-screen`, `word.never-overlaps`
+- **Where:** P14, P19, P24: lifted cards of the top row are cut off by the screen, and lifted cards of one row lie over the row above. P17, P22: "Exchange with the pile" runs out of its button on both sides. P24: long names are cut to a few letters and dots.
+
+## 9. Sentences that explain the app (app)
+
+- **Breaks:** `word.no-explaining`, `owe.no-hint`, `wait.no-sentence`
+- **Where:** "Take chips to raise" (P8, P13), "Take chips to bet" (P25), the sentence about who has every chip (P19).
+
+## 10. Out of chips is told by grey and by words (app)
+
+- **Breaks:** `out.outline-of-a-stack`, `out.name-not-grey`, `sign.shade-only-at-end`
+- **Where:** P20: a grey name and "Out of chips", no outline. P19: the outline is a single white chip.
+
+## 11. All in stands in two different places (app)
+
+- **Breaks:** `allin.chips-on-bet-spot`, `other.bet-by-their-chips`
+- **Where:** P18. The others' all-in chips stand where their stacks were, under the name. Yours stand on your bet spot.
+
+## 12. Chips ride above the finger, so which place answers has to be decided (plan)
+
+- **Breaks:** `chip.lands-where-it-is`, `finger.answer-is-above`
+- **Risk:** if the fingertip decides, the chips sit over one place and land in another. If the chips decide, check that they can still reach your own stacks, which are the lowest things on a phone.
+
+## 13. The pause while holding is by amount, but the outline is by colour (plan)
+
+- **Breaks:** `finger.hold-pauses-at-owed`, `owe.outline-is-exact`
+- **Where:** the plan pauses "where the amount owed is reached". With 137 owed, no one stack reaches 137. P13 draws the outline as one stack per colour of unclear height.
+- **Should be:** the outline is the exact chips, and a hold pauses when that colour's part of it is full.
+
+## 14. More stacks than fit (plan, app)
+
+- **Breaks:** `stack.none-covered`, `stack.ten-at-most`, `thing.all-on-screen`
+- **Where:** one person can hold 16 black, 32 red and 80 white: 14 stacks of ten. A phone row fits about five. P14 already overlaps at 605.
+- **Needs a still before building.** A second row behind the first is the model's answer; overlap is not.
+
+## 15. Where chips go when they leave the table (plan)
+
+- **Breaks:** `chip.only-listed-moves`, `chip.count-is-constant`, `place.no-second-helping`, `leave.back-with-what-you-left-with`
+- **Where:** the plan says a chip leaves the case only when somebody sits down. It does not say chips go back when somebody leaves or a new evening starts, nor that coming back is not sitting down.
+
+## 16. Small things
+
+- **A button under the finger** (plan): "Call" and then "Deal" can stand in the same spot. Breaks `button.must-have-stood`.
+- **Two raps for a check** (app): on a phone two quick taps on bare cloth say "Check" for good. Keep it only if a tap that misses a stack cannot count as a rap. Breaks nothing yet; watch `check.two-raps` with `finger.fast-taps-all-count`.
+- **The unit sign** (app): buttons still carry a small ring after the number (P8, P25) and the table no longer does.
+- **Unsaid chips of someone who dropped off** (app, not checked): do the others still see them lifted? Breaks `lost.others-see-away` if so.
+
+---
+
+## Open from the earlier list, not looked at again
+
+These were found on 29 December from laptop stills and the code. Nobody has re-checked them against the new model.
+
+- A name is lit right after its owner acts (`sign.lit-only-waited-for`).
+- The door is a picture and nothing in the case can be lifted (`door.case-can-be-touched`). The case shows colours the table does not have.
+- The deck is cut off at the left edge when the left place deals, and changes size (`deck.lies-with-dealer`).
+- Your hidden cards are reordered when the last one comes (`card.order-kept`).
+- Korean: one word for a bet and for a round; the word after an act is not the word that was pressed (`other.word-is-what-was-said`); dealing is called a turn (`deal.is-not-a-turn`); a line with a name and no particle that reads as its opposite. All Korean needs one native reader.
+- Three looks of button with no stated meaning, and buttons drawn as slabs (`thing.only-theirs-look-solid`).
 
 ## Not checked, because stills cannot show it
 
-Each needs two frames, before and after, not a film.
+Each needs two frames, before and after one act.
 
-- Do the hands lie readable before the pile moves to the winner?
-- Where do a folded person's cards go? They should go to the dealer, not vanish.
-- When Space changes a chip, do the chips travel from a real stack or the pile?
-- While carrying chips, is the "can land here" sign on the place itself, with no separate label and no boxes?
-- Does anything show that someone else has lifted chips and not yet said?
+- Do the hands lie readable before the pile moves? (`end.read-before-chips`)
+- Do both halves of an exchange travel from real chips? (`exchange.both-halves-move`)
+- While carrying, is the sign on the place itself? (`chip.outline-where-it-can-go`)
+- Does a card dragged to a spot leave the others still? (`pick.others-hold-still`)
