@@ -61,6 +61,8 @@ jobs:
             tests: moments choose server
           - name: Hands, drags, and rooms
             tests: things drag play together
+          - name: React gestures and winnings
+            tests: react-gestures react-winnings
     services:
       redis: *redis
     env:
