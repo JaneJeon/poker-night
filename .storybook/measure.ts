@@ -16,6 +16,18 @@ export async function expectCentred(button: Element) {
   const middle = baseline - letters.actualBoundingBoxAscent / 2
   const sideways = words.left + words.width / 2 - (face.left + face.width / 2)
   const down = middle - (face.top + face.height / 2)
+  console.log(
+    'CENTRE',
+    JSON.stringify({
+      font,
+      words: [words.top, words.height],
+      face: [face.top, face.height],
+      h: letters.actualBoundingBoxAscent,
+      box: letters.fontBoundingBoxAscent,
+      below: letters.fontBoundingBoxDescent,
+      down
+    })
+  )
   await expect(sideways).toBeCloseTo(0, 0)
   await expect(down).toBeCloseTo(0, 0)
 }
