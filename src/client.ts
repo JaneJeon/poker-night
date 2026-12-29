@@ -269,7 +269,13 @@ export function client() {
       if (!planned[j].length) return mine && planned.slice(j).some(row => row.length) ? `<i data-k="${k}" class="spare0"></i>` : ''
       return `<span data-k="${k}">${planned[j].map((size, i) => {
         const n = size - (less[k + i] ?? 0), r = Math.max(0, Math.min(n, (current[j][i] ?? 0) - (less[k + i] ?? 0))), u = up[k + i] ?? 0, pic = !n || r < n ? partly(k, r, n, i + 3, ' data-aim') : stack(k, n, i + 3, '', mine, u)
-        return mine && !n ? `<span data-k="${k + i}" class="slot empty" data-arg="${k}" data-col="${k + i}" style="--n0:0;--u:0" aria-hidden="true">${pic}</span>` : mine ? `<button data-k="${k + i}" class="slot ${u ? 'pick' : ''}" data-do="add" data-arg="${k}" data-col="${k + i}" style="--n0:${n};--u:${u}" aria-label="${T.chip[k]} ${VAL[k]}, ×${n}">${pic}${u ? tagged(u, k) : ''}</button>` : `<i data-k="${k + i}" class="col ${u ? 'pick' : ''}">${pic}</i>`
+        if (mine && !n) {
+          // A valid grip can empty its own source before Interact starts moving. Keep that button's geometry until release.
+          const source = grip?.kind === 'chip' && grip.col === k + i && grip.b.matches('.slot') && ui.hand?.cols[k + i]
+          const tag = source ? 'button' : 'span'
+          return `<${tag} data-k="${k + i}" class="slot empty" data-arg="${k}" data-col="${k + i}" style="--n0:0;--u:0" aria-hidden="true"${source ? ' tabindex="-1"' : ''}>${pic}</${tag}>`
+        }
+        return mine ? `<button data-k="${k + i}" class="slot ${u ? 'pick' : ''}" data-do="add" data-arg="${k}" data-col="${k + i}" style="--n0:${n};--u:${u}" aria-label="${T.chip[k]} ${VAL[k]}, ×${n}">${pic}${u ? tagged(u, k) : ''}</button>` : `<i data-k="${k + i}" class="col ${u ? 'pick' : ''}">${pic}</i>`
       }).join('')}</span>`
     }).join('')
   }

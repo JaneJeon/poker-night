@@ -106,6 +106,49 @@ test(
   }
 )
 
+test('finger.carries-the-last-chip-from-a-stack', { tag }, async ({ page }) => {
+  const errors: Error[] = []
+  page.on('pageerror', error => errors.push(error))
+  await open(page, turn, 'en')
+  const pointer = await hand(page, true)
+  const before = await look(page)
+  const last = page.locator('.slot[data-col=w1] .stack')
+  for (let i = 1; i < before.stacks.w1; i++) {
+    await tap(pointer, await middle(last))
+  }
+  await settle(page)
+  expect((await look(page)).stacks.w1).toBe(1)
+  await pointer.down(await middle(last))
+  expect((await look(page)).held).toBe(1)
+  expect((await look(page)).stacks.w1).toBe(0)
+  const spot = await middle(page.locator('.me .spot'))
+  await pointer.move({ x: spot.x, y: spot.y + ABOVE })
+  const position = await page.locator('.hold').evaluate(element => {
+    const transform = new DOMMatrixReadOnly(getComputedStyle(element).transform)
+    return { x: transform.m41, y: transform.m42 }
+  })
+  expect(position.x).toBeCloseTo(spot.x, 0)
+  expect(position.y).toBeCloseTo(spot.y, 0)
+  await pointer.up()
+  await settle(page)
+  expect((await look(page)).front).toBe(before.stacks.w1)
+  expect((await look(page)).held).toBe(0)
+  await expect(page.locator('.slot[data-col=w1]')).toHaveJSProperty(
+    'tagName',
+    'SPAN'
+  )
+  await pointer.down(await middle(page.locator('.me .fore button')))
+  const home = await middle(page.locator('.purse'))
+  await pointer.move({ x: home.x, y: home.y + ABOVE })
+  await pointer.up()
+  await settle(page)
+  const after = await look(page)
+  expect(after.stacks).toEqual(before.stacks)
+  expect(after.front).toBe(0)
+  expect(after.held).toBe(0)
+  expect(errors).toEqual([])
+})
+
 test('finger.let-go-on-stack-is-back', { tag }, async ({ page }) => {
   const { pointer, deepen, before } = await grip(page)
   await deepen(7)
