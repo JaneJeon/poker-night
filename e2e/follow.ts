@@ -11,6 +11,7 @@ interface Chip extends Spot {
 }
 interface Card extends Spot {
   mine: boolean
+  carried: boolean
 }
 interface Table {
   me: string
@@ -83,6 +84,17 @@ export function follow() {
   const distance = (a: Spot, b: Spot) =>
     Math.round(Math.hypot(a.x - b.x, a.y - b.y))
 
+  // A hand can travel a long way between observations. A thing that stays in
+  // that same hand must keep its place relative to the same actual pointer.
+  function carriedFrom(a: Spot, carried: boolean): Spot {
+    return carried && pointer && oldPointer && pointer.id === oldPointer.id
+      ? {
+          x: a.x + pointer.x - oldPointer.x,
+          y: a.y + pointer.y - oldPointer.y
+        }
+      : a
+  }
+
   function hidden(e: Element | null): boolean {
     if (!e || e.id === 'app' || e.id === 'air') return false
     const { opacity, visibility } = getComputedStyle(e)
@@ -144,19 +156,7 @@ export function follow() {
         continue
       }
       const carried = a.where === 'hand' || b.where === 'hand'
-      // A hand can move across the table between two frames. While both observations
-      // are in that same moving hand, follow the chip relative to its pointer.
-      const from =
-        a.where === 'hand' &&
-        b.where === 'hand' &&
-        pointer &&
-        oldPointer &&
-        pointer.id === oldPointer.id
-          ? {
-              x: a.x + pointer.x - oldPointer.x,
-              y: a.y + pointer.y - oldPointer.y
-            }
-          : a
+      const from = carriedFrom(a, a.where === 'hand' && b.where === 'hand')
       const px = distance(from, b)
       if (px > 60 + ms * 5 + (carried ? 400 : 0))
         fault(`a ${a.colour} chip jumped ${px} px: ${a.where} to ${b.where}`)
@@ -179,7 +179,11 @@ export function follow() {
       const id = card.startsWith('c') ? card : `${person.dataset.k} ${card}`
       if (seen.has(id)) fault(`card ${id} is in two places`)
       const mine = person.matches('.me')
-      seen.set(id, { ...middle(place.firstElementChild!), mine })
+      seen.set(id, {
+        ...middle(place.firstElementChild!),
+        mine,
+        carried: mine && place.classList.contains('drag')
+      })
     }
     return seen
   }
@@ -194,8 +198,10 @@ export function follow() {
     for (const [id, a] of cards) {
       const b = now.get(id)
       if (!b && a.mine && stillIn) fault(`my card ${id} is gone`)
-      if (b && distance(a, b) > 70 + ms * 9)
-        fault(`card ${id} jumped ${distance(a, b)} px`)
+      if (b) {
+        const px = distance(carriedFrom(a, a.carried && b.carried), b)
+        if (px > 70 + ms * 9) fault(`card ${id} jumped ${px} px`)
+      }
     }
   }
 
