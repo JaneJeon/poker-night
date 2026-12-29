@@ -117,6 +117,7 @@ export const ko: Words = {
     ],
     suitsDecide: '패가 똑같으면 무늬로 따져요',
     lowestStraight: '백스트레이트(A-2-3-4-5)는 스트레이트 중에 제일 낮아요',
+    startOver: '처음부터 다시',
     startAfresh: '처음부터 다시',
     leave: '나가기',
     foldAndLeave: '다이하고 나가기',

@@ -67,6 +67,12 @@ export function laptop({ width, height }: Screen, people: string[]): Layout {
       width: 70 * s,
       height: 28 * s
     },
+    outAction: {
+      x: stacks.x,
+      y: stacks.floor + 2 * s,
+      width: 190 * s,
+      height: 28 * s
+    },
     bet: {
       is: 'stacks',
       size: stacks.size,
@@ -162,6 +168,7 @@ function side(x: number, betX: number, top: number, s: number): Seat {
   return {
     name: { x, y: words, width: 110 * s, height: 24 * s },
     count: { x: x + 112 * s, y: words, width: 50 * s, height: 24 * s },
+    outAction: { x: x + 112 * s, y: words, width: 105 * s, height: 24 * s },
     placeAction: { x, y: floor + 151 * s, width: 186 * s, height: 26 * s },
     stacks: { is: 'stacks', size: 26 * s, x, floor, columns: HAS },
     bet: { is: 'stacks', size: 26 * s, x: betX, floor, columns: BETS },
@@ -201,6 +208,7 @@ function across(x: number, top: number, s: number): Seat {
   return {
     name: { x, y: words, width: 110 * s, height: 24 * s },
     count: { x: x + 112 * s, y: words, width: 50 * s, height: 24 * s },
+    outAction: { x: x + 112 * s, y: words, width: 105 * s, height: 24 * s },
     placeAction: { x, y: words + 25 * s, width: 186 * s, height: 26 * s },
     stacks: { is: 'stacks', size: 26 * s, x, floor, columns: HAS },
     bet: {

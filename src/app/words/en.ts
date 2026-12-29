@@ -122,6 +122,7 @@ export const en: Words = {
     ],
     suitsDecide: 'If two hands match, the suit decides',
     lowestStraight: 'A-2-3-4-5 is the lowest straight',
+    startOver: 'Start over',
     startAfresh: 'Start over',
     leave: 'Leave',
     foldAndLeave: 'Fold and leave',

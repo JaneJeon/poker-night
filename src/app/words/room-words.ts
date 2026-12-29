@@ -44,6 +44,7 @@ export interface RoomWords {
   hands: string[]
   suitsDecide: string
   lowestStraight: string
+  startOver: string
   startAfresh: string
   leave: string
   foldAndLeave: string

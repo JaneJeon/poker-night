@@ -34,7 +34,7 @@ export function Paper({
               <span className="name">
                 {line.id === me ? words.you : line.name}
               </span>
-              {!line.here && !line.putAway && (
+              {!line.here && !line.putAway && line.chips !== undefined && (
                 <span className="tag">{words.away}</span>
               )}
               {line.chips !== undefined && (

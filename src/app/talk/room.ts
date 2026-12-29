@@ -3,7 +3,6 @@
 import { io, type Socket } from 'socket.io-client'
 import type {
   Closed,
-  InRoom,
   Refusal,
   RoomNow,
   Ticket,
@@ -24,8 +23,8 @@ export interface HearsInRoom {
   closed: (why: Closed) => void
 }
 export interface Room {
-  /** Says something at the door or in the corner. The answer is why it doesn't count, or null if it does. */
-  say: (say: InRoom) => Promise<Refusal>
+  /** Says something at the door or around the table. The answer is why it doesn't count, or null if it does. */
+  say: (say: Say) => Promise<Refusal>
   /** The table in it, once you have a place there. */
   table: (hears: Hears) => Talk
   /** The link of the room where people go on after this one. */

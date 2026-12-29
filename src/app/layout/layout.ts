@@ -45,6 +45,8 @@ export interface Seat {
   count: Box
   /** A word beside a place that can be freed. */
   placeAction?: Box
+  /** Start over stands beside the lending outline. */
+  outAction?: Box
   bet: StackGround
   /** What they said, by their bet. */
   word: Box
