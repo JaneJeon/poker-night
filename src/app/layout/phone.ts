@@ -16,12 +16,14 @@ export function phone({ width, height }: Screen, people: string[]): Layout {
   const seats: Record<string, Seat> = {}
   const rowHeight =
     (others.length <= 1 ? 196 : others.length === 2 ? 128 : 100) * s
+  const rowsStart = (STRIP + (others.length > 1 ? 9 : 0)) * s
   others.forEach((id, i) => {
-    seats[id] = row(width, STRIP * s + i * rowHeight, s, others.length)
+    seats[id] = row(width, rowsStart + i * rowHeight, s, others.length)
   })
 
-  const rowsEnd = STRIP * s + others.length * rowHeight
-  const heapY = Math.max(rowsEnd + 12 * s, (rowsEnd + fromBottom(345)) / 2)
+  const rowsEnd = rowsStart + others.length * rowHeight
+  const usualRowsEnd = STRIP * s + others.length * rowHeight
+  const heapY = Math.max(rowsEnd + 12 * s, (usualRowsEnd + fromBottom(345)) / 2)
   const heap = { is: 'heap' as const, size: 27 * s, x: width / 2, y: heapY }
   const stacks: StackGround = {
     is: 'stacks',
@@ -73,9 +75,9 @@ export function phone({ width, height }: Screen, people: string[]): Layout {
     won: { is: 'heap', size: 32 * s, x: clothX + 81 * s, y: ownFloor - 34 * s },
     wonWord: { x: clothX, y: ownFloor + 2 * s, width: 185 * s, height: 26 * s },
     handName: {
-      x: clothX,
-      y: laneTop - (twoSeats ? 18 : 0) * s,
-      width: 190 * s,
+      x: twoSeats ? clothX : 14 * s,
+      y: twoSeats ? laneTop - 18 * s : fromBottom(336),
+      width: twoSeats ? 190 * s : width - 28 * s,
       height: 27 * s
     },
     deck: {
@@ -179,7 +181,7 @@ function row(width: number, top: number, s: number, people: number): Seat {
     },
     handName: {
       x: cardsX,
-      y: top + card * 1.4 + (alone ? 18 : 0) * s,
+      y: top + card * 1.4 + (alone ? 18 : 4) * s,
       width: width - cardsX - 6 * s,
       height: 14 * s
     },

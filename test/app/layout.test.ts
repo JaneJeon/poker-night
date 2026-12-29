@@ -39,3 +39,29 @@ test('pile.count: the heap number has space to the right of a full phone heap', 
   expect(layout.heapCount.x).toBeGreaterThan(right)
   expect(layout.heapCount.x + layout.heapCount.width).toBeLessThan(layout.width)
 })
+
+test('end.hand-is-named: shown phone hands have room for their own name', () => {
+  for (const people of [
+    ['a', 'b', 'c'],
+    ['a', 'b', 'c', 'd']
+  ]) {
+    const layout = layoutFor({ width: 402, height: 681 }, people)
+    const others = people.slice(1).map(id => layout.seats[id])
+    const first = others[0]
+    expect(first.open.y - first.open.size * 0.16).toBeGreaterThan(
+      layout.strip.y + layout.strip.height
+    )
+    for (const [i, seat] of others.entries()) {
+      expect(seat.open.y + seat.open.size * CARD_HEIGHT).toBeLessThan(
+        seat.handName.y
+      )
+      const next = others[i + 1]
+      expect(seat.handName.y + seat.handName.height).toBeLessThan(
+        next ? next.open.y : layout.mine.handName.y
+      )
+    }
+    expect(layout.mine.handName.y + layout.mine.handName.height).toBeLessThan(
+      layout.mine.open.y - layout.mine.open.size * 0.16
+    )
+  }
+})
