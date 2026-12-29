@@ -19,8 +19,8 @@ const GONE = 4e3
 const QUIET = 10e3 // a phone says hello every few seconds; one that has been silent this long isn't there
 
 const rng: E.Rng = n => {
-  const limit = Math.floor(2 ** 32 / n) * n,
-    box = new Uint32Array(1)
+  const limit = Math.floor(2 ** 32 / n) * n
+  const box = new Uint32Array(1)
   do crypto.getRandomValues(box)
   while (box[0] >= limit)
   return box[0] % n
@@ -62,12 +62,12 @@ class Room {
   save = Promise.resolve()
   store() {
     if (!this.file) return
-    const file = this.file,
-      body = JSON.stringify({
-        t: this.t,
-        owners: this.owners,
-        before: this.before
-      })
+    const file = this.file
+    const body = JSON.stringify({
+      t: this.t,
+      owners: this.owners,
+      before: this.before
+    })
     // Write beside it, then swap, so a crash can never leave half a file.
     this.save = this.save
       .then(async () => {
@@ -98,17 +98,17 @@ class Room {
     const { t } = this
     if (E.playing(t)) return t.dealer
     const at = Math.max(
-        0,
-        t.players.findIndex(p => p.id === t.dealer)
-      ),
-      around = [...t.players.slice(at), ...t.players.slice(0, at)]
+      0,
+      t.players.findIndex(p => p.id === t.dealer)
+    )
+    const around = [...t.players.slice(at), ...t.players.slice(0, at)]
     return (around.find(this.here) ?? around[0])?.id ?? null
   }
   // One press starts the next hand for everybody, as long as at least two can take part. On the practice table it's always yours, so
   // you can look at the cards as long as you like.
   mayDeal(me: string | null) {
-    const { t } = this,
-      h = t.hand
+    const { t } = this
+    const h = t.hand
     // During a hand the same person deals every card, even after folding. If their phone is gone, anyone playing can.
     if (E.playing(t))
       return (
@@ -124,8 +124,8 @@ class Room {
     )
   }
   deal() {
-    const { t } = this,
-      by = this.keeper()
+    const { t } = this
+    const by = this.keeper()
     if (E.playing(t)) E.nextCard(t)
     else {
       this.freshNight()
@@ -192,8 +192,8 @@ class Room {
   // Chips someone has picked up but not bet yet, and cards they've lifted to look at. Everyone sees both at a
   // real table. Which cards are lifted is told by place, never what they are.
   hold(from: Socket, x: unknown) {
-    const me = this.owners[from.data.token],
-      o = me && E.options(this.t, me)
+    const me = this.owners[from.data.token]
+    const o = me && E.options(this.t, me)
     if (!o || !o.max || !chips(x)) return
     const { has } = E.player(this.t, me)
     if (x.every((n, i) => n <= has[i])) this.tell({ held: { id: me, x } }, from)
@@ -216,12 +216,12 @@ class Room {
     >,
     from?: Socket
   ) {
-    const { no, n } = this.t.hand!,
-      body = JSON.stringify(
-        Object.fromEntries(
-          Object.entries(m).map(([k, v]) => [k, { ...v, no, n }])
-        )
+    const { no, n } = this.t.hand!
+    const body = JSON.stringify(
+      Object.fromEntries(
+        Object.entries(m).map(([k, v]) => [k, { ...v, no, n }])
       )
+    )
     for (const s of this.sockets) if (s !== from) s.send(body)
   }
   // Call after any change to the table.
@@ -237,8 +237,8 @@ class Room {
   bots() {
     clearTimeout(this.timer!)
     if (!this.sockets.size) return
-    const { t } = this,
-      h = t.hand
+    const { t } = this
+    const h = t.hand
     // If it didn't work out, nothing has changed, so there's nothing to tell anyone and nothing to try again.
     const go = (f: () => void) => {
       try {
@@ -259,9 +259,9 @@ class Room {
         soon(h.street ? (h.faceUp ? 3200 : 1900) : 1600, () => E.nextCard(t))
       return
     }
-    const ids = this.waitingOn().filter(this.isBot),
-      who = ids[0],
-      at = `${h.no} ${h.n}`
+    const ids = this.waitingOn().filter(this.isBot)
+    const who = ids[0]
+    const at = `${h.no} ${h.n}`
     // Everybody chooses at once. Each bot does it in its own time and waits for nobody, but first the cards have to land.
     if (!h.street) {
       for (const id of ids) {
@@ -285,8 +285,8 @@ class Room {
         move: decide(E.view(t, who, this.online), who, STYLES[+who[1]], rng)
       }
     // Short of small chips? Then it changes one first, as a move of its own that everyone can see.
-    const { move, change } = carry(t, who, this.mind.move),
-      o = E.options(t, who)!
+    const { move, change } = carry(t, who, this.mind.move)
+    const o = E.options(t, who)!
     if (change) return soon(1300, () => E.swap(t, who, change.k, change.who))
     const act1 = () => {
       try {
@@ -315,10 +315,10 @@ class Room {
   since = 0 // when the last card came or the last person decided
   // Does what somebody decided and notes it down, with what there was to decide about.
   decided(id: string, f: () => void, gone?: boolean) {
-    const h = this.t.hand,
-      s = h?.seats.find(s => s.id === id),
-      had = E.player(this.t, id).chips,
-      now = Date.now()
+    const h = this.t.hand
+    const s = h?.seats.find(s => s.id === id)
+    const had = E.player(this.t, id).chips
+    const now = Date.now()
     const was = h &&
       s && {
         street: h.street,
@@ -329,13 +329,13 @@ class Room {
       }
     f()
     if (!was || !this.rec) return
-    const { n, ...then } = was,
-      did = h!.n > n ? h!.did! : null,
-      paid = did ? E.worth(did.c) - E.worth(did.back) : 0
+    const { n, ...then } = was
+    const did = h.n > n ? h.did! : null
+    const paid = did ? E.worth(did.c) - E.worth(did.back) : 0
     this.rec.moves.push({
       id,
-      k: did?.k ?? (s!.folded ? 'fold' : 'pick'),
-      ...(did || s!.folded ? {} : { cards: s!.pick!.map(cardName) }),
+      k: did?.k ?? (s.folded ? 'fold' : 'pick'),
+      ...(did || s.folded ? {} : { cards: s.pick!.map(cardName) }),
       ...then,
       paid,
       bet: did?.bet,
@@ -346,9 +346,9 @@ class Room {
     if (did) this.since = now
   }
   record() {
-    const { rec } = this,
-      h = this.t.hand,
-      o = h?.over
+    const { rec } = this
+    const h = this.t.hand
+    const o = h?.over
     if (!rec || h?.no !== rec.no) return
     this.rec = null
     const seats = rec.seats.map((x, i) => {
@@ -391,12 +391,11 @@ const chips = (x: unknown): x is E.Chips =>
   x.length === 3 &&
   x.every(n => Number.isInteger(n) && n >= 0)
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- whatever a phone says; handle() looks at it before it uses it
 type Msg = Record<string, any>
 function handle(room: Room, s: Socket, m: Msg) {
-  const { t } = room,
-    token = s.data.token,
-    me = room.owners[token]
+  const { t } = room
+  const token = s.data.token
+  const me = room.owners[token]
   const seated = me && t.players.some(p => p.id === me)
   room.used = Date.now()
   if (m.t === 'sit' && !seated) {
@@ -512,8 +511,8 @@ async function thePage(host: string) {
 }
 
 const connect = upgradeWebSocket(c => {
-  const room: Room = c.get('room'),
-    token = c.req.query('me')!
+  const room = c.get('room') as Room
+  const token = c.req.query('me')!
   let s: Socket
   return {
     onOpen(_, ws) {
@@ -522,10 +521,10 @@ const connect = upgradeWebSocket(c => {
       room.sockets.add(s)
       room.changed(false)
     },
-    onMessage({ data: raw }) {
+    onMessage({ data }) {
       s.data.at = Date.now()
       try {
-        const m = JSON.parse(String(raw))
+        const m = JSON.parse(data as string) as Msg
         if (m.t === 'hi') return s.send('{"hi":1}')
         if (m.t === 'hold') return room.hold(s, m.x)
         if (m.t === 'look') return room.look(s, m.i)
@@ -562,8 +561,8 @@ app.get(
   '/ws/:key/:sub?',
   async (c, next) => {
     if (!family || c.req.param('key') !== KEY) return c.notFound()
-    const from = c.req.header('origin'),
-      token = c.req.query('me') ?? ''
+    const from = c.req.header('origin')
+    const token = c.req.query('me') ?? ''
     if (from && URL.parse(from)?.host !== c.req.header('host'))
       return c.text('no', 403)
     if (!/^[0-9a-f]{32}$/.test(token)) return c.text('no', 400)
@@ -584,8 +583,8 @@ app.notFound(c => c.html(door, c.req.path === '/' ? 200 : 404, headers))
 
 // A phone that goes without a word never closes its connection. So all of them are asked twice a minute, and one that hasn't answered
 // by the next time is closed from here.
-const sockets = new WebSocketServer({ noServer: true, maxPayload: 2048 }),
-  silent = new WeakSet<object>()
+const sockets = new WebSocketServer({ noServer: true, maxPayload: 2048 })
+const silent = new WeakSet<object>()
 sockets.on('connection', ws => {
   ws.on('pong', () => silent.delete(ws))
 })
@@ -609,7 +608,6 @@ serve(
   at => console.log(`table is open on port ${at.port}`)
 )
 setInterval(() => family?.roll(), 3000)
-process.on('SIGTERM', async () => {
-  await family?.save
-  process.exit(0)
+process.on('SIGTERM', () => {
+  void Promise.resolve(family?.save).then(() => process.exit(0))
 })

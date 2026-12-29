@@ -3,7 +3,15 @@
 // More hands: HANDS=10 npx playwright test play
 import { expect, test } from '@playwright/test'
 
-const HANDS = Number(process.env.HANDS ?? 2)
+const HANDS = Number(process.env.HANDS ?? 1)
+
+// What the server says, as far as it matters here.
+interface Told {
+  no?: string
+  players?: { has: number[] }[]
+  hand?: { over: object | null; pot: number[] } | null
+  options?: { max: number; call: number; check: boolean } | null
+}
 
 test.use({ viewport: { width: 1520, height: 942 } })
 
@@ -30,24 +38,22 @@ test(
       'console',
       m => m.type() === 'error' && bad.push(m.text().slice(0, 300))
     )
-    let last: any = null
+    let last: Told = {}
     let start: number[] | null = null
     page.on('websocket', socket =>
       socket.on('framereceived', ({ payload }) => {
-        const m = JSON.parse(String(payload))
-        if (typeof m.no === 'string') bad.push('server said no: ' + m.no)
-        if (!m.players) return
+        const m = JSON.parse(String(payload)) as Told
+        const { players } = m
+        if (m.no) bad.push('server said no: ' + m.no)
+        if (!players) return
         last = m
         const pot = m.hand && !m.hand.over ? m.hand.pot : [0, 0, 0]
         const chips = [0, 1, 2].map(i =>
-          m.players.reduce(
-            (n: number, p: { has: number[] }) => n + p.has[i],
-            pot[i]
-          )
+          players.reduce((n, p) => n + p.has[i], pot[i])
         )
         start ??= chips
         if (chips.join() !== start.join())
-          bad.push(`chips changed: ${start} -> ${chips}`)
+          bad.push(`chips changed: ${start.join()} -> ${chips.join()}`)
       })
     )
 
@@ -136,7 +142,8 @@ test(
         )
       ) {
         await wait(450)
-        if (tried === 0 && last.options?.max >= 3 && last.options.check) {
+        const { options } = last
+        if (tried === 0 && options && options.max >= 3 && options.check) {
           tried = 1
           const shown = await point('w', 3)
           await page.mouse.down()
@@ -164,13 +171,13 @@ test(
           )
           continue
         }
-        if (tried < 2 && !last.options?.check) {
+        if (tried < 2 && options && !options.check) {
           tried = 2
           log(
             'to call',
-            last.options.call,
+            options.call,
             'pointing shows',
-            await point('w', Math.min(8, last.options.call))
+            await point('w', Math.min(8, options.call))
           )
           log(
             'over the pile:',

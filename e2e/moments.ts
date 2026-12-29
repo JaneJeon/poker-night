@@ -19,8 +19,8 @@ const keep = (
   ask: string,
   extra: Record<string, unknown> = {}
 ) => {
-  const v: any = structuredClone(E.view(t, 'me', on)),
-    h = t.hand
+  const v = structuredClone(E.view(t, 'me', on))
+  const h = t.hand
   out.push({
     name,
     ask,
@@ -43,7 +43,7 @@ const fresh = (who = ['me', 'mom', 'dad', 'sis']) => {
 }
 const run = (seed: number, dealer = 'dad') => {
   t.dealer = dealer
-  ;(E.deal as any)(
+  E.deal(
     t,
     rng(seed),
     0,
@@ -55,8 +55,8 @@ const show = (but: string[] = []) => {
   for (const s of t.hand!.seats)
     if (!but.includes(s.id) && !s.pick) E.pick(t, s.id, s.down.slice(0, 2))
 }
-const act = (m: E.Move) => E.act(t, t.hand!.seats[t.hand!.turn].id, m),
-  turn = () => t.hand!.seats[t.hand!.turn]?.id
+const act = (m: E.Move) => E.act(t, t.hand!.seats[t.hand!.turn].id, m)
+const turn = () => t.hand!.seats[t.hand!.turn]?.id
 const until = (
   id: string,
   m: (o: E.Options) => E.Move = o => (o.check ? { k: 'check' } : { k: 'call' })
@@ -138,8 +138,8 @@ until('me')
 keep('You deal and it’s your turn', 'Check or bet.')
 fresh()
 {
-  const p = E.player(t, 'me'),
-    q = E.player(t, 'sis')
+  const p = E.player(t, 'me')
+  const q = E.player(t, 'sis')
   q.has = E.plus(q.has, [0, 0, 20])
   p.has = E.plus(p.has, [0, 0, 20], -1)
   p.has = E.plus(p.has, [0, 2, 0])
@@ -148,8 +148,8 @@ fresh()
 }
 run(s1)
 {
-  const p = E.player(t, 'me'),
-    q = E.player(t, 'sis')
+  const p = E.player(t, 'me')
+  const q = E.player(t, 'sis')
   q.has = E.plus(q.has, [0, 0, p.has[2]])
   p.has = E.plus(p.has, [0, 0, p.has[2]], -1)
   for (const x of [p, q]) x.chips = E.worth(x.has)
@@ -177,8 +177,8 @@ finish()
 keep('Three are out of chips', 'One person has everything.')
 fresh()
 {
-  const p = E.player(t, 'sis'),
-    q = E.player(t, 'dad')
+  const p = E.player(t, 'sis')
+  const q = E.player(t, 'dad')
   q.has = E.plus(q.has, p.has)
   p.has = [0, 0, 0]
   for (const x of [p, q]) x.chips = E.worth(x.has)
@@ -201,9 +201,9 @@ E.nextCard(t)
 while (turn()) act({ k: 'check' })
 E.nextCard(t)
 {
-  const p = E.player(t, 'me'),
-    q = E.player(t, 'sis'),
-    w: E.Chips = [0, 0, p.has[2] - 3]
+  const p = E.player(t, 'me')
+  const q = E.player(t, 'sis')
+  const w: E.Chips = [0, 0, p.has[2] - 3]
   q.has = E.plus(q.has, w)
   p.has = E.plus(p.has, w, -1)
   for (const x of [p, q]) x.chips = E.worth(x.has)
@@ -219,8 +219,8 @@ t.players[1].name = '할아버지할머니'
 t.players[2].name = 'Grandma Soonja'
 t.players[3].name = 'Maximiliana'
 {
-  const [p, q] = [E.player(t, 'dad'), E.player(t, 'mom')],
-    w: E.Chips = [3, 7, 8]
+  const [p, q] = [E.player(t, 'dad'), E.player(t, 'mom')]
+  const w: E.Chips = [3, 7, 8]
   p.has = E.plus(p.has, w)
   q.has = E.plus(q.has, w, -1)
   for (const x of [p, q]) x.chips = E.worth(x.has)

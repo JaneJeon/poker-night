@@ -24,9 +24,9 @@ export const plus = (a: Chips, b: Chips, k = 1): Chips => [
 ]
 // Counts out an exact amount from the chips someone has, biggest first. Null when they'd need change for it.
 export function exact(has: Chips, n: number, black = true): Chips | null {
-  const k = black ? Math.min(has[0], Math.floor(n / 50)) : 0,
-    r = Math.min(has[1], Math.floor((n - k * 50) / 10)),
-    w = n - k * 50 - r * 10
+  const k = black ? Math.min(has[0], Math.floor(n / 50)) : 0
+  const r = Math.min(has[1], Math.floor((n - k * 50) / 10))
+  const w = n - k * 50 - r * 10
   return w <= has[2] ? [k, r, w] : null
 }
 // What is worth the same. The first two break a chip up, the last two put chips together.
@@ -157,21 +157,21 @@ const must = (ok: unknown, why: string) => {
 
 // ---------------------------------------------------------------- hand ranking
 
-const HIGH = 0,
-  PAIR = 1,
-  TWO = 2,
-  TRIPS = 3,
-  STRAIGHT = 4,
-  FLUSH = 5,
-  FULL = 6,
-  QUADS = 7,
-  SFLUSH = 8
+const HIGH = 0
+const PAIR = 1
+const TWO = 2
+const TRIPS = 3
+const STRAIGHT = 4
+const FLUSH = 5
+const FULL = 6
+const QUADS = 7
+const SFLUSH = 8
 
 // Ranks 1 to 5 cards. Straights and flushes need all five. The score is one comparable number:
 // category, then up to five ranks, then the suit of the leading card. Suits decide only when
 // everything else is equal, so no two hands ever tie. A-2-3-4-5 is the lowest straight.
 export function rank(cards: number[]): Best {
-  const count = new Array(13).fill(0)
+  const count = new Array<number>(13).fill(0)
   for (const c of cards) count[c >> 2]++
   const ranks: number[] = []
   for (let n = 4; n > 0; n--)
@@ -189,8 +189,8 @@ export function rank(cards: number[]): Best {
             ? TWO
             : PAIR
           : HIGH
-  let run: Best['run'] = '',
-    digits = ranks
+  let run: Best['run'] = ''
+  let digits = ranks
   if (ranks.length === 5) {
     const wheel = ranks[0] === 12 && ranks[1] === 3
     const straight = wheel || ranks[0] - ranks[4] === 4
@@ -281,11 +281,11 @@ const small = (c: Chips) => c[1] * 10 + c[2]
 // A starting stack out of the case. If the table has run short of small chips (somebody left with nearly everything), it's the same
 // amount with fewer blacks in it, so that everybody can go on changing.
 export function sit(t: Table, id: string, name: string) {
-  const n = t.players.length,
-    b = Math.max(
-      0,
-      Math.min(CASE[0], Math.ceil((n * small(CASE) - small(total(t))) / 50))
-    )
+  const n = t.players.length
+  const b = Math.max(
+    0,
+    Math.min(CASE[0], Math.ceil((n * small(CASE) - small(total(t))) / 50))
+  )
   must(n < MAX_PLAYERS, 'full')
   t.players.push({
     id,
@@ -301,9 +301,9 @@ export function sit(t: Table, id: string, name: string) {
 // ones are needed here.
 export function leave(t: Table, id: string) {
   must(!playing(t) || !t.hand!.seats.some(s => s.id === id), 'busy')
-  const p = player(t, id),
-    at = t.players.indexOf(p),
-    others = places(t).filter(q => q !== id)
+  const p = player(t, id)
+  const at = t.players.indexOf(p)
+  const others = places(t).filter(q => q !== id)
   for (const q of others)
     for (let c; lies(t, q)[0] && (c = gives(p.has, 0));)
       trade(t, id, q, c, [1, 0, 0])
@@ -317,9 +317,10 @@ export function leave(t: Table, id: string) {
 // Whoever has no chips left can only be given some by somebody else, and the score remembers. Not by somebody who is still in a hand:
 // what they have on the table is what they play for.
 export function lend(t: Table, from: string, to: string, c: Chips) {
-  const a = player(t, from),
-    b = player(t, to),
-    busy = (id: string) => playing(t) && live(t.hand!).some(s => s.id === id)
+  const a = player(t, from)
+  const b = player(t, to)
+  const busy = (id: string) =>
+    playing(t) && live(t.hand!).some(s => s.id === id)
   must(from !== to && !b.chips && !busy(from) && !busy(to), 'busy')
   must(theirs(a.has, c) && worth(c) > 0 && worth(c) < a.chips, 'bad')
   give(a, c, -1)
@@ -387,16 +388,16 @@ export interface Change {
 } // which of SWAPS, with whom ('pot' or a player), what goes over and what comes back
 // What comes out of these chips for swap k. For a black that's five reds, or the reds there are and the rest in whites.
 function gives(from: Chips, k: number): Chips | null {
-  const r = Math.min(5, from[1]),
-    b: Chips = k ? SWAPS[k][1] : [0, r, 50 - r * 10]
+  const r = Math.min(5, from[1])
+  const b: Chips = k ? SWAPS[k][1] : [0, r, 50 - r * 10]
   return theirs(from, b) ? b : null
 }
 // In round 1 no black goes into the pile, so there a person has to change it. Only if nobody at the table can, it may.
 const barred = (t: Table, id: string) =>
   t.hand!.street < 2 && t.players.some(q => q.id !== id && gives(q.has, 0))
 function offer(t: Table, id: string, k: number, who: string): Change | null {
-  const [give] = SWAPS[k],
-    pile = who === 'pot'
+  const [give] = SWAPS[k]
+  const pile = who === 'pot'
   if (who === id || !theirs(player(t, id).has, give) || (pile && !playing(t)))
     return null
   if (pile && !k && barred(t, id)) return null
@@ -405,9 +406,9 @@ function offer(t: Table, id: string, k: number, who: string): Change | null {
 }
 // Who would change it: the pile if it can, else whoever has the most of what's needed, and whoever is just thinking about a bet last.
 export function changer(t: Table, id: string, k: number): Change | null {
-  const i = [1, 2, 1, 0][k],
-    busy = (q: Player) =>
-      +(playing(t) && t.hand!.seats[t.hand!.turn]?.id === q.id)
+  const i = [1, 2, 1, 0][k]
+  const busy = (q: Player) =>
+    +(playing(t) && t.hand!.seats[t.hand!.turn]?.id === q.id)
   const people = [...t.players]
     .sort((a, b) => busy(a) - busy(b) || b.has[i] - a.has[i])
     .map(p => p.id)
@@ -466,15 +467,15 @@ function puts(
   black: boolean
 ): Pay | null {
   if (!theirs(has, c) || (!black && c[0])) return null
-  const over = worth(c) - n,
-    back =
-      over < 0 || over >= (c[2] ? 1 : c[1] ? 10 : 50) ? null : exact(pot, over)
+  const over = worth(c) - n
+  const back =
+    over < 0 || over >= (c[2] ? 1 : c[1] ? 10 : 50) ? null : exact(pot, over)
   return back && { c, back }
 }
 // Which chip has to be broken before n can be counted out of these: a red if one is to spare and only whites are missing, else a black.
 function breaks(has: Chips, n: number, black: boolean) {
-  const rest = n - (black ? Math.min(has[0], Math.floor(n / 50)) * 50 : 0),
-    r = Math.min(has[1], Math.floor(rest / 10))
+  const rest = n - (black ? Math.min(has[0], Math.floor(n / 50)) * 50 : 0)
+  const r = Math.min(has[1], Math.floor(rest / 10))
   return rest - r * 10 < 10 && has[1] > r ? 1 : 0
 }
 // One change at a time. After it, ask again: it may take a black for reds first, and then a red for whites.
@@ -496,12 +497,12 @@ export interface Owes {
   change: Change | null
 }
 export function owes(t: Table, id: string): Owes | null {
-  const h = t.hand!,
-    p = t.players.find(p => p.id === id),
-    s = playing(t) ? h.seats.find(s => s.id === id) : null
+  const h = t.hand!
+  const p = t.players.find(p => p.id === id)
+  const s = playing(t) ? h.seats.find(s => s.id === id) : null
   if (!p?.chips || !s || s.folded || h.high <= s.bet) return null
-  const n = Math.min(h.high - s.bet, p.chips),
-    black = h.street > 1
+  const n = Math.min(h.high - s.bet, p.chips)
+  const black = h.street > 1
   let pay = pays(p.has, n, h.pot, black)
   if (!black && n > small(p.has) && !barred(t, id))
     for (let b = 1; !pay && b <= p.has[0]; b++)
@@ -525,22 +526,22 @@ function count(
   swaps: Over['swaps'] = []
 ): Chips {
   for (;;) {
-    const h = t.hand!,
-      c = exact(h.pot, n)
+    const h = t.hand!
+    const c = exact(h.pot, n)
     if (c) {
       h.pot = plus(h.pot, c, -1)
       give(player(t, id), c)
       return c
     }
-    const k = breaks(h.pot, n, true),
-      i = k + 1,
-      q = [
-        player(t, id),
-        ...[...t.players].sort((a, b) => b.has[i] - a.has[i])
-      ].find(q => gives(q.has, k))
+    const k = breaks(h.pot, n, true)
+    const i = k + 1
+    const q = [
+      player(t, id),
+      ...[...t.players].sort((a, b) => b.has[i] - a.has[i])
+    ].find(q => gives(q.has, k))
     if (!q) throw new Error('these chips cannot be counted out')
-    const get = SWAPS[k][0],
-      put = gives(q.has, k)!
+    const get = SWAPS[k][0]
+    const put = gives(q.has, k)!
     trade(t, q.id, 'pot', put, get)
     swaps.push({ who: q.id, give: put, get })
   }
@@ -556,8 +557,8 @@ export function deal(
   who = t.players.filter(p => !p.away).map(p => p.id)
 ) {
   must(!playing(t), 'busy')
-  const inn = t.players.filter(p => p.chips && who.includes(p.id)),
-    changed: Hand['changed'] = []
+  const inn = t.players.filter(p => p.chips && who.includes(p.id))
+  const changed: Hand['changed'] = []
   must(inn.length >= 2, 'few')
   // The last winner deals. If they left or are out of chips, it passes clockwise.
   let from = t.players.findIndex(p => p.id === by)
@@ -646,8 +647,8 @@ export function nextCard(t: Table) {
 // Whoever shows the best face-up cards, suits included. Pairs, trips and quads count; straights
 // and flushes can't, because nobody ever has five cards face up.
 function leader(h: Hand) {
-  let at = -1,
-    top = -1
+  let at = -1
+  let top = -1
   h.seats.forEach((s, i) => {
     if (s.folded) return
     const { score } = rank(s.up)
@@ -694,8 +695,8 @@ function done(t: Table, h: Hand) {
 function after(t: Table, h: Hand) {
   const n = h.seats.length
   for (let i = 1; i <= n; i++) {
-    const at = (h.turn + i) % n,
-      s = h.seats[at]
+    const at = (h.turn + i) % n
+    const s = h.seats[at]
     if (!s.folded && chipsOf(t, s) > 0 && (!s.acted || s.bet < h.high))
       return at
   }
@@ -717,9 +718,9 @@ export function options(t: Table, id: string): Options | null {
   const h = t.hand
   if (!h || h.over || h.due || h.street === 0 || h.seats[h.turn]?.id !== id)
     return null
-  const s = h.seats[h.turn],
-    chips = chipsOf(t, s),
-    all = s.bet + chips
+  const s = h.seats[h.turn]
+  const chips = chipsOf(t, s)
+  const all = s.bet + chips
   let max = all
   if (h.high === 0 && h.street === 1) max = Math.min(max, OPEN_CAP)
   // Nothing to gain from betting more than anyone still in could match.
@@ -753,12 +754,12 @@ export function options(t: Table, id: string): Options | null {
 export function act(t: Table, id: string, m: Move) {
   const o = options(t, id)
   must(o, 'notyou')
-  const h = t.hand!,
-    s = h.seats[h.turn],
-    { has } = player(t, id),
-    black = h.street > 1
-  let c: Chips = NONE,
-    back: Chips = NONE
+  const h = t.hand!
+  const s = h.seats[h.turn]
+  const { has } = player(t, id)
+  const black = h.street > 1
+  let c: Chips = NONE
+  let back: Chips = NONE
   if (m.k === 'fold') {
     s.folded = true
     s.last = { k: 'fold', n: 0, allin: false }
@@ -768,8 +769,8 @@ export function act(t: Table, id: string, m: Move) {
   } else if (m.k === 'call') {
     must(!o!.check, 'bad')
     // Their own choice of chips, or whatever does it. Too big a chip is fine if the pile has the change.
-    const w = owes(t, id)!,
-      p = m.c ? puts(has, m.c, w.n, h.pot, black || m.c[0] === w.c?.[0]) : w
+    const w = owes(t, id)!
+    const p = m.c ? puts(has, m.c, w.n, h.pot, black || m.c[0] === w.c?.[0]) : w
     must(p?.c, m.c ? 'bad' : 'change')
     c = p!.c!
     back = p!.back
@@ -780,9 +781,9 @@ export function act(t: Table, id: string, m: Move) {
       Number.isInteger(m.to) && o!.max > 0 && m.to >= o!.min && m.to <= o!.max,
       'size'
     )
-    const opening = h.high === 0,
-      n = m.to - s.bet,
-      own = m.c ?? exact(has, n, black)
+    const opening = h.high === 0
+    const n = m.to - s.bet
+    const own = m.c ?? exact(has, n, black)
     must(own, 'change')
     must(theirs(has, own!) && worth(own!) === n && (black || !own![0]), 'bad')
     pay(t, s, (c = own!))
@@ -858,12 +859,12 @@ export function split(
 function finish(t: Table, h: Hand, showdown: boolean) {
   h.turn = -1
   // Chips nobody matched go straight back.
-  const byPaid = [...h.seats].sort((a, b) => b.paid - a.paid),
-    swaps: Over['swaps'] = []
+  const byPaid = [...h.seats].sort((a, b) => b.paid - a.paid)
+  const swaps: Over['swaps'] = []
   let back: Over['back'] = null
   if (byPaid[0].paid > byPaid[1].paid && !byPaid[0].folded) {
-    const { id } = byPaid[0],
-      n = byPaid[0].paid - byPaid[1].paid
+    const { id } = byPaid[0]
+    const n = byPaid[0].paid - byPaid[1].paid
     byPaid[0].paid -= n
     back = { id, n, c: count(t, id, n, swaps) }
   }
@@ -880,14 +881,15 @@ function finish(t: Table, h: Hand, showdown: boolean) {
       ? p.who.reduce((a, b) => (found[b].score > found[a].score ? b : a))
       : p.who[0]
   }))
-  const gain: Record<string, number> = {},
-    got: Over['got'] = {}
+  const gain: Record<string, number> = {}
+  const got: Over['got'] = {}
   for (const p of pots) {
     gain[p.win] = (gain[p.win] ?? 0) + p.n
     got[p.win] = plus(got[p.win] ?? NONE, count(t, p.win, p.n, swaps))
   }
-  const top = pots[0],
-    same = (id: string) => found[id].score >> 2 === found[top.win].score >> 2
+  const top = pots[0]
+  const same = (id: string) =>
+    found[id].score >> 2 === found[top.win].score >> 2
   const bySuit = showdown && top.who.some(id => id !== top.win && same(id))
   h.over = {
     win: top.win,
@@ -912,8 +914,8 @@ export function view(
   me: string | null,
   online: (id: string) => boolean
 ) {
-  const h = t.hand,
-    rich = t.players.filter(p => p.chips)
+  const h = t.hand
+  const rich = t.players.filter(p => p.chips)
   return {
     v: t.v,
     news: t.news,
@@ -988,10 +990,10 @@ function mineSoFar(t: Table, me: string | null) {
 // dealt out anew.
 export function renew(t: Table) {
   if (t.shape === 2) return
-  const h = t.hand,
-    n = t.players.length,
-    open = playing(t),
-    old = t as Table & { in?: string[]; open?: boolean }
+  const h = t.hand
+  const n = t.players.length
+  const open = playing(t)
+  const old = t as Table & { in?: string[]; open?: boolean }
   const owed = (id: string) =>
     open
       ? (h!.seats.find(s => s.id === id)?.paid ?? 0)
@@ -1015,17 +1017,17 @@ export function renew(t: Table) {
 }
 // Hands out these amounts from as many cases as it takes.
 export function share(amounts: number[]): Chips[] {
-  const sum = amounts.reduce((a, b) => a + b, 0),
-    n = Math.max(amounts.length, Math.floor(sum / STACK)),
-    k = Math.max(0, Math.floor((sum - n * small(CASE)) / 50))
-  const left = sum - k * 50,
-    w = Math.min(left, n * CASE[2] + (left % 10))
+  const sum = amounts.reduce((a, b) => a + b, 0)
+  const n = Math.max(amounts.length, Math.floor(sum / STACK))
+  const k = Math.max(0, Math.floor((sum - n * small(CASE)) / 50))
+  const left = sum - k * 50
+  const w = Math.min(left, n * CASE[2] + (left % 10))
   let pool: Chips = [k, (left - w) / 10, w]
-  const out = amounts.map((): Chips => [...NONE]),
-    to = (i: number, c: Chips) => {
-      pool = plus(pool, c, -1)
-      out[i] = plus(out[i], c)
-    }
+  const out = amounts.map((): Chips => [...NONE])
+  const to = (i: number, c: Chips) => {
+    pool = plus(pool, c, -1)
+    out[i] = plus(out[i], c)
+  }
   // First what can only be paid in small chips, then the rest in fifties, small chips first, round the table.
   amounts.forEach((a, i) => to(i, [0, 0, a % 10]))
   amounts.forEach((a, i) => {
