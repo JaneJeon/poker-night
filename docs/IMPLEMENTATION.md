@@ -128,7 +128,6 @@ Every run of the checks starts by looking up whether exactly these files have pa
 - **The client is one function sent to the browser as text.** `src/page.ts` turns `client` into a string. It cannot import anything or use anything defined outside itself. interact.js is put into the page separately and is there as a global.
 - **Test what ships, not only the source.** The room tests start the built server from `dist/`.
 - **The client carries a copy of a little chip arithmetic** (`exact`, `worth`, `SWAPS`) because it cannot import the engine. Keep the two the same.
-- **The stills hide your hand of four.** In `test/moments.mjs` pictures, the four cards you choose from sit mostly below the edge, because they rise when a pointer is near. That is the still, not a bug.
 - **Two engines.** Run the drag test in Firefox and WebKit. Every browser on an iPhone is WebKit, and it has laid things out differently from Chrome more than once.
 - **A mix is `[black, red, white]`**, and black is 50, not 100.
 - **`data-k` is identity.** `morph` matches elements by it. Change a key and the element is rebuilt, and whatever was moving jumps.

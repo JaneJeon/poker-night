@@ -168,7 +168,7 @@ h2{font-weight:600}.n{font-size:var(--num);font-weight:600;color:var(--soft)}.pu
 /* a very big heap is no wider than its place either */
 .rival .won .heap{--w:calc(var(--wr)*.75)}
 .rival .won.big .heap{--w:calc(var(--wr)*.55)}
-.rival .won .long{font-size:calc(var(--f)*.8)}
+.rival .won .word.long{font-size:calc(var(--f)*.78)}
 /* the words may come up to the cards, so that they stay clear of the deck */
 .rival .won .word{margin-right:-9px}
 /* seven open cards are wider than any hand in play, and nobody bets any more then: they take a little of the bet's place */
