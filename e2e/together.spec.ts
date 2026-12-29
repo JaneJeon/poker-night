@@ -5,7 +5,6 @@ import { once } from 'node:events'
 import {
   expect,
   firefox,
-  test as base,
   type Browser,
   type BrowserContextOptions,
   type Page
@@ -20,6 +19,7 @@ import {
   replacementTiming,
   checkReplacements
 } from './replacement.ts'
+import { pressNewRoom, test as base } from './room-creation.ts'
 
 const PHONE: BrowserContextOptions = {
   viewport: { width: 402, height: 681 },
@@ -68,7 +68,7 @@ async function sitDown(page: Page, name: string) {
 async function makeRoom(page: Page, home = '/') {
   await page.goto(home)
   await expect(page.locator('.ways button')).toHaveCount(2) // it knows no room yet
-  await page.locator('[data-do=fresh]').click()
+  await pressNewRoom(page, page.locator('[data-do=fresh]'))
   await sitDown(page, '엄마')
   expect(page.url()).toMatch(/\/t\/[\w-]{22}$/)
   return page.url()
@@ -208,7 +208,7 @@ test.describe('two people', { tag: '@phone' }, () => {
     await bothSit(page, laptop)
     await page.goBack()
     await expect(table(laptop)).toContainText('Away')
-    await page.locator('[data-do=fresh]').click()
+    await pressNewRoom(page, page.locator('[data-do=fresh]'))
     await expect(mySeat(page)).toBeVisible() // the name is known by now
     await page.goBack()
     await expect(table(page)).toContainText('만들어 둔 방')
