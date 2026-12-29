@@ -113,7 +113,7 @@ h2{font-weight:600}.n{font-size:var(--f);font-weight:500;color:var(--soft)}.purs
 /* the room before you sit down: your side of the table is where you say who you are */
 .outside:not(.door){grid-template-rows:minmax(0,3fr) auto minmax(0,3.2fr) auto}.outside.full:not(.door){grid-template-rows:minmax(0,4fr) auto auto auto}
 .seat{display:flex;flex-direction:column;justify-content:center;gap:10px;font-size:19px;font-weight:600}.seat form{width:100%}.seat .go,.ways .go,.ways .no,.seat .no{flex:none;min-height:58px;font-size:21px;padding:8px 22px}.seat .picks .no{min-height:50px;font-size:19px;padding:4px 18px}.before{margin-top:8px;font-size:17px;font-weight:500;color:var(--soft)}
-.ways{display:grid;gap:12px;max-width:480px}.ways>*{text-wrap:balance;line-height:1.2}
+.ways{display:grid;gap:10px;max-width:480px}.ways>*{text-wrap:balance;line-height:1.15}.ways .go,.ways .no{min-height:52px;padding-block:4px}
 
 /* You: whose turn it is, what you're betting, your cards and your chips. */
 .me{display:grid;grid-template:48px minmax(0,1fr) auto/minmax(0,1fr);container-type:size;padding-block:4px 9px;--cw:min(100cqh*.714 - 102px,(100cqw - 14px)/4.08);--st:calc(var(--cw)*.44);--sm:calc(var(--cw)*.38);--gap:0px}
@@ -190,7 +190,7 @@ html[data-drag],html[data-drag] *{cursor:grabbing!important}html[data-drag=fold]
 .door{display:flex;flex-direction:column;overflow:auto}
 .case::before,.case::after{content:"";position:absolute;inset:0 auto 0 0;width:6px;background:linear-gradient(90deg,#8d939a,#f4f6f7 30%,#b7bcc1 60%,#6f757b)}.case::after{inset:0 0 0 auto}
 .case{position:relative;flex:none;background:radial-gradient(circle at 3px 4px,#ffffff17 .7px,#0000 1px) 0 0/11px 13px,radial-gradient(circle at 2px 9px,#ffffff0f .7px,#0000 1px) 0 0/17px 19px,radial-gradient(circle at 6px 2px,#ffffff14 .6px,#0000 .9px) 0 0/23px 7px,#0c0d0f;color:#fff;padding:20px 22px 0}
-.case svg.open{display:block;width:calc(100% + 44px);height:clamp(37vw,100dvh - 212px - var(--k)*70px,76.9vw);clip-path:inset(0 -20px -80px);margin:16px -22px -21.6vw;position:relative;z-index:1;overflow:visible;pointer-events:none}
+.case svg.open{display:block;width:calc(100% + 44px);height:clamp(37vw,100dvh - 206px - var(--k)*62px,76.9vw);clip-path:inset(0 -20px -80px);margin:16px -22px -21.6vw;position:relative;z-index:1;overflow:visible;pointer-events:none}
 h1{font-size:clamp(44px,13vw,72px);font-weight:400;line-height:1.02;letter-spacing:-.045em;margin-left:-.055em}
 .door .patch{padding:16px 22px;flex:none}.door .case+.form{padding-top:calc(21.6vw + 38px)}
 .form{display:flex;flex-direction:column;gap:10px;font-size:18px}.form:last-child{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
@@ -270,6 +270,8 @@ dialog{margin:auto}dialog.trade{position:fixed;inset:auto 20px 100px auto;margin
 .rival{column-gap:6px;padding-block:3px}.rival .lane{height:calc(19px + var(--rw)*1.28)}
 .pot{min-height:54px;gap:9px}.heap{--w:22px;height:38px}.status{font-size:20px}.small{font-size:14px}.me{grid-template-rows:40px minmax(0,1fr) auto;padding-block:2px 6px}.me,.me>*{--cw:min(100cqh*.714 - 84px,(100cqw - 12px)/4.08)}.say small{font-size:13.5px}.me>.deck{width:32px;right:11px}
 .purse{height:60px;gap:7px}.purse .n{font-size:20px}.purse .stock{gap:5px}.top .no{height:32px;font-size:15.5px}.keys{height:52px}.bar{padding:6px 10px calc(10px + env(safe-area-inset-bottom))}.go,.no{font-size:19px}h1{font-size:40px}.case{padding-top:12px}.case svg.open{margin-top:6px}}
+/* The keyboard is up, and in some browsers the page itself gets smaller then. Nothing matters but what you're typing. */
+@media (max-height:480px) and (max-width:560px){.outside:not(.door){display:flex;flex-direction:column;justify-content:center;overflow:auto}.outside :is(.rivals,.pot,.bar),.outside>.corner{display:none}.seat{gap:6px;padding-block:8px}.seat form{grid-template-columns:minmax(0,1fr) auto}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 `
 // The chip face, measured off the family's own chips and photos of the same type: six blocks at the rim that

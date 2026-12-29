@@ -570,7 +570,9 @@ export function client() {
   }
   // The title screen. What you most likely want comes first: the room you were in last.
   function title() {
-    const back = rooms().slice(0, 4).map(r => ['room', r.who.length ? T.backTo(r.who.map(esc)) : T.backAlone, r.key]), all = [...back, ['fresh', T.fresh, ''], ['solo', T.solo, '']]
+    // As many of the older rooms as there's room for, so that nothing lies below the edge.
+    const high = innerHeight - (innerWidth >= 800 && innerWidth > innerHeight ? 100 : 196 + innerWidth * 0.37) - (ui.err ? 34 : 0)
+    const back = rooms().slice(0, Math.max(1, Math.min(4, Math.floor(high / 62) - 2))).map(r => ['room', r.who.length ? T.backTo(r.who.map(esc)) : T.backAlone, r.key]), all = [...back, ['fresh', T.fresh, ''], ['solo', T.solo, '']]
     return `<main class="cloth door" style="--k:${all.length + (ui.err ? 0.5 : 0)}"><section class="case"><h1>${T.title}</h1><p class="langs">${tongues()}</p>${box0()}</section>
       <section class="patch form"><p class="err" role="alert">${T[({ gone: 'noRoom', many: 'many', full: 'many', net: 'noNet' } as Any)[ui.err]] ?? ''}</p><div class="ways">${all.map(([act, label, arg], i) => btn(act, label, i ? 'no' : 'go', arg)).join('')}</div></section></main>`
   }
@@ -1498,7 +1500,7 @@ export function client() {
   // The ring round whatever has the focus is only for people moving about with Tab.
   addEventListener('keydown', e => { if (e.key === 'Tab') doc.documentElement.classList.add('typing') }); addEventListener('pointerdown', () => doc.documentElement.classList.remove('typing'))
   doc.addEventListener('click', () => { const el = doc.activeElement as HTMLElement | null; if (el?.matches('button') && !doc.documentElement.classList.contains('typing')) el.blur() })
-  wide.addEventListener('change', () => { if (S) draw() })
+  wide.addEventListener('change', () => { if (S) draw() }); addEventListener('resize', () => { if (!S && !key && !solo) draw() })
   doc.addEventListener('contextmenu', e => { if ((e.target as HTMLElement).closest('.kept')) e.preventDefault() })
   doc.addEventListener('input', e => { ui.draft = (e.target as HTMLInputElement).value })
   // Somebody with the name of a person who isn't here is most likely that person, on another phone or in another browser.
