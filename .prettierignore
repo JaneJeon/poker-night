@@ -1,0 +1,10 @@
+coverage/
+dist/
+playwright-report/
+test-results/
+shots/
+art/
+
+# Until the client is split into modules (issue #16). Others are working in these two right now.
+src/client.ts
+src/style.css
