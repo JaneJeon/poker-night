@@ -118,7 +118,7 @@ Size, colour and tilt already mean something on a table (a smaller stack is fewe
 
 `bun build.ts` makes `dist/`, a folder that runs on its own. The host builds it from `master` after every push (`Dockerfile`), once the checks have passed. It's told one thing, `TABLE_KEY`, the secret part of the link, which is never written in this repository, and keeps one folder, `/data`.
 
-Every run of the checks starts by looking up whether exactly these files have passed all of them before (`.github/workflows/check.yml`). If so, nothing else runs, and the run's summary links to the one that passed. Documents don't count, and no check gets to see them, so a check that reads one fails until it's given a workflow of its own. A result holds for a week, because the machines the checks run on change too. To check the same files again sooner, delete the artifact `passed-…` from the run that passed.
+Every run of the checks starts by looking up whether exactly these files have passed all of them before (`.github/workflows/check.yml`). If so, nothing else runs, and the run's summary links to the one that passed. Documents don't count. No check in this workflow gets to see them, so no result can rest on one, and a check of the documents needs a workflow of its own. A result holds for a week, because the machines the checks run on change too. To check the same files again sooner, delete the artifact `passed-…` from the run that passed.
 
 ## Traps
 
