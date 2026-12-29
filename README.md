@@ -9,7 +9,7 @@ A private poker table for one family, with their own rules (`RULES.md`). One per
 - `src/client.ts` everything that happens in the browser: wording, drawing, movement, sound.
 - `src/page.ts` the layout for each screen size, the chip face and the card back.
 - `src/bot.ts` the players on the practice table.
-- `art/` the court cards, and the recordings of chips and cards.
+- `art/` the court cards, the picture shown when the link is shared (`door.jpg`), and the recordings of chips and cards.
 - `test/` the rule tests, and `deck.ts`, which draws the whole deck on one page.
 
 ## Running it
@@ -30,6 +30,12 @@ If only the page changed, there's no need to deploy the server file again: set t
 
 ## Where things come from
 
-- Card figures, numbers and suit shapes: "Vectorized Playing Cards 1.3", copyright 2011 Chris Aguilar, LGPL 3. The inks, the court frame, the small corner signs and the back were matched to photographs of real Bee No. 92 cards. The ace of spades is an original drawing, because Bee's own is a trademark.
+- Card figures, numbers and suit shapes: "Vectorized Playing Cards 1.3", copyright 2011 Chris Aguilar, LGPL 3. The inks, the court frame, the small corner signs and the back were matched to photographs of real Bee No. 92 cards. On phones the deck is the jumbo-index No. 77 instead, its letters traced from photographs. The ace of spades is an original drawing, because Bee's own is a trademark.
 - Sounds of chips and cards: Kenney's "Casino Audio", public domain (CC0). The knock is made in the browser.
 - The chips and the case are drawn from Jane's photographs of the real set.
+
+## The rules for every thing on the table
+
+One thing looks like one thing. Whatever is true about it shows on the thing itself, not in a label or a place. When that changes, you see it change. Before you touch it you can tell what will happen, and exactly that happens. One thing happens at a time, and there is no clock.
+
+So: blue is face down and white is face up. A floating card or chip is in someone's hand, a flat one is down. Big chips are yours to use now. A cream button goes on, a dark one doesn't. The lit place is whose turn it is.
