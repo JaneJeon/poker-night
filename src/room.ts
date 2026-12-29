@@ -2,6 +2,14 @@
 // It knows nothing of networks, stores or timers, so the server and single player run the same code.
 import * as E from './engine.ts'
 import * as receipts from './exchange-receipt.ts'
+import {
+  currentStackSource,
+  stackGlance,
+  restoreStackGeneration,
+  storedStackLayout,
+  transferAtGeneration,
+  type StackTransfer
+} from './room-stacks.ts'
 
 const SEALED_AFTER = 6 * 3600_000
 const SKIPPED_AFTER = 4_000
@@ -31,16 +39,6 @@ export function newId() {
   return bytes.map(b => b.toString(36).padStart(2, '0')).join('')
 }
 
-const isChips = (x: unknown): x is E.Chips =>
-  Array.isArray(x) &&
-  x.length === 3 &&
-  x.every(n => Number.isInteger(n) && n >= 0)
-
-const isCardPlaces = (x: unknown) =>
-  Array.isArray(x) &&
-  x.length < 5 &&
-  x.every(n => Number.isInteger(n) && n >= 0 && n < 4)
-
 export class Room {
   t = E.newTable()
   playerOf: Record<string, string> = {} // by token
@@ -53,6 +51,8 @@ export class Room {
   } // in hand `no`, by player: the token each hidden card was dealt to
   sealed: { name: string; net: number }[] | null = null // how it ended for everybody
   v = 0
+  // A legacy room serializer drops this top-level field, even when the denomination totals happen to agree.
+  stackGeneration = 0
   heard: Heard = {}
   now: number
 
@@ -67,13 +67,19 @@ export class Room {
     this.dealtTo = kept.dealtTo ?? this.dealtTo
     this.sealed = kept.sealed ?? null
     this.v = stored.v
+    this.stackGeneration = restoreStackGeneration(
+      this.t,
+      kept.stackGeneration,
+      stored.v
+    )
     this.heard = stored.heard
   }
 
   // Rooms in the store were first written with these names, so they stay.
   text() {
     return JSON.stringify({
-      t: this.t,
+      t: storedStackLayout(this.t),
+      stackGeneration: this.stackGeneration,
       owners: this.playerOf,
       before: this.formerPlayerOf,
       got: this.lastRequestOf,
@@ -191,6 +197,7 @@ export class Room {
     const { [me ?? '']: _, ...skipIn } = this.skippableIn()
     return {
       ...table,
+      stackGeneration: this.stackGeneration,
       hand: this.withoutUnseen(table.hand, token),
       dealer: this.keeper(),
       me,
@@ -256,29 +263,8 @@ export class Room {
   // Chips somebody has picked up but not bet, and cards they lift to look at. Everyone sees both at a real table.
   glance(token: string, message: Message) {
     const me = this.playerOf[token]
-    const hand = this.t.hand
-    if (!me || (message.v === undefined && !hand)) return null
-    const no = hand?.no ?? 0
-    const n = hand?.n ?? 0
-    if (
-      message.v !== undefined &&
-      (message.v !== this.t.v || message.no !== no || message.n !== n)
-    )
-      return null
-    const when = { no, n, ...(message.v === undefined ? {} : { v: this.t.v }) }
-    if (message.t === 'hold') {
-      const { x } = message
-      if (!isChips(x)) return null
-      const has = E.player(this.t, me).has
-      return x.every((count, i) => count <= has[i])
-        ? { held: { id: me, x, ...when } }
-        : null
-    }
-    const inHand =
-      E.playing(this.t) && hand?.seats.some(s => s.id === me && !s.folded)
-    return inHand && isCardPlaces(message.i)
-      ? { look: { id: me, i: message.i, ...when } }
-      : null
+    if (!me) return null
+    return stackGlance(this.t, me, message, this.stackGeneration)
   }
 
   // ---- what people do
@@ -344,6 +330,8 @@ export class Room {
         if (this.cannotChoose(me)) throw new E.Nope('wait')
         return E.pick(t, me, m.cards)
       case 'act':
+        if (!currentStackSource(m.move?.source, this.stackGeneration))
+          throw new E.Nope('late')
         this.mustBeCurrent(m, 'no', t.hand?.no)
         this.mustBeCurrent(m, 'n', t.hand?.n)
         return E.act(t, me, m.move)
@@ -356,22 +344,14 @@ export class Room {
         this.mustBeCurrent(m, 'no', t.hand?.no)
         return E.stackWinnings(t, me)
       case 'swap':
-        if (m.fromWon !== undefined)
-          this.mustBeCurrent(m, 'fromWon', t.hand?.no)
-        return void E.swap(t, me, m.k, m.with, m.fromWon !== undefined)
       case 'exchange':
-        return E.exchange(t, me, {
-          with: m.with,
-          c: m.c,
-          back: m.back,
-          no: m.no,
-          fromWon: m.fromWon,
-          fromBets: m.fromBets
-        })
       case 'lend':
-        if (m.fromWon !== undefined)
-          this.mustBeCurrent(m, 'fromWon', t.hand?.no)
-        return E.lend(t, me, m.to, m.c, m.fromWon !== undefined)
+        return transferAtGeneration(
+          t,
+          me,
+          m as StackTransfer,
+          this.stackGeneration
+        )
       case 'reset':
         return this.startOver()
       case 'leave':

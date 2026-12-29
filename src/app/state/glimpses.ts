@@ -12,6 +12,14 @@ import {
   isCurrent,
   isEmpty
 } from '../../glimpse.ts'
+import {
+  columnKey,
+  epochChanged,
+  liftedFrom,
+  stackEpoch,
+  stackSource,
+  unsaidChips
+} from '../things/stack-places.ts'
 import { lowerPeek, peekCards } from './peek.ts'
 import { personOf, seatOf, type Said } from '../things/said.ts'
 import { cardsIn, chipsIn, count, KINDS } from '../things/thing.ts'
@@ -26,6 +34,19 @@ export function liftedChips(s: TableState) {
     const glimpse = s.glimpses.get(holdingKey(p.id))
     if (!glimpse || !('held' in glimpse) || !isCurrent(s.table, glimpse))
       continue
+    if (stackEpoch(s.table) !== null) {
+      const take = liftedFrom(s.table!, p.id, glimpse)
+      if (take)
+        for (const [key, n] of Object.entries(take))
+          ids.push(
+            ...chipsIn(s.things, `stacks:${p.id}`)
+              .filter(c => columnKey(c.kind, c.spot) === key)
+              .sort((a, b) => b.spot - a.spot)
+              .slice(0, n)
+              .map(c => c.id)
+          )
+      continue
+    }
     KINDS.forEach((kind, i) => {
       ids.push(
         ...chipsIn(s.things, `stacks:${p.id}`, kind)
@@ -90,6 +111,12 @@ export function gestures(store: StoreApi<TableState>) {
       return
     const key = keyOf(who, g)
     if (isEmpty(g)) return forget(key)
+    if (
+      'held' in g &&
+      stackEpoch(newest) !== null &&
+      !liftedFrom(newest, who, g)
+    )
+      return forget(key)
     const glimpses = new Map(store.getState().glimpses)
     const previous = glimpses.get(key)
     if (JSON.stringify(previous) !== JSON.stringify(g)) {
@@ -116,14 +143,27 @@ export function gestures(store: StoreApi<TableState>) {
       !!seatOf(said, said.me)?.folded
     if (hasMovedOn) lowerPeek(store)
     // Pacing may still be showing the last decision. Its gestures are already over.
-    if (!old || old.me !== said.me || old.v !== said.v) return clear()
+    if (
+      !old ||
+      old.me !== said.me ||
+      old.v !== said.v ||
+      epochChanged(old, said)
+    )
+      return clear()
     for (const p of old.players) {
       const next = personOf(said, p.id)
       if (!next?.on || p.on !== next.on) {
         forget(holdingKey(p.id))
         forget(lookingKey(p.id))
-      } else if (p.has.some((n, i) => next.has[i] !== n)) {
-        forget(holdingKey(p.id))
+      } else {
+        const held = store.getState().glimpses.get(holdingKey(p.id))
+        if (held && 'held' in held) {
+          const invalid =
+            stackEpoch(said) !== null
+              ? !liftedFrom(said, p.id, held)
+              : p.has.some((n, i) => next.has[i] !== n)
+          if (invalid) forget(holdingKey(p.id))
+        }
       }
     }
   }
@@ -134,18 +174,22 @@ export function gestures(store: StoreApi<TableState>) {
     function show(again = false) {
       const s = store.getState()
       const t = s.table
-      if (!t?.me || !newest || t.v !== newest.v || document.hidden) return
+      if (
+        !t?.me ||
+        !newest ||
+        t.v !== newest.v ||
+        epochChanged(t, newest) ||
+        document.hidden
+      )
+        return
       const stackingWhileHeld = s.hand?.grip.is === 'won' && s.hand.moved
-      const held: Chips =
-        s.said && !stackingWhileHeld
-          ? NONE
-          : count([
-              ...chipsIn(s.things, 'fingers'),
-              ...chipsIn(s.things, 'cloth')
-            ])
+      const chips = s.said && !stackingWhileHeld ? [] : unsaidChips(s.things)
+      let held: Chips = count(chips)
+      const source = stackSource(t, chips, held, !!stackingWhileHeld)
+      if (stackEpoch(t) !== null && source === null) held = NONE
       const lifts = !s.said && s.peek > 0 ? peekCards(s).map(c => c.spot) : []
       for (const glimpse of [
-        { ...moment(t), held },
+        { ...moment(t), held, ...(source ? { source } : {}) },
         { ...moment(t), lifts }
       ]) {
         const key = keyOf(t.me, glimpse)

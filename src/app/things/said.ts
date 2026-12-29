@@ -7,6 +7,7 @@ import {
   type Chips,
   type view
 } from '../../engine.ts'
+import type { StackLayout } from '../../stack-layout.ts'
 import type { Act } from './moves.ts'
 import { whose, type CardPlace, type ChipPlace } from './place.ts'
 import { chipsIn, count, isCard, type Card, type Things } from './thing.ts'
@@ -17,7 +18,14 @@ interface Seat extends Omit<HandSeen['seats'][number], 'down'> {
   /** Null for somebody else's hidden cards. In your own, null is a card that was dealt to another browser of yours. */
   down: (number | null)[] | null
 }
-export interface Said extends Omit<View, 'hand'> {
+type Person = Omit<View['players'][number], 'columns' | 'columnReset'> & {
+  columns?: StackLayout
+  columnReset?: number[]
+}
+export interface Said extends Omit<View, 'hand' | 'players' | 'stackSources'> {
+  players: Person[]
+  stackSources?: true
+  stackGeneration?: number
   hand: (Omit<HandSeen, 'seats'> & { seats: Seat[] }) | null
   me: string | null
   /** The current occupant’s own accepted quoted exchange count. */

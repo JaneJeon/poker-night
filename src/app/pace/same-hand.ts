@@ -6,6 +6,7 @@ import {
   type Said,
   type SeatSaid
 } from '../things/said.ts'
+import { changedColumns } from '../things/stack-places.ts'
 import { noBets, swapped } from './new-hand.ts'
 import { step, type Step } from './step.ts'
 
@@ -30,7 +31,14 @@ export function acted(was: Said, did: NonNullable<HandSaid['did']>): Step[] {
     const n = worth(did.c) - worth(did.back)
     const heap = plus(plus(was.hand!.pot, did.c), did.back, -1)
     paid = exact(heap, n) ?? NONE
-    const swap = swapped(was, did.id, 'pot', did.c, plus(did.back, paid))
+    const swap = swapped(
+      was,
+      did.id,
+      'pot',
+      did.c,
+      plus(did.back, paid),
+      did.source
+    )
     out.push(step('exchange', swap, 300))
     last = out[0].table
   }
@@ -51,7 +59,12 @@ export function acted(was: Said, did: NonNullable<HandSaid['did']>): Step[] {
       ...last,
       players: last.players.map(p =>
         p.id === did.id
-          ? { ...p, has: plus(p.has, paid, -1), chips: p.chips - worth(paid) }
+          ? {
+              ...p,
+              has: plus(p.has, paid, -1),
+              chips: p.chips - worth(paid),
+              ...changedColumns(was, did.id, did.c, did.back, did.source)
+            }
           : p
       )
     },
@@ -121,7 +134,14 @@ type Back = NonNullable<NonNullable<HandSaid['over']>['back']>
 function backTo(table: Said, { id, c, n }: Back): Said {
   const { pot, seats } = table.hand!
   const players = table.players.map(p =>
-    p.id === id ? { ...p, has: plus(p.has, c), chips: p.chips + n } : p
+    p.id === id
+      ? {
+          ...p,
+          has: plus(p.has, c),
+          chips: p.chips + n,
+          ...changedColumns(table, id, NONE, c)
+        }
+      : p
   )
   return withHand(
     { ...table, players },

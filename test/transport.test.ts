@@ -139,7 +139,10 @@ test('room.link-leads-to-door, table.same-for-all, place.cards-stay-hidden, room
   const seen = actor.glimpses.length
   waiting.talk.show(holding)
   await until(() => actor.glimpses.length === seen + 1)
-  expect(actor.glimpses.at(-1)).toEqual({ who: waiting.id, glimpse: holding })
+  expect(actor.glimpses.at(-1)).toEqual({
+    who: waiting.id,
+    glimpse: { ...holding, generation: waiting.table!.stackGeneration }
+  })
   waiting.talk.show({ ...holding, held: [0, 99, 0] })
   waiting.talk.show({ ...holding, n: n - 1 })
   await sleep(100)

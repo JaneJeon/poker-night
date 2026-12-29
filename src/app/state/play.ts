@@ -1,5 +1,4 @@
-// The state of one table, and the only ways it changes: the table says something, or your own hand does something. What the table says is
-// played one step after the other: the next begins when everything has landed and everyone could take it in.
+// The table and your hand both move things. Each table step begins after the previous one has landed.
 import { createStore, type StoreApi } from 'zustand/vanilla'
 import { steps, type Step } from '../pace/steps.ts'
 import { lands, trips, type Trip } from '../pace/trips.ts'
@@ -7,12 +6,14 @@ import type { QuotedExchange } from '../../wire.ts'
 import {
   exchangeStep,
   matchingExchange,
-  releasedExchange,
-  resynced
+  releasedState,
+  resyncedState
 } from './exchange.ts'
 import { letGo } from '../things/hand.ts'
 import type { Said } from '../things/said.ts'
 import { happen, movedBetween, settle, type Settled } from '../things/settle.ts'
+import { homePositions } from '../things/stack-places.ts'
+import { recoveredTable, stackRecovery } from './stack-recovery.ts'
 import type { Things } from '../things/thing.ts'
 import { EMPTY, type TableState } from './state.ts'
 
@@ -42,6 +43,7 @@ export function createTable(): PlayedTable {
   const timers = new Set<ReturnType<typeof setTimeout>>()
   let newest: Said | null = null
   let playing = false
+  let unknownAfterRollback = false
 
   function after(ms: number, then: () => void) {
     const timer = setTimeout(() => {
@@ -104,7 +106,8 @@ export function createTable(): PlayedTable {
           things,
           step.table,
           play.act,
-          matching ? pendingExchange.ids : undefined
+          matching ? pendingExchange.ids : undefined,
+          table
         ),
         matching,
         instant
@@ -128,7 +131,11 @@ export function createTable(): PlayedTable {
           ? { pendingExchange: null, said: false }
           : {}),
         table: step.table,
-        quiet: step.quiet || later.length > 0
+        quiet: step.quiet || later.length > 0,
+        snap: instant || now.act === 'look',
+        ...(now.act === 'home' && now.moved.some(m => m.from === 'fingers')
+          ? { hand: null, target: null, pointed: null }
+          : {})
       }
     )
     if (later.length) after(rest, () => begin(step, later, accepted, instant))
@@ -140,6 +147,14 @@ export function createTable(): PlayedTable {
     store,
     stop,
     hear(said, looking = true) {
+      const recovery = stackRecovery(newest, said, unknownAfterRollback)
+      unknownAfterRollback = recovery.unknownAfterRollback
+      if (recovery.snap) {
+        stop()
+        store.setState(recoveredTable(store.getState(), said))
+        newest = said
+        return
+      }
       const { pendingExchange } = store.getState()
       if (newest && newest.me !== said.me) return resync(said)
       if (!looking) {
@@ -178,6 +193,7 @@ export function createTable(): PlayedTable {
       if (!playing) next()
     },
     refuse(exchange = false, why = 'none', request) {
+      unknownAfterRollback = false
       const { things, table, pendingExchange } = store.getState()
       if (!table) return
       if (
@@ -211,29 +227,12 @@ export function createTable(): PlayedTable {
     const observed = pending && waiting.find(s => exchangeStep(pending, s))
     stop()
     newest = said
-    store.setState({
-      table: said,
-      things: resynced(state, said, observed?.table),
-      quiet: false,
-      pendingExchange: null,
-      hand: null,
-      target: null,
-      pointed: null,
-      peek: 0,
-      said: false,
-      why: { why: 'table changed' }
-    })
+    store.setState(resyncedState(state, said, observed?.table))
   }
   function releaseExchange(quote: QuotedExchange) {
     const state = store.getState()
     if (!state.table || state.pendingExchange) return
-    store.setState({
-      pendingExchange: releasedExchange(state, quote, newest?.news?.n ?? 0),
-      hand: null,
-      target: null,
-      pointed: null,
-      said: true
-    })
+    store.setState(releasedState(state, quote, newest?.news?.n ?? 0))
   }
   function move(
     things: Things,
@@ -241,10 +240,11 @@ export function createTable(): PlayedTable {
     more: Partial<TableState> = {},
     released: string[] = []
   ) {
-    const next = new Map(things.map(t => [t.id, t]))
+    const arranged = homePositions(things, store.getState().table)
+    const next = new Map(arranged.map(t => [t.id, t]))
     const moved = movedBetween(store.getState().things, next).map(m => m.id)
     const trip: Trip = { delay: 0, ms }
     const going = new Map([...moved, ...released].map(id => [id, trip]))
-    send(things, going, more)
+    send(arranged, going, { snap: false, ...more })
   }
 }

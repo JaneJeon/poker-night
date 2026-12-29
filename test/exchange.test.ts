@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import * as E from '../src/engine.ts'
 import { planExchange, type ExchangePlan } from '../src/exchange.ts'
-import type { Message } from '../src/room.ts'
+import { Room, type Message } from '../src/room.ts'
 import { exchangeFor } from '../src/app/things/exchange.ts'
 import { offerAt } from '../src/app/things/offers.ts'
 import { take } from '../src/app/things/hand.ts'
@@ -226,6 +226,31 @@ test('exchange.both-halves-before: a black pulled off the won heap returns four 
 
   const plan = planExchange(held, E.stacks(t, '1'), own)!
   expect(plan).toEqual({ get: [0, 4, 10], by: [0] })
+  const atomic = new Room({ text: room.text(), v: 1, heard: {} })
+  const quote = {
+    t: 'exchange',
+    from: id,
+    seq: 0,
+    with: '1',
+    c: held,
+    back: plan.get,
+    no: h.no,
+    fromWon: true,
+    i: 'won'
+  }
+  const beforeRefusal = atomic.text()
+  expect(() => atomic.take(id, { ...quote, back: [0, 3, 20] })).toThrow('none')
+  expect(atomic.text()).toBe(beforeRefusal)
+  expect(atomic.take(id, quote)).toBe(true)
+  expect(atomic.t.hand!.over!.stacked).toEqual([id])
+  expect(E.stacks(atomic.t, id)).toEqual(
+    E.plus(E.plus(own, held, -1), plan.get)
+  )
+  const next = new Room({ text: room.text(), v: 1, heard: {} })
+  E.deal(next.t, () => 0, 1, id, [id, '1'])
+  const beforeLate = next.text()
+  expect(() => next.take(id, quote)).toThrow('late')
+  expect(next.text()).toBe(beforeLate)
   for (const k of plan.by) {
     const message = { t: 'swap', with: '1', k, fromWon: h.no }
     messages.push(message)

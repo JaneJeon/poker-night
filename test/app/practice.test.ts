@@ -5,6 +5,8 @@ import {
   leavePractice
 } from '../../src/app/talk/practice.ts'
 import type { Said } from '../../src/app/things/said.ts'
+import * as E from '../../src/engine.ts'
+import { sourceFor } from '../../src/stack-layout.ts'
 
 function arrive() {
   const heard: Said[] = []
@@ -87,4 +89,134 @@ describe('single player', () => {
     ])
     returned.talk.leave()
   })
+})
+
+function atBet() {
+  const table = E.newTable()
+  for (const [i, id] of ['you', '1', '2', '3'].entries())
+    E.sit(table, id, i ? `~${i}` : '~me')
+  E.deal(table, () => 0, Date.now(), 'you')
+  const hand = table.hand!
+  for (const seat of hand.seats) E.pick(table, seat.id, seat.down.slice(0, 2))
+  E.nextCard(table)
+  while (!hand.due) E.act(table, hand.seats[hand.turn].id, { k: 'check' })
+  E.nextCard(table)
+  while (hand.seats[hand.turn].id !== 'you')
+    E.act(table, hand.seats[hand.turn].id, { k: 'check' })
+  return table
+}
+
+it('single player keeps the selected sparse stack after payment and reload', () => {
+  const table = atBet()
+  // A save from an old writer lacks the marker even if its denomination totals match.
+  E.player(table, 'you').columns = [[4], [8], [9, 10]]
+  store.set('react-practice-v1', JSON.stringify({ table, wants: null }))
+  const first = arrive()
+  const own = () => first.now().players.find(p => p.id === 'you')!
+  const generation = first.now().stackGeneration!
+  expect(generation).toBeGreaterThan(0)
+  expect(own().columns![2]).toEqual([10, 9])
+  const { no, n } = first.now().hand!
+  const source = { take: { w0: 8 }, from: { w0: 10 }, generation }
+  first.talk.say({
+    t: 'act',
+    no,
+    n,
+    move: {
+      k: 'raise',
+      to: 8,
+      c: [0, 0, 8],
+      source: { ...source, generation: generation - 1 }
+    }
+  })
+  expect(first.refused).toHaveBeenCalledWith('late', expect.anything())
+  expect(own().columns![2]).toEqual([10, 9])
+  first.talk.say({
+    t: 'act',
+    no,
+    n,
+    move: { k: 'raise', to: 8, c: [0, 0, 8], source }
+  })
+  expect(own().columns![2]).toEqual([2, 9])
+  expect(first.now().hand!.did!.source).toEqual({ w0: 8 })
+  const before = first.now()
+  first.talk.leave()
+  const returned = arrive()
+  expect(returned.now()).toEqual(before)
+  resetPractice()
+  returned.talk.leave()
+  const fresh = arrive()
+  expect(fresh.now().stackGeneration).not.toBe(generation)
+  expect(fresh.now().players.every(p => p.chips === 300)).toBe(true)
+  fresh.talk.leave()
+})
+
+it('single player checks source generations before a transfer or exchange receipt', () => {
+  const table = atBet()
+  const initial = Date.now()
+  store.set(
+    'react-practice-v1',
+    JSON.stringify({ table, wants: null, stackGeneration: initial })
+  )
+  const first = arrive()
+  const generation = first.now().stackGeneration!
+  const source = sourceFor(E.columnsOf(table, 'you'), { r0: 1 }, generation)
+  const stale = { ...source, generation: generation - 1 }
+  const before = first.now()
+  first.talk.say({
+    t: 'lend',
+    to: '1',
+    c: [0, 1, 0],
+    source: stale
+  })
+  const quote = {
+    t: 'exchange' as const,
+    from: 'you',
+    seq: 0,
+    with: '1',
+    c: [0, 1, 0] as E.Chips,
+    back: [0, 0, 10] as E.Chips,
+    no: table.hand!.no
+  }
+  first.talk.say({ ...quote, source: stale })
+  expect(first.refused).toHaveBeenCalledTimes(2)
+  expect(first.now()).toEqual(before)
+  first.talk.say({ ...quote, source })
+  expect(first.now().exchangeSeq).toBe(1)
+  expect(first.now().news?.source).toEqual({ r0: 1 })
+  first.talk.leave()
+})
+
+it('a practice writer that kept the old marker but changed the decision loses the old physical source', () => {
+  const table = atBet()
+  store.set('react-practice-v1', JSON.stringify({ table, wants: null }))
+  const first = arrive()
+  const generation = first.now().stackGeneration!
+  const { no, n } = first.now().hand!
+  first.talk.say({
+    t: 'act',
+    no,
+    n,
+    move: {
+      k: 'raise',
+      to: 8,
+      c: [0, 0, 8],
+      source: { take: { w0: 8 }, from: { w0: 10 }, generation }
+    }
+  })
+  expect(first.now().players.find(p => p.id === 'you')!.columns![2]).toEqual([
+    2, 9
+  ])
+  first.talk.leave()
+  const old = JSON.parse(store.get('react-practice-v1')!) as { table: E.Table }
+  // An old writer did not update the saved column layout. The equal holdings
+  // do not authorize the old locations after a new exchange.
+  old.table.news = { n: (old.table.news?.n ?? 0) + 2, k: 'swap', who: 'you' }
+  store.set('react-practice-v1', JSON.stringify(old))
+  const returned = arrive()
+  expect(returned.now().stackGeneration).not.toBe(generation)
+  expect(returned.now().players.find(p => p.id === 'you')!.columns![2]).toEqual(
+    [10, 1]
+  )
+  returned.talk.leave()
 })

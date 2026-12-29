@@ -14,8 +14,10 @@ import {
   moveCard
 } from '../things/hand.ts'
 import type { ChipPlace } from '../things/place.ts'
+import { stackSource, unsaidChips } from '../things/stack-places.ts'
+import { quoteWithRecipient } from '../things/exchange-stacks.ts'
 import { seatOf } from '../things/said.ts'
-import { isCard, type Card } from '../things/thing.ts'
+import { chipsIn, isCard, type Card } from '../things/thing.ts'
 import { fromWon, heldAt } from '../state/grip.ts'
 import { offeredAt } from '../state/target.ts'
 import { exchangeRequest, type Offer } from '../things/offers.ts'
@@ -50,18 +52,46 @@ export function dropChips(hands: Hands, place = placeOf(hands)) {
     }
   }
   if (offer.does === 'bet') {
+    const payment = stackSource(said!, unsaidChips(things), offer.chips)
+    if (payment === null)
+      return table.move(letGo(things, me), GOES_BACK, { ...LET_GO })
     table.move(bet(things, me), SETTLES, { ...LET_GO, said: true })
-    say(act(said!, offer.move))
+    const move = offer.move
+    say(
+      act(
+        said!,
+        payment && (move.k === 'raise' || move.k === 'call')
+          ? { ...move, source: payment }
+          : move
+      )
+    )
   }
   if (offer.does === 'exchange') {
-    const quote = exchangeRequest(offer, won !== undefined)
+    const quote = quoteWithRecipient(
+      state,
+      exchangeRequest(offer, won !== undefined)
+    )
     table.releaseExchange(quote)
     say(quote)
   }
   if (offer.does === 'lend') {
+    const selection = stackSource(
+      said!,
+      chipsIn(things, 'fingers'),
+      offer.chips,
+      won !== undefined
+    )
+    if (selection === null)
+      return table.move(letGo(things, me), GOES_BACK, { ...LET_GO })
     const given = handOver(things, `stacks:${offer.to}`)
     table.move(given, SETTLES, { ...LET_GO, said: true })
-    say({ t: 'lend', to: offer.to, c: offer.chips, ...source })
+    say({
+      t: 'lend',
+      to: offer.to,
+      c: offer.chips,
+      ...source,
+      ...(selection ? { source: selection } : {})
+    })
   }
 }
 

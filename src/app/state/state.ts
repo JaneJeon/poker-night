@@ -32,6 +32,8 @@ export interface TableState {
   things: Things
   /** What's still on its way. */
   trips: ReadonlyMap<string, Trip>
+  /** Unknown historical positions are redrawn directly, never animated as an act. */
+  snap: boolean
   hand: Hand | null
   /** How far the near edges of your hidden cards are bent, from flat to a full peek. */
   peek: number
@@ -60,6 +62,7 @@ export const EMPTY: TableState = {
   quiet: false,
   things: unpacked(),
   trips: new Map(),
+  snap: false,
   hand: null,
   peek: 0,
   glimpses: new Map(),
