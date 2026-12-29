@@ -124,6 +124,8 @@ test('exchange.both-halves-before: a black pulled off the won heap returns four 
   const atomic = new Room({ text: room.text(), v: 1, heard: {} })
   const quote = {
     t: 'exchange',
+    from: id,
+    seq: 0,
     with: '1',
     c: held,
     back: plan.get,
@@ -175,6 +177,8 @@ test('exchange.not-possible-goes-back: the heap does not offer a black exchange 
   expect(() =>
     room.take('0', {
       t: 'exchange',
+      from: '0',
+      seq: 0,
       with: 'pot',
       c: [1, 0, 0],
       back: [0, 5, 0],
@@ -195,6 +199,8 @@ test.each(cases)(
     expect(
       room.take('0', {
         t: 'exchange',
+        from: '0',
+        seq: 0,
         with: '1',
         c,
         back: plan.get,

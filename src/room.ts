@@ -1,6 +1,7 @@
 // One room at one moment. It is made from what the store holds, changed, and put back.
 // It knows nothing of networks, stores or timers, so the server and single player run the same code.
 import * as E from './engine.ts'
+import * as receipts from './exchange-receipt.ts'
 
 const SEALED_AFTER = 6 * 3600_000
 const SKIPPED_AFTER = 4_000
@@ -186,6 +187,7 @@ export class Room {
       me,
       was: me ? null : (this.formerPlayerOf[token] ?? null),
       got: this.lastRequestOf[token] ?? null,
+      exchangeSeq: me ? (this.t.exchanges?.[me]?.seq ?? 0) : undefined,
       skipIn, // from now, so no clock has to be right
       deal: !!me && this.mayDeal(me),
       needed: !!me && E.needed(this.t, me)
@@ -268,15 +270,21 @@ export class Room {
 
   // Says whether anything changed.
   take(token: string, message: Message) {
-    if (this.sealed) throw new E.Nope('sealed')
-    if (message.i && this.lastRequestOf[token] === message.i) return false
     const me = this.playerOf[token]
+    const exchange = receipts.exchangeIntent(this.t, me, message)
+    if (exchange === null) return false
+    if (this.sealed) throw new E.Nope('sealed')
+    if (!exchange && message.i && this.lastRequestOf[token] === message.i)
+      return false
     if (message.t === 'sit' && !me) this.sit(token, message.name)
     else if (message.t === 'claim' && !me) this.claim(token, message.id)
     else if (!me) throw new E.Nope('seat')
     else this.act(token, me, message)
 
-    if (message.i) this.lastRequestOf[token] = String(message.i).slice(0, 40)
+    // The legacy writer still answers its own last request after a new quoted exchange.
+    if (exchange) receipts.rememberExchange(this.t, exchange)
+    else if (message.i)
+      this.lastRequestOf[token] = String(message.i).slice(0, 40)
     this.dropTokensWithoutPlace(token)
     this.rememberWhoWasDealt()
     if (CHANGES_THE_HAND.includes(message.t)) this.t.v++
@@ -337,8 +345,6 @@ export class Room {
           this.mustBeCurrent(m, 'fromWon', t.hand?.no)
         return void E.swap(t, me, m.k, m.with, m.fromWon !== undefined)
       case 'exchange':
-        if (typeof m.i !== 'string' || !m.i.length || m.i.length > 40)
-          throw new E.Nope('bad')
         return E.exchange(t, me, {
           with: m.with,
           c: m.c,
@@ -412,6 +418,7 @@ export class Room {
     for (const token of Object.keys(this.lastRequestOf))
       if (!this.playerOf[token] && token !== asking)
         delete this.lastRequestOf[token]
+    receipts.trimExchangeReceipts(this.t, hasPlace)
   }
 
   // ---- the end. A room is one session with one paper. Once it is sealed nothing in it changes

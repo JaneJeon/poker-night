@@ -144,6 +144,8 @@ export interface Table {
   at: number // when the last hand was dealt
   putAway: PutAway[]
   loans: Loan[]
+  // The room's last accepted quoted exchange for each player. This is private receipt state, not a chip ledger.
+  exchanges?: Record<string, { seq: number; id: string }>
 }
 export type Rng = (below: number) => number
 export type Move =
