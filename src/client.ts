@@ -778,19 +778,23 @@ export function client() {
     if (dealt.length) drop([...new Set(dealt)], 150)
     const seen = new Map<Any, number>()
     for (const { a, b, k, l } of trips) {
-      const from = was.get(l[0].id), z = seat0(l[0].to.e); if (!from) continue
-      const same = a.slice(2) === b.slice(2), far = Math.hypot(z.x - from.x, z.y - from.y), give = trips.some(t => t.a === b)
+      const from = was.get(l[0].id)
+      if (!from) continue
+      const paths = l.map(({ id, to }) => ({ id, to, p: was.get(id) ?? from, q: seat0(to.e) }))
+      const z = paths[0].q, same = a.slice(2) === b.slice(2), give = trips.some(t => t.a === b)
+      const far = Math.max(...paths.map(({ p, q }) => Math.hypot(q.x - p.x, q.y - p.y)))
       // Change comes back after what you put in.
       const wait = (a === 'heap' || a[0] === 'b') && b[0] === 's' && give ? 240 : 0
-      const ms = b === 'h' ? 110 : a === 'h' ? Math.round(Math.min(600, 130 + far * 0.65)) : a === b ? 220 : a === 'f' || b === 'f' ? 240 : b[0] === 'w' ? 900 : a[0] === 'b' ? 320 : same ? 320 : Math.round(Math.min(820, Math.max(400, 340 + far * 0.6)))
+      const pace = b === 'h' ? 110 : a === 'h' ? Math.round(Math.min(600, 130 + far * 0.65)) : a === b ? 220 : a === 'f' || b === 'f' ? 240 : b[0] === 'w' ? 900 : a[0] === 'b' ? 320 : same ? 320 : Math.round(Math.min(820, Math.max(400, 340 + far * 0.6)))
+      // Even the winner's own heap can be far from their stacks. Keep the pace for a short move, and let a whole flight take as long as its farthest chip needs.
+      const ms = b === 'h' ? pace : Math.max(pace, Math.ceil(far * 0.65))
       const first = !now.some(s => s.g === b && s.k === k && !l.some(x => x.to === s))
-      l.forEach(({ id, to }, i) => {
-        const p = was.get(id) ?? from, end = wait + ms, svg = to.e.closest('svg')
+      paths.forEach(({ id, to, p, q }, i) => {
+        const end = wait + ms, svg = to.e.closest('svg')
         land(id)
-        if (b === 'h') { const q = seat0(to.e); to.e.animate([{ translate: `${((p.x - q.x) * 100) / q.w}px ${((p.y - q.y) * 100) / q.w}px` }, { translate: '0 0' }], { duration: ms, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'backwards' }); return }
+        if (b === 'h') { to.e.animate([{ translate: `${((p.x - q.x) * 100) / q.w}px ${((p.y - q.y) * 100) / q.w}px` }, { translate: '0 0' }], { duration: ms, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'backwards' }); return }
         if (calm.matches) move(to.e, [], { duration: ms, delay: wait })
         else {
-          const q = seat0(to.e)
           air.insertAdjacentHTML('beforeend', `<svg class="stack" viewBox="0 0 100 69" aria-hidden="true" data-fly="${id}">${i ? '' : '<ellipse cx="53" cy="43" rx="57" ry="34" fill="url(#shade)"/>'}${to.e.outerHTML.replace(/translate\([^)]*\)/, 'translate(0,0)').replace(/ data-id="\d+"/, '')}</svg>`)
           const e = air.lastElementChild as Any, put = (p: Any) => `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) scale(${(p.w / 40).toFixed(3)})`
           const trip = e.animate([{ transform: put(p) }, { transform: put(q) }], { duration: ms, delay: wait, easing: a === 'h' ? 'cubic-bezier(.3,.7,.3,1)' : 'cubic-bezier(.4,.05,.2,1)', fill: 'both' })
