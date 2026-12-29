@@ -203,3 +203,60 @@ test(
     expect(after.stacks.w0).toBe(before.stacks.w0 - 1)
   }
 )
+
+// A tap is finished by the finger lifting, even when the browser has no chance to run a timeout before the next touch.
+test(
+  'finger.fast-taps-all-count: rapid taps finish without a timer',
+  { tag },
+  async ({ page }) => {
+    await open(page, turn, 'en')
+    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 500))
+    const pointer = await hand(page, true)
+    const spot = await middle(page.locator(whites))
+    for (let i = 1; i <= 3; i++) {
+      await pointer.down(spot)
+      expect((await look(page)).held).toBe(1)
+      await pointer.up()
+      expect((await look(page)).front).toBe(i)
+      expect((await look(page)).held).toBe(0)
+    }
+  }
+)
+
+test(
+  'finger.wobble-is-not-a-move: cancelled and slightly moved touches leave each chip where it belongs',
+  { tag },
+  async ({ page }) => {
+    await open(page, turn, 'en')
+    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 500))
+    const session = await page.context().newCDPSession(page)
+    const spot = await middle(page.locator(whites))
+    const before = await look(page)
+    await session.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: [spot]
+    })
+    expect((await look(page)).held).toBe(1)
+    await session.send('Input.dispatchTouchEvent', {
+      type: 'touchCancel',
+      touchPoints: []
+    })
+    expect((await look(page)).held).toBe(0)
+    expect((await look(page)).front).toBe(before.front)
+    expect((await look(page)).stacks).toEqual(before.stacks)
+    await session.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: [spot]
+    })
+    await session.send('Input.dispatchTouchEvent', {
+      type: 'touchMove',
+      touchPoints: [{ x: spot.x + 3, y: spot.y + 2 }]
+    })
+    await session.send('Input.dispatchTouchEvent', {
+      type: 'touchEnd',
+      touchPoints: []
+    })
+    expect((await look(page)).front).toBe(before.front + 1)
+    expect((await look(page)).held).toBe(0)
+  }
+)
