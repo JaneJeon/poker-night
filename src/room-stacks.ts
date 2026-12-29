@@ -1,6 +1,11 @@
 // The generation belongs to the room serialization, not to the game rules or individual chip IDs.
 import * as E from './engine.ts'
-import { checkedSource, sourceFor, type StackSource } from './stack-layout.ts'
+import {
+  checkedSource,
+  recipientAvoid,
+  sourceFor,
+  type StackSource
+} from './stack-layout.ts'
 import type { ExchangeQuote } from './exchange.ts'
 
 export function restoreStackGeneration(
@@ -101,7 +106,22 @@ export function transferAtGeneration(
   generation: number
 ) {
   if (!currentStackSource(m.source, generation)) throw new E.Nope('late')
-  if (m.t === 'exchange') return E.exchange(t, id, m)
+  if (m.t === 'exchange') {
+    const recipient = t.players.find(p => p.id === m.with)
+    const hand = t.hand
+    const avoid =
+      recipient && hand && E.options(t, recipient.id)?.max
+        ? recipientAvoid(
+            E.columnsOf(t, recipient.id),
+            m.recipientHold,
+            generation,
+            hand.no,
+            hand.n,
+            t.v
+          )
+        : undefined
+    return E.exchange(t, id, m, avoid)
+  }
   if (m.fromWon !== undefined && m.fromWon !== t.hand?.no)
     throw new E.Nope('late')
   const fromWon = m.fromWon !== undefined

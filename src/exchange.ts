@@ -1,5 +1,5 @@
 import type { Chips } from './engine.ts'
-import type { StackSource } from './stack-layout.ts'
+import type { RecipientHold, StackSource } from './stack-layout.ts'
 
 export interface ExchangePlan {
   get: Chips
@@ -14,6 +14,7 @@ export interface ExchangeQuote {
   fromWon?: true
   fromBets?: true
   source?: StackSource
+  recipientHold?: RecipientHold
 }
 
 // The actor and their accepted exchange count are captured with the offer.

@@ -171,3 +171,56 @@ export function resizeStacks(layout: StackLayout, has: Chips): StackLayout {
   const add = has.map((n, j) => Math.max(0, n - before[j])) as Chips
   return addStacks(removeStacks(layout, chooseStacks(layout, remove)!), add)
 }
+
+/** A visible recipient's gesture is only a preference for choosing equally valid chip places. */
+export interface RecipientHold extends StackSource {
+  no: number
+  n: number
+  v?: number
+}
+
+/** An unverified or obsolete hint must not affect the placement of an exchange. */
+export function recipientAvoid(
+  layout: StackLayout,
+  hint: unknown,
+  generation: number | undefined,
+  no: number,
+  n: number,
+  v: number
+): StackTake | undefined {
+  if (!hint || typeof hint !== 'object') return
+  const seen = hint as Partial<RecipientHold>
+  if (
+    generation === undefined ||
+    seen.generation !== generation ||
+    seen.no !== no ||
+    seen.n !== n ||
+    (seen.v !== undefined && seen.v !== v) ||
+    !selection(seen.take)
+  )
+    return
+  return checkedSource(layout, taken(seen.take), seen) ?? undefined
+}
+
+/** Prefer completely untouched supply for each colour; otherwise count that colour as usual. */
+export function chooseExchangeStacks(
+  layout: StackLayout,
+  chips: Chips,
+  avoid?: StackTake
+): StackTake | null {
+  if (!avoid || !Object.keys(avoid).length) return chooseStacks(layout, chips)
+  const prefer: StackTake = {}
+  for (let j = 0; j < 3; j++) {
+    let left = chips[j]
+    const untouched: StackTake = {}
+    for (let i = layout[j].length - 1; i >= 0 && left > 0; i--) {
+      const key = `${KEYS[j]}${i}`
+      if (avoid[key]) continue
+      const count = Math.min(left, layout[j][i])
+      if (count) untouched[key] = count
+      left -= count
+    }
+    if (!left) Object.assign(prefer, untouched)
+  }
+  return chooseStacks(layout, chips, prefer)
+}

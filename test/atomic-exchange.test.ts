@@ -38,7 +38,9 @@ test('exchange.both-halves-before: stale two-swap quote delivers its exact chips
     who: '0',
     to: '1',
     c: give,
-    back: quote.get
+    back: quote.get,
+    source: { k0: 1 },
+    recipientSource: { r0: 4, w2: 10 }
   })
   expect(E.total(room.t)).toEqual(total)
   const saved = room.text()

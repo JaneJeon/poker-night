@@ -9,7 +9,7 @@ import { gives, planExchange, exchangeChoices, type ExchangeIntent } from './exc
 import { open as playAlone } from './solo.ts'
 import { readGrip } from './grip.ts'
 
-import { addStacks, checkedSource, chooseStacks, countAt, packed, removeStacks, sourceFor, stackLayout, type StackLayout } from './stack-layout.ts'
+import { addStacks, checkedSource, chooseExchangeStacks, chooseStacks, countAt, packed, removeStacks, recipientAvoid, sourceFor, stackLayout, type StackLayout } from './stack-layout.ts'
 
 export function client() {
   type Any = any
@@ -1437,7 +1437,7 @@ export function client() {
     // All in, or as much as anyone could still match. It's one thing to say, so it's one press.
     push() { const s = S.hand.seats.find((s: Any) => s.id === S.me); for (let n = S.options.max - s.bet; n > 0; n--) { const c = exact(mine(), n, black()); if (c) return tell({ t: 'act', move: n > S.options.call ? { k: 'raise', to: s.bet + n, c, source: paymentSource(c) } : { k: 'call', c, source: paymentSource(c) }, ...at() }) } },
     raise() { learn('bet'); return tell({ t: 'act', move: { k: 'raise', to: S.hand.seats.find((s: Any) => s.id === S.me).bet + ui.x, c: ui.bag, source: currentSource(myColumns(),staged()) }, ...at() }) },
-    swap(what: string) { const quote = JSON.parse(decodeURIComponent(what)); hold({}); return tell({ t: 'exchange', ...quote }) },
+    swap(what: string) { const quote = JSON.parse(decodeURIComponent(what)); hold({}); return sendExchange(quote) },
     reset() { box.close(); return tell({ t: 'reset' }) }, deal: () => tell({ t: 'deal', v: S.v }),
     skip: (id: string) => (ui.skip === id ? tell({ t: 'skip', id, ...at() }) : soft('skip', id, 4000)), claim: (id: string) => tell({ t: 'claim', id }), ask(id: string) { ui.err = ''; ui.claim = id; draw() }, remove: (id: string) => tell({ t: 'remove', id }),
     who: (id: string) => soft('who', ui.who === id ? '' : id, 5000), hands() { ui.hands = !ui.hands; draw() }, again: () => tell({ t: 'again' }), other(on: string) { Object.assign(ui, { other: !!on, claim: '', err: '' }); draw() },
@@ -1667,6 +1667,22 @@ export function client() {
   type Offer = { at: string; ok: boolean; say: string; act?: () => void; why?: string; get?: Mix; quote?: ExchangeIntent }
   // Somebody else gets what you carry. The pile gets that and what you'd already taken.
   const exchangeOwn = () => plus(plus(mine(), wonBy(S.me), -1), ui.fore, -1)
+  // The recipient's unsaid grip is a preference only while it is still visible and verified.
+  function recipientHold(p: Any) {
+    const x=ui.held, lift=heldLift(S,p,x)
+    if(!S.stackSources || !lift || !Object.keys(lift).length) return undefined
+    return {...currentSource(columnsOf(p),lift),no:x.no,n:x.n,...(x.v===undefined?{}:{v:x.v})}
+  }
+  function exchangeReturn(p: Any, chips: Mix): Lift {
+    const layout=columnsOf(p), hint=recipientHold(p), h=S.hand
+    const avoid=hint&&h ? recipientAvoid(layout,hint,S.stackGeneration,h.no,h.n,S.v) : undefined
+    return chooseExchangeStacks(layout,chips,avoid) ?? {}
+  }
+  function sendExchange(quote: ExchangeIntent) {
+    const p=S.players.find((p: Any)=>p.id===quote.with), hint=p&&recipientHold(p)
+    const {recipientHold:_retired,...money}=quote
+    return tell({t:'exchange',...money,...(hint?{recipientHold:hint}:{})})
+  }
   const exchangeAllowed = (quote: ExchangeIntent) => {
     if (quote.from !== S.me || quote.seq !== S.exchangeSeq || !exchangeActor()) return false
     if (quote.no !== (S.hand?.no ?? null)) return false
@@ -1685,7 +1701,7 @@ export function client() {
       const t = planExchange(c, has, exchangeOwn())
       if (!t) return null
       const quote: ExchangeIntent = { ...actor, with: by, c, back: t.get, no: S.hand?.no ?? null, source:currentSource(myColumns(),carried()), ...(fromWon === undefined ? {} : { fromWon: true }) }
-      return { at, ok: true, get: t.get, quote, say: `${T.change} ${pic(c)}<i>→</i>${pic(t.get)}`, act() { tell({ t: 'exchange', ...quote }) } }
+      return { at, ok: true, get: t.get, quote, say: `${T.change} ${pic(c)}<i>→</i>${pic(t.get)}`, act() { sendExchange(quote) } }
     }
     const why = !exchangeActor() ? '' : c.filter(n => n).length > 1 ? T.oneKind : c[2] % 10 ? T.ten : T.noChange
     const out: Offer[] = S.players.filter((p: Any) => p.id !== S.me).map((p: Any) => {
@@ -1732,7 +1748,7 @@ export function client() {
       const o = l.find(o => o.at === p.id && o.ok), box = p.id === S.me ? root.querySelector('.purse .stock') : placeOf(p.id)?.querySelector('.own .stock')
       if (!box) continue
       if (p.id === S.me) coming(box, over && to?.get ? to.get : null)
-      else if (o || g.shown) { const on = over && to === o, has = plus(p.has, wonBy(p.id), -1); box.innerHTML = stock(has, on && o?.get ? lifts(has, o.get,columnsOf(p)) : {}, false, over && o ? g.c : NONE,{},columnsOf(p)); box.classList.toggle('here', !!on) }
+      else if (o || g.shown) { const on = over && to === o, has = plus(p.has, wonBy(p.id), -1); box.innerHTML = stock(has, on && o?.get ? exchangeReturn(p,o.get) : lifting(p), false, over && o ? g.c : NONE,{},columnsOf(p)); box.classList.toggle('here', !!on) }
     }
     const pot = l.find(o => o.at === 'pot' && o.ok), h = root.querySelector('.pot .heap') as Any, mine = S.options && !pot?.quote && root.querySelector(`[data-k="side${S.me}"]`) as Any
     if (mine) { const s = S.hand.seats.find((s: Any) => s.id === S.me), at = ui.bag, x = ui.x; if (over && pot) { ui.bag = g.all; ui.x = worth(g.all) } mine.innerHTML = staked(s, S.hand, 1e9).replaceAll('class="ghost"', over ? 'class="ghost" data-aim' : 'class="ghost"'); ui.bag = at; ui.x = x; mine.classList.toggle('here', !!(over && to && to === pot)) }

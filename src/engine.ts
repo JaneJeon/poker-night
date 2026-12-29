@@ -17,6 +17,7 @@ import {
 import {
   addStacks,
   checkedSource,
+  chooseExchangeStacks,
   chooseStacks,
   packed,
   removeStacks,
@@ -140,6 +141,8 @@ export interface News {
   to?: string
   c?: Chips
   back?: Chips
+  source?: StackTake
+  recipientSource?: StackTake
 }
 // Somebody whose place was given to somebody else. Their chips are back in the case, and exactly those come out again if they sit down again:
 // nobody takes 300 out of the case twice in one room.
@@ -326,11 +329,12 @@ const trade = (
   b: string,
   gives: Chips,
   gets: Chips,
-  take?: StackTake
+  take?: StackTake,
+  recipientTake?: StackTake
 ) => {
   lay(t, a, gives, -1, take)
   lay(t, b, gives)
-  lay(t, b, gets, -1)
+  lay(t, b, gets, -1, recipientTake)
   lay(t, a, gets)
 }
 // Every chip on the table, wherever it lies.
@@ -577,7 +581,12 @@ const betsFit = (h: Hand, give: Chips, get: Chips) =>
 
 // A quoted exchange is one trade. Recheck the promised mix among the currently legal choices,
 // without re-ranking them by the sender's shortage.
-export function exchange(t: Table, id: string, quote: ExchangeQuote) {
+export function exchange(
+  t: Table,
+  id: string,
+  quote: ExchangeQuote,
+  avoidRecipient?: StackTake
+) {
   const { with: who, c: give, back: get, no, fromWon, fromBets } = quote
   must(
     typeof who === 'string' &&
@@ -628,9 +637,20 @@ export function exchange(t: Table, id: string, quote: ExchangeQuote) {
     quote.source
   )
   must(take, 'late')
+  const recipientTake =
+    who === 'pot'
+      ? undefined
+      : chooseExchangeStacks(columnsOf(t, who), get, avoidRecipient)
+  must(who === 'pot' || recipientTake, 'none')
   if (fromWon) stackWinnings(t, id)
-  trade(t, id, who, give, get, take!)
-  say(t, 'swap', id, { to: who, c: give, back: get })
+  trade(t, id, who, give, get, take!, recipientTake ?? undefined)
+  say(t, 'swap', id, {
+    to: who,
+    c: give,
+    back: get,
+    source: take!,
+    ...(recipientTake ? { recipientSource: recipientTake } : {})
+  })
 }
 
 // How somebody can put in exactly n with what they have: with the right chips, or with one that's too big and the change out of
