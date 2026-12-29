@@ -1150,8 +1150,11 @@ export function client() {
     return won.every((n: number, i: number) => n <= owner.has[i]) ? plus(owner.has, won, -1) : owner.has
   }
   function captureTransfer(m: Any): LocalTransfer | null {
-    const owner = ownerOf(S), h = S.hand, kind = m.t === 'act' ? m.move.k : m.t
-    if (!owner || !h || h.over || !['call', 'raise', 'swap'].includes(kind)) return null
+    const kind = m.t === 'act' ? m.move.k : m.t
+    // Auto-seating on the first room view can say sit before there is a table to draw.
+    if (!S || !['call', 'raise', 'swap'].includes(kind)) return null
+    const owner = ownerOf(S), h = S.hand
+    if (!owner || !h || h.over) return null
     const c: Mix = kind === 'swap' ? SWAPS[m.k]?.[0] : m.move.c ?? S.pay?.c
     if (!c) return null
     const columns = stackLayout(owner.has, owner.localColumns), selected = kind === 'swap' ? (ui.hand?.done && !ui.hand.front ? ui.hand.cols : {}) : ui.hand?.done ? (ui.hand.front ? ui.out : both(ui.out, ui.hand.cols)) : both(ui.out, ui.lift), take = chooseStacks(columns, c, selected)
