@@ -1,28 +1,6 @@
-// Measures instead of looking: every moment of a hand, on many screens, in both languages. Fails when something sticks out of the
-// screen, when a word is cut off, or when a word or number lies on another word, a card or a chip.
-// One screen: npx playwright test fit -g '402x666 ko'. A picture of every moment with something wrong is in the report.
-import { expect, test } from '@playwright/test'
-import { moments } from './moments.ts'
-import { seat } from './table.ts'
-
-// The report has its own pictures, one of each moment that's wrong. A recording of every page would be far too much.
-test.use({ trace: 'off', screenshot: 'off' })
-
-const PHONES = [
-  '440x728',
-  '402x666',
-  '402x778',
-  '375x553',
-  '390x664',
-  '393x655',
-  '430x739',
-  '440x763',
-  '360x640'
-]
-const LAPTOPS = ['1040x728', '1440x780']
-
-// Runs in the page.
-const measure = () => {
+// Runs in the page, and says what's wrong with the way things lie: something sticks out of the screen, a word is cut off, or a word
+// or number lies on another word, a card or a chip.
+export function measure() {
   type Box = Pick<DOMRect, 'left' | 'right' | 'top' | 'bottom'>
   const W = innerWidth
   const H = innerHeight
@@ -67,11 +45,9 @@ const measure = () => {
       r: e.matches('button') ? e.getBoundingClientRect() : text(e)
     }))
 
-  for (const { kind, e, r } of [...things, ...words]) {
-    const off = Math.max(-r.left, r.right - W, -r.top, r.bottom - H)
-    if (off > 1.5)
-      out.push(`${kind} "${name(e)}" sticks out by ${Math.round(off)}`)
-  }
+  for (const { kind, e, r } of [...things, ...words])
+    if (Math.max(-r.left, r.right - W, -r.top, r.bottom - H) > 1.5)
+      out.push(`${kind} "${name(e)}" sticks out`)
   for (const e of all('.keys button')) {
     const r = text(e)
     const o = e.getBoundingClientRect()
@@ -117,41 +93,3 @@ const measure = () => {
   })
   return [...new Set(out)]
 }
-
-for (const size of [...PHONES, ...LAPTOPS])
-  for (const lang of ['en', 'ko']) {
-    const phone = PHONES.includes(size)
-    const [width, height] = size.split('x').map(Number)
-
-    test.describe(
-      `${size} ${lang}`,
-      { tag: phone ? '@phone' : '@laptop' },
-      () => {
-        test.use({
-          viewport: { width, height },
-          deviceScaleFactor: 1,
-          locale: lang
-        })
-
-        test('nothing is cut off and nothing lies on something else', async ({
-          context
-        }, info) => {
-          test.setTimeout(180_000)
-          for (const [i, { name, view }] of moments.entries()) {
-            const page = await context.newPage()
-            await seat(page, view)
-            await page.goto(`/t/dev?lang=${lang}`)
-            await page.waitForTimeout(700)
-            const wrong = await page.evaluate(measure)
-            if (wrong.length)
-              await info.attach(`${i + 1}. ${name}`, {
-                body: await page.screenshot(),
-                contentType: 'image/png'
-              })
-            expect.soft(wrong, `${i + 1}. ${name}`).toEqual([])
-            await page.close()
-          }
-        })
-      }
-    )
-  }
