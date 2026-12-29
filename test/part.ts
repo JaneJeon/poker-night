@@ -34,7 +34,7 @@ function others() {
     if (m.t === 'hi') return void setTimeout(() => this.onmessage({ data: '{"hi":1}' }))
     if (m.t === 'hold' || m.t === 'look') return
     try {
-      if (m.t === 'act') E.act(t, 'me', m.move); else if (m.t === 'pick') E.pick(t, 'me', m.cards); else if (m.t === 'swap') E.swap(t, 'me', m.k, m.with); else if (m.t === 'lend') E.lend(t, 'me', m.to, m.c)
+      if (m.t === 'act') E.act(t, 'me', m.move); else if (m.t === 'pick') E.pick(t, 'me', m.cards); else if (m.t === 'swap') E.swap(t, 'me', m.k, m.with, m.fromWon != null); else if (m.t === 'lend') E.lend(t, 'me', m.to, m.c, m.fromWon != null); else if (m.t === 'stack') E.stackWinnings(t, 'me')
       else if (m.t === 'reset') scene(); else if (m.t === 'deal') { if (E.playing(t)) E.nextCard(t); else (E.deal as any)(t, rng, Date.now(), 'me', seat) }
     } catch (e: any) { this.onmessage({ data: JSON.stringify({ no: e.message }) }) }
     setTimeout(() => { send(); others() }, 60)
