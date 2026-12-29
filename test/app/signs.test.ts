@@ -218,13 +218,16 @@ describe('outlines the table waits for', () => {
         const exact = seat.id !== t.me || (!!t.pay?.c && !worth(t.pay.back))
         return owes && exact
       })
-      expect(owed(t).map(o => o.place)).toEqual(owing.map(s => `bet:${s.id}`))
+      expect(owed(t).map(o => o.place)).toEqual(
+        owing.map(s => (s.id === t.me ? 'cloth' : `bet:${s.id}`))
+      )
     }
   })
   it('owe.outline-on-bet-spot: each is worth what that person is short of the bet, or all they have', () => {
     for (const t of betting)
       for (const outline of owed(t)) {
-        const who = outline.place.slice('bet:'.length)
+        const who =
+          outline.place === 'cloth' ? t.me : outline.place.slice('bet:'.length)
         const seat = t.hand!.seats.find(s => s.id === who)!
         const has = t.players.find(p => p.id === who)!.chips
         expect(worth(outline.chips)).toBe(
@@ -236,7 +239,7 @@ describe('outlines the table waits for', () => {
     const mine = betting.filter(t => t.options && t.options.call > 0)
     expect(mine.length).toBeGreaterThan(50)
     for (const t of mine) {
-      const outline = owed(t).find(o => o.place === `bet:${t.me}`)
+      const outline = owed(t).find(o => o.place === 'cloth')
       if (t.pay?.c && !worth(t.pay.back)) {
         expect(outline?.chips).toEqual(t.pay.c)
         expect(worth(outline!.chips)).toBe(t.options!.call)

@@ -31,6 +31,10 @@ export function offerAt(
   if (place === `stacks:${me}`) return { does: 'home' }
   const held = count(chipsIn(things, 'fingers'))
   if (place === 'cloth') return layOut(table, held, onCloth(things))
+  if (place === `bet:${me}`)
+    return table.options
+      ? bet(table, plus(held, onCloth(things)))
+      : { does: 'nothing', why: null }
   if (place === 'heap') {
     if (table.options && !keepExchange)
       return bet(table, plus(held, onCloth(things)))

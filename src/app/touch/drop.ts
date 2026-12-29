@@ -40,7 +40,7 @@ export function dropChips(hands: Hands, place = placeOf(hands)) {
   const offer: Offer = offered ? offeredAt(state, place) : { does: 'home' }
   switch (offer.does) {
     case 'lay out':
-      return table.move(layOut(things, me), settles, { ...LET_GO })
+      return table.move(layOut(things), settles, { ...LET_GO })
     case 'home':
       return table.move(letGo(things, me), GOES_BACK, { ...LET_GO })
     case 'nothing': {

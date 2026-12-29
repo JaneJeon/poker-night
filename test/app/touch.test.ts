@@ -8,6 +8,7 @@ import { aroundOf } from '../../src/app/state/around.ts'
 import { createTable } from '../../src/app/state/play.ts'
 import { seatedAround } from '../../src/app/table/Table.tsx'
 import type { Say } from '../../src/app/talk/talk.ts'
+import { dropButton } from '../../src/app/signs/buttons.ts'
 import { outlines } from '../../src/app/signs/outlines.ts'
 import { bet, stackFromTop } from '../../src/app/things/hand.ts'
 import type { ChipPlace } from '../../src/app/things/place.ts'
@@ -212,17 +213,34 @@ describe('carrying chips', () => {
   })
 })
 
-describe('your one bet spot', () => {
-  it('bet.said-goes-to-spot: chips you lay out lie where the outline stood, and saying it moves nothing', () => {
+describe('your cloth and paid bet', () => {
+  it('pile.outline-says-which: the preview of a held raise is the action actually said on release', () => {
+    const t = sitAt('your turn, a bet to call', 'finger')
+    const red = t.top('red')
+    t.touch.down(t.at(red))
+    t.touch.up(t.at(red))
+    const staged = chipsIn(t.state().things, 'cloth', 'red')[0]
+    const box = spotOf(t.layout, staged, aroundOf(t.state(), staged))
+    const start = t.at({ x: box.x + box.width / 2, y: box.y + box.height / 2 })
+    t.touch.down(start)
+    const over = t.at(t.over(`bet:${ME}`))
+    t.touch.move(over)
+    const preview = dropButton(t.state())
+    expect(preview?.is).toBe('raise')
+    t.touch.up(over)
+    expect(t.said).toEqual([preview?.says])
+  })
+
+  it('bet.said-goes-to-spot: what you lay out fills its outline, and a call moves the same chips into your paid bet', () => {
     const t = sitAt('your turn, a bet to call', 'finger')
     const [outline] = outlines(t.state().table!, t.state().things).filter(
-      o => o.of === 'chips' && o.place === `bet:${ME}`
+      o => o.of === 'chips' && o.place === 'cloth'
     )
     expect(outline).toMatchObject({ chips: [0, 0, 4] })
     const promised = [0, 1, 2, 3].map(spot =>
       chipSpot(
         t.layout,
-        { place: `bet:${ME}`, kind: 'white', spot },
+        { place: 'cloth', kind: 'white', spot },
         aroundOf(t.state(), null)
       )
     )
@@ -231,16 +249,49 @@ describe('your one bet spot', () => {
       t.touch.down(t.at(from))
       t.touch.up(t.at(from))
     }
-    const lie = chipsIn(t.state().things, 'cloth')
+    const laid = chipsIn(t.state().things, 'cloth')
+    const lie = laid
       .map(c => spotOf(t.layout, c, aroundOf(t.state(), c)))
       .sort((a, b) => a.z - b.z)
     expect(lie).toEqual(promised)
-
     const before = t.state().things
     const said = bet(before, ME)
-    const spots = (things: typeof before) =>
-      things.map(c => spotOf(t.layout, c, aroundOf(t.state(), c)))
-    expect(spots(said)).toEqual(spots(before))
+    for (const c of laid) {
+      const paid = said.find(t => t.id === c.id)!
+      expect(paid.place).toBe(`bet:${ME}`)
+      const from = spotOf(t.layout, c, aroundOf(t.state(), c))
+      const to = spotOf(t.layout, paid, aroundOf(t.state(), paid))
+      expect(to.width).toBe(from.width)
+      expect(to.x !== from.x || to.y !== from.y).toBe(true)
+    }
+    expect(said.filter(c => !laid.some(l => l.id === c.id))).toEqual(
+      before.filter(c => !laid.some(l => l.id === c.id))
+    )
+  })
+  it('cloth.carried-as-one: a mixed red and white remain separate and above the finger', () => {
+    const t = sitAt('your turn, a bet to call', 'finger')
+    for (const kind of ['red', 'white'] as const) {
+      const from = t.top(kind)
+      t.touch.down(t.at(from))
+      t.touch.up(t.at(from))
+    }
+    expect(t.chips('cloth')).toEqual([0, 1, 1])
+    const red = chipsIn(t.state().things, 'cloth', 'red')[0]
+    const start = spotOf(t.layout, red, aroundOf(t.state(), red))
+    const from = t.at({
+      x: start.x + start.width / 2,
+      y: start.y + start.height / 2
+    })
+    t.touch.down(from)
+    const point = t.at({ x: 220, y: 360 })
+    t.touch.move(point)
+    const held = chipsIn(t.state().things, 'fingers')
+    expect(held.map(c => c.kind).sort()).toEqual(['red', 'white'])
+    const boxes = held
+      .map(c => spotOf(t.layout, c, aroundOf(t.state(), c)))
+      .sort((a, b) => a.x - b.x)
+    expect(boxes[0].x + boxes[0].width).toBeLessThan(boxes[1].x)
+    expect(boxes.every(b => b.y + b.height < point.y)).toBe(true)
   })
 })
 

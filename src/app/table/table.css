@@ -52,3 +52,17 @@
   -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
+
+.held-count {
+  position: absolute;
+  z-index: 1200;
+  transform: translateX(-50%);
+  padding: 1px 5px;
+  border-radius: 3px;
+  color: var(--ink);
+  background: #fbfaf5;
+  font-size: 18px;
+  font-weight: 700;
+  pointer-events: none;
+  white-space: nowrap;
+}

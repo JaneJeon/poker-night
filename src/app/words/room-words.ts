@@ -28,6 +28,7 @@ export interface RoomWords {
   corner: string
   close: string
   you: string
+  bot: (number: string) => string
   wonSoFar: string
   borrowed: (from: string, to: string, n: number) => string
   sendLink: string

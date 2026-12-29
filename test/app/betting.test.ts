@@ -9,7 +9,7 @@ import { ME, roundTwo, stage } from './betting.ts'
 function remaining(view: Said, things: Things) {
   const outline = outlines(view, things).find(
     (o): o is Extract<Outline, { of: 'chips' }> =>
-      o.of === 'chips' && o.place === `bet:${ME}`
+      o.of === 'chips' && o.place === 'cloth'
   )
   return outline?.chips ?? [0, 0, 0]
 }

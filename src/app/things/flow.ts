@@ -1,6 +1,6 @@
 // The chips of one colour: places that have too many give to places that have too few, along the listed moves.
 import { CHIP_MOVES, listed, type Act } from './moves.ts'
-import { at, groundOf, type ChipPlace } from './place.ts'
+import { at, type ChipPlace } from './place.ts'
 import { free, type Chip } from './thing.ts'
 
 /** Yours and not said yet. The table counts these as lying in your stacks, because that's what the others know. */
@@ -31,22 +31,20 @@ export function flow(
       over -= l.length
     }
   }
-  return pour(spare, short, chips, act, me)
+  return pour(spare, short, chips, act)
 }
 
 function pour(
   spare: Map<ChipPlace, Chip[]>,
   short: Map<ChipPlace, number>,
   chips: Chip[],
-  act: Act,
-  me: string | null
+  act: Act
 ) {
   const out: Chip[] = []
   const full = new Map<ChipPlace, Set<number>>()
   const spotsOn = (place: ChipPlace) => {
-    const ground = groundOf(place, me)
-    const spots = full.get(ground) ?? new Set<number>()
-    full.set(ground, spots)
+    const spots = full.get(place) ?? new Set<number>()
+    full.set(place, spots)
     return spots
   }
   for (const c of chips) spotsOn(c.place).add(c.spot)

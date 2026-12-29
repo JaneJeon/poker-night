@@ -22,7 +22,12 @@ export function roundTwo(raiseTo: number) {
   E.nextCard(table)
   while (current() !== ME) E.act(table, current(), { k: 'check' })
   E.act(table, ME, { k: 'raise', to: 2, c: [0, 0, 2] })
-  E.act(table, current(), { k: 'raise', to: raiseTo, c: [0, 1, raiseTo - 10] })
+  const raising = current()
+  E.act(table, raising, {
+    k: 'raise',
+    to: raiseTo,
+    c: E.exact(E.player(table, raising).has, raiseTo)!
+  })
   while (current() !== ME) E.act(table, current(), { k: 'call' })
   const view = saidTo(ME, table)
   return { table, view, things: settle(unpacked(), view, 'look').things }
@@ -31,7 +36,7 @@ export function stage(things: Things, kind: Kind, n: number): Things {
   const chips = chipsIn(things, `stacks:${ME}`, kind)
     .sort((a, b) => b.spot - a.spot)
     .slice(0, n)
-  return layOut(take(things, chips), ME)
+  return layOut(take(things, chips))
 }
 
 /** An exchange with the heap can be offered just before your turn starts. */

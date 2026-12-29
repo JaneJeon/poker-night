@@ -1,5 +1,6 @@
 import type { Around } from '../layout/spot.ts'
-import type { Thing } from '../things/thing.ts'
+import { cardsIn, chipsIn, count, type Thing } from '../things/thing.ts'
+import { between } from '../things/said.ts'
 import { carried, carriesCard, heldAt } from './grip.ts'
 import type { TableState } from './state.ts'
 
@@ -10,9 +11,19 @@ export function aroundOf(
   raised = false
 ): Around {
   const carries = s.hand && thing && carriesCard(s.hand, thing.id)
+  const t = s.table
+  const dealReady =
+    t &&
+    !s.quiet &&
+    (t.hand?.due ||
+      (between(t) && t.players.filter(p => p.on && p.chips > 0).length > 1))
   return {
     dealer: s.table?.dealer ?? null,
-    fingers: s.hand && heldAt(s.hand),
+    looseDeck: dealReady ? cardsIn(s.things, 'deck').at(-1)?.spot : undefined,
+    fingers: s.hand && {
+      ...heldAt(s.hand),
+      chips: count(chipsIn(s.things, 'fingers'))
+    },
     carried: carries ? carried(s.hand!) : null,
     parted: s.pointed,
     raised

@@ -8,7 +8,7 @@ export type ChipPlace =
   | 'case'
   | Theirs<'stacks'>
   | 'fingers' // yours, being carried
-  | 'cloth' // yours, laid out and not said: on your bet spot, on top of what you've bet already
+  | 'cloth' // yours, laid out and not said, nearer you than your paid bet
   | Theirs<'bet'>
   | 'heap'
   | Theirs<'won'>
@@ -30,8 +30,3 @@ export type At<P extends Place = Place> =
 export const at = (place: Place) => place.split(':', 1)[0] as At
 /** Whose it is, or '' when it's nobody's or only ever yours. */
 export const whose = (place: Place) => place.slice(at(place).length + 1)
-
-/** The same for two places that share their ground. You have one bet spot: what you lay out lies there before you say it and after, so
- * saying it moves nothing. */
-export const groundOf = (place: ChipPlace, me: string | null): ChipPlace =>
-  place === 'cloth' ? `bet:${me}` : place

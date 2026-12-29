@@ -95,6 +95,7 @@ export const en: Words = {
     corner: 'Menu',
     close: 'Close',
     you: 'You',
+    bot: number => `Bot ${number}`,
     wonSoFar: 'Won so far',
     borrowed: (from, to, n) => `${to} borrowed ${n} from ${from}`,
     sendLink: 'Send the link',

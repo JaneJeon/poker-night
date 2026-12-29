@@ -1,5 +1,6 @@
 // Which spot of its place a thing lies in. A chip that's there and the outline of one that's awaited ask the same function.
 import { CHIP_HEIGHT, RISE } from '../draw/chip-shape.ts'
+import type { Chips } from '../../engine.ts'
 import { at, whose, type CardPlace, type ChipPlace } from '../things/place.ts'
 import {
   HIGH,
@@ -34,8 +35,10 @@ export interface Point {
 export interface Around {
   /** Who has the deck. */
   dealer: string | null
+  /** The deck is waiting to be dealt. Its loose top card keeps its own identity. */
+  looseDeck?: number
   /** Where the chips in your fingers are. */
-  fingers: Point | null
+  fingers: (Point & { chips: Chips }) | null
   /** How far this card has been carried. */
   carried: Point | null
   /** Where a mouse parts one of your stacks: the chips from this level up stand a little apart. */
@@ -72,7 +75,7 @@ function isParted({ kind, spot }: Lying, { parted }: Around) {
 }
 function chipGround(l: Layout, place: ChipPlace) {
   if (place === 'heap') return l.heap
-  if (place === 'cloth') return l.mine.bet
+  if (place === 'cloth') return l.mine.cloth
   const seat = l.seats[whose(place)]
   const kind = at(place)
   return kind === 'stacks' || kind === 'bet' || kind === 'won'
@@ -136,13 +139,19 @@ function inHeap(g: HeapGround, { kind, spot }: Lying): Spot {
 }
 
 /** Your fingers hold one stack, or everything that lay on the cloth, colour by colour. The hand is where the bottom chips are. */
-function inFingers(l: Layout, { kind, spot }: Lying, hand: Point | null) {
+function inFingers(l: Layout, { kind, spot }: Lying, hand: Around['fingers']) {
   const { size } = l.mine.stacks
   if (!hand) return away(l, size)
   const stack = Math.floor(spot / HIGH)
   const level = spot % HIGH
+  const columns = hand.chips.map(n => Math.ceil(n / HIGH))
+  const total = columns.reduce((sum, n) => sum + n, 0)
+  const kindAt = KINDS.indexOf(kind)
+  const column = columns.slice(0, kindAt).reduce((sum, n) => sum + n, 0) + stack
+  const step = size * (1 + GAP)
+  const width = size + Math.max(0, total - 1) * step
   return chipBox(
-    hand.x + size * (stack - 0.5),
+    hand.x - width / 2 + column * step,
     hand.y - size * (CHIP_HEIGHT / 100 / 2 + (level * RISE) / 100),
     size,
     900 + KINDS.indexOf(kind) * HIGH + level
@@ -154,6 +163,17 @@ export function cardSpot(l: Layout, card: LyingCard, around: Around): Spot {
   const g = cardGround(l, card.place, around.dealer)
   if (!g) return away(l, l.mine.open.size)
   const { carried } = around
+  if (card.place === 'deck') {
+    const loose = around.looseDeck === card.spot
+    const thickness = card.spot * g.size * 0.004
+    return {
+      x: g.x + (loose ? -g.size * 0.12 : 0) + (carried?.x ?? 0),
+      y: g.y - thickness - (loose ? g.size * 0.1 : 0) + (carried?.y ?? 0),
+      width: g.size,
+      height: g.size * CARD_HEIGHT,
+      z: (carried ? 900 : 210) + card.spot
+    }
+  }
   const along = at(card.place) === 'folded' ? 0 : card.spot * g.step
   // The open cards lie on the hidden ones.
   const over = at(card.place) === 'hidden' ? 300 : 310

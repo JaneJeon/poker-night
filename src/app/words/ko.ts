@@ -89,6 +89,7 @@ export const ko: Words = {
     corner: '메뉴',
     close: '닫기',
     you: '나',
+    bot: number => `컴퓨터 ${number}`,
     wonSoFar: '지금까지 딴 칩',
     borrowed: (from, to, n) => `${to}: ${from}한테 ${n} 빌렸어요`,
     sendLink: '링크 보내기',

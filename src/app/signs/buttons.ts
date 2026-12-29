@@ -10,8 +10,9 @@ import {
   type Said
 } from '../things/said.ts'
 import { cardsIn, chipsIn, count } from '../things/thing.ts'
-import { bet } from '../things/offers.ts'
+import { bet, type Offer } from '../things/offers.ts'
 import { callRemainder } from '../things/call.ts'
+import { offeredAt } from '../state/target.ts'
 
 export interface Button {
   is:
@@ -68,12 +69,7 @@ function main(s: Now): Button | null {
   if (n) {
     const offer = bet(table, laid)
     if (offer.does !== 'bet') return null
-    const says = act(table, offer.move)
-    if (n === personOf(table, table.me!)!.chips)
-      return { is: 'all in', n, says, side }
-    if (offer.move.k !== 'raise') return { is: 'call', n, says, side }
-    const is = table.hand!.high ? 'raise' : 'bet'
-    return { is, n: offer.move.to, says, side }
+    return betButton(table, offer)
   }
   if (o.check) return { is: 'check', says: act(table, { k: 'check' }), side }
   const { pay } = table
@@ -85,6 +81,41 @@ function main(s: Now): Button | null {
   const everything = o.call === personOf(table, table.me!)!.chips
   const says = act(table, { k: 'call' })
   return { is: everything ? 'all in' : 'call', n: o.call, says, side }
+}
+
+/** The same word for the actual wager, whether it's on the cloth or on its way to the bet spot. */
+function betButton(
+  table: Said,
+  offer: Extract<Offer, { does: 'bet' }>
+): Button {
+  const n = worth(offer.chips)
+  const says = act(table, offer.move)
+  const side = 'middle'
+  if (n === personOf(table, table.me!)!.chips)
+    return { is: 'all in', n, says, side }
+  if (offer.move.k !== 'raise') return { is: 'call', n, says, side }
+  const is = table.hand!.high ? 'raise' : 'bet'
+  return { is, n: offer.move.to, says, side }
+}
+
+/** While you hold a chip over a committing place, these words say what releasing there would mean. */
+export function dropButton(s: TableState): Button | null {
+  const { table, hand, target } = s
+  if (!table || !hand?.moved || !target) return null
+  const offer = offeredAt(s, target.place)
+  if (offer.does === 'bet') return betButton(table, offer)
+  if (offer.does === 'exchange')
+    return {
+      is: 'exchange',
+      exchange: {
+        with: offer.with,
+        give: count(chipsIn(s.things, 'fingers')),
+        get: offer.gets
+      },
+      says: { t: 'swap', k: offer.swaps[0], with: offer.with },
+      side: 'middle'
+    }
+  return null
 }
 
 /** Too little lies there for a call, so the button brings what's missing. */

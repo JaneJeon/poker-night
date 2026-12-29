@@ -4,7 +4,7 @@ import { ChipOutline } from '../draw/ChipOutline.tsx'
 import { cardSpot, chipSpot, type Around, type Spot } from '../layout/spot.ts'
 import { landings } from '../signs/landings.ts'
 import { outlines, type Outline } from '../signs/outlines.ts'
-import { groundOf, type ChipPlace } from '../things/place.ts'
+import type { ChipPlace } from '../things/place.ts'
 import { free, HIGH, isChip, KINDS, type Kind } from '../things/thing.ts'
 import { useLayout, useTable } from './context.ts'
 import { offeredAt } from '../state/target.ts'
@@ -29,22 +29,23 @@ export function Outlines() {
     })
   )
   if (!table) return null
-  const awaited = quiet ? [] : outlines(table, things)
+  let awaited = quiet ? [] : outlines(table, things)
   const carrying = { table, things, hand, target }
   const carried = landings(carrying)
-  // One outline for each ground: as much as is awaited there, or as you carry if that's more.
+  if (carried.some(landing => landing.place === 'cloth'))
+    awaited = awaited.filter(outline => outline.place !== 'cloth')
+  // One outline for each place: as much as is awaited there, or as you carry if that's more.
   const stacks = new Map<ChipPlace, Chips>()
   for (const { place, chips } of [...awaited.flatMap(asChips), ...carried]) {
-    const ground = groundOf(place, table.me)
-    stacks.set(ground, more(stacks.get(ground) ?? NONE, chips))
+    stacks.set(place, more(stacks.get(place) ?? NONE, chips))
   }
   const isOver = (ground: ChipPlace) => {
     if (!target) return false
     const offer = offeredAt(carrying, target.place)
     if (offer.does === 'nothing') return false
     // An already offered exchange stays an exchange even when the turn passes.
-    const lands = offer.does === 'bet' ? 'cloth' : target.place
-    return groundOf(lands, table.me) === ground
+    const lands = offer.does === 'bet' ? `bet:${table.me}` : target.place
+    return lands === ground
   }
   return (
     <>
@@ -85,12 +86,11 @@ interface ChipsToComeProps {
 /** In the very spots the chips will lie in: one outline for each stack they make. */
 function ChipsToCome({ place, kind, n, isOver }: ChipsToComeProps) {
   const layout = useLayout()
-  const { me } = layout
   const taken = useTable(
     useShallow(s =>
       s.things
         .filter(isChip)
-        .filter(c => c.kind === kind && groundOf(c.place, me) === place)
+        .filter(c => c.kind === kind && c.place === place)
         .map(c => c.spot)
     )
   )

@@ -26,7 +26,7 @@ export interface Hand {
 /** A fingertip hides what it touches, so chips are held above it. In pixels. */
 const ABOVE = 54
 export function heldAt({ by, at, grip }: Hand): Point {
-  const raised = by === 'finger' && grip.is === 'chips'
+  const raised = by === 'finger' && (grip.is === 'chips' || grip.is === 'cloth')
   return { x: at.x, y: at.y - (raised ? ABOVE : 0) }
 }
 /** How far a card has come from where it lay. */

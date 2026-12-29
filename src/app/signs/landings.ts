@@ -1,6 +1,7 @@
 // While you carry chips: their outline in every place that would take them. The place itself answers, with nothing beside it.
-import type { Chips } from '../../engine.ts'
+import { NONE, plus, type Chips } from '../../engine.ts'
 import { offeredAt, type Carrying } from '../state/target.ts'
+import { callRemainder } from '../things/call.ts'
 import type { ChipPlace } from '../things/place.ts'
 import { chipsIn, count, KINDS } from '../things/thing.ts'
 
@@ -19,17 +20,22 @@ export function landings(state: Carrying): Landing[] {
   const places: ChipPlace[] = [
     `stacks:${me}`,
     'cloth',
+    `bet:${me}`,
     'heap',
     ...others.map((p): ChipPlace => `stacks:${p.id}`)
   ]
-  return places
-    .filter(place => {
-      const { does } = offeredAt(state, place)
-      if (does === 'nothing') return false
-      // On your turn chips on the heap are a bet, and a bet lands on your bet spot.
-      return !(place === 'heap' && does === 'bet')
-    })
-    .map(place => ({ place, chips }))
+  return places.flatMap(place => {
+    const offer = offeredAt(state, place)
+    if (offer.does === 'nothing') return []
+    if (offer.does === 'bet')
+      return [{ place: `bet:${me}`, chips: offer.chips }]
+    if (offer.does === 'lay out') {
+      const there = plus(count(chipsIn(things, 'cloth')), chips)
+      const rest = callRemainder(table, there, table.options?.call ?? 0)
+      return [{ place, chips: plus(chips, rest ?? NONE) }]
+    }
+    return [{ place, chips }]
+  })
 }
 
 /** The chips that would come back if you let go here: the top ones of that place. */

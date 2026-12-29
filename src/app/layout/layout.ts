@@ -57,6 +57,7 @@ export interface Seat {
   hidden: CardGround
 }
 export interface MySeat extends Seat {
+  cloth: StackGround
   clothCount: Box
 }
 export interface Layout {

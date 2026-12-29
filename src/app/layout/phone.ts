@@ -2,64 +2,89 @@
 import type { CardGround, Layout, Screen, Seat, StackGround } from './layout.ts'
 
 const DESIGNED = { width: 440, height: 728 }
-const STRIP = 30
-const HAS = { black: 1, red: 2, white: 3 }
+const STRIP = 34
+const HAS = { black: 1, red: 1, white: 2 }
+const OTHER_HAS = { black: 1, red: 1, white: 2 }
 const BETS = { black: 1, red: 1, white: 2 }
+const OTHER_BETS = { black: 1, red: 1, white: 1 }
 
 export function phone({ width, height }: Screen, people: string[]): Layout {
   const s = Math.min(width / DESIGNED.width, height / DESIGNED.height)
   const [me, ...others] = people
   const fromRight = (x: number) => width - x * s
   const fromBottom = (y: number) => height - y * s
-  const rowHeight = 86 * s
   const seats: Record<string, Seat> = {}
+  const rowHeight =
+    (others.length <= 1 ? 196 : others.length === 2 ? 128 : 100) * s
   others.forEach((id, i) => {
-    seats[id] = row(width, STRIP * s + i * rowHeight, s)
+    seats[id] = row(width, STRIP * s + i * rowHeight, s, others.length)
   })
 
-  const heapY = STRIP * s + 3 * rowHeight + 28 * s
+  const rowsEnd = STRIP * s + others.length * rowHeight
+  const heapY = Math.max(rowsEnd + 12 * s, (rowsEnd + fromBottom(345)) / 2)
   const stacks: StackGround = {
     is: 'stacks',
     size: 46 * s,
     x: 14 * s,
-    floor: fromBottom(80),
+    floor: fromBottom(101),
     columns: HAS
   }
   const card = 84 * s
-  const cards = (x: number, step: number): CardGround => {
-    return { is: 'cards', size: card, x, y: fromBottom(272), step: card * step }
-  }
-  const laneTop = fromBottom(378)
-  const laneFloor = fromBottom(280)
-  const betX = 150 * s
-  const clothX = fromRight(136)
+  const cards = (x: number, step: number): CardGround => ({
+    is: 'cards',
+    size: card,
+    x,
+    y: fromBottom(290),
+    step: card * step
+  })
+  const laneTop = fromBottom(425)
+  const paidFloor = fromBottom(320)
+  const ownFloor = stacks.floor
+  const betX = 114 * s
+  const clothX = fromRight(210)
   const mine = {
-    name: { x: 14 * s, y: laneTop, width: 130 * s, height: 30 * s },
+    name: { x: 14 * s, y: laneTop, width: 180 * s, height: 30 * s },
     stacks,
-    count: { x: 312 * s, y: fromBottom(108), width: 70 * s, height: 28 * s },
+    count: {
+      x: 14 * s,
+      y: ownFloor + 2 * s,
+      width: 190 * s,
+      height: 20 * s
+    },
     bet: {
       is: 'stacks',
-      size: 27 * s,
+      size: stacks.size,
       x: betX,
-      floor: laneFloor,
+      floor: paidFloor,
       columns: BETS
     },
-    word: { x: betX, y: laneTop, width: 140 * s, height: 20 * s },
-    won: { is: 'heap', size: 24 * s, x: betX + 56 * s, y: laneFloor - 34 * s },
-    // At the end nothing lies on the cloth any more, and nobody is waited for: their boxes take what's said about the hand.
-    wonWord: { x: clothX, y: laneTop + 30 * s, width: 122 * s, height: 26 * s },
-    handName: { x: 14 * s, y: laneTop, width: width - 28 * s, height: 26 * s },
+    cloth: {
+      is: 'stacks',
+      size: stacks.size,
+      x: clothX,
+      floor: ownFloor,
+      columns: BETS
+    },
+    word: { x: betX, y: paidFloor + 2 * s, width: 200 * s, height: 20 * s },
+    won: { is: 'heap', size: 32 * s, x: clothX + 81 * s, y: ownFloor - 34 * s },
+    wonWord: { x: clothX, y: ownFloor + 2 * s, width: 185 * s, height: 26 * s },
+    handName: { x: clothX, y: laneTop, width: 190 * s, height: 27 * s },
     deck: {
       is: 'cards',
-      size: 42 * s,
-      x: fromRight(56),
-      y: fromBottom(140),
+      size: card,
+      x: fromRight(98),
+      y: fromBottom(290),
       step: 0
     },
-    hand: cards(fromRight(14) - card * 2.5, 0.5),
-    open: cards(14 * s, 0.5),
-    hidden: cards(fromRight(14) - card * 1.72, 0.36),
-    clothCount: { x: clothX, y: laneTop, width: 122 * s, height: 20 * s }
+    hand: cards(fromRight(298), 0.42),
+    open: cards(14 * s, 0.34),
+    hidden: cards(fromRight(249), 0.34),
+    clothCount: {
+      x: clothX,
+      y: ownFloor + 2 * s,
+      width: 190 * s,
+      height: 20 * s
+    }
   } as const
   seats[me] = mine
   return {
@@ -68,9 +93,9 @@ export function phone({ width, height }: Screen, people: string[]): Layout {
     me,
     seats,
     mine,
-    heap: { is: 'heap', size: 25 * s, x: width / 2, y: heapY },
+    heap: { is: 'heap', size: 27 * s, x: width / 2, y: heapY },
     heapCount: {
-      x: width / 2 + 54 * s,
+      x: width / 2 + 43 * s,
       y: heapY - 14 * s,
       width: 70 * s,
       height: 28 * s
@@ -81,34 +106,80 @@ export function phone({ width, height }: Screen, people: string[]): Layout {
       width: width - 28 * s,
       height: 56 * s
     },
-    strip: { x: 0, y: 0, width, height: STRIP * s },
+    strip: { x: 14 * s, y: 0, width: width - 28 * s, height: STRIP * s },
     bigLetters: true
   }
 }
 
-/** Somebody else's row: deck, stacks under the name, what they bet, and their cards. */
-function row(width: number, top: number, s: number): Seat {
-  const floor = top + 60 * s
-  const words = floor + 1 * s
-  const chips = 21 * s
-  const stacksX = 50 * s
-  const betX = 184 * s
-  const card = 58 * s
-  const step = card * 0.24
+/** Fixed places within the row, with cards, chips and a paid bet never placed over the labels. Fewer people get larger rows. */
+function row(width: number, top: number, s: number, people: number): Seat {
+  const roomy = people <= 2
+  const alone = people <= 1
+  const floor = top + (alone ? 66 : 62) * s
+  const chips = (alone ? 34 : roomy ? 28 : 23.5) * s
+  const stacksX = 14 * s
+  const betX = (alone ? 110 : roomy ? 14 : 184) * s
+  const betFloor = roomy ? top + (alone ? 160 : 104) * s : floor
+  const card = (alone ? 76 : roomy ? 65 : 58) * s
+  // The largest possible rank in the corner fits within this exposed width.
+  const step = card * 0.32
   const cardsX = width - 10 * s - card - 6 * step
-  const cards = (x: number): CardGround => {
-    return { is: 'cards', size: card, x, y: top + 2 * s, step }
-  }
+  const cards = (x: number): CardGround => ({
+    is: 'cards',
+    size: card,
+    x,
+    y: top + 2 * s,
+    step
+  })
+  const nameWidth = (roomy ? 132 : 110) * s
   return {
-    name: { x: stacksX, y: words, width: 80 * s, height: 22 * s },
-    count: { x: 132 * s, y: words, width: 46 * s, height: 22 * s },
-    stacks: { is: 'stacks', size: chips, x: stacksX, floor, columns: HAS },
-    bet: { is: 'stacks', size: chips, x: betX, floor, columns: BETS },
-    word: { x: betX, y: words, width: 104 * s, height: 22 * s },
-    won: { is: 'heap', size: 17 * s, x: betX + 40 * s, y: floor - 26 * s },
-    wonWord: { x: betX, y: words, width: 104 * s, height: 22 * s },
-    handName: { x: betX, y: top, width: 104 * s, height: 22 * s },
-    deck: { is: 'cards', size: 32 * s, x: 10 * s, y: floor - 48 * s, step: 0 },
+    name: { x: stacksX, y: top, width: nameWidth, height: 22 * s },
+    count: { x: stacksX, y: floor + 1 * s, width: 88 * s, height: 22 * s },
+    stacks: {
+      is: 'stacks',
+      size: chips,
+      x: stacksX,
+      floor,
+      columns: OTHER_HAS
+    },
+    bet: {
+      is: 'stacks',
+      size: chips,
+      x: betX,
+      floor: betFloor,
+      columns: OTHER_BETS
+    },
+    word: {
+      x: roomy ? betX : 108 * s,
+      y: roomy ? betFloor + 1 * s : top + 81 * s,
+      width: Math.max(54 * s, cardsX - (roomy ? betX : 108 * s) - 5 * s),
+      height: roomy ? 22 * s : 19 * s
+    },
+    won: {
+      is: 'heap',
+      size: chips,
+      x: betX + 28 * s,
+      y: betFloor - chips * 0.6
+    },
+    wonWord: {
+      x: roomy ? betX : 108 * s,
+      y: roomy ? betFloor + 1 * s : top + 81 * s,
+      width: Math.max(54 * s, cardsX - (roomy ? betX : 108 * s) - 5 * s),
+      height: roomy ? 22 * s : 19 * s
+    },
+    handName: {
+      x: cardsX,
+      y: top + card * 1.4,
+      width: width - cardsX - 6 * s,
+      height: 14 * s
+    },
+    deck: {
+      is: 'cards',
+      size: card,
+      x: (alone ? 14 : roomy ? 146 : 123) * s,
+      y: alone ? top + 89 * s : top + 2 * s,
+      step: 0
+    },
     hand: cards(cardsX + 3 * step),
     open: cards(cardsX + 3 * step),
     hidden: cards(cardsX)

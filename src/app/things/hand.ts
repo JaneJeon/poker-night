@@ -1,6 +1,6 @@
 // What your own hand does with things. This and settle.ts are the only two that can move anything.
 import type { Chips } from '../../engine.ts'
-import { groundOf, type CardPlace } from './place.ts'
+import type { CardPlace } from './place.ts'
 import { homeward } from './home.ts'
 import {
   cardsIn,
@@ -31,17 +31,15 @@ export const stackFromTop = (
     .filter(c => stackOf(c) === stack)
     .sort((a, b) => b.spot - a.spot)
 
-/** Puts these chips where the lowest spots of a place are free, in the order they lie in now. Those that lie on that ground already stay
- * where they are. */
+/** Puts these chips where the lowest spots of a place are free, in the order they lie in now. Chips already in the place stay. */
 function put(
   things: Things,
   chips: readonly Chip[],
   place: Chip['place'],
-  from: (c: Chip) => number | null,
-  me: string | null = null
+  from: (c: Chip) => number | null
 ): Things {
   const next = new Map<string, Chip>()
-  const isThere = (c: Chip) => groundOf(c.place, me) === groundOf(place, me)
+  const isThere = (c: Chip) => c.place === place
   for (const chip of chips.filter(isThere))
     next.set(chip.id, { ...chip, place, from: from(chip) })
   for (const kind of KINDS) {
@@ -61,8 +59,8 @@ function put(
 /** Up into your fingers. They remember where they came from, also when that was by way of the cloth. */
 export const take = (things: Things, chips: readonly Chip[]) =>
   put(things, chips, 'fingers', c => c.from ?? c.spot)
-export const layOut = (things: Things, me: string) =>
-  put(things, chipsIn(things, 'fingers'), 'cloth', c => c.from, me)
+export const layOut = (things: Things) =>
+  put(things, chipsIn(things, 'fingers'), 'cloth', c => c.from)
 export const letGo = (things: Things, me: string) =>
   homeward(things, chipsIn(things, 'fingers'), me)
 /** Everything you hold and everything you laid out is bet. */
@@ -71,8 +69,7 @@ export const bet = (things: Things, me: string) =>
     things,
     [...chipsIn(things, 'fingers'), ...chipsIn(things, 'cloth')],
     `bet:${me}`,
-    () => null,
-    me
+    () => null
   )
 /** What you hold goes to somebody, or on the heap. */
 export const handOver = (things: Things, to: 'heap' | `stacks:${string}`) =>

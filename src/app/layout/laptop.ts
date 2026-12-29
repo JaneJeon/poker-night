@@ -3,7 +3,7 @@ import type { CardGround, Layout, Screen, Seat, StackGround } from './layout.ts'
 
 const DESIGNED = { width: 1040, height: 728 }
 const STRIP = 30
-const HAS = { black: 1, red: 2, white: 3 }
+const HAS = { black: 1, red: 1, white: 2 }
 const BETS = { black: 1, red: 1, white: 2 }
 
 export function laptop({ width, height }: Screen, people: string[]): Layout {
@@ -14,10 +14,18 @@ export function laptop({ width, height }: Screen, people: string[]): Layout {
   const fromBottom = (y: number) => height - y * s
   const seats: Record<string, Seat> = {}
   const sideTop = height * 0.27
+  const sideScale = s * (others.length === 2 ? 1.12 : 1)
+  const topScale = s * (others.length === 1 ? 1.25 : 1)
   const around = {
-    left: () => side(30 * s, 236 * s, sideTop, s),
-    top: () => across(centre(300), (STRIP + 6) * s, s),
-    right: () => side(width - 216 * s, width - 346 * s, sideTop, s)
+    left: () => side(30 * sideScale, 236 * sideScale, sideTop, sideScale),
+    top: () =>
+      across(
+        centre(others.length === 1 ? 260 : 300),
+        (STRIP + 6) * s,
+        topScale
+      ),
+    right: () =>
+      side(width - 216 * sideScale, width - 346 * sideScale, sideTop, sideScale)
   }
   const places = {
     1: [around.top],
@@ -32,18 +40,23 @@ export function laptop({ width, height }: Screen, people: string[]): Layout {
     is: 'stacks',
     size: 44 * s,
     x: centre(680),
-    floor: fromBottom(84),
+    floor: fromBottom(96),
     columns: HAS
   }
   const card = 88 * s
   const cards = (x: number, step: number): CardGround => {
-    return { is: 'cards', size: card, x, y: fromBottom(207), step: card * step }
+    return { is: 'cards', size: card, x, y: fromBottom(280), step: card * step }
   }
-  const betX = centre(330)
-  const betFloor = fromBottom(228)
-  const clothFloor = fromBottom(224)
+  const betX = centre(435)
+  const betFloor = fromBottom(328)
+  const clothFloor = stacks.floor
   const mine = {
-    name: { x: centre(230), y: fromBottom(252), width: 96 * s, height: 30 * s },
+    name: {
+      x: centre(230),
+      y: fromBottom(340),
+      width: 185 * s,
+      height: 30 * s
+    },
     stacks,
     count: {
       x: centre(964),
@@ -53,14 +66,21 @@ export function laptop({ width, height }: Screen, people: string[]): Layout {
     },
     bet: {
       is: 'stacks',
-      size: 28 * s,
+      size: stacks.size,
       x: betX,
       floor: betFloor,
       columns: BETS
     },
+    cloth: {
+      is: 'stacks',
+      size: stacks.size,
+      x: centre(435),
+      floor: clothFloor,
+      columns: BETS
+    },
     word: {
-      x: betX + 120 * s,
-      y: betFloor - 24 * s,
+      x: betX,
+      y: betFloor + 2 * s,
       width: 150 * s,
       height: 24 * s
     },
@@ -73,23 +93,23 @@ export function laptop({ width, height }: Screen, people: string[]): Layout {
     },
     handName: {
       x: centre(230),
-      y: fromBottom(252),
+      y: fromBottom(317),
       width: 300 * s,
       height: 28 * s
     },
     deck: {
       is: 'cards',
-      size: 60 * s,
-      x: centre(140),
-      y: fromBottom(170),
+      size: card,
+      x: centre(136),
+      y: fromBottom(280),
       step: 0
     },
     hand: cards(centre(650) - card * 2.5, 0.5),
     open: cards(centre(230), 0.5),
     hidden: cards(centre(650) - card * 1.72, 0.36),
     clothCount: {
-      x: centre(690) + 152 * s,
-      y: clothFloor - 26 * s,
+      x: centre(435),
+      y: clothFloor + 2 * s,
       width: 60 * s,
       height: 24 * s
     }
@@ -147,9 +167,9 @@ function side(x: number, betX: number, top: number, s: number): Seat {
     handName: { x, y: floor + 128 * s, width: 186 * s, height: 22 * s },
     deck: {
       is: 'cards',
-      size: 40 * s,
+      size: CARD * s,
       x: x + 166 * s,
-      y: floor - 58 * s,
+      y: floor - 64 * s,
       step: 0
     },
     hand: cards(3),
@@ -201,8 +221,8 @@ function across(x: number, top: number, s: number): Seat {
     handName: { x: cardsX, y: top + 96 * s, width: 186 * s, height: 22 * s },
     deck: {
       is: 'cards',
-      size: 44 * s,
-      x: x - 56 * s,
+      size: CARD * s,
+      x: x - 72 * s,
       y: floor - 66 * s,
       step: 0
     },

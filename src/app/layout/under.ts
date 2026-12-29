@@ -47,13 +47,29 @@ export function placeUnder(l: Layout, point: Point): ChipPlace | null {
   const others = Object.entries(l.seats).filter(([id]) => id !== me)
   const places: [ChipPlace, Box][] = [
     [`stacks:${me}`, groundBox(mine.stacks)],
-    ['cloth', groundBox(mine.bet)],
+    ['cloth', groundBox(mine.cloth)],
+    [`bet:${me}`, groundBox(mine.bet)],
     ['heap', heapBox(heap)],
     ...others.map(([id, seat]): [ChipPlace, Box] => [
       `stacks:${id}`,
       groundBox(seat.stacks)
     ])
   ]
+  const distance = (b: Box) =>
+    Math.hypot(point.x - b.x - b.width / 2, point.y - b.y - b.height / 2)
+  const directly = places
+    .filter(([, box]) => inside(point, box))
+    .sort((a, b) => distance(a[1]) - distance(b[1]))[0]
+  if (directly) return directly[0]
+  // A generous reversible place is useful; dropping just beside somebody else's money must not commit an act.
   const margin = mine.stacks.size / 5
-  return places.find(([, box]) => inside(point, box, margin))?.[0] ?? null
+  return (
+    places.find(([place, box]) =>
+      inside(
+        point,
+        box,
+        place === 'cloth' || place === `stacks:${me}` ? margin : margin / 4
+      )
+    )?.[0] ?? null
+  )
 }

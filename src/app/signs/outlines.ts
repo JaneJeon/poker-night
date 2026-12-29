@@ -9,7 +9,7 @@ import { cardsIn, chipsIn, count, type Things } from '../things/thing.ts'
 
 export type Outline =
   /** Chips somebody still owes, on their own bet spot, colour by colour. */
-  | { of: 'chips'; place: Theirs<'bet'>; chips: Chips }
+  | { of: 'chips'; place: Theirs<'bet'> | 'cloth'; chips: Chips }
   /** The cards you still have to choose, in the two spots. */
   | { of: 'cards'; place: 'spots'; cards: number }
   /** Where the stacks of somebody without chips stood. Chips carried there are lent. */
@@ -34,7 +34,7 @@ function owed(said: Said, things: Things): Outline[] {
       ? callRemainder(said, laid, n)
       : owedChips(person.has, n, hand.street > 1)
     return chips && worth(chips)
-      ? [{ of: 'chips', place: `bet:${seat.id}`, chips }]
+      ? [{ of: 'chips', place: mine ? 'cloth' : `bet:${seat.id}`, chips }]
       : []
   })
 }

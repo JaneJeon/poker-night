@@ -6,6 +6,7 @@ import { aroundOf } from '../../src/app/state/around.ts'
 import { offeredAt } from '../../src/app/state/target.ts'
 import { stackFromTop } from '../../src/app/things/hand.ts'
 import { createTouch } from '../../src/app/touch/touch.ts'
+import { dropButton } from '../../src/app/signs/buttons.ts'
 import { comingBack } from '../../src/app/signs/landings.ts'
 import { seatedAround } from '../../src/app/table/Table.tsx'
 import { chipsIn } from '../../src/app/things/thing.ts'
@@ -59,6 +60,11 @@ for (const moved of [false, true]) {
       expect(state().table!.options).not.toBeNull()
       if (moved) touch.move({ ...over, x: over.x + 1 })
       expect(offeredAt(state(), 'heap').does).toBe('exchange')
+      expect(dropButton(state())).toMatchObject({
+        is: 'exchange',
+        exchange: { get: [0, 0, 10] },
+        says: { t: 'swap', k: 1, with: 'pot' }
+      })
       expect(comingBack(state(), 'heap')).toHaveLength(10)
       touch.up(over)
       expect(asked).toEqual([{ t: 'swap', k: 1, with: 'pot' }])

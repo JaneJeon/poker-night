@@ -16,3 +16,26 @@
 .buttons > [data-side='right'] {
   grid-column: 3;
 }
+.buttons[data-preview='true'] .button[data-disabled] {
+  opacity: 0.88;
+}
+
+.exchange-words {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  line-height: 1;
+  font-size: min(14px, 3.3vw);
+}
+.exchange-pair,
+.exchange-chips,
+.chip-example {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.chip-example svg {
+  width: 22px;
+  height: auto;
+}

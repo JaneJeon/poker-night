@@ -34,3 +34,9 @@ export function whyNot(words: Words, reason: Reason, name: Name): string {
   const say = words.reason[reason.why] as (reason: Reason, name: Name) => string
   return say(reason, name)
 }
+
+/** Practice uses internal seat markers, which are never names a person should have to read. */
+export function displayName(words: Words, name: string): string {
+  if (name === '~me') return words.room.you
+  return /^~\d+$/.test(name) ? words.room.bot(name.slice(1)) : name
+}

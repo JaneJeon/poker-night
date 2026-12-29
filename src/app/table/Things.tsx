@@ -10,21 +10,10 @@ import { comingBack } from '../signs/landings.ts'
 import { carriesCard } from '../state/grip.ts'
 import type { TableState } from '../state/state.ts'
 import { at } from '../things/place.ts'
-import {
-  DECK,
-  HIGH,
-  type Card,
-  type Chip,
-  type Thing
-} from '../things/thing.ts'
+import { HIGH, type Card, type Chip, type Thing } from '../things/thing.ts'
 import { aroundOf } from '../state/around.ts'
 import { useLayout, useTable } from './context.ts'
 import './things.css'
-
-/** At most this many cards are ever dealt in one hand, and one more shows on top of the deck. The ones below never move. */
-const EVER_DEALT = 28
-const isEverSeen = (t: Thing) =>
-  t.is === 'chip' || t.place !== 'deck' || t.spot >= DECK - EVER_DEALT - 1
 
 /** Every chip and card there is, each drawn once, in one layer. When one of them changes its place it goes there by itself. */
 export function Things() {
@@ -36,7 +25,7 @@ export function Things() {
   const shaded = new Set(ends.flatMap(hand => hand.shaded))
   return (
     <div className="things">
-      {things.filter(isEverSeen).map(t => {
+      {things.map(t => {
         const face = t.is === 'card' ? t.face : null
         return (
           <OneThing

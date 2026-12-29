@@ -180,7 +180,7 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 | `chip.own-only` | Only your own stacks, cloth and won heap answer your touch. | both | |
 | `chip.top-first` | Chips leave a stack from the top down and never from the middle. | both | |
 | `chip.missing-from-its-stack` | What you take from a stack is missing from that stack and from the number by your stacks at once. | both | |
-| `chip.held-has-number` | The chips you carry show their own count the whole time. | both | |
+| `chip.held-has-number` | The chips you carry show their own count the whole time. Each denomination remains visible, also when carrying the whole cloth with several colours. | both | |
 | `chip.held-stays-visible` | The chips you carry are never hidden under the finger or the arrow. | both | D |
 | `chip.lands-where-it-is` | The place that answers and takes the chips is the one the carried chips are over. | both | D |
 | `chip.outline-where-it-can-go` | While you carry, each place that would take the chips shows their outline on itself, with no boxes, zones or separate labels. | both | |
@@ -233,7 +233,7 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 
 | Name | Expectation | With | |
 |---|---|---|---|
-| `owe.outline-on-bet-spot` | The outline of what you owe stands on your bet spot, on top of what you already put in this round. | both | |
+| `owe.outline-on-bet-spot` | The outline of your unpaid call stands on your cloth, apart from the chips you already bet this round. The other seats see your obligation on your bet spot. | both | |
 | `owe.outline-is-exact` | Your outline shows the chips "Call" would still take from your stacks, given what you have already laid out. It shows nothing more once the call is funded, or when the remainder cannot be counted out. | both | D |
 | `owe.call-one-press` | "Call 4" with nothing laid out takes exactly those chips from your stacks to your bet spot. | both | |
 | `owe.short-of-a-colour` | If your chips cannot make the amount, the main button offers the exchange that makes it possible and says what for what and with whom. | both | |
@@ -254,7 +254,7 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 | `pile.on-turn-is-a-bet` | On your turn, chips brought to the heap or to your bet spot are a bet. An exchange already offered there remains an exchange until the hand leaves that place. | both | |
 | `pile.off-turn-is-an-exchange` | When it is not your turn, chips put on the heap are an exchange with it. | both | |
 | `drag.offer-stays-the-same` | While the hand remains over a place, the same offer is shown and honoured, or withdrawn if it cannot be kept. A change of turn cannot make an exchange into a bet. | both | |
-| `pile.outline-says-which` | While you carry chips over the heap, what shows there tells which it will be: your bet's outline on your bet spot, or the chips that would come back lifting off the heap. | both | D |
+| `pile.outline-says-which` | While you carry chips over the heap, what shows there tells which it will be: your bet's outline on your bet spot, or the chips that would come back lifting off the heap. The offered action says the very amount and kind of move that releasing there would say. | both | D |
 | `exchange.bet-spot-only-as-last-resort` | An exchange takes chips from a bet spot only when neither the heap nor any other person can make the change, and the bet stays worth what it was. | both | |
 | `exchange.from-stacks-only` | An exchange starts from your stacks, not from your cloth. | both | D |
 | `exchange.worth-unchanged` | After an exchange both holders are worth what they were before. | both | |
