@@ -2,8 +2,9 @@
 // The pictures of all of them together are the quickest way to see whether the table says what it should.
 import * as E from '../src/engine'
 const rng = (seed: number) => (n: number) => { seed = (seed * 48271) % 2147483647; return seed % n }
-const out: { name: string; ask: string; view: unknown; path?: string; keep?: Record<string, string>; ws?: string }[] = [] // path: where it is, if not in a room. keep: what the browser has written down. ws: 'gone' for a room that isn't there
-const names: Record<string, string> = { me: 'Me', mom: 'Mom', dad: 'Dad', sis: 'Sis' }
+type Step = [what: 'tap' | 'carry', selector: string, which?: number]
+const out: { name: string; ask: string; view: unknown; path?: string; keep?: Record<string, string>; ws?: string; doing?: Step[] }[] = [] // path: where it is, if not in a room. doing: what somebody's hand does (hand.mjs). keep: what the browser has written down. ws: 'gone' for a room that isn't there
+const names: Record<string, string> = { me: 'Ann', mom: 'Mom', dad: 'Dad', sis: 'Sis' }
 const on = () => true
 let t: E.Table
 const keep = (name: string, ask: string, extra: Record<string, unknown> = {}) => {
@@ -49,28 +50,99 @@ fresh(); t.players[1].name = '할아버지할머니'; t.players[2].name = 'Grand
 run(s1); show(); E.nextCard(t); if (turn() === 'mom') act({ k: 'raise', to: 3 }); until('me'); keep('Long names, and one of them is rich', 'Call or raise.')
 act({ k: 'call' }); while (E.playing(t)) { if (t.hand!.due) E.nextCard(t); else { const o = E.options(t, turn())!; act(o.check && o.max && t.hand!.street === 3 ? { k: 'raise', to: Math.min(o.max, 30) } : o.check ? { k: 'check' } : { k: 'call' }) } } keep('The end, with long names', 'Who won what?')
 fresh(); run(s1); show(); for (let i = 0; i < 3; i++) { E.nextCard(t); while (turn() && (i < 2 || turn() !== 'me')) act(i === 2 && E.options(t, turn())!.check && t.hand!.high === 0 ? { k: 'raise', to: 28 } : E.options(t, turn())!.check ? { k: 'check' } : { k: 'call' }) } keep('The last round, 28 to call', 'Look at the new card, then decide.')
-// arriving: a room before the first hand, from the inside and before you have a place, and the title screen
-const outside = (name: string, ask: string, extra: Record<string, unknown> = {}) => { const v: any = structuredClone(E.view(t, null, on)); out.push({ name, ask, view: { ...v, me: null, was: null, skipIn: {}, deal: false, ...extra } }) }
-const title = (name: string, ask: string, rooms: { key: string; who: string[] }[], ws = '') => out.push({ name, ask, path: '/', keep: { rooms: JSON.stringify(rooms.map((r, i) => ({ ...r, at: 1e12 - i }))) }, ws, view: null })
-fresh(['me']); t.dealer = null; keep('Alone in a new room', 'Send the link.', { deal: false, dealer: 'me' })
-fresh(['me', 'mom']); keep('Two of four there, you have the deck', 'Deal, or send the link to more people.', { dealer: 'me', deal: true })
-fresh(['mom', 'me', 'dad']); keep('Three of four there, Mom has the deck', 'Wait, or send the link.', { dealer: 'mom' })
-fresh([]); outside('A new room before you sit down', 'Type your name.', { dealer: null })
-fresh(['mom', 'dad']); outside('A link before you sit down', 'Type your name.', { dealer: 'mom' })
-fresh(['mom', 'dad']); outside('The same link, and Dad was here before but isn’t now', 'Are you Dad?', { dealer: 'mom', players: t!.players.map(p => ({ ...p, on: p.id !== 'dad', out: false })) })
-fresh(['me', 'mom', 'dad', 'sis']); t!.players[0].name = 'Grandma Soonja'; outside('A full room, seen from outside', 'It’s full.', { dealer: 'mom' })
-fresh(['me', 'mom', 'dad']); run(s1); show(); E.nextCard(t!); outside('A link in the middle of a hand', 'Type your name, play from the next hand on.')
-fresh(['me', 'mom', 'dad']); run(s1); show(); while (E.playing(t!)) { if (t!.hand!.due) E.nextCard(t!); else act({ k: E.options(t!, turn())!.check ? 'check' : 'call' }) } keep('Between hands with a free place, and Dad has left', 'Next hand. The link is in the corner.', { players: t!.players.map(p => ({ ...p, on: p.id !== 'dad', out: p.id === 'dad' })) })
+// Arriving: a room before the first hand, from the inside and before you have a place, and the title screen.
+const outside = (name: string, ask: string, extra: Record<string, unknown> = {}) => {
+  const view = structuredClone(E.view(t, null, on))
+  out.push({ name, ask, view: { ...view, me: null, was: null, skipIn: {}, deal: false, ...extra } })
+}
+const title = (name: string, ask: string, known: { key: string; who: string[]; over?: boolean }[]) => {
+  const rooms = known.map((room, i) => ({ ...room, at: 1e12 - i }))
+  out.push({ name, ask, path: '/', keep: { rooms: JSON.stringify(rooms) }, ws: '', view: null })
+}
+const sealed = (name: string, ask: string, nets: Record<string, number>) => {
+  const rows = Object.entries(nets).map(([name, net]) => ({ name, net }))
+  out.push({ name, ask, view: { v: 1, sealed: rows, me: null, players: [], hand: null, skipIn: {} } })
+}
+const press = (what: string) => {
+  out.at(-1)!.doing = [['tap', what]]
+}
+const without = (...away: string[]) => t.players.map(p => ({ ...p, on: !away.includes(p.id) }))
+const firstRound = (people: string[]) => {
+  fresh(people)
+  run(s1)
+  show()
+  E.nextCard(t)
+}
+
+fresh(['me'])
+keep('Alone in a new room', 'Send the link.', { deal: false, dealer: 'me' })
+
+fresh(['me', 'mom'])
+keep('Two of four there, you have the deck', 'Deal, or send the link to more people.', { dealer: 'me', deal: true })
+
+fresh(['mom', 'me', 'dad'])
+keep('Three of four there, Mom has the deck', 'Wait, or send the link.', { dealer: 'mom' })
+
+fresh([])
+outside('A new room before you sit down', 'Type your name.', { dealer: null })
+
+fresh(['mom', 'dad'])
+outside('A link before you sit down', 'Type your name.', { dealer: 'mom' })
+outside('The same link, and Dad was here before but isn’t now', 'Are you Dad?', { dealer: 'mom', players: without('dad') })
+
+fresh(['mom', 'dad', 'sis'])
+outside('The same link, and two people aren’t here right now', 'Which one are you?', { dealer: 'mom', players: without('dad', 'sis') })
+
+fresh(['me', 'mom', 'dad', 'sis'])
+t.players[0].name = 'Grandma Soonja'
+outside('A full room, seen from outside', 'It’s full.', { dealer: 'mom' })
+
+firstRound(['me', 'mom', 'dad'])
+outside('A link in the middle of a hand', 'Type your name, play from the next hand on.')
+
+firstRound(['me', 'mom', 'dad'])
+finish()
+keep('Between hands with a free place, and Dad is away', 'Next hand. The link is in the corner.', { players: without('dad') })
+
 title('The title screen, first time', 'New room.', [])
 title('The title screen, back again', 'Back to the same room.', [{ key: 'a', who: ['Mom', 'Dad'] }])
-title('The title screen, three rooms and long names', 'Back to one of them.', [{ key: 'a', who: ['할아버지할머니', 'Grandma Soonja', 'Maximiliana'] }, { key: 'b', who: ['엄마', '아빠'] }, { key: 'c', who: [] }])
-out.push({ name: 'A link to a room that isn’t there any more', ask: 'Make a new one.', ws: 'gone', view: null } as any)
+title('The title screen, three rooms and long names', 'Back to one of them.', [
+  { key: 'a', who: ['할아버지할머니', 'Grandma Soonja', 'Maximiliana'] },
+  { key: 'b', who: ['엄마', '아빠'] },
+  { key: 'c', who: [] }
+])
+
+firstRound(['me', 'mom', 'dad', 'sis'])
+until('me')
+keep('The room is open while it’s your turn', 'Look, and still be able to call.')
+press('.menu')
+
+fresh(['me', 'mom', 'dad', 'sis'])
+keep('Dad is away from a full table, and somebody touches his name', 'Free his place.', { dealer: 'me', players: without('dad') })
+press('.rival h2 button')
+
+fresh(['me', 'mom', 'dad', 'sis'])
+t.players[1].name = '엄마'
+Object.assign(E.player(t, 'dad'), { has: [0, 0, 0], chips: 0 })
+Object.assign(E.player(t, 'mom'), { has: [8, 16, 40], chips: 600 })
+E.lend(t, 'mom', 'dad', [1, 5, 0])
+keep('The room is open, and Dad has borrowed from Mom', 'See how everybody stands.')
+press('.menu')
+
+out.push({ name: 'A link to a room that isn’t there any more', ask: 'Make a new one.', ws: 'gone', view: null })
+sealed('A room that is over', 'See how it ended, and play again.', { '할아버지할머니': 912, Maximiliana: -12, 'Grandma Soonja': -300, 엄마: -300, Kate: -300 })
+title('The title screen, and one of the rooms is over', 'Back to the one that isn’t.', [
+  { key: 'a', who: ['Mom', 'Dad'] },
+  { key: 'b', who: ['아빠', 'Sis', 'Kate'], over: true }
+])
+
 // what your own hand is doing, which nobody else at the table knows of
-const doing = (name: string, ask: string, moment: string, steps: [what: 'tap' | 'carry', selector: string, which?: number][]) => out.push({ ...out.find(m => m.name === moment)!, name, ask, doing: steps } as any)
+const doing = (name: string, ask: string, moment: string, steps: Step[]) => out.push({ ...out.find(m => m.name === moment)!, name, ask, doing: steps })
 const card = '.fan [data-do=mark]', whites = '.purse .slot[data-arg=w]'
 doing('One of your four is picked', 'Pick one more.', 'Choose two to show', [['tap', card, 1]])
 doing('Two of your four are picked', 'Show them, or put one back.', 'Choose two to show', [['tap', card, 0], ['tap', card, 0]])
 doing('A card is in your fingers', 'Let go over an empty place.', 'Choose two to show', [['carry', card, 2]])
 doing('Chips are in your fingers', 'Let go over the pile, or in front of you.', 'Your turn, 4 to call', [['carry', whites, -1]])
 doing('Chips are laid out in front of you', 'Raise, or take them back.', 'Your turn, 4 to call', [['tap', whites, -1]])
+
 console.log(JSON.stringify(out))

@@ -1,5 +1,6 @@
 // Pictures of every moment in moments.ts, without a server and without playing: node test/moments.mjs PAGE.html MOMENTS.json OUT_DIR 1520x942 [ko] [numbers]
 import { createRequire } from 'module'; import fs from 'fs'
+import { act } from './hand.mjs'
 const { webkit } = createRequire(process.env.PLAYWRIGHT ?? '/opt/npm-tools/')('playwright')
 const [file, json, out, size = '1520x942', lang = 'en', only = ''] = process.argv.slice(2), [w, h] = size.split('x').map(Number), html = fs.readFileSync(file, 'utf8'), all = JSON.parse(fs.readFileSync(json, 'utf8'))
 const want = only ? only.split(',').map(Number) : all.map((_, i) => i + 1), dir = new URL('../', import.meta.url).pathname
@@ -11,7 +12,7 @@ const one = async () => {
   for (let n; (n = want.shift());) {
     const m = all[n - 1], p = await c.newPage(); p.on('pageerror', e => bad.push(`${n} ${e.message}`)); p.on('console', x => x.type() === 'error' && !/ERR_|Failed to load/.test(x.text()) && bad.push(`${n} ${x.text().slice(0, 200)}`))
     await p.addInitScript(({ view, keep, ws }) => { for (const k in keep) localStorage.setItem(k, keep[k]); window.WebSocket = class { readyState = 1; constructor() { window.__ws = this; setTimeout(() => ws === 'gone' ? this.onclose({ code: 4404 }) : this.onmessage({ data: JSON.stringify(view) }), 30) } send(x) { if (x.includes('"hi"')) setTimeout(() => this.onmessage({ data: '{"hi":1}' })); else (window.__sent ??= []).push(x) } close() {} } }, m)
-    await p.goto(`http://table.test${m.path ?? '/t/x'}?lang=${lang}`); await p.waitForTimeout(1150)
+    await p.goto(`http://table.test${m.path ?? '/t/x'}?lang=${lang}`); await p.waitForTimeout(1150); await act(p, m.doing)
     await p.screenshot({ path: `${out}/${String(n).padStart(2, '0')}.png` }); await p.close()
   }
 }

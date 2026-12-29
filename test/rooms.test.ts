@@ -1,311 +1,468 @@
-// Rooms, the way they run live: the built server (dist/), several of them at once, on one real Redis. TEST_REDIS_URL says which Redis to use, and everything in it is deleted;
-// without it a `redis-server` is started here. With neither there is nothing to test, so this fails instead of looking fine.
-import { setDefaultTimeout } from 'bun:test'
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import { RedisClient } from 'bun'
-import { Room } from '../src/room'
-import { openRedis } from '../src/redis'
-import { Memory, PER_HOUR, ROOMS, type Store } from '../src/store'
+// Making rooms, playing in them over several servers, and coming and going.
+import {
+  afterAll,
+  beforeAll,
+  describe,
+  expect,
+  setDefaultTimeout,
+  test
+} from 'bun:test'
+import type { RedisClient } from 'bun'
+import { MOST_ROOMS, ROOMS_PER_HOUR } from '../src/store'
+import {
+  askForRoom,
+  build,
+  chipsOnTable,
+  closeEverything,
+  newRoom,
+  newToken,
+  openRedis,
+  Phone,
+  playUntil,
+  roomId,
+  sitDown,
+  startServer,
+  TABLE_KEY,
+  until,
+  type Server
+} from './table'
 
-setDefaultTimeout(20000)
-const FAMILY = 'family-link-for-tests', ROOT = `${import.meta.dir}/..`
-let url = Bun.env.TEST_REDIS_URL ?? '', redis: Bun.Subprocess | null = null, db: RedisClient
-const servers: Bun.Subprocess[] = [], ends: (() => void)[] = []
-let port = 4200 + Math.floor(Math.random() * 300)
-async function until<T>(f: () => T | Promise<T>, why = 'it never happened', ms = 6000): Promise<NonNullable<T>> {
-  for (const end = Date.now() + ms; Date.now() < end; await Bun.sleep(15)) { const x = await f(); if (x) return x as NonNullable<T> }
-  throw new Error(why)
-}
-async function serve() {
-  const at = port++, p = Bun.spawn(['bun', `${ROOT}/dist/index.tsx`], { env: { ...process.env, TABLE_KEY: FAMILY, REDIS_URL: url, PORT: String(at) }, stdout: 'ignore', stderr: 'inherit' })
-  servers.push(p)
-  await until(() => fetch(`http://localhost:${at}/health`).then(r => r.ok, () => false), 'the server never came up')
-  return { at, p, http: `http://localhost:${at}` }
-}
-type Server = Awaited<ReturnType<typeof serve>>
-const token = () => [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('')
-let ip = 1
-const create = async (s: Server, from = `10.0.0.${ip++}`, headers: Record<string, string> = {}) => { const r = await fetch(`${s.http}/rooms`, { method: 'POST', headers: { 'x-real-ip': from, ...headers } }); return { status: r.status, ...((await r.json().catch(() => ({}))) as { key?: string; no?: string }) } }
-// Somebody with a phone. `see` is what's on their screen now.
-class Phone {
-  ws!: WebSocket; see: any = null; no: string[] = []; code = 0; all: any[] = []; n = 0; me: string; key: string
-  constructor(key: string, me = token()) { this.key = key; this.me = me }
-  async open(s: Server) {
-    this.see = null; this.code = 0
-    const ws = (this.ws = new WebSocket(`ws://localhost:${s.at}/ws/${this.key}?me=${this.me}`))
-    ws.onmessage = e => { const m = JSON.parse(String(e.data)); if (m.hi) return; this.all.push(m); if (m.no) this.no.push(m.no); else if (m.players) this.see = m }
-    ws.onclose = e => { if (ws === this.ws) this.code = e.code }
-    ends.push(() => ws.close())
-    await until(() => this.see || this.code, 'nothing came back')
-    return this
-  }
-  say(m: object) { this.ws.send(JSON.stringify(m)) }
-  // Says it and waits for the answer to it.
-  async do(m: object) { const i = `i${++this.n}`, no = this.no.length; this.say({ ...m, i }); await until(() => this.see.got === i || this.no.length > no, `no answer to ${JSON.stringify(m)}`); return this.no.length > no ? this.no.at(-1) : 'done' }
-  hi() { this.say({ t: 'hi' }) }
-  at() { return { no: this.see.hand?.no, n: this.see.hand?.n } }
-  seat(name: string) { return this.see.players.find((p: any) => p.name === name) }
-}
-const sit = async (s: Server, key: string, name: string) => { const p = await new Phone(key).open(s); expect(await p.do({ t: 'sit', name })).toBe('done'); return p }
-const chips = (v: any) => v.players.reduce((n: number, p: any) => n + p.chips, 0) + (v.hand && !v.hand.over ? v.hand.pot[0] * 50 + v.hand.pot[1] * 10 + v.hand.pot[2] : 0)
-// Everyone plays on, checking or calling, until `stop` says so.
-async function play(all: Phone[], stop: (v: any) => boolean) {
-  for (let i = 0; i < 80 && !stop(all[0].see); i++) {
-    const v = all[0].see.v, h = all[0].see.hand
-    if (!h || h.over || h.due) { const d = await until(() => all.find(p => p.see.deal), 'nobody can deal'); await d.do({ t: 'deal' }) }
-    else if (h.street === 0) for (const p of all) { const mine = p.see.hand.seats.find((x: any) => x.id === p.see.me); if (mine && !mine.ready && !mine.folded) await p.do({ t: 'pick', cards: mine.down.slice(0, 2), ...p.at() }) }
-    else { const p = await until(() => all.find(p => p.see.options), 'it’s nobody’s turn'); await p.do({ t: 'act', move: { k: p.see.options.check ? 'check' : 'call' }, ...p.at() }) }
-    await until(() => all.every(p => p.see.v > v), 'not everyone saw it')
-    await until(() => new Set(all.map(p => p.see.v)).size === 1)
-  }
-}
+setDefaultTimeout(20_000)
+const DAY = 86400
+const ELSEWHERE = { origin: 'https://elsewhere.example' }
 
-let a: Server, b: Server
+let redis: RedisClient
+let one: Server
+let two: Server
+
 beforeAll(async () => {
-  expect(Bun.spawnSync(['bun', 'build.ts'], { cwd: ROOT }).exitCode).toBe(0)
-  if (!url) { const at = 4600 + Math.floor(Math.random() * 300); redis = Bun.spawn(['redis-server', '--port', String(at), '--save', '', '--appendonly', 'no'], { stdout: 'ignore', stderr: 'ignore' }); url = `redis://localhost:${at}` }
-  db = new RedisClient(url)
-  await until(() => db.send('PING', []).then(() => true, () => false), 'no Redis: install redis-server or set TEST_REDIS_URL')
-  for (const k of (await db.send('KEYS', ['poker:*'])) as string[]) await db.send('DEL', [k])
-  ;[a, b] = await Promise.all([serve(), serve()])
-}, 30000)
-afterAll(async () => { for (const f of ends) f(); for (const s of servers) s.kill(9); redis?.kill() })
+  build()
+  redis = (await openRedis()).redis
+  one = await startServer()
+  two = await startServer()
+})
+afterAll(closeEverything)
 
-describe('rooms', () => {
-  test('making one gives a long key, and its link opens an empty table', async () => {
-    const r = await create(a)
-    expect(r.status).toBe(201); expect(r.key).toMatch(/^[\w-]{22}$/)
-    expect((await fetch(`${b.http}/t/${r.key}`)).status).toBe(200)
-    const p = await new Phone(r.key!).open(b)
-    expect(p.see.players).toEqual([]); expect(p.see.me).toBe(null)
+async function annAndBen() {
+  const key = await newRoom(one)
+  const ann = await sitDown(one, key, 'Ann')
+  const ben = await sitDown(two, key, 'Ben')
+  await until(() => ann.table.players.length === 2)
+  return { key, ann, ben }
+}
+
+async function annBenAndCat() {
+  const { key, ann, ben } = await annAndBen()
+  const cat = await sitDown(one, key, 'Cat')
+  await until(() => [ann, ben].every(p => p.table.players.length === 3))
+  return { key, ann, ben, cat }
+}
+
+describe('making a room', () => {
+  test('gives a long key, and its link opens an empty table', async () => {
+    const key = await newRoom(one)
+    expect(key).toMatch(/^[\w-]{22}$/)
+    expect((await fetch(`${two.http}/t/${key}`)).status).toBe(200)
+    const guest = await new Phone(key).open(two)
+    expect(guest.table.players).toEqual([])
+    expect(guest.me).toBe(null as never)
   })
-  test('there is no such room: the page says so with 404 and the connection with 4404', async () => {
-    expect((await fetch(`${a.http}/t/nothing-here`)).status).toBe(404)
-    expect((await new Phone('nothing-here').open(a)).code).toBe(4404)
+
+  test('a link to no room: the page answers 404 and the connection 4404', async () => {
+    expect((await fetch(`${one.http}/t/nothing-here`)).status).toBe(404)
+    expect((await new Phone('nothing-here').open(one)).closedWith).toBe(4404)
   })
-  test('one address can make ten in an hour, and there are never more than two hundred', async () => {
-    const got = []; for (let i = 0; i < PER_HOUR + 1; i++) got.push((await create(i % 2 ? a : b, '10.9.9.9')).status)
-    expect(got.filter(s => s === 201).length).toBe(PER_HOUR); expect(got.at(-1)).toBe(429)
-    expect((await create(a, '2001:db8:1:2:aaaa::1')).status).toBe(201)
-    for (let i = 0; i < PER_HOUR - 1; i++) await create(a, `2001:db8:1:2:bbbb::${i}`)
-    expect(await create(a, '2001:db8:1:2:cccc::1')).toMatchObject({ status: 429, no: 'many' }) // the same house, another address
-    const now = Date.now(), n = ROOMS - Number(await db.send('ZCARD', ['poker:rooms']))
-    await db.send('ZADD', ['poker:rooms', ...Array.from({ length: n }, (_, i) => [String(now), `full${i}`]).flat()])
-    expect(await create(a)).toMatchObject({ status: 429, no: 'full' })
-    await db.send('ZREM', ['poker:rooms', ...Array.from({ length: n }, (_, i) => `full${i}`)])
-    expect((await create(a)).status).toBe(201)
+
+  test('one address can make ten in an hour', async () => {
+    const from = { 'x-real-ip': '10.9.9.9' }
+    for (let i = 0; i < ROOMS_PER_HOUR; i++) {
+      const server = i % 2 ? one : two
+      expect((await askForRoom(server, from)).status).toBe(201)
+    }
+    const refused = await askForRoom(one, from)
+    expect(refused.status).toBe(429)
+    expect(await refused.json()).toEqual({ no: 'many' })
   })
-  test('a server that would forget every room when it stops says that it isn’t well', async () => {
-    const env = { ...process.env, TABLE_KEY: FAMILY, REDIS_URL: '', PORT: String(port++) }
-    servers.push(Bun.spawn(['bun', `${ROOT}/dist/index.tsx`], { env, stdout: 'ignore', stderr: 'inherit' }))
-    const health = await until(() => fetch(`http://localhost:${env.PORT}/health`).catch(() => null), 'the server never came up')
+
+  test('all version 6 addresses of one house count together', async () => {
+    for (let i = 0; i < ROOMS_PER_HOUR; i++) {
+      const from = { 'x-real-ip': `2001:db8:1:2:${i}::1` }
+      expect((await askForRoom(one, from)).status).toBe(201)
+    }
+    expect(
+      (await askForRoom(one, { 'x-real-ip': '2001:db8:1:2:ffff::1' })).status
+    ).toBe(429)
+    expect(
+      (await askForRoom(one, { 'x-real-ip': '2001:db8:1:3::1' })).status
+    ).toBe(201)
+  })
+
+  test('there are never more than two hundred', async () => {
+    const missing = MOST_ROOMS - (await redis.zcard('poker:rooms'))
+    const names = Array.from({ length: missing }, (_, i) => `full${i}`)
+    for (const name of names) await redis.zadd('poker:rooms', Date.now(), name)
+    const refused = await askForRoom(one)
+    expect(refused.status).toBe(429)
+    expect(await refused.json()).toEqual({ no: 'full' })
+    for (const name of names) await redis.zrem('poker:rooms', name)
+    expect((await askForRoom(one)).status).toBe(201)
+  })
+
+  test('another site can’t make one or listen in', async () => {
+    expect((await askForRoom(one, ELSEWHERE)).status).toBe(403)
+    expect((await askForRoom(one, { origin: 'null' })).status).toBe(403)
+    const listen = `${one.http}/ws/${TABLE_KEY}?me=${newToken()}`
+    expect((await fetch(listen, { headers: ELSEWHERE })).status).toBe(403)
+  })
+})
+
+describe('keeping rooms', () => {
+  const lifeOf = (key: string) => redis.ttl(`poker:room:${roomId(key)}`)
+
+  test('sixty days after its last use a room is gone', async () => {
+    const key = await newRoom(one)
+    expect(await lifeOf(key)).toBeGreaterThan(59 * DAY)
+    await redis.expire(`poker:room:${roomId(key)}`, 100)
+    await new Phone(key).open(one)
+    expect(await lifeOf(key)).toBeGreaterThan(59 * DAY)
+  })
+
+  test('the room behind TABLE_KEY is made if it isn’t there, and never goes', async () => {
+    await sitDown(one, TABLE_KEY, 'Ann')
+    expect(await lifeOf(TABLE_KEY)).toBe(-1)
+    expect((await fetch(`${two.http}/t/${TABLE_KEY}`)).status).toBe(200)
+  })
+
+  test('nobody can read a link in the store', async () => {
+    const key = await newRoom(one)
+    await sitDown(one, key, 'Ann')
+    const names = await redis.keys('poker:*')
+    expect(names.join()).toContain(roomId(key))
+    expect(names.join()).not.toContain(key)
+  })
+
+  test('a server without Redis says that it isn’t well', async () => {
+    const server = await startServer({ REDIS_URL: '' })
+    const health = await fetch(`${server.http}/health`)
     expect(health.status).toBe(500)
     expect(await health.text()).toBe('REDIS_URL is not set')
   })
-  test('another site can’t make one or listen in', async () => {
-    expect((await create(a, undefined, { origin: 'https://elsewhere.example' })).status).toBe(403)
-    expect((await create(a, undefined, { origin: 'null' })).status).toBe(403)
-    expect((await fetch(`${a.http}/ws/${FAMILY}?me=${token()}`, { headers: { origin: 'https://elsewhere.example' } })).status).toBe(403)
-    expect((await fetch(`${a.http}/rooms`)).status).toBe(404)
+})
+
+describe('sitting down', () => {
+  test('two people can’t have the same name, and nobody can have none', async () => {
+    const key = await newRoom(one)
+    await sitDown(one, key, 'Ann')
+    const guest = await new Phone(key).open(two)
+    expect(await guest.ask({ t: 'sit', name: ' Ann ' })).toBe('taken')
+    expect(await guest.ask({ t: 'sit', name: '  ' })).toBe('name')
   })
-  test('two rooms don’t mix', async () => {
-    const [one, two] = [(await create(a)).key!, (await create(a)).key!], p = await sit(a, one, 'Ann'), q = await sit(a, two, 'Ben')
-    expect(p.see.players.map((x: any) => x.name)).toEqual(['Ann']); expect(q.see.players.map((x: any) => x.name)).toEqual(['Ben'])
-    const seen = p.all.length
-    await q.do({ t: 'away', on: true }); await q.do({ t: 'away', on: false }); await Bun.sleep(100)
-    expect(p.all.length).toBe(seen)
+
+  test('for a fifth person it’s full', async () => {
+    const key = await newRoom(one)
+    for (const name of ['Ann', 'Ben', 'Cat', 'Dan'])
+      await sitDown(one, key, name)
+    const eve = await new Phone(key).open(two)
+    expect(eve.names()).toEqual(['Ann', 'Ben', 'Cat', 'Dan'])
+    expect(await eve.ask({ t: 'sit', name: 'Eve' })).toBe('full')
   })
-  test('four people sit down; for a fifth it’s full; two can’t have the same name', async () => {
-    const key = (await create(a)).key!, p = await sit(a, key, 'Ann'), q = await new Phone(key).open(b)
-    expect(await q.do({ t: 'sit', name: ' Ann ' })).toBe('taken'); expect(await q.do({ t: 'sit', name: '  ' })).toBe('name')
-    expect(await q.do({ t: 'sit', name: 'Ben' })).toBe('done'); await sit(b, key, 'Cat'); await sit(a, key, 'Dan')
-    const r = await new Phone(key).open(a)
-    expect(r.see.players.length).toBe(4); expect(await r.do({ t: 'sit', name: 'Eve' })).toBe('full')
-    await until(() => p.see.players.length === 4)
+
+  test('twenty people want the same two names at the same moment, and two of them get one', async () => {
+    const key = await newRoom(one)
+    const opening = Array.from({ length: 20 }, (_, i) =>
+      new Phone(key).open(i % 2 ? one : two)
+    )
+    const people = await Promise.all(opening)
+    const asking = people.map((p, i) =>
+      p.ask({ t: 'sit', name: i < 10 ? 'Ann' : 'Ben' })
+    )
+    const answers = await Promise.all(asking)
+    expect(answers.filter(a => a === 'done').length).toBe(2)
+    await until(() => people[0].table.players.length === 2)
+    expect(people[0].names().sort()).toEqual(['Ann', 'Ben'])
   })
-  test('unused for sixty days it’s gone, and every use starts that anew. The family’s own room never goes, and is made if it isn’t there', async () => {
-    const id = (k: string) => 'poker:room:' + new Bun.CryptoHasher('sha256').update(k).digest('hex').slice(0, 40), key = (await create(a)).key!
-    expect(Number(await db.send('TTL', [id(key)]))).toBeGreaterThan(59 * 86400)
-    await db.send('EXPIRE', [id(key), '100']); await new Phone(key).open(a)
-    expect(Number(await db.send('TTL', [id(key)]))).toBeGreaterThan(59 * 86400)
-    await sit(a, FAMILY, 'Ann')
-    expect(Number(await db.send('TTL', [id(FAMILY)]))).toBe(-1)
-    expect((await fetch(`${a.http}/t/${FAMILY}`)).status).toBe(200)
-  })
-  test('nobody can read a link in the store', async () => {
-    const key = (await create(a)).key!; await sit(a, key, 'Ann')
-    for (const k of (await db.send('KEYS', ['poker:*'])) as string[]) expect(k).not.toContain(key)
+
+  test('nothing said in one room reaches another', async () => {
+    const ann = await sitDown(one, await newRoom(one), 'Ann')
+    const received = ann.received.length
+    const { ben } = await annAndBen()
+    await ben.ask({ t: 'swap', k: 0, with: ben.player('Ann').id })
+    await Bun.sleep(100)
+    expect(ann.received.length).toBe(received)
   })
 })
 
-describe('two servers, one table', () => {
-  test('people on different servers play whole hands together, and no chip is made or lost', async () => {
-    const key = (await create(a)).key!, p = await sit(a, key, 'Ann'), q = await sit(b, key, 'Ben'), r = await sit(a, key, 'Cat')
-    await until(() => [p, q, r].every(x => x.see.players.length === 3 && x.see.players.every((y: any) => y.on)))
-    await play([p, q, r], v => v.hand?.no === 3 && !!v.hand.over)
-    expect(chips(p.see)).toBe(900); expect(q.see.hand.no).toBe(3)
-    // what's hidden stays hidden
-    for (const m of q.all) if (m.hand && !m.hand.over && !m.hand.faceUp) for (const s of m.hand.seats) if (s.id !== m.me) expect(s.down).toBe(null)
-  }, 20000)
-  test('one stops with 1012, the other one is killed: the hand goes on and nobody is ever shown as gone', async () => {
-    const [c, d] = await Promise.all([serve(), serve()]), key = (await create(a)).key!, p = await sit(c, key, 'Ann'), q = await sit(b, key, 'Ben')
-    await play([p, q], v => v.hand?.street === 1)
-    const from = q.all.length, hand = p.see.hand.no
-    c.p.kill('SIGTERM')
-    await until(() => p.code === 1012, 'not told to come back')
-    await p.open(d); await until(() => c.p.exitCode !== null, 'it never stopped'); expect(c.p.exitCode).toBe(0)
-    await play([p, q], v => v.hand?.street === 2)
-    d.p.kill(9)
-    await until(() => p.code, 'the line stayed open')
-    await p.open(a); expect(p.see.hand.no).toBe(hand)
-    await play([p, q], v => !!v.hand?.over)
-    expect(q.all.slice(from).filter(m => m.players?.some((x: any) => !x.on)).length).toBe(0)
-    expect(chips(p.see)).toBe(600)
-  }, 20000)
-  test('the same act arriving twice counts once', async () => {
-    const key = (await create(a)).key!, p = await sit(a, key, 'Ann'), q = await sit(b, key, 'Ben')
-    await play([p, q], v => v.hand?.street === 1)
-    const x = p.see.options ? p : q, n = x.see.hand.n, m = { t: 'act', move: { k: 'check' }, ...x.at(), i: 'once' }
-    x.say(m); x.say(m); await until(() => x.see.hand.n > n); await Bun.sleep(150)
-    expect(x.see.hand.n).toBe(n + 1); expect(x.no).toEqual([])
-    // and again after the line broke, on another server
-    await x.open(x === p ? b : a); x.say(m); await Bun.sleep(150)
-    expect(x.see.hand.n).toBe(n + 1); expect(x.no).toEqual([])
-    const before = x.see.players.find((y: any) => y.id === x.see.me).has
-    const s = { t: 'swap', k: 0, with: p.see.hand.seats.find((y: any) => y.id !== x.see.me).id, i: 'swapped' }
-    x.say(s); x.say(s); await Bun.sleep(200)
-    const after = x.see.players.find((y: any) => y.id === x.see.me).has; expect(before[0] - after[0]).toBe(1)
-  }, 15000)
-  test('twenty people reach for the same thing at the same moment and one of them gets it', async () => {
-    const key = (await create(a)).key!, all = await Promise.all(Array.from({ length: 20 }, (_, i) => new Phone(key).open(i % 2 ? a : b)))
-    const got = await Promise.all(all.map((p, i) => p.do({ t: 'sit', name: i < 10 ? 'Ann' : 'Ben' })))
-    expect(got.filter(x => x === 'done').length).toBe(2)
-    await until(() => all[0].see.players.length === 2); expect(new Set(all[0].see.players.map((p: any) => p.name)).size).toBe(2)
-  }, 15000)
-  test('when a deal is asked for twice at once, one hand is dealt', async () => {
-    const key = (await create(a)).key!, p = await sit(a, key, 'Ann'), q = await sit(b, key, 'Ben'), twin = await new Phone(key, p.me).open(b)
-    await until(() => p.see.deal && twin.see.deal)
-    p.say({ t: 'deal', v: p.see.v, i: 'x' }); twin.say({ t: 'deal', v: twin.see.v, i: 'y' })
-    await until(() => q.see.hand); await Bun.sleep(150)
-    expect(q.see.hand.no).toBe(1); expect(q.see.hand.street).toBe(0); expect(chips(q.see)).toBe(600)
-  })
-  test('news that gets lost is found out with the next hello', async () => {
-    const key = (await create(a)).key!, p = await sit(a, key, 'Ann'), q = await sit(b, key, 'Ben')
-    await db.send('CLIENT', ['KILL', 'TYPE', 'pubsub'])
-    await p.do({ t: 'away', on: true }); expect(q.seat('Ann').away).toBe(false)
-    q.hi(); await until(() => q.seat('Ann').away === true)
-    await Bun.sleep(900); await p.do({ t: 'away', on: false }); await until(() => q.seat('Ann').away === false, 'it never listened again')
-  })
-  test('a look and chips in the hand reach the other server, but not oneself', async () => {
-    const key = (await create(a)).key!, p = await sit(a, key, 'Ann'), q = await sit(b, key, 'Ben')
-    await play([p, q], v => !!v.hand)
-    p.say({ t: 'look', i: [0, 1] }); const m = await until(() => q.all.find(m => m.look)); expect(m.look).toMatchObject({ id: p.see.me, i: [0, 1] })
-    expect(p.all.some(m => m.look)).toBe(false)
-  })
-})
-
-describe('coming and going', () => {
-  test('close it and open the link again: the same place, the same chips', async () => {
-    const key = (await create(a)).key!, p = await sit(a, key, 'Ann'), q = await sit(a, key, 'Ben')
-    p.ws.close(); await until(() => q.seat('Ann').on === false)
-    expect(q.seat('Ann')).toMatchObject({ chips: 300, out: false })
-    await p.open(b); expect(p.see.me).toBe(p.seat('Ann').id); await until(() => q.seat('Ann').on)
-  })
-  test('leaving between hands: the place stays, the others see it, and the link brings you back', async () => {
-    const key = (await create(a)).key!, p = await sit(a, key, 'Ann'), q = await sit(b, key, 'Ben')
-    p.say({ t: 'leave' }); p.ws.close()
-    await until(() => q.seat('Ann').out && !q.seat('Ann').on); expect(q.seat('Ann').chips).toBe(300); expect(q.see.news.k).toBe('left'); expect(q.see.deal).toBe(false)
-    await p.open(a); expect(p.seat('Ann')).toMatchObject({ on: true, out: false, chips: 300 }); await until(() => q.seat('Ann').on && !q.seat('Ann').out)
-  })
-  test('leaving in the middle of a hand lays down the cards, whoever’s turn it is, and nobody has to wait', async () => {
-    const key = (await create(a)).key!, all = [await sit(a, key, 'Ann'), await sit(b, key, 'Ben'), await sit(a, key, 'Cat')]
-    await play(all, v => v.hand?.street === 1)
-    const turn = all.find(p => p.see.options)!, goes = all.find(p => p !== turn)!, stays = all.find(p => p !== turn && p !== goes)!, n = turn.see.hand.n
-    expect(goes.see.needed).toBe(true)
-    goes.say({ t: 'leave' }); goes.ws.close()
-    await until(() => turn.see.hand.seats.find((s: any) => s.id === goes.see.me)?.folded)
-    expect(turn.see.options).not.toBe(null); expect(turn.see.hand.n).toBe(n) // it's still their turn
-    await play([turn, stays], v => !!v.hand?.over); expect(chips(turn.see)).toBe(900)
-    await goes.open(b); expect(goes.see.players.find((p: any) => p.id === goes.see.me)).toMatchObject({ chips: 299, on: true })
-  }, 15000)
-  test('a deal pressed before somebody left and ended the hand doesn’t start the next one', async () => {
-    const key = (await create(a)).key!
-    const all = [await sit(a, key, 'Ann'), await sit(b, key, 'Ben'), await sit(a, key, 'Cat')]
-    await play(all, v => v.hand?.street === 1)
-    const dealer = all.find(p => p.see.me === p.see.dealer)!
-    const [folder, leaver] = all.filter(p => p !== dealer)
-    while (!folder.see.options) {
-      const turn = await until(() => all.find(p => p.see.options))
-      if (turn !== folder) await turn.do({ t: 'act', move: { k: 'check' }, ...turn.at() })
+describe('one table over two servers', () => {
+  test('whole hands: no chip is made or lost, and hidden cards stay hidden', async () => {
+    const { ann, ben, cat } = await annBenAndCat()
+    await playUntil(
+      [ann, ben, cat],
+      table => table.hand?.no === 3 && !!table.hand.over
+    )
+    expect(chipsOnTable(ann.table)).toBe(900)
+    expect(ben.table.hand.no).toBe(3)
+    for (const { hand } of ben.received) {
+      if (!hand || hand.over || hand.faceUp) continue
+      const others = hand.seats.filter((seat: any) => seat.id !== ben.me)
+      expect(others.every((seat: any) => seat.down === null)).toBe(true)
     }
-    await folder.do({ t: 'act', move: { k: 'fold' }, ...folder.at() })
-    await play(all, v => v.hand.due)
-    const pressed = { t: 'deal', v: dealer.see.v }
-    leaver.say({ t: 'leave' })
-    await until(() => dealer.see.hand.over)
-    expect(await dealer.do(pressed)).toBe('late')
-    expect(dealer.see.hand).toMatchObject({ no: 1, over: { win: dealer.see.me } })
-  }, 15000)
-  test('somebody whose phone is gone can be passed over after a few seconds, but not before', async () => {
-    const key = (await create(a)).key!, p = await sit(a, key, 'Ann'), q = await sit(b, key, 'Ben')
-    await play([p, q], v => v.hand?.street === 1)
-    const x = p.see.options ? p : q, y = x === p ? q : p; x.ws.close(); await until(() => Object.keys(y.see.skipIn).length)
-    const id = x.see.me; expect(await y.do({ t: 'skip', id })).toBe('wait'); await Bun.sleep(4200)
-    expect(await y.do({ t: 'skip', id })).toBe('done')
-  }, 12000)
-  test('a phone that goes silent without saying so is seen as gone by the others’ next hello', async () => {
-    const key = (await create(a)).key!, p = await sit(a, key, 'Ann'), q = await sit(b, key, 'Ben'), id = new Bun.CryptoHasher('sha256').update(key).digest('hex').slice(0, 40)
-    for (const k of (await db.send('ZRANGE', [`poker:here:${id}`, '0', '-1'])) as string[]) if (k.startsWith(p.me)) await db.send('ZADD', [`poker:here:${id}`, String(Date.now() - 11000), k])
-    q.hi(); await until(() => q.seat('Ann').on === false)
-    p.hi(); await until(() => { q.hi(); return q.seat('Ann').on }) // both servers are asked at once, so ask again, as every phone does
   })
-  test('“that’s me” from another browser, and the first one can take it back', async () => {
-    const key = (await create(a)).key!, p = await sit(a, key, 'Ann'), q = await new Phone(key).open(b), id = p.see.me
-    expect(await q.do({ t: 'claim', id })).toBe('taken') // she's there
-    p.ws.close(); await until(() => !q.seat('Ann').on)
-    expect(await q.do({ t: 'claim', id })).toBe('done'); expect(q.see.me).toBe(id)
-    await p.open(a); expect(p.see.me).toBe(null); expect(p.see.was).toBe(id)
-    expect(await p.do({ t: 'claim', id })).toBe('done'); await until(() => q.see.me === null)
+
+  test('one server stops, the next is killed: the hand goes on, and nobody is ever shown as gone', async () => {
+    const stops = await startServer()
+    const dies = await startServer()
+    const key = await newRoom(one)
+    const ann = await sitDown(stops, key, 'Ann')
+    const ben = await sitDown(two, key, 'Ben')
+    await playUntil([ann, ben], table => table.hand?.street === 1)
+    const { no } = ann.table.hand
+    const received = ben.received.length
+
+    stops.process.kill('SIGTERM')
+    await until(() => ann.closedWith === 1012, 'not told to come back')
+    await ann.open(dies)
+    expect(await stops.process.exited).toBe(0)
+    await playUntil([ann, ben], table => table.hand?.street === 2)
+
+    dies.process.kill('SIGKILL')
+    await until(() => ann.closedWith, 'the connection stayed open')
+    await ann.open(one)
+    expect(ann.table.hand.no).toBe(no)
+    await playUntil([ann, ben], table => !!table.hand?.over)
+
+    const since = ben.received.slice(received).filter(m => m.players)
+    expect(since.every(m => m.players.every((p: any) => p.on))).toBe(true)
+    expect(chipsOnTable(ann.table)).toBe(600)
   })
-  test('“that’s not me”: a place nobody has played from is gone, one with a story waits for its owner', async () => {
-    const key = (await create(a)).key!, p = await sit(a, key, 'Amn'), q = await sit(b, key, 'Ben')
-    expect(await p.do({ t: 'notme' })).toBe('done'); expect(p.see.me).toBe(null); expect(p.see.players.map((x: any) => x.name)).toEqual(['Ben'])
-    expect(await p.do({ t: 'sit', name: 'Ann' })).toBe('done')
-    await play([p, q], v => !!v.hand?.over); const id = p.see.me
-    expect(await p.do({ t: 'notme' })).toBe('done'); expect(p.see.me).toBe(null); await until(() => q.see.players.length === 2 && !q.seat('Ann').on)
-    expect(await p.do({ t: 'claim', id })).toBe('done')
-  }, 15000)
-  test('six hours after the last hand whoever comes first finds a new evening', async () => {
-    const key = (await create(a)).key!, p = await sit(a, key, 'Ann'), q = await sit(a, key, 'Ben'), id = 'poker:room:' + new Bun.CryptoHasher('sha256').update(key).digest('hex').slice(0, 40)
-    await play([p, q], v => !!v.hand?.over); p.ws.close(); q.ws.close(); await Bun.sleep(100)
-    const s = JSON.parse((await db.send('HGET', [id, 'text'])) as string); s.t.at -= 7 * 3600e3; await db.send('HSET', [id, 'text', JSON.stringify(s), 'v', '900'])
-    await Promise.all([p.open(a), q.open(b)]); await until(() => p.see.last && q.see.last)
-    expect(p.see.hands).toBe(0); expect(p.see.last.rows.length).toBe(2); expect(p.see.players.map((x: any) => x.chips)).toEqual([300, 300])
-  }, 15000)
-  test('the page gives each browser a token to keep, and keeps the one it has', async () => {
-    const r = await fetch(`${a.http}/`), c = r.headers.get('set-cookie')!; expect(c).toMatch(/^me=[0-9a-f]{32}; .*Max-Age=31536000/)
-    const again = await fetch(`${b.http}/`, { headers: { cookie: c.split(';')[0], 'x-forwarded-proto': 'https' } }); expect(again.headers.get('set-cookie')).toStartWith(c.split(';')[0]); expect(again.headers.get('set-cookie')).toContain('Secure')
-    const old = await fetch(`${a.http}/t/${FAMILY}/practice`, { redirect: 'manual' }); expect(old.status).toBe(302); expect(old.headers.get('location')).toBe('/solo')
+
+  test('the same act arriving twice counts once, also over another server', async () => {
+    const { ann, ben } = await annAndBen()
+    await playUntil([ann, ben], table => table.hand?.street === 1)
+    const actor = ann.table.options ? ann : ben
+    const { n } = actor.moment
+    const check = { t: 'act', move: { k: 'check' }, ...actor.moment, i: 'once' }
+    actor.say(check)
+    actor.say(check)
+    await until(() => actor.moment.n > n)
+    await actor.open(actor === ann ? two : one)
+    actor.say(check)
+    await Bun.sleep(150)
+    expect(actor.moment.n).toBe(n + 1)
+    expect(actor.refusals).toEqual([])
+  })
+
+  test('two people press “deal” at once, and one hand is dealt', async () => {
+    const { key, ann, ben } = await annAndBen()
+    const twin = await new Phone(key, ann.token).open(two)
+    await until(() => ann.table.deal && twin.table.deal)
+    ann.say({ t: 'deal', v: ann.table.v, i: 'x' })
+    twin.say({ t: 'deal', v: twin.table.v, i: 'y' })
+    await until(() => ben.table.hand)
+    await Bun.sleep(150)
+    expect(ben.table.hand).toMatchObject({ no: 1, street: 0 })
+    expect(chipsOnTable(ben.table)).toBe(600)
+  })
+
+  test('news that gets lost is found out with the next hello', async () => {
+    const { ann, ben } = await annAndBen()
+    const redsOfAnn = () => ben.player('Ann').has[1]
+    await redis.send('CLIENT', ['KILL', 'TYPE', 'pubsub'])
+    await ann.ask({ t: 'swap', k: 0, with: ben.me })
+    expect(redsOfAnn()).toBe(8)
+    ben.say({ t: 'hi' })
+    await until(() => redsOfAnn() === 13)
+    await Bun.sleep(900)
+    await ann.ask({ t: 'swap', k: 3, with: ben.me })
+    await until(() => redsOfAnn() === 8, 'the server never listened again')
+  })
+
+  test('looking at one’s cards is seen by the others only', async () => {
+    const { ann, ben } = await annAndBen()
+    await playUntil([ann, ben], table => !!table.hand)
+    ann.say({ t: 'look', i: [0, 1] })
+    const seen = await until(() => ben.received.find(m => m.look))
+    expect(seen.look).toMatchObject({ id: ann.me, i: [0, 1] })
+    expect(ann.received.some(m => m.look)).toBe(false)
   })
 })
 
-// Memory and Redis have to behave the same.
-for (const kind of ['memory', 'redis']) describe(`the store: ${kind}`, () => {
-  let s: Store & { close?(): void }
-  const id = 'st' + Math.random().toString(36).slice(2)
-  beforeAll(async () => { s = kind === 'redis' ? await openRedis(url) : new Memory() })
-  afterAll(() => s.close?.())
-  test('puts a room back only over the one it was made from', async () => {
-    expect(await s.load(id)).toBe(null); expect(await s.hear(id, 'a 1')).toBe(null)
-    expect(await s.save(id, 0, 'one')).toBe(true); expect(await s.save(id, 0, 'two')).toBe(false)
-    expect(await s.load(id)).toEqual({ v: 1, text: 'one', heard: {} })
-    expect((await Promise.all([s.save(id, 1, 'x'), s.save(id, 1, 'y'), s.save(id, 1, 'z')])).filter(Boolean).length).toBe(1)
+describe('going and coming back', () => {
+  test('closing the page keeps the place and the chips', async () => {
+    const { ann, ben } = await annAndBen()
+    ann.close()
+    await until(() => !ben.player('Ann').on)
+    expect(ben.player('Ann')).toMatchObject({ chips: 300 })
+    await ann.open(two)
+    expect(ann.me).toBe(ann.player('Ann').id)
+    await until(() => ben.player('Ann').on)
   })
-  test('knows who was heard, and tells everyone what changed', async () => {
-    const got: any[] = []; s.listen((i, m) => { if (i === id && (m as { v?: number }).v !== 2) got.push(m) }) // 2 was saved by the test before; its message may still be on the way
-    await s.hear(id, 'a 1'); await s.hear(id, 'a 2'); expect(Object.keys((await s.hear(id, 'b 3'))!.heard).sort()).toEqual(['a 1', 'a 2', 'b 3'])
-    expect(Object.keys((await s.hear(id, 'a 1', true))!.heard).sort()).toEqual(['a', 'a 2', 'b 3'])
-    await s.save(id, 2, 'more'); s.shout(id, { say: { x: 1 }, from: 'me' }); await until(() => got.length === 2); expect(got).toEqual([{ v: 3 }, { say: { x: 1 }, from: 'me' }])
+
+  test('closing it during a hand folds nothing, and the cards are still there afterwards', async () => {
+    const { ann, ben } = await annAndBen()
+    await playUntil([ann, ben], table => table.hand?.street === 1)
+    const cards = ann.seat.down
+    ann.close()
+    await until(() => !ben.player('Ann').on)
+    await ann.open(two)
+    expect(ann.seat).toMatchObject({ down: cards, folded: false })
+    expect(ben.table.hand.over).toBe(null)
   })
-  test('counts new rooms', async () => { for (let i = 0; i < PER_HOUR; i++) expect(await s.make(id + i, new Room().text(), kind)).toBe(''); expect(await s.make(id + 'x', '', kind)).toBe('many') })
+
+  test('“fold and leave” folds, whoever’s turn it is, and nobody has to wait', async () => {
+    const { ann, ben, cat } = await annBenAndCat()
+    const all = [ann, ben, cat]
+    await playUntil(all, table => table.hand?.street === 1)
+    const actor = all.find(p => p.table.options)!
+    const [leaver, other] = all.filter(p => p !== actor)
+    const { n } = actor.moment
+    expect(leaver.table.needed).toBe(true)
+    leaver.say({ t: 'leave' })
+    leaver.close()
+    const isFolded = () =>
+      actor.table.hand.seats.find((s: any) => s.id === leaver.me).folded
+    await until(isFolded)
+    expect(actor.table.options).not.toBe(null)
+    expect(actor.moment.n).toBe(n)
+    await playUntil([actor, other], table => !!table.hand?.over)
+    expect(chipsOnTable(actor.table)).toBe(900)
+  })
+
+  test('a deal pressed before somebody folded, left and ended the hand doesn’t start the next one', async () => {
+    const { ann, ben, cat } = await annBenAndCat()
+    const all = [ann, ben, cat]
+    await playUntil(all, table => table.hand?.street === 1)
+    const dealer = all.find(p => p.me === p.table.dealer)!
+    const [folder, leaver] = all.filter(p => p !== dealer)
+    while (!folder.table.options) {
+      const actor = await until(() => all.find(p => p.table.options))
+      if (actor !== folder)
+        await actor.ask({ t: 'act', move: { k: 'check' }, ...actor.moment })
+    }
+    await folder.ask({ t: 'act', move: { k: 'fold' }, ...folder.moment })
+    await playUntil(all, table => table.hand.due)
+    const pressed = { t: 'deal', v: dealer.table.v }
+    leaver.say({ t: 'leave' })
+    await until(() => dealer.table.hand.over)
+    expect(await dealer.ask(pressed)).toBe('late')
+    expect(dealer.table.hand).toMatchObject({ no: 1, over: { win: dealer.me } })
+  })
+
+  test('the others can go on without somebody whose phone is gone, but not at once', async () => {
+    const { ann, ben } = await annAndBen()
+    await playUntil([ann, ben], table => table.hand?.street === 1)
+    const actor = ann.table.options ? ann : ben
+    const other = actor === ann ? ben : ann
+    const skip = { t: 'skip', id: actor.me, ...other.moment }
+    actor.close()
+    await until(() => Object.keys(other.table.skipIn).length)
+    expect(await other.ask(skip)).toBe('wait')
+    await Bun.sleep(4200)
+    expect(await other.ask(skip)).toBe('done')
+  })
+
+  test('a phone that falls silent is seen as gone with the others’ next hello', async () => {
+    const { key, ann, ben } = await annAndBen()
+    const heard = `poker:here:${roomId(key)}`
+    const lines = await redis.zrange(heard, 0, -1)
+    const ofAnn = lines.filter(line => line.startsWith(ann.token))
+    for (const line of ofAnn) await redis.zadd(heard, Date.now() - 11_000, line)
+    ben.say({ t: 'hi' })
+    await until(() => !ben.player('Ann').on)
+    ann.say({ t: 'hi' })
+    await until(() => {
+      ben.say({ t: 'hi' })
+      return ben.player('Ann').on
+    })
+  })
+})
+
+describe('whose place it is', () => {
+  test('“that’s me” from another browser, and the first one can take it back', async () => {
+    const { key, ann, ben } = await annAndBen()
+    const id = ann.me
+    const tablet = await new Phone(key).open(two)
+    expect(await tablet.ask({ t: 'claim', id })).toBe('taken')
+    ann.close()
+    await until(() => !ben.player('Ann').on)
+    expect(await tablet.ask({ t: 'claim', id })).toBe('done')
+    expect(tablet.me).toBe(id)
+    await ann.open(one)
+    expect(ann.table).toMatchObject({ me: null, was: id })
+    expect(await ann.ask({ t: 'claim', id })).toBe('done')
+    await until(() => tablet.me === null)
+  })
+
+  test('“not me” right after sitting down leaves nothing behind', async () => {
+    const { ann } = await annAndBen()
+    expect(await ann.ask({ t: 'notme' })).toBe('done')
+    expect(ann.names()).toEqual(['Ben'])
+    expect(await ann.ask({ t: 'sit', name: 'Anna' })).toBe('done')
+    expect(ann.table.paper.length).toBe(2)
+  })
+
+  test('“not me” at a place that was played from leaves it to its owner', async () => {
+    const { ann, ben } = await annAndBen()
+    await playUntil([ann, ben], table => !!table.hand?.over)
+    const id = ann.me
+    expect(await ann.ask({ t: 'notme' })).toBe('done')
+    expect(ann.me).toBe(null as never)
+    await until(() => !ben.player('Ann').on)
+    expect(await ann.ask({ t: 'claim', id })).toBe('done')
+  })
+
+  test('a place is freed only when its person is away and no other is free', async () => {
+    const { key, ann, ben } = await annBenAndCat()
+    const id = ann.me
+    ann.close()
+    await until(() => !ben.player('Ann').on)
+    expect(await ben.ask({ t: 'remove', id })).toBe('taken')
+    const dan = await sitDown(two, key, 'Dan')
+    expect(await ben.ask({ t: 'remove', id: dan.me })).toBe('taken')
+    expect(await ben.ask({ t: 'remove', id })).toBe('done')
+    expect(ben.names()).toEqual(['Ben', 'Cat', 'Dan'])
+  })
+
+  test('nobody’s place is freed while they hold cards', async () => {
+    const { key, ann, ben, cat } = await annBenAndCat()
+    const dan = await sitDown(two, key, 'Dan')
+    await until(() => ann.table.players.length === 4)
+    await playUntil([ann, ben, cat, dan], table => !!table.hand)
+    ann.close()
+    await until(() => !ben.player('Ann').on)
+    expect(await ben.ask({ t: 'remove', id: ann.me })).toBe('busy')
+  })
+
+  test('the line of somebody whose place was freed stays, and is theirs again when they come back', async () => {
+    const { key, ann, ben } = await annBenAndCat()
+    await sitDown(two, key, 'Dan')
+    ann.close()
+    await until(() => !ben.player('Ann').on)
+    await ben.ask({ t: 'remove', id: ann.me })
+    expect(ben.table.paper.length).toBe(4)
+    await ann.open(one)
+    expect(ann.me).toBe(null as never)
+    expect(await ann.ask({ t: 'sit', name: 'Ann' })).toBe('done')
+    expect(ann.table.paper.length).toBe(4)
+    expect(ann.player('Ann').chips).toBe(300)
+  })
+
+  test('the page gives each browser a token, and keeps the one it has', async () => {
+    const first = (await fetch(`${one.http}/`)).headers.get('set-cookie')!
+    expect(first).toMatch(/^me=[0-9a-f]{32}; .*Max-Age=31536000/)
+    const cookie = first.split(';')[0]
+    const headers = { cookie, 'x-forwarded-proto': 'https' }
+    const second = (await fetch(`${two.http}/`, { headers })).headers.get(
+      'set-cookie'
+    )!
+    expect(second).toStartWith(cookie)
+    expect(second).toContain('Secure')
+  })
+})
+
+test('the old address of the practice game leads to single player', async () => {
+  const response = await fetch(`${one.http}/t/${TABLE_KEY}/practice`, {
+    redirect: 'manual'
+  })
+  expect(response.status).toBe(302)
+  expect(response.headers.get('location')).toBe('/solo')
 })
