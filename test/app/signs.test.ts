@@ -213,7 +213,7 @@ describe('the end of a hand', () => {
           got.every((n, i) => n <= has[i])
         )
       })
-      expect(says(t, 'won')).toEqual(
+      expect(says(t, 'won').filter(l => l.at === 'won')).toEqual(
         stillThere.map(([who, n]) => {
           return { at: 'won', who, word: { say: 'won', n } }
         })

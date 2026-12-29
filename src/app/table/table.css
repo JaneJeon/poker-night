@@ -39,6 +39,12 @@
 .said {
   font-weight: 600;
 }
+.result-word {
+  font-weight: 700;
+}
+.said + .result-word {
+  margin-left: 0.65em;
+}
 .lit {
   padding-inline: 0.34em;
   margin-left: -0.34em;
