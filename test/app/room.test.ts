@@ -53,6 +53,8 @@ describe.each(BOTH)('the title, in %s', (_, words) => {
     expect(buttons(title())).toEqual(
       expect.arrayContaining([words.makeRoom, words.singlePlayer])
     )
+    expect(title()).toContain('class="open"')
+    expect(title()).toContain('href="#back"')
   })
   it('title.lists-your-rooms: each room this device has a place in stands there, named by who sits in it, the newest first', () => {
     const rooms = [
@@ -73,6 +75,9 @@ describe.each(BOTH)('the title, in %s', (_, words) => {
   it('room.link-leads-to-door: a link to a room that isn’t there says so in plain words', () => {
     expect(read(title({ roomIsGone: true }))).toContain(words.roomIsGone)
     expect(read(title())).not.toContain(words.roomIsGone)
+    const busy = read(title({ roomIsBusy: true }))
+    expect(busy).toContain(words.roomIsBusy)
+    expect(busy).not.toContain(words.roomIsGone)
   })
 })
 
@@ -95,7 +100,8 @@ describe.each(BOTH)('the door, in %s', (_, words) => {
     )
   it('room.link-leads-to-door: it shows who sits there and who is not here', () => {
     const seen = read(door())
-    expect(seen).toContain('Ann')
+    expect(seen).toContain(`Ann ${words.here}`)
+    expect(seen.split(words.freePlace)).toHaveLength(3)
     expect(seen).toContain(`Ben ${words.away}`)
   })
   it('door.two-ways-in: sitting down under a new name and taking back a place are apart', () => {
@@ -106,6 +112,7 @@ describe.each(BOTH)('the door, in %s', (_, words) => {
   })
   it('place.take-back-when-not-here: only a place whose person is not here can be taken back', () => {
     expect(buttons(door())).not.toContain('Ann')
+    expect(buttons(door({ was: 'a' }))).toContain('Ann')
   })
   it('name.always-fits: a name can’t be typed longer than fits everywhere', () => {
     expect(door()).toContain(`maxLength="${NAME_LENGTH}"`)

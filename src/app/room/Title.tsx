@@ -1,3 +1,4 @@
+import { Case } from './Case.tsx'
 import { Button } from '../ui/Button.tsx'
 import type { RoomWords } from '../words/room-words.ts'
 import { LanguageSwitch, type Language } from './Language.tsx'
@@ -18,6 +19,7 @@ export interface TitleProps {
   rooms: YourRoom[]
   /** The link you followed led to a room that isn't there. */
   roomIsGone?: boolean
+  roomIsBusy?: boolean
   notice?: string
   onOpen: (key: string) => void | Promise<void>
   onMake: () => void | Promise<void>
@@ -29,41 +31,56 @@ export function Title(props: TitleProps) {
   const { words, rooms } = props
   const [newest, ...older] = rooms
   return (
-    <main className="room title">
-      <h1>{words.title}</h1>
-      <LanguageSwitch language={props.language} onLanguage={props.onLanguage} />
-      {props.roomIsGone && (
-        <p className="notice" role="alert">
-          {words.roomIsGone}
-        </p>
-      )}
-      {props.notice && (
-        <p className="notice" role="alert">
-          {props.notice}
-        </p>
-      )}
-      <div className="ways">
-        {newest && (
-          <Way look="goes on" onPress={() => props.onOpen(newest.key)}>
-            {nameOf(words, newest)}
-          </Way>
+    <main className="entry-cloth title-screen">
+      <section className="title-case">
+        <header className="case-heading">
+          <h1>{words.title}</h1>
+          <LanguageSwitch
+            language={props.language}
+            onLanguage={props.onLanguage}
+          />
+        </header>
+        <Case />
+      </section>
+      <section className="title-choices">
+        {props.roomIsGone && (
+          <p className="notice" role="alert">
+            {words.roomIsGone}
+          </p>
         )}
-        {older.map(room => (
-          <Way
-            key={room.key}
-            look="dark"
-            onPress={() => props.onOpen(room.key)}
-          >
-            {nameOf(words, room)}
+        {props.roomIsBusy && (
+          <p className="notice" role="alert">
+            {words.roomIsBusy}
+          </p>
+        )}
+        {props.notice && (
+          <p className="notice" role="alert">
+            {props.notice}
+          </p>
+        )}
+        <div className="ways">
+          {newest && (
+            <Way look="goes on" onPress={() => props.onOpen(newest.key)}>
+              {nameOf(words, newest)}
+            </Way>
+          )}
+          {older.map(room => (
+            <Way
+              key={room.key}
+              look="dark"
+              onPress={() => props.onOpen(room.key)}
+            >
+              {nameOf(words, room)}
+            </Way>
+          ))}
+          <Way look={newest ? 'dark' : 'goes on'} onPress={props.onMake}>
+            {words.makeRoom}
           </Way>
-        ))}
-        <Way look={newest ? 'dark' : 'goes on'} onPress={props.onMake}>
-          {words.makeRoom}
-        </Way>
-        <Way look="dark" onPress={props.onSinglePlayer}>
-          {words.singlePlayer}
-        </Way>
-      </div>
+          <Way look="dark" onPress={props.onSinglePlayer}>
+            {words.singlePlayer}
+          </Way>
+        </div>
+      </section>
     </main>
   )
 }

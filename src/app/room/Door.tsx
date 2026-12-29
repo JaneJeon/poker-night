@@ -25,6 +25,8 @@ export interface DoorProps {
   people: AtTheDoor[]
   /** A room has four places. */
   full: boolean
+  /** The place this browser held until another took it. */
+  was?: string | null
   /** The name you asked for is somebody's who is here. */
   nameIsTaken?: boolean
   onSitDown: (name: string) => void | Promise<void>
@@ -38,56 +40,66 @@ export interface DoorProps {
 export function Door(props: DoorProps) {
   const { words, people } = props
   const [asked, setAsked] = useState<AtTheDoor | null>(null)
-  const notHere = people.filter(p => !p.here)
+  const reclaimable = people.filter(p => !p.here || p.id === props.was)
   return (
-    <main className="room door">
-      {props.language && props.onLanguage && (
-        <LanguageSwitch
-          language={props.language}
-          onLanguage={props.onLanguage}
-        />
-      )}
-      {props.notice && (
-        <p role="alert" className="notice">
-          {props.notice}
-        </p>
-      )}
-      <ul className="people">
-        {people.map(p => (
-          <li key={p.id}>
-            <span className="name">{p.name}</span>
-            {!p.here && <span className="tag">{words.away}</span>}
-          </li>
-        ))}
-      </ul>
-      {asked ? (
-        <IsThatYou {...props} person={asked} onNo={() => setAsked(null)} />
-      ) : (
-        <>
-          {props.full ? (
-            <p className="notice">{words.allPlacesTaken}</p>
-          ) : (
-            <NewPerson {...props} />
-          )}
-          {notHere.length > 0 && (
-            <section className="before">
-              <h2>{words.wasHereBefore}</h2>
-              <div className="ways">
-                {notHere.map(p => (
-                  <Way key={p.id} look="dark" onPress={() => setAsked(p)}>
-                    {p.name}
-                  </Way>
-                ))}
-              </div>
-            </section>
-          )}
-          {(props.full || props.onLanguage) && (
-            <Way look="dark" onPress={props.onBack}>
-              {words.leave}
-            </Way>
-          )}
-        </>
-      )}
+    <main className="entry-cloth door-screen">
+      <div className="room door">
+        <h1>{words.title}</h1>
+        {props.language && props.onLanguage && (
+          <LanguageSwitch
+            language={props.language}
+            onLanguage={props.onLanguage}
+          />
+        )}
+        {props.notice && (
+          <p role="alert" className="notice">
+            {props.notice}
+          </p>
+        )}
+        <ul className="people">
+          {people.map(p => (
+            <li key={p.id}>
+              <span className="name">{p.name}</span>
+              <span className="presence">
+                {p.here ? words.here : words.away}
+              </span>
+            </li>
+          ))}
+          {Array.from({ length: Math.max(0, 4 - people.length) }, (_, i) => (
+            <li className="free-place" key={i}>
+              {words.freePlace}
+            </li>
+          ))}
+        </ul>
+        {asked ? (
+          <IsThatYou {...props} person={asked} onNo={() => setAsked(null)} />
+        ) : (
+          <>
+            {props.full ? (
+              <p className="notice">{words.allPlacesTaken}</p>
+            ) : (
+              <NewPerson {...props} />
+            )}
+            {reclaimable.length > 0 && (
+              <section className="before">
+                <h2>{words.wasHereBefore}</h2>
+                <div className="ways">
+                  {reclaimable.map(p => (
+                    <Way key={p.id} look="dark" onPress={() => setAsked(p)}>
+                      {p.name}
+                    </Way>
+                  ))}
+                </div>
+              </section>
+            )}
+            {(props.full || props.onLanguage) && (
+              <Way look="dark" onPress={props.onBack}>
+                {words.leave}
+              </Way>
+            )}
+          </>
+        )}
+      </div>
     </main>
   )
 }

@@ -8,6 +8,7 @@ export interface RoomWords {
   backTo: (names: string[]) => string
   backToYourRoom: string
   roomIsGone: string
+  roomIsBusy: string
   opening: string
   connectionLost: string
   noConnection: string
@@ -22,6 +23,8 @@ export interface RoomWords {
   thatsMe: string
   notMe: string
   allPlacesTaken: string
+  here: string
+  freePlace: string
   away: string
 
   /** What the three lines open, for somebody who can't see them. */

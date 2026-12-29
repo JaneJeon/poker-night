@@ -19,18 +19,23 @@ export interface SealedProps {
 export function Sealed(props: SealedProps) {
   const { words } = props
   return (
-    <main className="room sealed">
-      <h1>{words.itsOver}</h1>
-      <Paper words={words} heading={words.won} lines={props.lines} />
-      <div className="ways">
-        <Way look="goes on" onPress={props.onPlayAgain}>
-          {words.playAgain}
-        </Way>
-        <Way look="dark" onPress={props.onLeave}>
-          {words.leave}
-        </Way>
+    <main className="entry-cloth">
+      <div className="room sealed">
+        <h1>{words.itsOver}</h1>
+        <Paper words={words} heading={words.won} lines={props.lines} />
+        <div className="ways">
+          <Way look="goes on" onPress={props.onPlayAgain}>
+            {words.playAgain}
+          </Way>
+          <Way look="dark" onPress={props.onLeave}>
+            {words.leave}
+          </Way>
+        </div>
+        <LanguageSwitch
+          language={props.language}
+          onLanguage={props.onLanguage}
+        />
       </div>
-      <LanguageSwitch language={props.language} onLanguage={props.onLanguage} />
     </main>
   )
 }

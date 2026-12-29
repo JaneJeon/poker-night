@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { RoomNow } from '../../wire.ts'
+import type { Closed, RoomNow } from '../../wire.ts'
 import { enterRoom, type Room } from '../talk/room.ts'
 import type { Screen } from '../layout/layout.ts'
 import { PlayingTable } from '../table/PlayingTable.tsx'
@@ -26,7 +26,7 @@ export function RoomScreen({
   const words = useWords().room
   const [entry, setEntry] = useState<{ room: Room; now: RoomNow } | null>(null)
   const [lost, setLost] = useState(false)
-  const [closed, setClosed] = useState(false)
+  const [closed, setClosed] = useState<Closed | null>(null)
   const [taken, setTaken] = useState(false)
   const [notice, setNotice] = useState('')
   useEffect(() => {
@@ -40,17 +40,26 @@ export function RoomScreen({
         lost: setLost,
         closed: why => {
           if (why === 'gone') forgetRoom(roomKey)
-          setClosed(true)
+          setClosed(why)
         }
       }
     )
     return () => room.leave()
   }, [roomKey])
-  if (closed) return <TitleScreen {...language} roomIsGone />
+  if (closed)
+    return (
+      <TitleScreen
+        {...language}
+        roomIsGone={closed === 'gone'}
+        roomIsBusy={closed === 'busy'}
+      />
+    )
   if (!entry)
     return (
-      <main className="room">
-        <p role="status">{lost ? words.connectionLost : words.opening}</p>
+      <main className="entry-cloth">
+        <div className="room">
+          <p role="status">{lost ? words.connectionLost : words.opening}</p>
+        </div>
       </main>
     )
   const { now, room } = entry
@@ -98,7 +107,8 @@ export function RoomScreen({
   }
   const claim = async (id: string) => {
     const refusal = await room.say({ t: 'claim', id })
-    if (refusal) setNotice(words.noConnection)
+    if (refusal)
+      setNotice(refusal === 'taken' ? words.nameIsTaken : words.noConnection)
   }
   return (
     <Door
@@ -106,6 +116,7 @@ export function RoomScreen({
       words={words}
       people={now.people}
       full={now.full}
+      was={now.was}
       nameIsTaken={taken}
       initialName={savedName()}
       notice={lost ? words.connectionLost : notice}

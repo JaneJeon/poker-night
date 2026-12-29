@@ -72,6 +72,8 @@ export const ko: Words = {
     backTo: names => `${names.join(', ')}랑 하던 방`,
     backToYourRoom: '만들어 둔 방',
     roomIsGone: '없어진 방이에요. 링크를 다시 받아 주세요.',
+    roomIsBusy:
+      '이 방에 접속한 사람이 너무 많아요. 잠시 후 다시 들어와 주세요.',
     opening: '들어가는 중이에요',
     connectionLost: '연결이 끊겼어요. 다시 연결하는 중이에요',
     noConnection: '인터넷 연결이 안 돼요. 다시 해 보세요.',
@@ -85,6 +87,8 @@ export const ko: Words = {
     thatsMe: '네, 맞아요',
     notMe: '아니요',
     allPlacesTaken: '자리가 다 찼어요.',
+    here: '자리에 있어요',
+    freePlace: '빈자리',
     away: '자리에 없어요',
     corner: '메뉴',
     close: '닫기',

@@ -15,7 +15,9 @@ export interface LanguageChoice {
   language: Language
   onLanguage: (language: Language) => void
 }
-export function TitleScreen(props: LanguageChoice & { roomIsGone?: boolean }) {
+export function TitleScreen(
+  props: LanguageChoice & { roomIsGone?: boolean; roomIsBusy?: boolean }
+) {
   const words = useWords().room
   const [rooms, setRooms] = useState(yourRooms)
   const [notice, setNotice] = useState('')
