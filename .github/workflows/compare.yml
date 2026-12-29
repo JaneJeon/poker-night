@@ -1,0 +1,16 @@
+name: Compare
+on: { push: { branches: [tooling-compare] } }
+jobs:
+  layout:
+    name: ${{ matrix.v }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    container: { image: "mcr.microsoft.com/playwright:v1.63.0-noble", options: --ipc=host }
+    strategy: { fail-fast: false, matrix: { v: ["WORKERS=3", "WORKERS=3 DPR=1", "WORKERS=3 SHORT=50", "WORKERS=3 DPR=1 SHORT=50", "WORKERS=4 DPR=1 SHORT=50", "WORKERS=2 DPR=1 SHORT=50"] } }
+    env: { HOME: /root, HUSKY: "0" }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version-file: .nvmrc, cache: npm }
+      - run: npm ci --prefer-offline && npm run build
+      - run: nproc && env ${{ matrix.v }} npx playwright test moments --project=phone -g "phone en ([1-9]|1[0-9]|2[0-4])\. " | grep -vE "^ *$"

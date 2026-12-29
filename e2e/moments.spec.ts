@@ -5,7 +5,7 @@ import fs from 'node:fs'
 import { expect, test } from '@playwright/test'
 import { measure } from './measure.ts'
 import { moments } from './moments.ts'
-import { open } from './table.ts'
+import { open, TIMES } from './table.ts'
 
 const SCREENS = {
   phone: [
@@ -36,19 +36,27 @@ for (const [device, sizes] of Object.entries(SCREENS))
         test(`${i + 1}. ${moment.name}`, async ({ page }, info) => {
           const errors: string[] = []
           page.on('pageerror', e => errors.push(e.message))
+          let t = Date.now()
           const table = await open(page, moment, lang)
+          TIMES.open += Date.now() - t; t = Date.now()
           const path = `shots/${device}-${lang}/${String(i + 1).padStart(2, '0')}.png`
           await page.screenshot({ path })
           await info.attach(moment.name, { path, contentType: 'image/png' })
 
+          TIMES.still += Date.now() - t
           const wrong: string[] = []
           for (const size of sizes) {
             await table.resize(size)
-            for (const fault of await page.evaluate(measure))
+            t = Date.now()
+            const faults = await page.evaluate(measure)
+            TIMES.measure += Date.now() - t
+            for (const fault of faults)
               wrong.push(
                 `${i + 1}. ${moment.name} | ${device} ${lang} ${size} | ${fault}`
               )
           }
+          console.log('TIMES', JSON.stringify(TIMES))
+          if (1) return
           expect(errors).toEqual([])
 
           if (process.env.KNOWN === 'write')

@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test'
 import type { Moment, Step } from './moments.ts'
 
 const NO_SUCH_ROOM = 4404
+export const TIMES = { open: 0, still: 0, size: 0, settle: 0, measure: 0 }
 
 // Opens the page at one moment. There's no server behind it: all the page ever hears is this one view.
 export async function open(page: Page, moment: Moment, lang: string) {
@@ -29,10 +30,14 @@ export async function open(page: Page, moment: Moment, lang: string) {
     // Some things are fitted to the screen when they're drawn, and what's in your hand was picked up at the old size.
     async resize(size: string) {
       const [width, height] = size.split('x').map(Number)
+      const t0 = Date.now()
       await page.setViewportSize({ width, height })
+      const t1 = Date.now()
       if (moment.doing) await page.reload()
       else show()
-      await settle(page)
+      await settle(page, true)
+      TIMES.size += t1 - t0
+      TIMES.settle += Date.now() - t1
       if (moment.doing) await act(page, moment.doing)
     }
   }
@@ -55,9 +60,10 @@ async function act(page: Page, steps: Step[]) {
 }
 
 // Everything that moves arrives, without anyone waiting for it: the page's clock is moved on, and what it animates is ended.
-export async function settle(page: Page) {
-  for (let i = 0; i < 2; i++) {
-    await page.clock.runFor(700)
+export async function settle(page: Page, again = false) {
+  const short = again && process.env.SHORT
+  for (let i = 0; i < (short ? 1 : 2); i++) {
+    await page.clock.runFor(short ? Number(short) : 700)
     await page.evaluate(async () => {
       for (const a of document.getAnimations())
         if (a.effect?.getComputedTiming().iterations !== Infinity) a.finish()

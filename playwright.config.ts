@@ -3,7 +3,7 @@ import { defineConfig, devices } from '@playwright/test'
 const port = 3200
 const phone = {
   viewport: { width: 440, height: 728 },
-  deviceScaleFactor: 2,
+  deviceScaleFactor: Number(process.env.DPR ?? 2),
   hasTouch: true,
   isMobile: true
 }
@@ -14,7 +14,7 @@ export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
-  workers: process.env.CI ? 3 : 1,
+  workers: Number(process.env.WORKERS ?? 3),
   reporter: process.env.CI
     ? [['github'], ['list'], ['html', { open: 'never' }]]
     : [['list'], ['html', { open: 'never' }]],
