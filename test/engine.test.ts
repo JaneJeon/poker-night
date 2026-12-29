@@ -1,5 +1,6 @@
 import { expect, test, describe } from 'bun:test'
 import * as E from '../src/engine'
+import { fit } from '../src/bot'
 
 const R = '23456789TJQKA', S = 'chds'
 const c = (s: string) => s.split(' ').map(x => R.indexOf(x[0]) * 4 + S.indexOf(x[1]))
@@ -10,11 +11,14 @@ const seeded = (n: number): E.Rng => below => {
   x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x
   return ((x ^ (x >>> 14)) >>> 0) % below
 }
+// Everyone puts their white in, then the cards are dealt.
+const deal = (t: E.Table, ids: string[], rng: E.Rng) => { for (const id of ids) if (t.players.find(p => p.id === id)!.chips) { fit(t, id, 1); E.ante(t, id) } E.deal(t, rng) }
+const own = (p: E.Player, n: number) => { p.chips = n; p.has = [0, 0, n] } // all in whites, so any amount can be paid
 const table = (chips: number[], rng = seeded(1)) => {
   const t = E.newTable()
-  chips.forEach((n, i) => { E.sit(t, 'p' + i, 'P' + i); t.players[i].chips = n })
+  chips.forEach((n, i) => { E.sit(t, 'p' + i, 'P' + i); own(t.players[i], n) })
   t.dealer = 'p0'
-  E.deal(t, t.players.map(p => p.id), rng)
+  deal(t, t.players.map(p => p.id), rng)
   return t
 }
 const chooseAll = (t: E.Table) => { for (const s of t.hand!.seats) E.pick(t, s.id, s.down.slice(0, 2)) }
@@ -148,7 +152,7 @@ describe('the deal', () => {
     chooseAll(t)
     while (!t.hand!.over) { const id = turn(t); E.act(t, id, id === 'p2' ? { k: 'check' } : { k: 'fold' }) }
     expect(t.dealer).toBe('p2')
-    E.deal(t, ['p0', 'p1', 'p2'], seeded(2))
+    deal(t, ['p0', 'p1', 'p2'], seeded(2))
     expect(t.hand!.seats.map(s => s.id)).toEqual(['p2', 'p0', 'p1'])
   })
 })
@@ -226,7 +230,8 @@ describe('betting', () => {
     E.act(t, id, { k: 'raise', to: 2 })
     nope(() => E.act(t, turn(t), { k: 'check' }), 'bad')
     nope(() => E.pick(t, id, [1, 2]), 'late')
-    nope(() => E.deal(t, ['p0', 'p1', 'p2'], seeded(1)), 'busy')
+    nope(() => E.deal(t, seeded(1)), 'busy')
+    nope(() => E.ante(t, id), 'busy')
   })
   test('everyone folds: no showdown, nothing shown unless they choose to', () => {
     const t = table([200, 200, 200])
@@ -236,7 +241,7 @@ describe('betting', () => {
     E.act(t, turn(t), { k: 'fold' })
     E.act(t, turn(t), { k: 'fold' })
     const o = t.hand!.over!
-    expect([o.showdown, o.gain, o.back, o.shown]).toEqual([false, { [bettor]: 3 }, { id: bettor, n: 3 }, []])
+    expect([o.showdown, o.gain, o.back, o.shown]).toEqual([false, { [bettor]: 3 }, { id: bettor, n: 3, c: [0, 0, 3] }, []])
     expect(t.players.find(p => p.id === bettor)!.chips).toBe(202)
     expect(E.view(t, 'zz', () => true).hand!.seats.every(s => !s.down)).toBe(true)
     E.show(t, bettor)
@@ -331,13 +336,13 @@ test('an abandoned hand gives everyone their chips back', () => {
 
 test('60,000 random hands: chips never appear or vanish, hands always end, hidden cards never leak', () => {
   const rng = seeded(99)
-  let hands = 0, sides = 0, suits = 0
+  let hands = 0, sides = 0, suits = 0, changed = 0
   while (hands < 60000) {
     const n = 2 + rng(3), t = E.newTable()
-    for (let i = 0; i < n; i++) { E.sit(t, 'p' + i, 'P' + i); t.players[i].chips = 1 + rng(rng(2) ? 30 : 300) }
+    for (let i = 0; i < n; i++) { E.sit(t, 'p' + i, 'P' + i); const n = 1 + rng(rng(2) ? 30 : 300); t.players[i].chips = n; t.players[i].has = E.exact([rng(7), rng(30), 1e3], n)! }
     const total = t.players.reduce((a, p) => a + p.chips, 0)
     while (t.players.filter(p => p.chips > 0).length > 1 && hands < 60000) {
-      E.deal(t, t.players.map(p => p.id), rng)
+      deal(t, t.players.map(p => p.id), rng)
       hands++
       const h = t.hand!
       for (let step = 0; !h.over; step++) {
@@ -349,13 +354,22 @@ test('60,000 random hands: chips never appear or vanish, hands always end, hidde
           const id = turn(t), o = E.options(t, id)!, roll = rng(10)
           if (h.high === 0 && h.street < 3) expect(o.max).toBeLessThanOrEqual(4)
           const had = h.street === 1 ? t.players.filter(p => p.chips > 0).map(p => p.id) : []
-          if (roll < 3 && o.max) E.act(t, id, { k: 'raise', to: o.min + rng(rng(3) ? Math.min(6, o.max - o.min + 1) : o.max - o.min + 1) })
-          else if (o.check) E.act(t, id, { k: 'check' })
-          else E.act(t, id, { k: roll < 8 ? 'call' : 'fold' })
+          const me = h.seats.find(s => s.id === id)!, black = h.street > 1
+          if (roll < 3 && o.max) {
+            const to = o.min + rng(rng(3) ? Math.min(6, o.max - o.min + 1) : o.max - o.min + 1)
+            if (!E.exact(E.player(t, id).has, to - me.bet, black)) { nope(() => E.act(t, id, { k: 'raise', to }), 'change'); changed++ }
+            fit(t, id, to - me.bet, black)
+            E.act(t, id, { k: 'raise', to })
+          } else if (o.check) E.act(t, id, { k: 'check' })
+          else if (roll < 8) { if (!E.exact(E.player(t, id).has, o.call, black)) nope(() => E.act(t, id, { k: 'call' }), 'change'); fit(t, id, o.call, black); E.act(t, id, { k: 'call' }) }
+          else E.act(t, id, { k: 'fold' })
           for (const p of had) expect(t.players.find(q => q.id === p)!.chips).toBeGreaterThan(0) // round 1 never takes a last chip
         }
         const inPot = h.over ? 0 : h.seats.reduce((a, s) => a + s.paid, 0)
         expect(t.players.reduce((a, p) => a + p.chips, 0) + inPot).toBe(total)
+        for (const p of t.players) if (E.worth(p.has) !== p.chips || p.has.some(n => n < 0)) throw new Error('the chips someone holds are not what they are worth')
+        if (!h.over) { const lying = h.seats.reduce((c, s) => E.plus(c, s.put), h.pot); expect(E.worth(lying)).toBe(inPot); if (h.street === 1) expect(lying[0]).toBe(0) }
+        else expect(E.worth(Object.values(h.over.got).reduce((a, c) => E.plus(a, c), E.NONE))).toBe(h.over.pots.reduce((n, p) => n + p.n, 0))
         if (rng(8) === 0) for (const p of [...t.players.map(p => p.id), null]) {
           const v = E.view(t, p, () => true), sent = JSON.stringify(v)
           expect(sent).not.toContain('"deck"')
@@ -375,13 +389,14 @@ test('60,000 random hands: chips never appear or vanish, hands always end, hidde
   }
   expect(sides).toBeGreaterThan(1000)
   expect(suits).toBeGreaterThan(0)
-  console.log({ hands, sides, suits })
+  expect(changed).toBeGreaterThan(100)
+  console.log({ hands, sides, suits, changed })
 }, 120000)
 
 test('someone who was gone can tell what happened', () => {
   const t = E.newTable(); for (const x of ['a', 'b', 'c']) E.sit(t, x, x)
   const rng = (n: number) => Math.floor(Math.random() * n)
-  E.deal(t, ['a', 'b', 'c'], rng)
+  deal(t, ['a', 'b', 'c'], rng)
   for (const s of t.hand!.seats) E.pick(t, s.id, s.down.slice(0, 2))
   const who = t.hand!.seats[t.hand!.turn].id
   E.skip(t, who)
@@ -393,4 +408,45 @@ test('someone who was gone can tell what happened', () => {
   expect(v.prev!.n).toBe(t.hand!.over!.gain[t.dealer!])
   E.endNight(t, 'a')
   expect(E.view(t, 'a', () => true).prev).toBe(null)
+})
+
+describe('chips are real', () => {
+  const two = () => { const t = E.newTable(); for (const x of ['a', 'b', 'c']) E.sit(t, x, x); return t }
+  test('everyone starts with the same case', () => expect(two().players.map(p => [p.has, p.chips])).toEqual(Array(3).fill([[4, 8, 20], 300])))
+  test('you put your own white in, and only then are you in the next hand', () => {
+    const t = two()
+    nope(() => E.deal(t, seeded(1)), 'few')
+    E.ante(t, 'a'); nope(() => E.ante(t, 'a'), 'late'); nope(() => E.deal(t, seeded(1)), 'few')
+    E.ante(t, 'c')
+    expect(t.players.map(p => p.has[2])).toEqual([19, 20, 19])
+    E.deal(t, seeded(1))
+    expect(t.hand!.seats.map(s => s.id).sort()).toEqual(['a', 'c'])
+    expect(t.hand!.pot).toEqual([0, 0, 2])
+    expect(t.in).toEqual([])
+  })
+  test('you can take your white back before the deal', () => { const t = two(); E.ante(t, 'a'); E.out(t, 'a'); expect(t.players[0].has).toEqual([4, 8, 20]); expect(t.in).toEqual([]) })
+  test('nothing is changed for you: without a white you must change first', () => {
+    const t = two(); t.players[0].has = [6, 0, 0]
+    nope(() => E.ante(t, 'a'), 'change')
+    nope(() => E.swap(t, 'a', 1), 'bad'); nope(() => E.swap(t, 'a', 9), 'bad')
+    E.swap(t, 'a', 0); E.swap(t, 'a', 1)
+    expect(t.players[0].has).toEqual([5, 4, 10]); expect(t.players[0].chips).toBe(300)
+    E.swap(t, 'a', 2); expect(t.players[0].has).toEqual([5, 5, 0]); E.swap(t, 'a', 3); expect(t.players[0].has).toEqual([6, 0, 0])
+  })
+  test('the very chips you push in are the ones that lie there, and the winner gets exactly those', () => {
+    const t = two(); for (const x of ['a', 'b', 'c']) E.ante(t, x)
+    E.deal(t, seeded(3)); chooseAll(t)
+    const id = turn(t), was = [...E.player(t, id).has]
+    nope(() => E.act(t, id, { k: 'raise', to: 3, c: [0, 0, 2] }), 'bad')
+    E.act(t, id, { k: 'raise', to: 3, c: [0, 0, 3] })
+    expect(t.hand!.seats.find(s => s.id === id)!.put).toEqual([0, 0, 3])
+    const next = turn(t); nope(() => E.act(t, next, { k: 'raise', to: 53, c: [1, 0, 3] }), 'bad') // no black in round 1
+    E.act(t, next, { k: 'raise', to: 13, c: [0, 1, 3] })
+    while (!t.hand!.over) E.act(t, turn(t), { k: 'fold' })
+    const o = t.hand!.over!
+    expect(o.back).toEqual({ id: next, n: 10, c: [0, 1, 0] })
+    expect(o.got[next]).toEqual([0, 0, 9])
+    expect(E.player(t, next).has).toEqual([4, 8, 19 - 3 + 9])
+    expect(was[2]).toBe(19)
+  })
 })

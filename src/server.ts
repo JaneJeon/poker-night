@@ -1,7 +1,7 @@
 // One process, one family table, everything in memory with a copy on disk after each change.
 // People need no account: a browser gets a secret token, and the token owns a seat.
 import * as E from './engine'
-import { choose, decide, STYLES } from './bot'
+import { choose, decide, fit, STYLES } from './bot'
 
 const KEY = Bun.env.TABLE_KEY ?? ''
 const DIR = Bun.env.DATA_DIR ?? '/data'
@@ -38,6 +38,9 @@ class Room {
     const r = new Room(file)
     const f = Bun.file(file)
     if (await f.exists()) Object.assign(r, await f.json())
+    // A table saved before chips had colours: hand out the same amounts in the fewest chips, and drop any open hand.
+    const { t } = r
+    if (!t.in) { if (E.playing(t)) for (const s of t.hand!.seats) E.player(t, s.id).chips += s.paid; t.hand = null; t.in = []; for (const p of t.players) p.has = p.chips === E.STACK ? [...E.CASE] : [Math.floor(p.chips / 50), Math.floor((p.chips % 50) / 10), p.chips % 10] }
     return r
   }
   save = Promise.resolve()
@@ -57,10 +60,12 @@ class Room {
     if (!h || h.over) return []
     return h.street === 0 ? h.seats.filter(s => !s.folded && !s.pick).map(s => s.id) : [h.seats[h.turn].id]
   }
-  // The winner deals. If they've left the table, anyone may.
+  // The winner deals, once at least two people have put their white in. If the winner is gone or sitting out,
+  // anyone who is in may.
   mayDeal(me: string | null) {
-    const { hand, dealer } = this.t, d = this.t.players.find(p => p.id === dealer)
-    return !hand?.over || !d || d.id === me || d.away || this.isBot(d.id) || !this.online(d.id)
+    const { t } = this, d = t.players.find(p => p.id === t.dealer)
+    if (E.playing(t) || t.in.length < 2 || !me || !t.in.includes(me)) return false
+    return !d || d.id === me || !this.online(d.id) || (d.away && !t.in.includes(d.id))
   }
   // A phone that locks or loses its signal goes silent long before its connection closes, and the others should know.
   there: Record<string, boolean> = {}
@@ -81,17 +86,24 @@ class Room {
       ...E.view(this.t, me, this.online), me, practice: this.practice, was: me ? null : this.before[s.data.token] ?? null,
       // Milliseconds from now, so nobody's clock has to be right.
       skipIn: Object.fromEntries(this.waitingOn().filter(p => p !== me && !this.online(p)).map(p => [p, Math.max(0, GONE - this.goneFor(p))])),
-      dealIn: this.mayDeal(me) ? 0 : 1e9,
+      deal: this.mayDeal(me),
     }))
   }
-  // Chips someone has picked up but not bet yet. Everyone sees that at a real table.
+  // Chips someone has picked up but not bet yet, and cards they've lifted to look at. Everyone sees both at a
+  // real table. Which cards are lifted is told by place, never what they are.
   hold(from: Socket, x: unknown) {
-    const me = this.owners[from.data.token], h = this.t.hand, o = me && E.options(this.t, me)
-    if (h && o && o.max && Number.isInteger(x)) this.lift(me, Math.max(0, Math.min(x as number, o.max - h.high)), from)
+    const me = this.owners[from.data.token], o = me && E.options(this.t, me)
+    if (!o || !o.max || !chips(x)) return
+    const { has } = E.player(this.t, me)
+    if (x.every((n, i) => n <= has[i])) this.tell({ held: { id: me, x } }, from)
   }
-  lift(id: string, x: number, from?: Socket) {
-    const { no, n } = this.t.hand!
-    for (const s of this.sockets) if (s !== from) s.send(JSON.stringify({ held: { id, no, n, x } }))
+  look(from: Socket, i: unknown) {
+    const me = this.owners[from.data.token]
+    if (E.playing(this.t) && this.t.hand!.seats.some(s => s.id === me && !s.folded) && Array.isArray(i) && i.length < 4 && i.every(n => Number.isInteger(n) && n >= 0 && n < 3)) this.tell({ look: { id: me, i } }, from)
+  }
+  tell(m: Record<string, { id: string; no?: number; n?: number; [k: string]: unknown }>, from?: Socket) {
+    const { no, n } = this.t.hand!, body = JSON.stringify(Object.fromEntries(Object.entries(m).map(([k, v]) => [k, { ...v, no, n }])))
+    for (const s of this.sockets) if (s !== from) s.send(body)
   }
   // Call after any change to the table.
   changed(moved = true) {
@@ -102,17 +114,28 @@ class Room {
   }
   bots() {
     clearTimeout(this.timer!)
+    if (!this.sockets.size) return
+    const { t } = this, soon = (ms: number, f: () => void) => { this.timer = setTimeout(() => { f(); this.changed() }, ms) }
+    if (!E.playing(t)) {
+      // Between hands they wait for you. Once your white is in, theirs follow, and if one of them won, it deals.
+      if (!t.players.some(p => !this.isBot(p.id) && t.in.includes(p.id))) return
+      const next = t.players.find(p => this.isBot(p.id) && !t.in.includes(p.id)), d = t.players.find(p => p.id === t.dealer)
+      if (next) soon(600 + rng(500), () => { if (next.chips < 1) E.restack(t, next.id); fit(t, next.id, E.ANTE); E.ante(t, next.id) })
+      else if (d && this.isBot(d.id)) soon(1700, () => E.deal(t, rng, Date.now()))
+      return
+    }
     const who = this.waitingOn().find(this.isBot)
-    if (!who || !this.sockets.size) return
-    const h = this.t.hand!, s = h.seats.find(s => s.id === who)!
+    if (!who) return
+    const h = t.hand!, s = h.seats.find(s => s.id === who)!
+    if (!h.street) return soon((h.seats.some(s => s.pick) ? 600 : 3300) + rng(900), () => E.pick(t, who, choose(s.down))) // first let the cards land
     // Long enough for the last move to be seen first, and for the chips to be seen coming off the stack.
-    const wait = h0(this) ? 700 + rng(900) : 1900 + rng(700), move = h0(this) ? null : decide(E.view(this.t, who, this.online), who, STYLES[+who[1]], rng)
-    if (move?.k === 'raise' && move.to! > h.high) setTimeout(() => this.t.hand === h && this.waitingOn().includes(who) && this.lift(who, move.to! - h.high), wait)
-    this.timer = setTimeout(() => {
-      if (move) E.act(this.t, who, move)
-      else E.pick(this.t, who, choose(s.down))
-      this.changed()
-    }, wait + (move?.k === 'raise' ? 1000 : 0))
+    const wait = 1900 + rng(700), black = h.street > 1, move = decide(E.view(t, who, this.online), who, STYLES[+who[1]], rng), o = E.options(t, who)!
+    const pays = move.k === 'raise' ? move.to - s.bet : move.k === 'call' ? o.call : 0
+    // Short of small chips? Then it changes some first, as a move of its own that everyone can see.
+    if (pays && !E.exact(E.player(t, who).has, pays, black)) return soon(1300, () => fit(t, who, pays, black))
+    if (move.k !== 'raise') return soon(wait, () => E.act(t, who, move))
+    const c = E.exact(E.player(t, who).has, pays, black)!
+    this.timer = setTimeout(() => { this.tell({ held: { id: who, x: c } }); soon(1000, () => E.act(t, who, { ...move, c })) }, wait)
   }
   freshNight() {
     if (this.practice || !this.t.at || Date.now() - this.t.at < NIGHT) return
@@ -122,7 +145,7 @@ class Room {
     this.store()
   }
 }
-const h0 = (r: Room) => r.t.hand?.street === 0
+const chips = (x: unknown): x is E.Chips => Array.isArray(x) && x.length === 3 && x.every(n => Number.isInteger(n) && n >= 0)
 
 type Msg = Record<string, any>
 function handle(room: Room, s: Socket, m: Msg) {
@@ -148,9 +171,10 @@ function handle(room: Room, s: Socket, m: Msg) {
   } else if (!seated) throw new E.Nope('seat')
   else if (m.t === 'deal') {
     if (!room.mayDeal(me)) throw new E.Nope('wait')
+    E.deal(t, rng, Date.now())
+  } else if (m.t === 'ante') {
     room.freshNight()
-    if (room.practice) for (const p of t.players) if (p.chips < 1) E.restack(t, p.id)
-    E.deal(t, t.players.filter(p => room.online(p.id)).map(p => p.id), rng, Date.now())
+    E.ante(t, me)
   } else if (m.t === 'pick') {
     if (t.hand?.no !== m.no) throw new E.Nope('late')
     E.pick(t, me, m.cards)
@@ -162,14 +186,15 @@ function handle(room: Room, s: Socket, m: Msg) {
     E.skip(t, m.id)
   } else if (m.t === 'show') E.show(t, me)
   else if (m.t === 'stack') E.restack(t, me)
-  else if (m.t === 'away') t.players.find(p => p.id === me)!.away = !!m.on
+  else if (m.t === 'swap') E.swap(t, me, m.k)
+  else if (m.t === 'away') { if (m.on) E.out(t, me); E.player(t, me).away = !!m.on }
   else if (m.t === 'night') E.endNight(t, me)
   else if (m.t === 'remove') {
     if (m.id !== me && room.online(m.id)) throw new E.Nope('taken')
     E.leave(t, m.id)
     for (const o of [room.owners, room.before]) for (const k in o) if (o[k] === m.id) delete o[k]
   } else throw new E.Nope('bad')
-  room.changed(!['show', 'stack', 'away', 'sit', 'claim', 'remove'].includes(m.t))
+  room.changed(!['show', 'stack', 'swap', 'away', 'sit', 'claim', 'remove'].includes(m.t))
 }
 
 const family = KEY ? await Room.open(`${DIR}/table.json`) : null
@@ -254,6 +279,7 @@ const server = Bun.serve<{ token: string; room: Room; at: number }>({
         const m = JSON.parse(String(raw))
         if (m.t === 'hi') return s.send('{"hi":1}')
         if (m.t === 'hold') return room.hold(s, m.x)
+        if (m.t === 'look') return room.look(s, m.i)
         handle(room, s, m)
       } catch (e) {
         if (!(e instanceof E.Nope)) console.error(e)

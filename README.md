@@ -31,11 +31,19 @@ If only the page changed, there's no need to deploy the server file again: set t
 ## Where things come from
 
 - Card figures, numbers and suit shapes: "Vectorized Playing Cards 1.3", copyright 2011 Chris Aguilar, LGPL 3. The inks, the court frame, the small corner signs and the back were matched to photographs of real Bee No. 92 cards. On phones the deck is the jumbo-index No. 77 instead, its letters traced from photographs. The ace of spades is an original drawing, because Bee's own is a trademark.
-- Sounds of chips and cards: Kenney's "Casino Audio", public domain (CC0). The knock is made in the browser.
+- Sounds of chips and cards: Kenney's "Casino Audio" and, for the rap on the table, "Impact Sounds", both public domain (CC0). Every sound is a recording of something that happens at a real table. `art/tape.py` puts them on one tape.
 - The chips and the case are drawn from Jane's photographs of the real set.
 
 ## The rules for every thing on the table
 
-One thing looks like one thing. Whatever is true about it shows on the thing itself, not in a label or a place. When that changes, you see it change. Before you touch it you can tell what will happen, and exactly that happens. One thing happens at a time, and there is no clock. If you look away and come back, the still table tells you what happened and whose turn it is, so a move that takes no chips (a check, a fold, a pick) leaves a trace too.
+**You need to know the family's game, not the app.** Everything on the screen is either a real thing doing what it does on a table, or a plain word. Light, size and tilt only help. They never carry the meaning alone.
 
-So: blue is face down and white is face up. A floating card or chip is in someone's hand, a flat one is down. Big chips are yours to use now. A cream button goes on, a dark one doesn't. The lit place is whose turn it is.
+- **Your things move only when you move them.** You put in your own ante and change your own chips. The app never does it for you.
+- **A look is a look.** You see a hidden card for as long as you hold it. Turning over is for everyone, and for good.
+- **What someone did is written in front of them**, with the chips it took, until they act again or the round ends.
+- **One line says who everyone is waiting for.** It is always in the same place, and the buttons below it are only ever buttons.
+- **A hand has a clear end.** The result stays until you put in your next white. Then the table is empty.
+- **Only sounds a table makes.** Nothing rings.
+- One thing happens at a time, and there is no clock.
+
+How to check a change: give still pictures to someone who knows poker and has never seen this, and ask them to list everything they had to guess.

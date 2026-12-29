@@ -1,21 +1,7 @@
-	
+Every sound is a real recording. None of them is made by the computer.
 
-	Casino Audio
+Chips and cards: Casino Audio, by Kenney (www.kenney.nl)
+The rap on the table: Impact Sounds, by Kenney (www.kenney.nl), taken from the npm package game-sound-effects
 
-	by  Kenney Vleugels (Kenney.nl)
-
-			------------------------------
-
-	License (Creative Commons Zero, CC0)
-	http://creativecommons.org/publicdomain/zero/1.0/
-
-	You may use these assets in personal and commercial projects.
-	Credit (Kenney or www.kenney.nl) would be nice but is not mandatory.
-
-			------------------------------
-
-	Donate:   http://support.kenney.nl
-	Request:  http://request.kenney.nl
-
-	Follow on Twitter for updates:
-	@KenneyNL
+Both are Creative Commons Zero (CC0): http://creativecommons.org/publicdomain/zero/1.0/
+tape.py puts them one after another in tape.mp3.
