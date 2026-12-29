@@ -1,5 +1,6 @@
 import { expect, type Page } from '@playwright/test'
 import { pressNewRoom, test } from './room-creation.ts'
+import * as E from '../src/engine.ts'
 
 const button = (page: Page, name: string) =>
   page.getByRole('button', { name, exact: true })
@@ -27,6 +28,77 @@ async function line(page: Page, name: string, holding: string, net: string) {
   await expect(row.locator('b')).toHaveText(net)
   await button(page, 'Close').click()
 }
+
+test('the practice menu shows its controls before the hand rankings @phone', async ({
+  page
+}) => {
+  await page.goto('/new/solo')
+  await button(page, 'Deal').click()
+  await expect(page.getByText('Pick two', { exact: true })).toBeVisible()
+  for (let i = 1; i <= 2; i++) await page.keyboard.press(String(i))
+  await expect(page.locator('.thing[data-at="spots"]')).toHaveCount(2)
+  await button(page, 'Menu').click()
+  const corner = page.locator('.corner')
+  const controls = [
+    page.getByRole('radio', { name: '한국어' }),
+    button(page, 'Start over'),
+    button(page, 'Fold and leave')
+  ]
+  for (const control of controls)
+    await expect
+      .poll(() =>
+        control.evaluate(e => {
+          const box = e.getBoundingClientRect()
+          const sheet = e.closest('.corner')!.getBoundingClientRect()
+          return (
+            box.top >= sheet.top &&
+            box.bottom <= Math.min(sheet.bottom, innerHeight)
+          )
+        })
+      )
+      .toBe(true)
+  expect(await corner.evaluate(e => e.scrollTop)).toBe(0)
+  await controls[0].click()
+  await button(page, '닫기').click()
+  await expect(page.locator('.thing[data-at="spots"]')).toHaveCount(2)
+})
+
+test('changing language in practice keeps the staged chips yours @phone', async ({
+  page
+}) => {
+  const table = E.newTable()
+  E.sit(table, 'you', '~me')
+  for (const id of ['1', '2', '3']) E.sit(table, id, `~${id}`)
+  E.deal(table, () => 0, Date.now(), 'you')
+  const hand = table.hand!
+  for (const seat of hand.seats) E.pick(table, seat.id, seat.down.slice(0, 2))
+  E.nextCard(table)
+  while (!hand.due) E.act(table, hand.seats[hand.turn].id, { k: 'check' })
+  E.nextCard(table)
+  while (hand.seats[hand.turn].id !== 'you')
+    E.act(table, hand.seats[hand.turn].id, { k: 'check' })
+  await page.addInitScript(
+    saved => localStorage.setItem('react-practice-v1', saved),
+    JSON.stringify({ table, wants: null })
+  )
+  await page.goto('/new/solo')
+  await expect(button(page, 'Check')).toBeVisible()
+  await page.keyboard.press('ArrowUp')
+  await page.keyboard.press('ArrowUp')
+  const cloth = page.locator('.thing[data-at="cloth"]')
+  await expect(cloth).toHaveCount(2)
+  const ids = await cloth.evaluateAll(chips =>
+    chips.map(c => c.getAttribute('data-id')).sort()
+  )
+  await button(page, 'Menu').click()
+  await page.getByRole('radio', { name: '한국어' }).click()
+  await button(page, '닫기').click()
+  expect(
+    await cloth.evaluateAll(chips =>
+      chips.map(c => c.getAttribute('data-id')).sort()
+    )
+  ).toEqual(ids)
+})
 
 test('free.at-their-place, free.line-stays, free.back-with-what-they-had, free.newcomer-is-new, door.updates-by-itself @phone', async ({
   page,

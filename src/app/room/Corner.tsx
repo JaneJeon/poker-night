@@ -92,7 +92,6 @@ export function CornerContents(props: CornerProps) {
           </Way>
         </>
       )}
-      <OrderOfHands words={words} />
       <LanguageSwitch language={props.language} onLanguage={props.onLanguage} />
       {props.singlePlayer && (
         <Way look="light" onPress={props.onStartAfresh}>
@@ -104,6 +103,7 @@ export function CornerContents(props: CornerProps) {
           {props.holdsCards ? words.foldAndLeave : words.leave}
         </Way>
       </div>
+      <OrderOfHands words={words} />
     </>
   )
 }
