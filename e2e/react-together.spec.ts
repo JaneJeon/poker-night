@@ -119,3 +119,117 @@ test('the built React preview can make a room, play a hand in two browsers and r
     await other.close()
   }
 })
+
+test('arrow keys lay out and return one white while it is yours to bet @laptop', async ({
+  page,
+  browser
+}, info) => {
+  test.setTimeout(60_000)
+  const second = await browser.newContext({ locale: 'en-US' })
+  const other = await second.newPage()
+  const pages = [page, other]
+  const whites = '.thing[data-at="cloth"][data-id^="white"]'
+  const paid = '.thing[data-at="bet"]'
+  let pause: Page | undefined
+  let send: (() => void) | undefined
+  for (const seat of pages)
+    await seat.routeWebSocket(/\/socket\.io\//, socket => {
+      const server = socket.connectToServer()
+      socket.onMessage(payload => {
+        if (
+          pause === seat &&
+          typeof payload === 'string' &&
+          /^42\d*\["say",\{"t":"act"/.test(payload)
+        ) {
+          send = () => server.send(payload)
+        } else server.send(payload)
+      })
+    })
+  try {
+    await page.goto('/new')
+    await button(page, 'New room').click()
+    await page.waitForURL(/\/new\/t\//)
+    await sit(page, 'First')
+    await other.goto(page.url())
+    await sit(other, 'Second')
+    await button(page, 'Deal').click()
+    await choose(page, true)
+    await choose(other, true)
+    await button(page, 'Deal').click()
+    const actor = await Promise.any(
+      pages.map(async p => {
+        await button(p, 'Check').waitFor({ timeout: 15000 })
+        return p
+      })
+    )
+    const waiting = actor === page ? other : page
+    const beforePaid = await actor.locator(paid).count()
+    await waiting.keyboard.press('ArrowUp')
+    await expect(waiting.locator(whites)).toHaveCount(0)
+    await actor.keyboard.press('ArrowUp')
+    await expect(actor.locator(whites)).toHaveCount(1)
+    await expect(button(actor, 'Bet 1')).toBeVisible()
+    const id = await actor.locator(whites).getAttribute('data-id')
+    const stock = actor.locator(`.thing[data-id="${id}"][data-at="stacks"]`)
+    await actor.keyboard.press('ArrowDown')
+    await expect(actor.locator(whites)).toHaveCount(0)
+    await expect(stock).toHaveCount(1)
+    await expect(button(actor, 'Check')).toBeVisible()
+
+    await expect
+      .poll(() => stock.evaluate(e => e.getAnimations().length))
+      .toBe(0)
+
+    const chip = await stock.evaluate(e => {
+      const r = e.getBoundingClientRect()
+      return { x: r.x + r.width / 2, y: r.y + r.height / 2 }
+    })
+    await actor.mouse.move(chip.x, chip.y)
+    await actor.mouse.down()
+    await actor.mouse.move(chip.x + 15, chip.y - 30)
+    await expect(actor.locator('.thing[data-at="fingers"]')).toHaveCount(1)
+    await actor.keyboard.press('ArrowUp')
+    await actor.keyboard.press('ArrowDown')
+    await expect(actor.locator(whites)).toHaveCount(0)
+    await expect(actor.locator('.thing[data-at="fingers"]')).toHaveCount(1)
+    await actor.mouse.move(chip.x, chip.y)
+    await actor.mouse.up()
+    await expect(actor.locator('.thing[data-at="fingers"]')).toHaveCount(0)
+    await expect(stock).toHaveCount(1)
+
+    for (let n = 1; n <= 4; n++) {
+      await actor.keyboard.press('ArrowUp')
+      await expect(actor.locator(whites)).toHaveCount(n)
+    }
+    // The house limit at the opening cannot be exceeded with a key either.
+    await actor.keyboard.press('ArrowUp')
+    await expect(actor.locator(whites)).toHaveCount(4)
+    await actor.keyboard.press('ArrowDown')
+    await expect(actor.locator(whites)).toHaveCount(3)
+    await expect(actor.locator(paid)).toHaveCount(beforePaid)
+    await expect(waiting.locator(paid)).toHaveCount(beforePaid)
+    await button(actor, 'Bet 3').waitFor()
+    await actor.screenshot({ path: info.outputPath('three-unsaid.png') })
+    pause = actor
+    await button(actor, 'Bet 3').click()
+    await expect.poll(() => !!send).toBe(true)
+    await actor.keyboard.press('ArrowUp')
+    await actor.keyboard.press('ArrowDown')
+    await expect(actor.locator(whites)).toHaveCount(3)
+    pause = undefined
+    send!()
+
+    await expect(button(waiting, 'Call 3')).toBeVisible()
+    await actor.keyboard.press('ArrowUp')
+    await expect(actor.locator(whites)).toHaveCount(0)
+    await waiting.keyboard.press('ArrowUp')
+    await expect(waiting.locator(whites)).toHaveCount(1)
+    await expect(button(waiting, 'Call 3')).toBeVisible()
+    await waiting.screenshot({ path: info.outputPath('one-of-three.png') })
+    await waiting.keyboard.press('ArrowDown')
+    await expect(waiting.locator(whites)).toHaveCount(0)
+    await expect(button(waiting, 'Call 3')).toBeVisible()
+  } finally {
+    await second.close()
+  }
+})

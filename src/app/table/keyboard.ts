@@ -1,8 +1,10 @@
 import { useEffect } from 'react'
 import type { PlayedTable } from '../state/play.ts'
 import { togglePeek } from '../state/peek.ts'
-import { seatOf } from '../things/said.ts'
-import { isCard } from '../things/thing.ts'
+import { layOut, take, takeBack } from '../things/hand.ts'
+import { offerAt } from '../things/offers.ts'
+import { isYourTurn, seatOf } from '../things/said.ts'
+import { chipsIn, isCard } from '../things/thing.ts'
 import { toggleCard } from '../touch/drop.ts'
 
 /** The keyboard makes the same choices as the physical controls. It does not bypass a pending gesture or move. */
@@ -36,6 +38,10 @@ export function useTableKeyboard(
       const key = event.key.toLowerCase()
       if (key === 'p') {
         if (togglePeek(table)) event.preventDefault()
+        return
+      }
+      if (key === 'arrowup' || key === 'arrowdown') {
+        if (moveWhite(table, key === 'arrowup')) event.preventDefault()
         return
       }
       const side =
@@ -80,4 +86,36 @@ export function useTableKeyboard(
     window.addEventListener('keydown', keyDown, true)
     return () => window.removeEventListener('keydown', keyDown, true)
   }, [table, lost])
+}
+
+/** One white goes from the top of your last stack to the cloth, or comes back. */
+function moveWhite(table: PlayedTable, out: boolean): boolean {
+  const state = table.store.getState()
+  const { things, table: said } = state
+  const me = said?.me
+  if (
+    !me ||
+    !said.options ||
+    !isYourTurn(said) ||
+    state.pendingExchange ||
+    chipsIn(things, 'fingers').length
+  )
+    return false
+  if (!out) {
+    const next = takeBack(things, me, 'white')
+    if (next === things) return false
+    table.move(next, 260, { pointed: null, why: null })
+    return true
+  }
+  const top = chipsIn(things, `stacks:${me}`, 'white').sort(
+    (a, b) => b.spot - a.spot
+  )[0]
+  if (!top) return false
+  const held = take(things, [top])
+  const offer = offerAt('cloth', said, held)
+  if (offer.does === 'lay out')
+    table.move(layOut(held), 240, { pointed: null, why: null })
+  else if (offer.does === 'nothing')
+    table.store.setState({ pointed: null, why: offer.why })
+  return true
 }
