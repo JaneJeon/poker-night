@@ -65,8 +65,11 @@ for (const unrelated of [true, false])
         const open = async (p: Page, id: string) => {
           await p.routeWebSocket(/\/ws\//, ws => {
             sockets.set(id, ws)
+            room.heard[`${id} browser`] = Date.now()
             ws.onMessage(raw => {
               const m = JSON.parse(String(raw)) as Message
+              // A live socket refreshes the room's presence, including on hello.
+              room.heard[`${id} browser`] = Date.now()
               if (m.t === 'hi') return ws.send('{"hi":1}')
               if (m.t === 'hold' || m.t === 'look') {
                 const glimpse = room.glance(id, m)
