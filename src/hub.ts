@@ -3,8 +3,10 @@
 // somebody is connected to, or whether one of them stops in the middle of a hand.
 import { goToNextRoom, sealIfAbandoned, type Links } from './ending.ts'
 import { Nope } from './engine.ts'
+import { roomNow } from './room-now.ts'
 import { Room, type Message, type StoredRoom } from './room.ts'
 import type { News, Store } from './store.ts'
+import type { Glimpse, Refusal, RoomNow } from './wire.ts'
 
 // Why a connection is closed.
 export const NO_SUCH_ROOM = 4404
@@ -13,20 +15,32 @@ export const TROUBLE = 1013
 
 const GIVE_UP_AFTER = 100 // times that somebody else was quicker
 
-export interface Connection {
+interface Line {
   room: string // its name in the store
   key?: string // its link
   token: string // whose browser
   name: string // which of its connections
-  send(text: string): void
   close(code: number, why: string): void
   told?: string // the version and the presence it was told last
   version?: number
   doing?: Promise<unknown> // what it has asked for and is not done yet
 }
 
+export interface Connection extends Line {
+  send(text: string): void
+}
+
+export interface EventConnection extends Line {
+  now(now: RoomNow): void
+  said(said: NonNullable<ReturnType<Room['said']>>): void
+  glimpse(who: string, glimpse: Glimpse): void
+  roomState?: string
+}
+
+type Connected = Connection | EventConnection
+
 interface OpenRoom {
-  connections: Set<Connection>
+  connections: Set<Connected>
   latest: Room | null
 }
 
@@ -92,10 +106,22 @@ export class Hub {
 
   // ---- telling people
 
-  private tell(connection: Connection, room: Room) {
+  private tell(connection: Connected, room: Room) {
+    if ((connection.version ?? 0) > room.v) return
     connection.told = `${room.v} ${room.presence()}`
     connection.version = room.v
-    connection.send(JSON.stringify(room.view(connection.token)))
+    if ('send' in connection) {
+      connection.send(JSON.stringify(room.view(connection.token)))
+      return
+    }
+    const now = roomNow(room, connection.token)
+    const state = JSON.stringify(now)
+    if (connection.roomState !== state) {
+      connection.roomState = state
+      connection.now(now)
+    }
+    const said = room.said(connection.token)
+    if (said) connection.said(said)
   }
 
   // Everyone connected here gets what they may see, if it's news to them.
@@ -118,7 +144,21 @@ export class Hub {
       const others = [...here.connections].filter(
         c => here.latest?.playerOf[c.token] !== news.from
       )
-      return others.forEach(c => c.send(text))
+      for (const c of others) {
+        if ('send' in c) c.send(text)
+        else if (here.latest?.playerOf[c.token] && !here.latest.sealed) {
+          const glance = news.say as ReturnType<Room['glance']>
+          if (glance?.held) {
+            const { id, x: held, no, n } = glance.held
+            c.glimpse(id, { held, no, n })
+          }
+          if (glance?.look) {
+            const { id, i: lifts, no, n } = glance.look
+            c.glimpse(id, { lifts, no, n })
+          }
+        }
+      }
+      return
     }
     if (news.v && here.latest && here.latest.v >= news.v) return
     const room = await this.look(id)
@@ -132,7 +172,7 @@ export class Hub {
   // ---- one connection
 
   // What one connection asks for is done in the order it was asked.
-  private inTurn(connection: Connection, work: () => Promise<unknown>) {
+  private inTurn(connection: Connected, work: () => Promise<unknown>) {
     const before = connection.doing ?? Promise.resolve()
     connection.doing = before.then(work).catch(e => {
       console.error('connection', e?.message ?? e)
@@ -142,13 +182,13 @@ export class Hub {
     return connection.doing
   }
 
-  private drop(connection: Connection) {
+  private drop(connection: Connected) {
     const here = this.open.get(connection.room)
     here?.connections.delete(connection)
     if (here && !here.connections.size) this.open.delete(connection.room)
   }
 
-  private hearFrom(c: Connection, ending = false) {
+  private hearFrom(c: Connected, ending = false) {
     return this.store.hear(c.room, `${c.token} ${c.name}`, ending)
   }
 
@@ -156,7 +196,7 @@ export class Hub {
     return this.open.get(id)?.connections.size ?? 0
   }
 
-  enter(connection: Connection) {
+  enter(connection: Connected) {
     const id = connection.room
     const here = this.open.get(id) ?? { connections: new Set(), latest: null }
     this.open.set(id, here)
@@ -202,10 +242,10 @@ export class Hub {
   }
 
   // Every few seconds each browser says hello. That's how the others know it's there, and how it finds out about anything it missed.
-  private async onHello(connection: Connection) {
+  private async onHello(connection: Connected) {
     const id = connection.room
     const now = await this.hearFrom(connection)
-    connection.send('{"hi":1}')
+    if ('send' in connection) connection.send('{"hi":1}')
     const latest = this.open.get(id)?.latest
     if (now && latest?.v === now.v) {
       latest.heard = now.heard
@@ -217,13 +257,78 @@ export class Hub {
     this.tellAll(id, room)
   }
 
-  private async onGlance(connection: Connection, message: Message) {
+  private async onGlance(connection: Connected, message: Message) {
     const room = await this.look(connection.room)
+    // A glimpse says what happened at one moment. Never attach a late message to a new hand or turn.
+    const current = room?.t.hand
+    if (
+      'said' in connection &&
+      (!current || message.no !== current.no || message.n !== current.n)
+    )
+      return
     const seen = room?.glance(connection.token, message)
     if (seen) this.pass(connection.room, room!.playerOf[connection.token], seen)
   }
 
-  private async onAct(connection: Connection, message: Message) {
+  // The event protocol answers only once the resulting table has been sent, even when the request was refused or repeated.
+  say(
+    connection: EventConnection,
+    message: Message,
+    answer: (refused: Refusal) => void
+  ) {
+    return this.inTurn(connection, async () => {
+      let refused: Refusal = null
+      try {
+        if (
+          !message ||
+          typeof message.i !== 'string' ||
+          !message.i ||
+          message.i.length > 40
+        )
+          throw new Nope('bad')
+        await this.onAct(connection, message)
+      } catch (e) {
+        if (!(e instanceof Nope)) throw e
+        refused = e.message
+        const room = await this.look(connection.room)
+        if (room) this.tell(connection, room)
+      }
+      answer(refused)
+    })
+  }
+
+  next(connection: EventConnection, answer: (key: string) => void) {
+    return this.inTurn(connection, async () => {
+      if (!this.links) return answer('')
+      try {
+        answer(await goToNextRoom(this, this.links, connection))
+      } catch (e) {
+        if (!(e instanceof Nope)) throw e
+        answer('')
+      }
+    })
+  }
+
+  show(connection: EventConnection, glimpse: Glimpse) {
+    if (!glimpse || typeof glimpse !== 'object') return
+    const message =
+      'held' in glimpse
+        ? { t: 'hold', x: glimpse.held, no: glimpse.no, n: glimpse.n }
+        : { t: 'look', i: glimpse.lifts, no: glimpse.no, n: glimpse.n }
+    return this.inTurn(connection, () => this.onGlance(connection, message))
+  }
+
+  // New clients have no application heartbeat. Refresh presence and check the stored version here instead.
+  refreshEvents() {
+    const all = [...this.open.values()].flatMap(here => [...here.connections])
+    return Promise.all(
+      all
+        .filter((c): c is EventConnection => 'said' in c)
+        .map(c => this.inTurn(c, () => this.onHello(c)))
+    )
+  }
+
+  private async onAct(connection: Connected, message: Message) {
     let changed = false
     const room = await this.change(connection.room, room => {
       changed = room.take(connection.token, message)
@@ -236,7 +341,7 @@ export class Hub {
 
   // ---- going
 
-  exit(connection: Connection) {
+  exit(connection: Connected) {
     this.drop(connection)
     return this.inTurn(connection, async () => {
       await this.hearFrom(connection, true)

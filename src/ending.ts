@@ -1,6 +1,6 @@
 // The end of a room, and the way to the one after it.
 import { Nope } from './engine.ts'
-import type { Connection, Hub } from './hub.ts'
+import type { Connection, EventConnection, Hub } from './hub.ts'
 import type { Room } from './room.ts'
 
 export interface Links {
@@ -20,7 +20,11 @@ export async function sealIfAbandoned(hub: Hub, id: string) {
 
 // Everybody who says "play again" in a room gets the same next one. If that is over too by now, it's the one after it. Whoever had a
 // place here gets one there. Answers with that room's link.
-export async function goToNextRoom(hub: Hub, links: Links, from: Connection) {
+export async function goToNextRoom(
+  hub: Hub,
+  links: Links,
+  from: Connection | EventConnection
+) {
   const start = await hub.look(from.room)
   if (!from.key || !start?.sealed) throw new Nope('wait')
   let { key, room: id } = from

@@ -44,6 +44,7 @@ export class Room {
   t = E.newTable()
   playerOf: Record<string, string> = {} // by token
   formerPlayerOf: Record<string, string> = {} // by token: they had this place until another browser claimed it
+  // Keep this even if a browser loses its place, so retransmitting a claim cannot take it back.
   lastRequestOf: Record<string, string> = {} // by token, so that a repeated request counts once
   dealtTo: { no: number; tokens: Record<string, string[]> } = {
     no: 0,
@@ -176,6 +177,14 @@ export class Room {
         hand: null,
         skipIn: {}
       }
+    return this.tableView(token)
+  }
+
+  said(token: string) {
+    return !this.sealed && this.playerOf[token] ? this.tableView(token) : null
+  }
+
+  private tableView(token: string) {
     const me = this.playerOf[token] ?? null
     const table = E.view(this.t, me, p => this.online(p))
     const { [me ?? '']: _, ...skipIn } = this.skippableIn()
@@ -250,8 +259,7 @@ export class Room {
     const { no, n } = hand
     if (message.t === 'hold') {
       const { x } = message
-      const mayBet = !!E.options(this.t, me)?.max
-      if (!mayBet || !isChips(x)) return null
+      if (!isChips(x)) return null
       const has = E.player(this.t, me).has
       return x.every((count, i) => count <= has[i])
         ? { held: { id: me, x, no, n } }
@@ -268,8 +276,8 @@ export class Room {
 
   // Says whether anything changed.
   take(token: string, message: Message) {
-    if (this.sealed) throw new E.Nope('sealed')
     if (message.i && this.lastRequestOf[token] === message.i) return false
+    if (this.sealed) throw new E.Nope('sealed')
     const me = this.playerOf[token]
     if (message.t === 'sit' && !me) this.sit(token, message.name)
     else if (message.t === 'claim' && !me) this.claim(token, message.id)
@@ -277,7 +285,7 @@ export class Room {
     else this.act(token, me, message)
 
     if (message.i) this.lastRequestOf[token] = String(message.i).slice(0, 40)
-    this.dropTokensWithoutPlace(token)
+    this.dropTokensWithoutPlace()
     this.rememberWhoWasDealt()
     if (CHANGES_THE_HAND.includes(message.t)) this.t.v++
     return true
@@ -384,16 +392,13 @@ export class Room {
     this.t.v++ // so that a deal somebody pressed before this is refused
   }
 
-  private dropTokensWithoutPlace(asking: string) {
+  private dropTokensWithoutPlace() {
     const hasPlace = (player: string) =>
       this.t.players.some(p => p.id === player)
     for (const tokens of [this.playerOf, this.formerPlayerOf]) {
       for (const token of Object.keys(tokens))
         if (!hasPlace(tokens[token])) delete tokens[token]
     }
-    for (const token of Object.keys(this.lastRequestOf))
-      if (!this.playerOf[token] && token !== asking)
-        delete this.lastRequestOf[token]
   }
 
   // ---- the end. A room is one session with one paper. Once it is sealed nothing in it changes

@@ -8,11 +8,13 @@ import { Hono, type Context } from 'hono'
 import { compress } from 'hono/compress'
 import { getCookie, setCookie } from 'hono/cookie'
 import { WebSocketServer } from 'ws'
-import { Hub, type Connection } from './hub.ts'
+import { Server as SocketServer } from 'socket.io'
+import { Hub, type Connection, type EventConnection } from './hub.ts'
 import { idOf, keyAfter, newKey } from './links.ts'
 import { openRedis } from './redis.ts'
 import { newId, Room } from './room.ts'
 import { Memory } from './store.ts'
+import type { Ticket, ToBrowser, ToServer } from './wire.ts'
 
 const DIST = `${import.meta.dirname}/../dist` // what Vite makes: the page, and all it needs under names that change when they do
 const TABLE_KEY = process.env.TABLE_KEY ?? '' // the link of the room that is always there
@@ -22,6 +24,7 @@ const MOST_CONNECTIONS = 24 // to one room
 const MOST_KNOWN_ROOMS = 12
 const LONGEST_MESSAGE = 2048
 const ASK_EVERY = 30_000
+const REFRESH_EVERY = 4000
 
 const HEADERS = {
   'cache-control': 'no-store',
@@ -103,10 +106,12 @@ app.use(
 
 // ---- rooms
 
-function isFromOurPage(c: Context) {
-  const origin = c.req.header('origin')
+function sameOrigin(origin: string | undefined, host: string | undefined) {
   if (!origin) return true // not a browser
-  return URL.parse(origin)?.host === c.req.header('host')
+  return URL.parse(origin)?.host === host
+}
+function isFromOurPage(c: Context) {
+  return sameOrigin(c.req.header('origin'), c.req.header('host'))
 }
 
 // The host's own front door writes the real address here, over whatever the caller claimed. One house has many version 6 addresses, all
@@ -147,8 +152,7 @@ app.get(
   async (c, next) => {
     if (!isFromOurPage(c)) return c.text('no', 403, HEADERS)
     if (!TOKEN.test(c.req.query('me') ?? '')) return c.text('no', 400, HEADERS)
-    if (hub.count(idOf(c.req.param('key'))) >= MOST_CONNECTIONS)
-      return c.text('busy', 503, HEADERS)
+    if (isBusy(idOf(c.req.param('key')))) return c.text('busy', 503, HEADERS)
     await next()
   },
   upgradeWebSocket(c => {
@@ -225,12 +229,116 @@ const server = serve(
   ({ port }) => console.log(`open on port ${port}`)
 )
 
+// The new client uses the same Hub; only what travels on its connection differs.
+const io = new SocketServer<
+  ToServer,
+  ToBrowser<NonNullable<ReturnType<Room['said']>>>,
+  Record<string, never>,
+  { ticket: Ticket; release: () => void }
+>(server, {
+  transports: ['websocket'],
+  serveClient: false,
+  maxHttpBufferSize: LONGEST_MESSAGE,
+  pingInterval: 5000,
+  pingTimeout: 5000,
+  allowRequest: (req, answer) =>
+    answer(null, sameOrigin(req.headers.origin, req.headers.host))
+})
+
+// A socket whose ticket was accepted is about to enter the Hub, but is not counted there yet.
+const pending = new Map<string, number>()
+const isBusy = (id: string) =>
+  hub.count(id) + (pending.get(id) ?? 0) >= MOST_CONNECTIONS
+io.use((socket, next) => {
+  const { room, me } = socket.handshake.auth as Record<string, unknown>
+  if (
+    typeof room !== 'string' ||
+    !room ||
+    room.length > 256 ||
+    typeof me !== 'string' ||
+    !TOKEN.test(me)
+  )
+    return next(new Error('gone'))
+  const id = idOf(room)
+  void hub
+    .look(id)
+    .then(known => {
+      if (socket.conn.readyState !== 'open') return
+      if (!known) return next(new Error('gone'))
+      if (isBusy(id)) return next(new Error('busy'))
+      pending.set(id, (pending.get(id) ?? 0) + 1)
+      let waiting = true
+      const release = () => {
+        if (!waiting) return
+        waiting = false
+        const left = pending.get(id)! - 1
+        if (left) pending.set(id, left)
+        else pending.delete(id)
+        socket.conn.off('close', release)
+      }
+      socket.data.ticket = { room, me }
+      socket.data.release = release
+      socket.conn.once('close', release)
+      next()
+    })
+    .catch(() => {
+      // A server that cannot see the store is not saying that the room doesn't exist. Try again.
+      socket.conn.close()
+    })
+})
+
+io.on('connection', socket => {
+  socket.data.release()
+  const { room: key, me: token } = socket.data.ticket
+  const connection: EventConnection = {
+    room: idOf(key),
+    key,
+    token,
+    name: newId(),
+    now: now => {
+      socket.emit('room', now)
+    },
+    said: said => {
+      socket.emit('said', said)
+    },
+    glimpse: (who, glimpse) => {
+      socket.volatile.emit('glimpse', who, glimpse)
+    },
+    // Closing the transport lets Socket.IO reconnect. A server disconnect would tell it to stop.
+    close: () => socket.conn.close()
+  }
+  socket.on('say', (say, answer) => {
+    if (typeof answer === 'function') void hub.say(connection, say, answer)
+  })
+  socket.on('next', answer => {
+    if (typeof answer === 'function') void hub.next(connection, answer)
+  })
+  socket.on('show', glimpse => void hub.show(connection, glimpse))
+  socket.on('disconnect', () => {
+    if (!stopping) void hub.exit(connection)
+  })
+  void hub.enter(connection)
+})
+
+let refreshing = false
+const refresh = setInterval(() => {
+  if (refreshing) return
+  refreshing = true
+  void hub
+    .refreshEvents()
+    .catch(e => console.error('refresh', e))
+    .finally(() => {
+      refreshing = false
+    })
+}, REFRESH_EVERY)
+
 let stopping = false
 
 // Takes nobody new, sends everyone to the server that comes after this one, finishes what was being done, and goes.
 async function stop() {
   if (stopping) return
   stopping = true
+  clearInterval(refresh)
   const closed = new Promise(done => server.close(done))
   const tooLong = new Promise(done => setTimeout(done, 5000))
   await Promise.race([Promise.all([hub.stop(), closed]), tooLong])

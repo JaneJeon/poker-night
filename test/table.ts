@@ -77,7 +77,7 @@ export async function loseTheNews(redis: Redis) {
 export async function startServer(
   settings: Record<string, string> = {}
 ): Promise<Server> {
-  const port = nextPort++
+  const port = settings.PORT ? Number(settings.PORT) : nextPort++
   const env = {
     ...process.env,
     TABLE_KEY,

@@ -1,6 +1,6 @@
 # Between the browser and the server
 
-`src/wire.ts` says what crosses the connection, and both sides are type-checked against it. This page says who is responsible for what, and why. The browser's side is built (`src/app/talk/room.ts`). The server's side still speaks the old way and changes to this one once it runs on Node (#39).
+`src/wire.ts` says what crosses the connection, and both sides are type-checked against it. This page says who is responsible for what, and why. The React browser (`src/app/talk/room.ts`) and Socket.IO server (`src/server.ts`) share the contract. During the side-by-side preview the legacy WebSocket connection remains available to the older client. Both paths use the same `Hub` and stored room.
 
 ## What crosses
 
@@ -28,9 +28,9 @@ The room's link and the secret that owns your place travel in the first message 
 
 ## What goes from our own code
 
-- In the browser: opening again, the hello every four seconds, saying again what wasn't answered.
-- On the server: the hello, the queue of each connection, closing codes. A server that stops closes its connections, and socket.io comes back by itself.
-- In `src/redis.ts`: listening for news and opening that connection again.
+- In the React browser: opening again, the hello every four seconds, saying again what wasn't answered. The older client still uses these during the preview.
+- For a Socket.IO connection, the browser hello and closing codes. The hub preserves action ordering and the stored request identifier. A stopped server closes its connections, and Socket.IO comes back by itself.
+- Redis news and presence still go through the shared hub and store so the legacy and React clients agree.
 
 ## Networks that block WebSockets (#18)
 
