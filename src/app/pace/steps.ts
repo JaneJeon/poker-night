@@ -1,6 +1,5 @@
 // At a table one thing happens at a time: someone acts, everyone sees it, and only then comes the next. The server says how things
 // are now. This says what happened on the way there, one step after the other.
-import { worth } from '../../engine.ts'
 import type { Act } from '../things/moves.ts'
 import type { Said } from '../things/said.ts'
 import { newHand } from './new-hand.ts'
@@ -78,4 +77,3 @@ function chose(was: Said, now: Said): Step[] {
   const table = { ...was, hand: { ...a, seats: b.seats } }
   return [step(act, table, 0)]
 }
-export const chipsMoved = (t: Said) => worth(t.hand?.pot ?? [0, 0, 0])

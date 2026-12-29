@@ -2,7 +2,6 @@
 .env*
 .key
 coverage
-data
 dist
 node_modules
 playwright-report

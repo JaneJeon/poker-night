@@ -1,121 +1,120 @@
-// A table where it's your turn and somebody has bet, with three simple others. It stands in for the server: call `sit` with what
-// should happen to every message to the page, and give what comes back everything the page says.
+// A table where it's your turn and somebody has bet, with three simple others. It stands in for the server: `sit` is told what to do
+// with every message to the page, and what it returns takes everything the page says.
 import { choose, decide, STYLES } from '../src/bot.ts'
 import * as E from '../src/engine.ts'
 
-const rng: E.Rng = n => Math.floor(Math.random() * n)
-const seats = ['me', '~0', '~1', '~2'],
-  names = ['~me', 'Mom', 'Dad', 'Sis']
-const has: E.Chips[] = [
-  [4, 8, 11],
-  [3, 9, 16],
-  [5, 9, 3],
-  [4, 6, 34]
-]
+type Message =
+  | { t: 'hi' | 'hold' | 'look' | 'reset' | 'deal' }
+  | { t: 'act'; move: E.Move }
+  | { t: 'pick'; cards: number[] }
+  | { t: 'swap'; k: number; with?: string }
+  | { t: 'lend'; to: string; c: E.Chips }
 
-function deal() {
-  for (;;) {
-    const t = E.newTable()
-    seats.forEach((id, i) => E.sit(t, id, names[i]))
-    t.players.forEach((p, i) => {
-      p.has = [...has[i]]
-      p.chips = E.worth(p.has)
-    })
-    t.dealer = '~1'
-    E.deal(t, rng, Date.now(), '~1', seats)
-    const h = t.hand!,
-      next = () => h.seats[h.turn]?.id
-    for (const s of h.seats) E.pick(t, s.id, choose(s.down))
-    E.nextCard(t)
-    while (!h.due) E.act(t, next(), { k: 'check' })
-    E.nextCard(t)
-    let bet = false
-    for (; next() && next() !== 'me'; bet = true)
-      E.act(t, next(), bet ? { k: 'call' } : { k: 'raise', to: 11 })
-    if (bet && next()) return t
+const ME = 'me'
+const PEOPLE: { id: string; name: string; has: E.Chips }[] = [
+  { id: ME, name: '~me', has: [4, 8, 11] },
+  { id: '~0', name: 'Mom', has: [3, 9, 16] },
+  { id: '~1', name: 'Dad', has: [5, 9, 3] },
+  { id: '~2', name: 'Sis', has: [4, 6, 34] }
+]
+const seats = PEOPLE.map(p => p.id)
+const everyoneIsHere = () => true
+const rng: E.Rng = n => Math.floor(Math.random() * n)
+
+function deal(t: E.Table, dealer: string) {
+  E.deal(t, rng, Date.now(), dealer, seats)
+}
+
+// Plays into the second round until somebody has bet and it's your turn.
+function yourTurn(): E.Table {
+  const t = E.newTable()
+  for (const { id, name, has } of PEOPLE) {
+    E.sit(t, id, name)
+    const player = E.player(t, id)
+    player.has = [...has]
+    player.chips = E.worth(has)
+  }
+  deal(t, '~1')
+  const hand = t.hand!
+  const next = () => hand.seats[hand.turn]?.id
+  for (const seat of hand.seats) E.pick(t, seat.id, choose(seat.down))
+  E.nextCard(t)
+  while (!hand.due) E.act(t, next(), { k: 'check' })
+  E.nextCard(t)
+  let bet = false
+  while (next() && next() !== ME) {
+    E.act(t, next(), bet ? { k: 'call' } : { k: 'raise', to: 11 })
+    bet = true
+  }
+  return bet && next() ? t : yourTurn()
+}
+
+function otherMoves(t: E.Table, who: string) {
+  const seat = t.hand!.seats.find(s => s.id === who)!
+  if (!t.hand!.street) {
+    E.pick(t, who, choose(seat.down))
+    return
+  }
+  try {
+    const view = E.view(t, who, everyoneIsHere)
+    E.act(t, who, decide(view, who, STYLES[Number(who[1])], rng))
+  } catch {
+    E.act(t, who, { k: E.options(t, who)!.check ? 'check' : 'call' })
   }
 }
 
+function youDo(t: E.Table, m: Message): E.Table {
+  if (m.t === 'act') E.act(t, ME, m.move)
+  if (m.t === 'pick') E.pick(t, ME, m.cards)
+  if (m.t === 'swap') E.swap(t, ME, m.k, m.with)
+  if (m.t === 'lend') E.lend(t, ME, m.to, m.c)
+  if (m.t === 'deal' && E.playing(t)) E.nextCard(t)
+  else if (m.t === 'deal') deal(t, ME)
+  return m.t === 'reset' ? yourTurn() : t
+}
+
 export function sit(tell: (text: string) => void) {
-  let t = deal(),
-    timer: ReturnType<typeof setTimeout> | undefined
-  const show = () =>
-    tell(
-      JSON.stringify({
-        ...E.view(t, 'me', () => true),
-        me: 'me',
-        practice: true,
-        was: null,
-        skipIn: {},
-        deal: E.playing(t) ? !!t.hand!.due : true
-      })
-    )
-  function others() {
+  let t = yourTurn()
+  let timer: ReturnType<typeof setTimeout> | undefined
+
+  function show() {
+    const more = {
+      me: ME,
+      practice: true,
+      was: null,
+      skipIn: {},
+      deal: E.playing(t) ? !!t.hand!.due : true
+    }
+    tell(JSON.stringify({ ...E.view(t, ME, everyoneIsHere), ...more }))
     clearTimeout(timer)
-    const h = t.hand
-    if (!h || h.over || h.due) return
-    const who = h.street
-      ? h.seats[h.turn]?.id
-      : h.seats.find(s => s.id !== 'me' && !s.pick)?.id
-    if (!who || who === 'me') return
+    const hand = t.hand
+    if (!hand || hand.over || hand.due) return
+    const who = hand.street
+      ? hand.seats[hand.turn]?.id
+      : hand.seats.find(s => s.id !== ME && !s.pick)?.id
+    if (!who || who === ME) return
     timer = setTimeout(
       () => {
-        try {
-          if (!h.street)
-            E.pick(t, who, choose(h.seats.find(s => s.id === who)!.down))
-          else {
-            try {
-              E.act(
-                t,
-                who,
-                decide(
-                  E.view(t, who, () => true),
-                  who,
-                  STYLES[+who[1]],
-                  rng
-                )
-              )
-            } catch {
-              E.act(
-                t,
-                who,
-                E.options(t, who)!.check ? { k: 'check' } : { k: 'call' }
-              )
-            }
-          }
-        } catch {
-          E.skip(t, who)
-        }
+        otherMoves(t, who)
         show()
-        others()
       },
-      h.street ? 1500 : 700
+      hand.street ? 1500 : 700
     )
   }
-  setTimeout(() => {
-    show()
-    others()
-  }, 30)
-  return (said: unknown) => {
-    const m = JSON.parse(String(said))
-    if (m.t === 'hi') return void setTimeout(() => tell('{"hi":1}'))
+
+  setTimeout(show, 30)
+  return (said: string) => {
+    const m = JSON.parse(said) as Message
     if (m.t === 'hold' || m.t === 'look') return
+    if (m.t === 'hi') {
+      setTimeout(() => tell('{"hi":1}'))
+      return
+    }
     try {
-      if (m.t === 'act') E.act(t, 'me', m.move)
-      else if (m.t === 'pick') E.pick(t, 'me', m.cards)
-      else if (m.t === 'swap') E.swap(t, 'me', m.k, m.with)
-      else if (m.t === 'lend') E.lend(t, 'me', m.to, m.c)
-      else if (m.t === 'reset') t = deal()
-      else if (m.t === 'deal') {
-        if (E.playing(t)) E.nextCard(t)
-        else E.deal(t, rng, Date.now(), 'me', seats)
-      }
+      t = youDo(t, m)
     } catch (e) {
       tell(JSON.stringify({ no: (e as Error).message }))
     }
-    setTimeout(() => {
-      show()
-      others()
-    }, 60)
+    setTimeout(show, 60)
   }
 }

@@ -1,6 +1,6 @@
 # Working on Poker night
 
-A private card table for one family. They play their own seven card poker at home with real chips and cards, and this lets them play it online. Up to four people, Korean or English, plus a practice table with bots.
+A private card table for one family. They play their own seven card poker at home with real chips and cards, and this lets them play it online. Up to four people, Korean or English, plus single player against bots.
 
 The whole design rests on one idea: **the family already knows what a chip, a card and a deck will do. The app is right when what happens is what they expected, and nothing had to be explained.** Almost every mistake made so far broke that idea. Most were made by someone who went to the code first.
 
@@ -8,15 +8,16 @@ The whole design rests on one idea: **the family already knows what a chip, a ca
 
 1. `MODEL.md`: what lies on the table, what people expect of each thing, the four signs, every word and the thing it labels. **Read it before any code.** Code read first makes you think in data, and the people at the table think in things.
 2. `RULES.md`: the house rules.
-3. `docs/GAPS.md`: what is known to be wrong, worst first.
-4. `docs/CRITIQUE.md`: how to judge a design here.
-5. `docs/PROCESS.md`: how to work so the same mistakes do not come back.
-6. `docs/IMPLEMENTATION.md`, then `src/`.
+3. `docs/EXPECTATIONS.md`: the model walked through a room from arriving to sealing, as named sentences. A test that checks one carries its name.
+4. `docs/GAPS.md`: which of those sentences the app breaks today and no issue covers yet.
+5. `docs/CRITIQUE.md`: how to judge a design here.
+6. `docs/PROCESS.md`: how to work so the same mistakes do not come back.
+7. `docs/IMPLEMENTATION.md`, then `src/`.
 
 ## The loop for any change
 
 1. **Someone says something.** Write one line: which expectation broke. A thing, a sign, a word, or a moment?
-2. **Model first.** Either the model already says it (the app breaks the model: add it to `docs/GAPS.md`) or the model is wrong or silent (change `MODEL.md` before anything else).
+2. **Model first.** Either the model already says it (the app breaks the model: add it to `docs/GAPS.md` under the name of the sentence in `docs/EXPECTATIONS.md`) or the model is wrong or silent (change `MODEL.md` before anything else).
 3. **Sweep.** Find the same break in at least two other places. What was pointed at is one example of something wider.
 4. **Decide on paper or on a still**, not in code. If it changes how something looks or lies, show a still before building.
 5. **Build the smallest thing.** How a part feels is tried on the parts page (`npm run dev`, then `/part`) first.
@@ -39,14 +40,14 @@ The whole design rests on one idea: **the family already knows what a chip, a ca
 
 ## Where things are
 
-|                                                                                |                                                       |
-| ------------------------------------------------------------------------------ | ----------------------------------------------------- |
-| `src/engine.ts`                                                                | the rules, and the truth about them                   |
-| `src/server.ts`                                                                | the table server                                      |
-| `index.html`, `src/main.ts`, `src/client.ts`, `src/style.css`, `src/sprite.ts` | everything in the browser                             |
-| `src/bot.ts`                                                                   | the practice players                                  |
-| `art/`                                                                         | cards, sounds, pictures                               |
-| `test/`                                                                        | rule tests (Vitest)                                   |
-| `e2e/`                                                                         | stills, measuring, dragging, whole hands (Playwright) |
-| `dev/`                                                                         | the parts page, and the whole deck on one page        |
-| `README.md`                                                                    | how to run, test and put live                         |
+| | |
+|---|---|
+| `src/engine.ts` | the rules, and the truth about them |
+| `src/room.ts`, `src/hub.ts`, `src/store.ts`, `src/redis.ts`, `src/server.ts` | rooms, and the server they're reached through |
+| `index.html`, `src/main.ts`, `src/client.ts`, `src/style.css`, `src/sprite.ts` | everything in the browser |
+| `src/solo.ts`, `src/bot.ts` | single player |
+| `art/` | cards, sounds, pictures |
+| `test/` | what needs no browser (Vitest) |
+| `e2e/` | stills, measuring, dragging, whole hands (Playwright) |
+| `dev/` | the parts page |
+| `README.md` | how to run, test and put live |

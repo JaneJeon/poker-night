@@ -1,6 +1,6 @@
 import type { Around } from '../layout/spot.ts'
 import type { Thing } from '../things/thing.ts'
-import { carried, carriesCard, heldAt } from '../touch/grip.ts'
+import { carried, carriesCard, heldAt } from './grip.ts'
 import type { TableState } from './state.ts'
 
 /** Everything besides the screen that decides where this thing lies. */

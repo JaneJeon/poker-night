@@ -4,179 +4,183 @@
 import { expect, test } from '@playwright/test'
 import { sit } from '../dev/scene.ts'
 
-const N = Number(process.env.N ?? 12)
-const SEED = Number(process.env.SEED ?? 1)
+const N = Number(process.env.N ?? 6)
+const FULL_SLOT = '.slot:not([style*="--n0:0"])'
+const SEEDS = (process.env.SEED ?? '1,2').split(',').map(Number)
 
-test(
-  'chips dragged every which way',
-  { tag: ['@laptop', '@firefox'] },
-  async ({ page }, info) => {
-    test.setTimeout(60_000 + N * 25_000)
-    let seed = SEED
-    const rnd = (n: number) => {
-      seed = (seed * 16807) % 2147483647
-      return seed % n
-    }
-    const errors: string[] = []
-    page.on('pageerror', e => errors.push(e.message))
-    page.on(
-      'console',
-      m => m.type() === 'error' && errors.push(m.text().slice(0, 160))
-    )
-    await page.routeWebSocket(/\/ws\//, ws =>
-      ws.onMessage(sit(text => ws.send(text)))
-    )
-    await page.goto('/t/dev/practice')
-    await page.waitForTimeout(1800)
-
-    const look = () =>
-      page.evaluate(() => {
-        const all = (s: string) => [
-          ...document.querySelectorAll<HTMLElement>(s)
-        ]
-        const left = (s: string) =>
-          Math.round(
-            document.querySelector(s)?.getBoundingClientRect().left ?? 0
-          )
-        const worth: Record<string, number> = { k: 50, r: 10, w: 1 }
-        return {
-          air: all('.hold').length,
-          hidden: all('.me g.c').filter(e => e.style.visibility === 'hidden')
-            .length,
-          aim: all('[data-aim]').length,
-          soon: all('.soon').length,
-          drag: document.documentElement.dataset.drag ?? '',
-          turn: !!document.querySelector(
-            '.bar:not(.wait) .keys [data-do=fold]'
-          ),
-          go:
-            all('.keys .go')[0]
-              ?.innerText.replace(/\s+/g, ' ')
-              .replace(' Space', '') ?? '',
-          own: Number(all('.purse .n')[0]?.innerText ?? 0),
-          fore: all('.fore button .c').reduce(
-            (n, c) => n + (worth[c.dataset.c!] ?? 0),
-            0
-          ),
-          brief: all('.brief').length,
-          spot: left('.me .spot'),
-          plate: left('.me .say')
-        }
-      })
-    const box = async (s: string) => {
-      const l = page.locator(s)
-      const n = await l.count()
-      return n ? l.nth(rnd(n)).boundingBox() : null
-    }
-    const mid = (
-      r: { x: number; y: number; width: number; height: number } | null
-    ) => r && ([r.x + r.width / 2, r.y + r.height / 2] as [number, number])
-    type Spot = [number, number] | null
-    const to: Record<string, null | (() => Promise<Spot>)> = {
-      staging: async () => mid(await box('.me .spot')) ?? [520, 480],
-      'the cloth': async () => [300 + rnd(100), 470],
-      pile: async () => mid(await box('.pot .heap')),
-      'a person': async () => mid(await box('.rival .own')),
-      home: async () => mid(await box('.purse')),
-      cards: async () => mid(await box('.me .pub')),
-      buttons: async () => mid(await box('.keys button')),
-      'off the page': async () => [1100, 300],
-      menu: async () => [1005, 35],
-      'just a little': null
-    }
-    // Until it's your turn: pick two cards if that's what is asked, or press the button.
-    const myTurn = async () => {
-      for (let i = 0; i < 60; i++) {
-        if ((await look()).turn) return
-        const button =
-          (await page.locator('.keys .go').count()) &&
-          !(await page.locator('.bar.wait').count())
-        if (button && i % 4 === 3) await page.keyboard.press('Space')
-        const fan = page.locator('.fan button')
-        if ((await fan.count()) > 2)
-          for (let k = 0; k < 2; k++) {
-            await fan
-              .first()
-              .click({ force: true, timeout: 800 })
-              .catch(() => {})
-            await page.waitForTimeout(250)
-          }
-        await page.waitForTimeout(250)
+for (const SEED of SEEDS)
+  test(
+    `chips dragged every which way, seed ${SEED}`,
+    { tag: ['@laptop', '@firefox'] },
+    async ({ page }, info) => {
+      test.setTimeout(60_000 + N * 25_000)
+      let seed = SEED
+      const rnd = (n: number) => {
+        seed = (seed * 16807) % 2147483647
+        return seed % n
       }
-    }
-
-    const steps: string[] = []
-    for (let i = 0; i < N; i++) {
-      await myTurn()
-      const was = await look()
-      const from = was.fore && rnd(3) === 0 ? '.fore button' : '.slot'
-      const r = await box(from)
-      if (!r) {
-        await page.waitForTimeout(300)
-        continue
-      }
-      const names = Object.keys(to)
-      const name = names[rnd(names.length)]
-      const fast = rnd(2) > 0
-      const at: Spot = [
-        r.x + r.width / 2,
-        from === '.slot'
-          ? r.y + r.width * (0.1 + 0.08 * rnd(8))
-          : r.y + r.height / 2
-      ]
-      await page.mouse.move(at[0] - 6, at[1] - 2)
-      await page.mouse.move(...at)
-      if (rnd(3) === 0) {
-        await page.mouse.click(...at)
-        await page.waitForTimeout(60)
-      }
-      await page.mouse.down()
-      const goal: Spot = to[name] ? await to[name]() : [at[0] + 9, at[1] - 6]
-      if (!goal) {
-        await page.mouse.up()
-        continue
-      }
-      await page.mouse.move(...goal, { steps: fast ? 2 : 12 })
-      if (!fast) await page.waitForTimeout(120)
-      const during = await look()
-      await page.mouse.up()
-      if (name === 'off the page') await page.mouse.move(520, 400, { steps: 3 })
-      await page.waitForTimeout(500)
-      let now = await look()
-      if (now.air) {
-        await page.waitForTimeout(1600)
-        now = await look()
-      }
-      const what = `${i} ${from === '.slot' ? 'stack' : 'staged'} → ${name}${fast ? ' (fast)' : ''}`
-      steps.push(
-        `${what} | ${was.turn ? 'my turn' : 'not my turn'} "${was.go}" → "${now.go}" | own ${was.own}→${now.own} staged ${was.fore}→${now.fore} | carried ${during.air}`
+      const errors: string[] = []
+      page.on('pageerror', e => errors.push(e.message))
+      page.on(
+        'console',
+        m => m.type() === 'error' && errors.push(m.text().slice(0, 160))
       )
-      const stayed = was.turn && now.turn
-      const wrong = [
-        now.air && 'something still in the air',
-        now.hidden && `${now.hidden} chips hidden`,
-        now.aim && !now.air && `${now.aim} outlines left`,
-        now.soon && 'incoming outline left',
-        now.brief && 'an empty mat left',
-        stayed &&
-          (now.spot !== was.spot || now.plate !== was.plate) &&
-          `staging moved ${was.plate},${was.spot} → ${now.plate},${now.spot}`,
-        stayed &&
-          now.go &&
-          name !== 'pile' &&
-          now.own + now.fore !== was.own + was.fore &&
-          `chips ${was.own}+${was.fore} → ${now.own}+${now.fore}`,
-        now.drag && 'still thinks it drags',
-        errors[0],
-        !during.air && name !== 'just a little' && was.turn && 'did not pick up'
-      ].filter(Boolean)
-      if (wrong.length)
-        await info.attach('drags so far', {
-          body: steps.join('\n'),
-          contentType: 'text/plain'
+      await page.routeWebSocket(/\/ws\//, ws => {
+        const hear = sit(text => ws.send(text))
+        ws.onMessage(said => hear(String(said)))
+      })
+      await page.goto('/t/dev')
+      await page.waitForTimeout(1800)
+
+      const look = () =>
+        page.evaluate(() => {
+          const all = (s: string) => [
+            ...document.querySelectorAll<HTMLElement>(s)
+          ]
+          const left = (s: string) =>
+            Math.round(
+              document.querySelector(s)?.getBoundingClientRect().left ?? 0
+            )
+          const worth: Record<string, number> = { k: 50, r: 10, w: 1 }
+          return {
+            air: all('.hold').length,
+            hidden: all('.me g.c').filter(e => e.style.visibility === 'hidden')
+              .length,
+            aim: all('[data-aim]').length,
+            soon: all('.soon').length,
+            drag: document.documentElement.dataset.drag ?? '',
+            turn: !!document.querySelector(
+              '.bar:not(.wait) .keys [data-do=fold]'
+            ),
+            go:
+              all('.keys .go')[0]
+                ?.innerText.replace(/\s+/g, ' ')
+                .replace(' Space', '') ?? '',
+            own: Number(all('.purse .n')[0]?.innerText ?? 0),
+            fore: all('.fore button .c').reduce(
+              (n, c) => n + (worth[c.dataset.c!] ?? 0),
+              0
+            ),
+            brief: all('.brief').length,
+            spot: left('.me .spot'),
+            plate: left('.me .say')
+          }
         })
-      expect(wrong, steps.slice(-3).join('\n')).toEqual([])
+      const box = async (s: string) => {
+        const l = page.locator(s)
+        const n = await l.count()
+        return n ? l.nth(rnd(n)).boundingBox() : null
+      }
+      const mid = (
+        r: { x: number; y: number; width: number; height: number } | null
+      ) => r && ([r.x + r.width / 2, r.y + r.height / 2] as [number, number])
+      type Spot = [number, number] | null
+      const to: Record<string, null | (() => Spot | Promise<Spot>)> = {
+        staging: async () => mid(await box('.me .spot')) ?? [520, 480],
+        'the cloth': () => [300 + rnd(100), 470],
+        pile: async () => mid(await box('.pot .heap')),
+        'a person': async () => mid(await box('.rival .own')),
+        home: async () => mid(await box('.purse')),
+        cards: async () => mid(await box('.me .pub')),
+        buttons: async () => mid(await box('.keys button')),
+        'off the page': () => [1100, 300],
+        menu: () => [1005, 35],
+        'just a little': null
+      }
+      // Until it's your turn: pick two cards if that's what is asked, or press the button.
+      const myTurn = async () => {
+        for (let i = 0; i < 60; i++) {
+          if ((await look()).turn) return
+          const button =
+            (await page.locator('.keys .go').count()) &&
+            !(await page.locator('.bar.wait').count())
+          if (button && i % 4 === 3) await page.keyboard.press('Space')
+          const fan = page.locator('.fan button')
+          if ((await fan.count()) > 2)
+            for (let k = 0; k < 2; k++) {
+              await fan
+                .first()
+                .click({ force: true, timeout: 800 })
+                .catch(() => {})
+              await page.waitForTimeout(250)
+            }
+          await page.waitForTimeout(250)
+        }
+      }
+
+      const steps: string[] = []
+      for (let i = 0; i < N; i++) {
+        await myTurn()
+        const was = await look()
+        const staged = !!was.fore && rnd(3) === 0
+        const from = staged ? '.fore button' : FULL_SLOT
+        const r = await box(from)
+        if (!r) {
+          await page.waitForTimeout(300)
+          continue
+        }
+        const names = Object.keys(to)
+        const name = names[rnd(names.length)]
+        const fast = rnd(2) > 0
+        const at: Spot = [
+          r.x + r.width / 2,
+          staged ? r.y + r.height / 2 : r.y + r.width * (0.1 + 0.08 * rnd(8))
+        ]
+        await page.mouse.move(at[0] - 6, at[1] - 2)
+        await page.mouse.move(...at)
+        if (rnd(3) === 0) {
+          await page.mouse.click(...at)
+          await page.waitForTimeout(60)
+        }
+        await page.mouse.down()
+        const goal: Spot = to[name] ? await to[name]() : [at[0] + 9, at[1] - 6]
+        if (!goal) {
+          await page.mouse.up()
+          continue
+        }
+        const far = Math.hypot(goal[0] - at[0], goal[1] - at[1])
+        if (to[name] && far < 10) goal[0] += 40 // a few pixels aren't a drag
+        await page.mouse.move(...goal, { steps: fast ? 2 : 12 })
+        if (!fast) await page.waitForTimeout(120)
+        const during = await look()
+        await page.mouse.up()
+        if (name === 'off the page')
+          await page.mouse.move(520, 400, { steps: 3 })
+        await page.waitForTimeout(350)
+        await expect(page.locator('[data-fly], .hold')).toHaveCount(0)
+        const now = await look()
+        const what = `${i} ${staged ? 'staged' : 'stack'} → ${name}${fast ? ' (fast)' : ''}`
+        steps.push(
+          `${what} | ${was.turn ? 'my turn' : 'not my turn'} "${was.go}" → "${now.go}" | own ${was.own}→${now.own} staged ${was.fore}→${now.fore} | carried ${during.air}`
+        )
+        const stayed = was.turn && now.turn
+        const wrong = [
+          now.hidden && `${now.hidden} chips hidden`,
+          now.aim && !now.air && `${now.aim} outlines left`,
+          now.soon && 'incoming outline left',
+          now.brief && 'an empty mat left',
+          stayed &&
+            (now.spot !== was.spot || now.plate !== was.plate) &&
+            `staging moved ${was.plate},${was.spot} → ${now.plate},${now.spot}`,
+          stayed &&
+            now.go &&
+            name !== 'pile' &&
+            now.own + now.fore !== was.own + was.fore &&
+            `chips ${was.own}+${was.fore} → ${now.own}+${now.fore}`,
+          now.drag && 'still thinks it drags',
+          errors[0],
+          !during.air &&
+            name !== 'just a little' &&
+            was.turn &&
+            'did not pick up'
+        ].filter(Boolean)
+        if (wrong.length)
+          await info.attach('drags so far', {
+            body: steps.join('\n'),
+            contentType: 'text/plain'
+          })
+        expect(wrong, steps.slice(-3).join('\n')).toEqual([])
+      }
+      expect(steps.length).toBeGreaterThan(0)
     }
-    expect(steps.length).toBeGreaterThan(0)
-  }
-)
+  )

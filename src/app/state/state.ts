@@ -3,7 +3,7 @@ import type { Trip } from '../pace/trips.ts'
 import type { Reason } from '../things/limits.ts'
 import type { Said } from '../things/said.ts'
 import { unpacked, type Kind, type Things } from '../things/thing.ts'
-import type { Hand } from '../touch/grip.ts'
+import type { Hand } from './grip.ts'
 
 export interface TableState {
   /** What the table says, as far as it has been shown. Null until the first word from it. */

@@ -14,24 +14,25 @@ Chips in your fingers, chips on your cloth and cards in the two spots are places
 
 ## The parts
 
-Each folder may import only from the ones above it, and ESLint checks that. Down to `sound`, nothing knows about React or the page.
+Each folder may import only from the ones above it, and ESLint checks that. Down to `touch`, nothing knows about React or the page.
 
-| Folder in `src/app/` | What it holds                                                                                                                                                                                      | Tested with                                                                  |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| `things/`            | The places. `moves.ts`: the two lists of moves from `MODEL.md`, as data. `settle.ts`: moves things to where the table says they lie, using only listed moves. `hand.ts`: what your own hand may do | random whole hands                                                           |
-| `pace/`              | Two tables in, the steps between them out: one thing happens at a time. How long each thing travels. The queue that plays the steps                                                                | fake time                                                                    |
-| `layout/`            | Where every place is, for any screen size, as plain numbers. Which spot in it a thing gets. What lies under a point                                                                                | many screen sizes: all on screen, no stack covered, no two words on one spot |
-| `signs/`             | What is lit, outlined, lifted and shaded, which word stands at which place, which buttons there are                                                                                                | situations                                                                   |
-| `words/`             | Korean and English. Both have the same type, so a missing word does not compile                                                                                                                    | the compiler                                                                 |
-| `sound/`             | What arrives makes a sound; the player                                                                                                                                                             | a list of what would be heard                                                |
-| `draw/`              | One chip, one card, the deck, the case, the cloth. Pictures without any state                                                                                                                      | the gallery                                                                  |
-| `table/`             | The store of one table, the layer of things, and a component for each place with its words                                                                                                         | DOM tests                                                                    |
-| `touch/`             | Pointer events in, what the hand does out. The only part that knows a finger from a mouse                                                                                                          | DOM tests                                                                    |
-| `talk/`              | To the server over a socket, or to the rules and bots inside the page. The table cannot tell which                                                                                                 | DOM tests                                                                    |
-| `room/`              | Title, door, corner, paper                                                                                                                                                                         | DOM tests                                                                    |
-| `gallery/`           | Every part by itself, in every state, side by side                                                                                                                                                 | the eye                                                                      |
+| Folder in `src/app/` | What it holds | Tested with |
+| --- | --- | --- |
+| `things/` | The places. `moves.ts`: the two lists of moves from `MODEL.md`, as data. `settle.ts`: moves things to where the table says they lie, using only listed moves. `hand.ts`: what your own hand may do. `offers.ts`: what each place would do with the chips you carry | random whole hands |
+| `pace/` | Two tables in, the steps between them out: one thing happens at a time. How long each thing travels | random whole hands |
+| `draw/` | One chip, one card, the deck, the case. Pictures without any state | the gallery |
+| `layout/` | Where every place is, for any screen size, as plain numbers. Which spot in it a thing gets. What lies under a point | many screen sizes |
+| `talk/` | What can be said to a table, over a socket or to the rules and bots inside the page. The table cannot tell which | fake time |
+| `state/` | Everything one table knows at one moment, and the queue that plays the steps | fake time |
+| `signs/` | What is lit, outlined, lifted and shaded, which word stands at which place, which buttons there are | situations |
+| `words/` | Korean and English. Both have the same type, so a missing word does not compile | the compiler |
+| `sound/` | What arrives makes a sound; the player | a list of what would be heard |
+| `touch/` | A finger or a mouse goes down, moves and comes up: what the hand does. The only part that knows a finger from a mouse | a hand that goes where the layout says things lie |
+| `ui/` | What isn't a thing on the table: buttons, sheets, fields. From React Aria Components; only the look is ours | the gallery |
+| `table/` | The layer of things, and a component for each place with its words | the gallery |
+| `room/` | Title, door, menu, the final score | the gallery |
 
-`situations/` plays hands with the real rules and bots and names the moments worth looking at. The gallery, the tests and the stills all take their tables from there.
+`situations/` plays hands with the real rules and bots and names the moments worth looking at. The gallery and the tests take their tables from there.
 
 ## Decisions, and what they rest on
 
@@ -47,16 +48,20 @@ A transition also starts from wherever the chip is at that moment, so an interru
 
 **Places are computed, not measured.** A place is a box that follows from the size of the screen and the number of people. So a chip and the outline of a chip that is awaited come from the same function and cannot lie in different spots, nothing has to be read back from the page, and layout faults are found in milliseconds for every screen size.
 
-**Dragging.** Looked at: dnd-kit (32 kB; made for lists, wants an element per target), interact.js (29 kB, used today), use-gesture (7 kB, no release since March 2024), Pragmatic drag and drop (the browser's own dragging, which shows a copy). With places computed, what is left for a library is telling a tap from a drag. How a hand takes one chip, then more, is the part that has to be right, and it is ours in any case. So: one listener, and a pure function from pointer events and time to what the hand does.
+**Dragging has no library.** With places computed, what is left for one is telling a tap from a drag. dnd-kit (32 kB) wants an element for each target, interact.js (29 kB) is what the old client uses, use-gesture (7 kB) has had no release since March 2024, and Pragmatic drag and drop uses the browser's own dragging, which shows a copy. How a hand takes one chip, then more, has to be ours in any case. So there is one listener, and a part without React that is told where the pointer is.
+
+**Buttons, sheets and fields come from React Aria Components.** They bring what is easy to get wrong: a press that ends when the finger slides off, the keyboard, screen readers. A button stays down while what it said is on its way (`isPending`). The button alone adds 12 kB, with popover, dialog, field and radio buttons it is 33 kB. Its `useMove` is not enough for chips: it tells how far a pointer has moved, but not where it is.
+
+**The gallery is Storybook.** Every piece in every state, both languages, and the whole table in the moments from `situations/`, on a phone and a laptop. Pictures of it are compared on every push.
 
 **Landing is part of the state.** A thing on its way is marked as such until it lands. Numbers count what has landed, a card shows its face only then, no name is lit before then, and the sound comes from the same mark.
 
 ## How tests and expectations meet
 
-A test carries the name of its line in `docs/EXPECTATIONS.md`. `npm run expectations` lists the lines no test names yet. Playwright is left for what needs a real browser: fonts that must fit their boxes, real touch, two people at one table.
+A test carries the name of its line in `docs/EXPECTATIONS.md`. Playwright is left for what needs a real browser: fonts that must fit their boxes, real touch, two people at one table.
 
 ## Order
 
-1. `things`, `pace`, `layout` with their tests, `draw`, `table`, `touch`: one table on phone and laptop, playing real hands against bots in the page.
-2. In parallel once that stands: `signs` and `words` · the end of a hand · peeling cards · `sound` · `room` · the socket · `gallery` · desktop and phone layout polish · accessibility and keys.
+1. One table on phone and laptop, playing real hands against bots in the page: `things`, `pace`, `layout`, `draw`, `state`, `touch`, `table`.
+2. Side by side, once that stands: `signs` and `words`, `sound`, `layout`, `room`, the socket, the gallery, peeling cards, the keyboard.
 3. The old client goes when every line of `docs/EXPECTATIONS.md` that it keeps is kept here.

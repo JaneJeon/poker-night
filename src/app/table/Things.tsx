@@ -13,7 +13,7 @@ import {
   type Chip,
   type Thing
 } from '../things/thing.ts'
-import { aroundOf } from './around.ts'
+import { aroundOf } from '../state/around.ts'
 import { useLayout, useTable } from './context.ts'
 import './things.css'
 

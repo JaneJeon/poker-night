@@ -1,12 +1,12 @@
 // Your hand at the table: a finger or a mouse goes down, moves and comes up, and things are taken, carried and put down.
 import type { Layout } from '../layout/layout.ts'
 import type { Point } from '../layout/spot.ts'
-import type { PlayedTable } from '../table/play.ts'
+import type { PlayedTable } from '../state/play.ts'
 import { act, type Say } from '../talk/talk.ts'
 import { letGo, stackFromTop, take, takeBack } from '../things/hand.ts'
 import { chipsIn, KINDS } from '../things/thing.ts'
 import { dropCard, dropChips, tapCard } from './drop.ts'
-import type { Hand } from './grip.ts'
+import type { Hand } from '../state/grip.ts'
 import { chipsPointedAt } from './pointed.ts'
 import { targetAt } from './target.ts'
 

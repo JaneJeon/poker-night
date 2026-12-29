@@ -1,0 +1,44 @@
+// Your seat at a table: you hear what's said there, and what you say goes back.
+import type { Hears, Say, Talk } from '../talk/talk.ts'
+import { createTable, type PlayedTable } from './play.ts'
+
+export interface Seat {
+  table: PlayedTable
+  /** Begins to listen. What it returns ends that. */
+  arrive: () => () => void
+  /** The promise is kept when the table has answered, whichever way. */
+  say: (say: Say) => Promise<void>
+}
+
+/** `join` is where the table is: a room on the server, or the practice table in the page. */
+export function takeSeat(join: (hears: Hears) => Talk): Seat {
+  const table = createTable()
+  const { store } = table
+  let talk: Talk | null = null
+  return {
+    table,
+    arrive() {
+      const joined = join({
+        said: said => table.hear(said, !document.hidden),
+        refused: table.refuse
+      })
+      talk = joined
+      return () => {
+        joined.leave()
+        table.stop()
+        talk = null
+      }
+    },
+    say(say) {
+      store.setState({ said: true })
+      talk?.say(say)
+      return new Promise(answered => {
+        const stop = store.subscribe(s => {
+          if (s.said) return
+          stop()
+          answered()
+        })
+      })
+    }
+  }
+}

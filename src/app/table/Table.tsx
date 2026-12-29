@@ -4,7 +4,7 @@ import { layoutFor, type Screen } from '../layout/layout.ts'
 import type { Said } from '../things/said.ts'
 import { TableContext, type AtTable } from './context.ts'
 import { Labels } from './Labels.tsx'
-import type { PlayedTable } from './play.ts'
+import type { PlayedTable } from '../state/play.ts'
 import { Things } from './Things.tsx'
 import './table.css'
 

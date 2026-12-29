@@ -1,10 +1,10 @@
 // What you could say right now. A button is there only while what it says can be said.
 import { exact, worth, type Chips, type Move } from '../../engine.ts'
-import type { TableState } from '../table/state.ts'
+import type { TableState } from '../state/state.ts'
 import { act, type Say } from '../talk/talk.ts'
 import { between, isYourTurn, personOf, seatOf } from '../things/said.ts'
 import { cardsIn, chipsIn, count } from '../things/thing.ts'
-import { bet } from '../touch/offers.ts'
+import { bet } from '../things/offers.ts'
 
 export interface Button {
   is:

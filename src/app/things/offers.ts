@@ -1,10 +1,10 @@
 // While you carry chips: which places would take them, and what would happen there.
 import { plus, worth, type Chips, type Move } from '../../engine.ts'
-import { exchangeFor } from '../things/exchange.ts'
-import { limitFor, type Reason } from '../things/limits.ts'
-import type { ChipPlace } from '../things/place.ts'
-import { personOf, seatOf, type Said } from '../things/said.ts'
-import { chipsIn, count, type Things } from '../things/thing.ts'
+import { exchangeFor } from './exchange.ts'
+import { limitFor, type Reason } from './limits.ts'
+import type { ChipPlace } from './place.ts'
+import { personOf, seatOf, type Said } from './said.ts'
+import { chipsIn, count, type Things } from './thing.ts'
 
 export type Offer =
   | { does: 'home' }

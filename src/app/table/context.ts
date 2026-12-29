@@ -1,8 +1,8 @@
 import { createContext, useContext } from 'react'
 import { useStore as useZustand } from 'zustand'
 import type { Layout } from '../layout/layout.ts'
-import type { PlayedTable } from './play.ts'
-import type { TableState } from './state.ts'
+import type { PlayedTable } from '../state/play.ts'
+import type { TableState } from '../state/state.ts'
 
 export interface AtTable {
   table: PlayedTable

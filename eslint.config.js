@@ -1,41 +1,95 @@
 import eslint from '@eslint/js'
 import { defineConfig } from 'eslint/config'
+import reactHooks from 'eslint-plugin-react-hooks'
 import tseslint from 'typescript-eslint'
+
+// The folders of src/app, from the ground up. Each may use the ones before it and none after it (docs/BROWSER.md).
+const FOLDERS = [
+  'things',
+  'pace',
+  'draw',
+  'layout',
+  'talk',
+  'state',
+  'signs',
+  'touch',
+  'ui',
+  'table',
+  'situations',
+  'gallery'
+]
+const onlyWhatComesBefore = FOLDERS.map((folder, i) => ({
+  files: [`src/app/${folder}/**`],
+  rules: {
+    'no-restricted-imports': [
+      'error',
+      { patterns: FOLDERS.slice(i + 1).map(later => `../${later}/*`) }
+    ]
+  }
+}))
 
 export default defineConfig(
   { ignores: ['coverage', 'dist', 'playwright-report', 'test-results'] },
   eslint.configs.recommended,
-  tseslint.configs.recommended,
   {
+    files: ['**/*.ts', '**/*.tsx'],
+    extends: [tseslint.configs.recommendedTypeChecked],
+    languageOptions: { parserOptions: { projectService: true } },
     rules: {
-      '@typescript-eslint/no-unused-expressions': [
+      'max-lines': [
         'error',
-        { allowTernary: true }
+        { max: 400, skipBlankLines: true, skipComments: true }
       ],
+      // Playwright's fixtures need it.
+      'no-empty-pattern': ['error', { allowObjectPatternsAsParameters: true }],
+      'no-sequences': 'error',
       '@typescript-eslint/no-unused-vars': [
         'error',
-        { ignoreRestSiblings: true }
-      ]
+        { argsIgnorePattern: '^_' }
+      ],
+      'one-var': ['error', 'never']
     }
   },
   {
-    // One statement a line, so that a line says one thing.
-    files: ['src/app/**', 'test/app/**'],
-    rules: { 'one-var': ['error', 'never'] }
+    files: ['src/app/**'],
+    extends: [reactHooks.configs.flat.recommended],
+    rules: { 'max-lines': ['error', 250] }
+  },
+  ...onlyWhatComesBefore,
+  {
+    // Longer than one file should be.
+    files: ['src/engine.ts', 'test/engine.test.ts', 'test/rooms.test.ts'],
+    rules: { 'max-lines': 'off' }
   },
   {
-    // Tests give the rules things that no type would allow.
-    files: ['dev/**', 'e2e/**', 'test/**'],
-    rules: { '@typescript-eslint/no-explicit-any': 'off' }
+    // What a phone says has no type yet. The rules look at it before they use it.
+    files: ['src/room.ts', 'test/rooms.test.ts'],
+    rules: {
+      '@typescript-eslint/no-explicit-any': 'off',
+      '@typescript-eslint/no-unsafe-argument': 'off',
+      '@typescript-eslint/no-unsafe-assignment': 'off',
+      '@typescript-eslint/no-unsafe-call': 'off',
+      '@typescript-eslint/no-unsafe-member-access': 'off',
+      '@typescript-eslint/no-unsafe-return': 'off'
+    }
   },
   {
-    // What the client breaks today. These go when it's split into modules (issue #16).
+    // The same interface as Redis, without anything to wait for.
+    files: ['src/store.ts'],
+    rules: { '@typescript-eslint/require-await': 'off' }
+  },
+  {
+    // One function of 1,400 lines, until it's split (#16).
     files: ['src/client.ts'],
+    extends: [tseslint.configs.disableTypeChecked],
     rules: {
       '@typescript-eslint/no-explicit-any': 'off',
       '@typescript-eslint/no-unused-expressions': 'off',
       '@typescript-eslint/no-unused-vars': 'off',
+      'max-lines': 'off',
       'no-empty': 'off',
+      'no-sequences': 'off',
+      'one-var': 'off',
       'prefer-const': 'off'
     }
   }

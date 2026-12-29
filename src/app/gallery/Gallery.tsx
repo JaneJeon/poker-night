@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { Symbols } from '../draw/Symbols.tsx'
 import { MOMENTS, moments, type MomentName } from '../situations/moments.ts'
-import { createTable } from '../table/play.ts'
+import { createTable } from '../state/play.ts'
 import { Table } from '../table/Table.tsx'
 import type { Said } from '../things/said.ts'
 import './gallery.css'

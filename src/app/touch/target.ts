@@ -2,13 +2,13 @@
 import type { Layout } from '../layout/layout.ts'
 import type { Point } from '../layout/spot.ts'
 import { thingUnder } from '../layout/under.ts'
-import { aroundOf } from '../table/around.ts'
-import type { TableState } from '../table/state.ts'
+import { aroundOf } from '../state/around.ts'
+import type { TableState } from '../state/state.ts'
 import { stackOf } from '../things/hand.ts'
 import { at } from '../things/place.ts'
 import { seatOf, type Said } from '../things/said.ts'
 import { cardsIn, type Card, type Chip } from '../things/thing.ts'
-import type { Grip } from './grip.ts'
+import type { Grip } from '../state/grip.ts'
 
 export function targetAt(s: TableState, l: Layout, p: Point): Grip | null {
   if (!s.table) return null

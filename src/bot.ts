@@ -28,8 +28,8 @@ type View = ReturnType<typeof view>
 
 // Hides whatever is strongest: shows the two cards whose loss gives away the least.
 export function choose(down: number[]): number[] {
-  let show = [down[0], down[1]],
-    low = Infinity
+  let show = [down[0], down[1]]
+  let low = Infinity
   for (const a of down)
     for (const b of down)
       if (a < b) {
@@ -44,16 +44,16 @@ export function choose(down: number[]): number[] {
 
 // How often do I win if the unseen cards fall at random?
 function chance(v: View, me: string, rng: Rng, tries: number) {
-  const seats = v.hand!.seats.filter(s => !s.folded),
-    mine = seats.find(s => s.id === me)!
+  const seats = v.hand!.seats.filter(s => !s.folded)
+  const mine = seats.find(s => s.id === me)!
   const seen = new Set([...mine.down!, ...seats.flatMap(s => s.up)])
   const deck = Array.from({ length: 52 }, (_, i) => i).filter(c => !seen.has(c))
   let won = 0
   for (let k = 0; k < tries; k++) {
     let n = 0
     const draw = () => {
-      const j = n + rng(deck.length - n),
-        c = deck[j]
+      const j = n + rng(deck.length - n)
+      const c = deck[j]
       deck[j] = deck[n]
       deck[n++] = c
       return c
@@ -83,25 +83,25 @@ export function decide(
   rng: Rng,
   tries = 90
 ): Move {
-  const o = v.options!,
-    h = v.hand!,
-    s = h.seats.find(s => s.id === me)!,
-    mine = v.players.find(p => p.id === me)!.chips,
-    roll = () => rng(1000) / 1000
-  const n = h.seats.filter(s => !s.folded).length,
-    others = h.seats.filter(s => s.id !== me && !s.folded)
+  const o = v.options!
+  const h = v.hand!
+  const s = h.seats.find(s => s.id === me)!
+  const mine = v.players.find(p => p.id === me)!.chips
+  const roll = () => rng(1000) / 1000
+  const n = h.seats.filter(s => !s.folded).length
+  const others = h.seats.filter(s => s.id !== me && !s.folded)
   // The more somebody puts in, the likelier it is that they have something. So a big bet makes a hand look worse than the cards
   // alone say, and a raise on top of a raise even more so.
   const raised =
-      others.filter(s => s.last?.k === 'raise').length + (s.last ? 1 : 0),
-    cost = o.call / Math.max(1, mine),
-    dear = o.call / Math.max(4, h.sum)
-  const p = chance(v, me, rng, tries),
-    felt =
-      p *
-      (1 - 0.16 * raised) *
-      (1 - 0.3 * Math.min(1, dear)) *
-      (1 - 0.25 * Math.min(1, cost * 1.4))
+    others.filter(s => s.last?.k === 'raise').length + (s.last ? 1 : 0)
+  const cost = o.call / Math.max(1, mine)
+  const dear = o.call / Math.max(4, h.sum)
+  const p = chance(v, me, rng, tries)
+  const felt =
+    p *
+    (1 - 0.16 * raised) *
+    (1 - 0.3 * Math.min(1, dear)) *
+    (1 - 0.25 * Math.min(1, cost * 1.4))
   const edge = felt - 1 / n
   // Betting: with a good hand, now and then without one, and hardly ever a third time in the same round.
   const keen =
@@ -113,10 +113,10 @@ export function decide(
   if (o.max && raised < 3 && roll() < keen * 0.4 ** raised) {
     // A few chips at first, then up to about half of what's in the middle. Never much of their own stack unless the hand is very good.
     const want =
-        h.street === 1
-          ? 1 + rng(4) + (edge > 0.2 ? rng(5) : 0)
-          : Math.max(2, h.sum * (0.15 + 0.35 * roll())),
-      most = mine * (felt > 0.88 ? 1 : felt > 0.75 ? 0.35 : 0.14)
+      h.street === 1
+        ? 1 + rng(4) + (edge > 0.2 ? rng(5) : 0)
+        : Math.max(2, h.sum * (0.15 + 0.35 * roll()))
+    const most = mine * (felt > 0.88 ? 1 : felt > 0.75 ? 0.35 : 0.14)
     const to = Math.min(
       o.max,
       h.high + round(Math.min(want, Math.max(1, most - o.call)))
@@ -126,8 +126,8 @@ export function decide(
   }
   if (o.check) return { k: 'check' }
   // Calling: when it's cheap for what's in there. When it's most of what they have, only with a hand they'd be proud of.
-  const price = o.call / (h.sum + o.call),
-    nerve = 0.1 * style.loose * (1 - Math.min(1, cost * 2))
+  const price = o.call / (h.sum + o.call)
+  const nerve = 0.1 * style.loose * (1 - Math.min(1, cost * 2))
   const proud = p > 0.7 + 0.1 * (1 - style.loose) - 0.05 * (n - 2)
   return cost < 0.3
     ? felt + nerve > price
@@ -145,15 +145,15 @@ export function carry(
   id: string,
   move: Move
 ): { move: Move; change: Change | null } {
-  const o = options(t, id)!,
-    h = t.hand!,
-    { has } = player(t, id),
-    black = h.street > 1
+  const o = options(t, id)!
+  const h = t.hand!
+  const { has } = player(t, id)
+  const black = h.street > 1
   if (move.k === 'raise') {
     for (let to = move.to; to >= o.min; to--) {
-      const n = to - h.seats[h.turn].bet,
-        c = exact(has, n, black),
-        change = needs(t, id, n, black)
+      const n = to - h.seats[h.turn].bet
+      const c = exact(has, n, black)
+      const change = needs(t, id, n, black)
       if (c || change) return { move: c ? { k: 'raise', to, c } : move, change }
     }
     move = { k: o.check ? 'check' : 'call' }

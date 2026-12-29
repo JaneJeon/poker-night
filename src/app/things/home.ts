@@ -29,7 +29,7 @@ export function homeward(
     const place: ChipPlace = `stacks:${whose(chip.place) || me}`
     const spots = spotsOf(place, chip)
     const back = chip.from !== null && !spots.has(chip.from)
-    const spot = back ? chip.from! : free(spots, 1)[0]
+    const spot = back ? chip.from : free(spots, 1)[0]
     spots.add(spot)
     next.set(chip.id, { ...chip, place, spot, from: null })
   }

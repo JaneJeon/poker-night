@@ -1,4 +1,4 @@
-node_modules/
+node_modules
 *.tsbuildinfo
 
 # Made by the tools
@@ -7,11 +7,9 @@ dist/
 playwright-report/
 test-results/
 shots/
-deck.html
 art/*.wav
 
-# A table of your own (npm run dev), and anything secret
-data/
+# Secrets
 .env
 .env.*
 .key

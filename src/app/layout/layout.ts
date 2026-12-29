@@ -38,8 +38,6 @@ export interface CardGround {
   /** How far one card is from the next. */
   step: number
 }
-export type Ground = StackGround | HeapGround | CardGround
-
 /** One side of the table: a person's things and the words about them. */
 export interface Seat {
   name: Box

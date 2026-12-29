@@ -56,7 +56,8 @@ function pile(h: HandSaid, things: Things): Map<ChipPlace, Chips> {
 }
 
 /** The bets of this round, as far as the table alone can say. */
-export const betsOf = (t: Said) => (t.hand ? pile(t.hand, []) : new Map())
+export const betsOf = (t: Said): Map<ChipPlace, Chips> =>
+  t.hand ? pile(t.hand, []) : new Map<ChipPlace, Chips>()
 
 /** How many chips of each colour lie in each place. Your own unsaid chips count as in your stacks, for that's what the others know. */
 export function chipsSaid(

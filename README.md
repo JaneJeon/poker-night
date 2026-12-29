@@ -1,6 +1,6 @@
 # Poker night
 
-A private card table for one family, who play their own seven card poker at home and want to play it online too. One table, up to four people, Korean or English for each person. There is also a practice table with bots.
+A private card table for one family, who play their own seven card poker at home and want to play it online too. Someone makes a room and sends its link. Up to four people sit down, each in Korean or English. There is also single player, against bots, in your own browser.
 
 It tries to be the kitchen table and nothing else: chips, cards and a deck that behave as they do at home, and nothing that has to be learned.
 
@@ -14,52 +14,60 @@ It tries to be the kitchen table and nothing else: chips, cards and a deck that 
 
 ## How it is put together
 
-| Part                                           | What it is                                                                                                          |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `src/engine.ts`                                | The rules. No screen, no network, no clock.                                                                         |
-| `src/bot.ts`                                   | The players on the practice table.                                                                                  |
-| `src/server.ts`                                | One Node server (Hono for pages, ws for the rest). It holds the cards and sends each person only what they may see. |
-| `src/client.ts`                                | Everything in the browser: words, drawing, movement, sound.                                                         |
-| `index.html`, `src/style.css`, `src/sprite.ts` | The page itself: layout for each screen size, the chip face, the card back.                                         |
-| `art/`                                         | Court cards, the picture shown when the link is shared, and the recordings of chips and cards.                      |
+| Part | What it is |
+|---|---|
+| `src/engine.ts` | The rules. No screen, no network, no clock. |
+| `src/room.ts` | One room: who sits where, who is there, what each may see and do. |
+| `src/store.ts`, `src/redis.ts` | Where rooms are kept: in memory or in Redis. |
+| `src/hub.ts` | Joins the people who are connected to the rooms in the store. |
+| `src/server.ts` | The server: the page, new rooms, connections. It keeps nothing itself. |
+| `src/solo.ts`, `src/bot.ts` | Single player and its bots, all in the page. |
+| `src/client.ts` | Everything in the browser: words, drawing, movement, sound. |
+| `index.html`, `src/style.css`, `src/sprite.ts` | The page itself: layout for each screen size, the chip face, the card back. |
+| `art/` | Court cards, the picture shown when the link is shared, and the recordings of chips and cards. |
 
 ## Running it
 
 ```sh
 npm ci
-npm run dev            # http://localhost:5173/t/dev, page and server together, both start again when you change them
-npm test               # the rules
-npm run test:browser   # everything in a browser (npx playwright install webkit firefox, once)
-npm run lint           # TypeScript, ESLint and Prettier
-npm run format         # let Prettier put it right
+npm run dev            # http://localhost:5173, page and server together, both start again when you change them
+npm run check          # types, lint, rules, rooms, and the words of every moment
+npm run test:browser   # everything that needs a browser (once: npx playwright install webkit firefox)
+npm run format         # what Prettier and ESLint can put right by themselves
 npm run build          # what a browser gets, into dist/
-npm start              # what the host runs. It needs TABLE_KEY, and keeps its scores in DATA_DIR
+npm start              # the server as the host runs it
 ```
 
-`/t/dev` is the table and `/t/dev/practice` the one with bots. `TABLE_KEY` is the secret part of the family's link, and here it's `dev`. Never write the real one down anywhere in this repository.
+Node's version is in `.nvmrc`. A commit is formatted, linted and searched for secrets by [gitleaks](https://github.com/gitleaks/gitleaks), which has to be installed (`brew install gitleaks`).
 
-Node's version is in `.nvmrc`. A commit is checked and formatted on the way in, and looked through for secrets by [gitleaks](https://github.com/gitleaks/gitleaks), which has to be installed (`brew install gitleaks`).
+Everything the server needs to be told is in the environment:
+
+| Variable | |
+|---|---|
+| `TABLE_KEY` | The secret part of the family's own link, `/t/…`. That room never expires. `npm run dev` uses `dev`. Never write the real one down anywhere in this repository. |
+| `REDIS_URL` | Where rooms are kept. Without it they are gone when the server stops, so `/health` says no. |
+| `PORT` | 3000 if it isn't set. |
 
 ## Testing it
 
 Cheapest first.
 
-| Run                           | What it checks                                                                                                                                      |
-| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm test`                    | The rules.                                                                                                                                          |
-| `npm run dev`, then `/part`   | One part of the table (the chips, on your turn) to try by hand. The quickest way to judge how something feels. It isn't in a build.                 |
-| `npx playwright test moments` | Makes a still of every moment of a hand, laptop and phone, English and Korean. Look at these before anything else when judging a change.            |
-| `npx playwright test fit`     | Measures every moment on eleven screens: nothing is cut off, nothing lies on something else.                                                        |
-| `npx playwright test drag`    | Drags chips every which way, in Firefox and WebKit. After each drag: nothing hangs in the air, nothing appeared or went, no outline is left behind. |
-| `npx playwright test play`    | Plays whole practice hands with mouse and space bar and says what went wrong.                                                                       |
+| Run | What it checks |
+|---|---|
+| `npm test` | The rules. The words and buttons of every moment of a hand (`test/words/`). Rooms, with several servers on one real Redis: two people acting at once, a server that is killed in the middle of a hand, limits, leaving and coming back. It starts a `redis-server` if there is one, or uses `TEST_REDIS_URL` and deletes every room in it. |
+| `npm run dev`, then `/part` | One part of the table (the chips, on your turn) to try by hand. The quickest way to judge how something feels. It isn't in a build. |
+| `npx playwright test moments` | Makes a still of every moment, as a phone and as a laptop, in both languages, and measures it on many screens: nothing cut off, nothing on top of something else. Look at the stills before anything else when judging a change. |
+| `npx playwright test drag` | Drags chips every which way, in Firefox and WebKit. After each drag: nothing hangs in the air, nothing appeared or went, no outline is left behind. |
+| `npx playwright test play` | Plays whole hands of single player with mouse and space bar and says what went wrong. |
+| `npx playwright test together` | Two people in two browsers: a room, its link, a hand while the server is replaced, leaving in the middle of one, coming back, another browser, a chat app's browser. |
 
-`npx playwright` tests what `npm run build` made last, so build first. `npx playwright show-report` shows the stills and what went wrong. How to run a single screen or a longer game is in the first lines of each file in `e2e/`.
+`npx playwright` tests what `npm run build` made last. `npx playwright show-report` shows the stills and what went wrong.
 
 Stills answer most questions faster than playing does. Give them to someone who has not seen the app, without captions, and ask what they think is happening and what they would touch.
 
 ## Putting it live
 
-Nobody has to remember to. A push to `master` runs the checks (`.github/workflows/ci.yml`) and, when they pass, the host builds the `Dockerfile` and swaps it in. Scores and an unfinished hand are on its disk and carry on; everyone's phone reconnects by itself within a few seconds. So work on a branch, open a pull request, and merge when it's right.
+Nobody has to remember to. A push to `master` runs the checks (`.github/workflows/ci.yml`) and, when they pass, the host builds the `Dockerfile` and swaps it in. Rooms are in Redis, so it doesn't matter whether anybody is playing: an unfinished hand carries on, and phones are connected again before anyone notices. So work on a branch, open a pull request, and merge when it's right.
 
 A change is done when it can be seen live, not before.
 

@@ -27,13 +27,27 @@ test.describe('the server', { tag: '@laptop' }, () => {
     expect(headers['cache-control']).toBe('no-store')
   })
 
-  test('without the right link there is only the door', async ({ request }) => {
-    for (const path of ['/t/other', '/t/dev/other', '/part', '/ws/other']) {
+  test('a caller can’t put anything of its own into the page', async ({
+    request
+  }) => {
+    const host = 'table.test"><script>alert(1)</script>'
+    const html = await (await request.get('/', { headers: { host } })).text()
+    expect(html).toContain('content="https://table.testscriptalert1script/')
+  })
+
+  test('a link to a room that isn’t there says so, and still opens the page', async ({
+    request
+  }) => {
+    const got = await request.get('/t/nothing-of-the-kind')
+    expect(got.status()).toBe(404)
+    expect(await got.text()).toContain('id="app"')
+  })
+
+  test('any other address leads back to the start', async ({ request }) => {
+    for (const path of ['/t/dev/other', '/part', '/nothing']) {
       const got = await request.get(path)
       expect(got.status(), path).toBe(404)
-      expect(await got.text(), path).toContain(
-        'Open the link your family sent you.'
-      )
+      expect(await got.text(), path).toContain('<a href="/"')
     }
   })
 
@@ -51,7 +65,7 @@ test.describe('the server', { tag: '@laptop' }, () => {
         elsewhere.push(r.url())
     )
     page.on('response', r => r.status() >= 400 && missing.push(r.url()))
-    await page.goto('/t/dev/practice')
+    await page.goto('/solo')
     await page.waitForSelector('.me')
     expect(
       await page.evaluate(() =>

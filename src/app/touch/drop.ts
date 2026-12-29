@@ -1,9 +1,9 @@
 // Letting go: what you hold lands in the place it's over, and if that says something, it's said.
 import { cardSpot } from '../layout/spot.ts'
 import { placeUnder } from '../layout/under.ts'
-import { aroundOf } from '../table/around.ts'
+import { aroundOf } from '../state/around.ts'
 import { act } from '../talk/talk.ts'
-import type { TableState } from '../table/state.ts'
+import type { TableState } from '../state/state.ts'
 import {
   bet,
   bringBack,
@@ -16,8 +16,8 @@ import {
 import type { ChipPlace } from '../things/place.ts'
 import { seatOf } from '../things/said.ts'
 import { isCard, type Card } from '../things/thing.ts'
-import { heldAt } from './grip.ts'
-import { offerAt, type Offer } from './offers.ts'
+import { heldAt } from '../state/grip.ts'
+import { offerAt, type Offer } from '../things/offers.ts'
 import type { Hands } from './touch.ts'
 
 const SETTLES = 130 // onto its spot, right under your hand
