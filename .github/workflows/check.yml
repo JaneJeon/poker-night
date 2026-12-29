@@ -36,7 +36,8 @@ jobs:
     timeout-minutes: 4
     strategy:
       fail-fast: false
-      matrix: { size: ["440x728", "402x666", "393x655,430x739", "375x553,440x763", "360x640,768x1024", "1040x728", "1440x780,1280x720"] }
+      # An iPhone 17 as Safari leaves it, a MacBook Air, and the phone again with the keyboard up while you type your name.
+      matrix: { size: ["402x681", "1470x800", "402x350 29,30,34"] }
     steps:
       - uses: actions/checkout@v6
       - run: npm install --global bun@1.4.5

@@ -12,7 +12,9 @@ const measure = () => {
   const name = e => (e.innerText || e.getAttribute?.('aria-label') || '').replace(/\s+/g, ' ').trim().slice(0, 26) || e.className?.baseVal || e.className || e.tagName
   const range = e => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect() }
   const things = [...q('.cards li>.card:not(.back,.edge),.cards li>.back').filter(e => !(e.matches('.back') && e.nextElementSibling)).map(e => ['card', e, e.getBoundingClientRect()]), ...q('.stock .stack,.bets .stack,.heap .stack').filter(vis).map(e => ['chips', e, e.getBoundingClientRect()])]
-  const words = q('h1,h2,.cnt,.word,.cost,.say b,.say small,.sum,.round,.did,.lead,.keys button,.send,.menu,.small,.seat :is(p,label,input,button),.door :is(p.err,button)').filter(vis).map(e => ['word', e, e.matches('button,input,h2') ? e.getBoundingClientRect() : range(e)])
+  const words = q('h1,h2,.cnt,.word,.cost,.say b,.say small,.sum,.round,.did,.lead,.keys button,.send,.menu,.small,.seat :is(p:not(.own),label,input,button),.door :is(p.err,button),.people :is(b,small),.over1').filter(vis).map(e => ['word', e, e.matches('button,input,h2') ? e.getBoundingClientRect() : range(e)])
+  const paper = document.querySelector('#box[open]')?.getBoundingClientRect(), me = document.querySelector('.me')?.getBoundingClientRect()
+  if (paper && me && Math.min(paper.bottom, me.bottom) - Math.max(paper.top, me.top) > 2) out.push(`the paper lies ${Math.round(paper.bottom - me.top)} over your own place`)
   const off = r => Math.max(-r.left, r.right - W, -r.top, r.bottom - H)
   for (const [k, e, r] of [...things, ...words]) if (off(r) > 1.5) out.push(`${k} "${name(e)}" sticks out by ${Math.round(off(r))}`)
   for (const e of q('.keys button,.seat button,.ways button')) { const r = range(e), o = e.getBoundingClientRect(); if (Math.max(o.left - r.left, r.right - o.right) > 1) out.push(`button "${name(e)}" is too small for its text`) }
@@ -24,7 +26,7 @@ const measure = () => {
   for (const e of q('.purse .stack')) if (e.getBoundingClientRect().width < 34) { out.push('your chips are too small to touch'); break }
   const over = (a, b) => Math.min(Math.min(a.right, b.right) - Math.max(a.left, b.left), Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top))
   words.forEach(([, e, r], i) => {
-    for (const [, f, s] of words.slice(i + 1)) if (!e.contains(f) && !f.contains(e) && !f.closest('.langs') && over(r, s) > 2.5) out.push(`"${name(e)}" and "${name(f)}" lie on each other`)
+    for (const [, f, s] of words.slice(i + 1)) if (!e.contains(f) && !f.contains(e) && !f.closest('.langs') && !e.closest('#box') === !f.closest('#box') && over(r, s) > 2.5) out.push(`"${name(e)}" and "${name(f)}" lie on each other`)
     if (!e.matches('button,h1') && !(document.querySelector('.fan') && e.matches('.cnt'))) for (const [k, f, s] of things) if (over({ left: r.left, right: r.right, top: r.top + r.height * .18, bottom: r.bottom - r.height * .18 }, s) > 3) { out.push(`"${name(e)}" lies on ${k === 'card' ? 'a card' : 'chips'}`); break }
   })
   return [...new Set(out)]

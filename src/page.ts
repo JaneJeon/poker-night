@@ -107,7 +107,7 @@ h2{font-weight:600}.n{font-size:var(--f);font-weight:500;color:var(--soft)}.purs
 .status{font-size:23px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums;text-wrap:balance}.small{font-size:15px;line-height:1.25;color:var(--soft)}.small:empty,.status:empty{display:none}.small span{white-space:nowrap}
 
 .deck{display:block;width:calc(var(--cw)*.8);flex:none;padding:0}button.deck{cursor:pointer}.deck svg{display:block;width:100%;height:auto;filter:drop-shadow(1px 2px 1.5px #0007)}.next0{transition:transform .3s cubic-bezier(.3,.7,.3,1);opacity:0}.off .next0{opacity:1;transform:translate(-30px,15px) rotate(-7deg)}.deck svg{overflow:visible}
-.sheet p a{display:inline-block;padding:11px 0}.credit a{padding:0!important}.plain{min-height:48px;min-width:52px;padding:0 4px;text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1px}
+.rival h2 button{font-weight:inherit;padding:0;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px;position:relative}.rival h2 button::after{content:"";position:absolute;inset:-12px -10px}.id .send{min-height:0;padding:0;font-size:inherit;line-height:1.3;position:relative}.id .send::after{content:"";position:absolute;inset:-12px -8px}.who:has([data-do=remove]){opacity:1}.who:has([data-do=remove]) .own{opacity:.42}
 
 /* what's about the table and doesn't lie on it: each of the three has its own spot, whether the others are there or not */
 .strip{
@@ -144,11 +144,15 @@ h2{font-weight:600}.n{font-size:var(--f);font-weight:500;color:var(--soft)}.purs
   text-decoration-thickness:1.5px;
 }
 /* a place nobody has taken yet: only the outline of the chips that will stand there */
-.free{pointer-events:none}.free .ghost{display:none}.free .shell>path,.seat .shell>path{stroke:#17181c;stroke-opacity:.42;stroke-width:2.6}.free .shell[data-k=r]>path,.seat .shell[data-k=r]>path{stroke:#a51d2a;stroke-opacity:.5}
+.free{pointer-events:none}.free .ghost{opacity:.17}.free .shell>path{stroke:#17181c;stroke-opacity:.42;stroke-width:2.6}.free .shell[data-k=r]>path{stroke:#a51d2a;stroke-opacity:.5}.nobody{font-size:16px;font-weight:500;color:var(--soft)}
 /* the room before you sit down: your side of the table is where you say who you are */
 .outside:not(.door){grid-template-rows:auto minmax(0,3fr) auto minmax(0,3.2fr) auto}.outside.full:not(.door){grid-template-rows:auto minmax(0,4fr) auto auto auto}
-.seat{display:flex;flex-direction:column;justify-content:center;gap:10px;font-size:19px;font-weight:600}.seat form{width:100%}.seat .go,.ways .go,.ways .no,.seat .no{flex:none;min-height:61px;font-size:21px;padding:8px 22px}.seat .picks .no{min-height:53px;font-size:19px;padding:4px 18px}.before{margin-top:8px;font-size:17px;font-weight:500;color:var(--soft)}
+.seat>.rival{flex:none;height:64px;width:100%;padding:0;container-type:normal;display:block}.seat>.rival :is(.hand,.lane){display:none}
+.seat{display:flex;flex-direction:column;justify-content:center;gap:10px;font-size:19px;font-weight:600}.seat form{width:100%}.seat .go,.ways .go,.ways .no,.seat .no{flex:none;min-height:61px;font-size:21px;padding:8px 22px}.seat .picks .no{min-height:53px;font-size:19px;padding:4px 18px}.seat>.send{align-self:flex-start;padding:0}.seat .langs{margin-top:2px}.seat .langs button{font-size:16px;font-weight:500}.seat .langs button[aria-pressed=true]{font-weight:700;text-decoration-thickness:2px}
 .ways{display:grid;gap:10px;max-width:480px}.ways>*{text-wrap:balance;line-height:1.15}.ways .go,.ways .no{min-height:55px;padding-block:4px}
+
+/* it's over: how it ended is only written there */
+.cloth.sealed:not(.door){grid-template:1fr/minmax(0,380px);justify-content:center;align-items:center}.sealed .patch{display:grid;gap:14px}.over1{display:flex;justify-content:space-between;font-size:17px;color:var(--soft)}.sealed .people li{font-size:24px;min-height:44px;font-weight:600}.sealed .go{min-height:60px;font-size:22px;margin-top:10px}.ways .send{justify-self:start;font-weight:500;min-height:44px;text-align:left;color:var(--soft)}
 
 /* You: whose turn it is, what you're betting, your cards and your chips. */
 .me{display:grid;grid-template:var(--lh) minmax(0,1fr) auto/minmax(0,1fr);container-type:size;padding-block:4px 9px;--gap:0px}
@@ -200,7 +204,7 @@ h2{font-weight:600}.n{font-size:var(--f);font-weight:500;color:var(--soft)}.purs
 @property --w{syntax:"<length>";inherits:true;initial-value:28px}
 .purse .stock{--w:var(--w1);gap:7px}
 .slot{position:relative;min-width:var(--w);isolation:isolate;cursor:grab}.spare0{width:var(--w)}button.deck{cursor:grab;position:relative}button.deck::after{content:"";position:absolute;inset:-9px -11px}.me .pub{touch-action:none}.slot::before{content:"";position:absolute;inset:auto -3px -9px;height:calc(var(--w)*(.74 + .084*9) + 14px)}.slot.open{z-index:8}.slot.open::before{height:calc(var(--w)*(.74 + .084*9) + 34px)}
-.me .old{max-width:420px;margin:4px 0}caption{text-align:left;font-size:16px;color:var(--soft);padding-bottom:4px}
+
 
 /* What you're taking stands apart from the stack, chip by chip, with what it's worth. What stays goes dark. */
 .slot .c{transition:transform .12s cubic-bezier(.2,.7,.3,1)}.dim{fill:#1a1c22;opacity:0;transition:opacity .12s}.pick .c:not(.up1) .dim{opacity:.5}.slot.pick{z-index:6}.col{display:block}.stock>span{display:flex;align-items:flex-end;gap:1px}
@@ -218,7 +222,7 @@ html[data-drag],html[data-drag] *{cursor:grabbing!important}html[data-drag=deck]
 
 /* What you could say or do right now. Nothing to say, nothing there. */
 .bar{position:relative;z-index:7;padding:8px 12px calc(12px + env(safe-area-inset-bottom));transition:opacity .2s}.bar{pointer-events:none}.bar button{pointer-events:auto}.bar.wait{opacity:0;transition:none}.bar.wait button{pointer-events:none}
-.keys{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr) minmax(0,1.1fr);gap:9px;min-width:0;height:60px}.keys>*{grid-row:1;grid-column:2}.keys .left{grid-column:1}.keys .push{grid-column:3}
+.keys{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr) minmax(0,1.1fr);gap:9px;min-width:0;height:60px}.keys>*{grid-row:1;grid-column:2}.keys>[data-do=invite]{grid-column:1/4;justify-self:center;padding-inline:26px}.keys .left{grid-column:1}.keys .push{grid-column:3}
 /* a button is a slab: a cream one that goes on, and at most a dark one beside it. No slab, nothing to press. */
 .go,.no{
   position:relative;
@@ -267,17 +271,21 @@ h1{font-size:clamp(44px,13vw,72px);font-weight:400;line-height:1.02;letter-spaci
 .form{display:flex;flex-direction:column;gap:10px;font-size:18px}.form:last-child{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
 form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 8px;max-width:460px}form label{grid-column:1/3}
 input{background:#fff;color:var(--ink);padding:0 14px;height:58px;font-size:22px;user-select:text;-webkit-user-select:text;min-width:0;border-radius:5px;box-shadow:inset 0 0 0 1.5px var(--ink)}
-.picks{display:flex;flex-wrap:wrap;gap:10px}
+.picks{display:flex;flex-wrap:wrap;gap:10px}.picks>i{flex-basis:100%;height:0;margin-top:-10px}
 .err:empty{display:none}.err{color:var(--red);font-weight:700}
 .langs{display:flex;gap:18px}.case .langs{position:relative;z-index:2;box-shadow:0 20px 14px 4px #0c0d0f}.langs button{min-height:44px;font-size:18px}.langs button[aria-pressed=true]{font-weight:700;text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:7px}
 
-dialog{border:0;margin:auto auto 0;width:100%;max-width:560px;max-height:88dvh;background:#fff;color:var(--ink);overflow:auto;user-select:text}
-dialog::backdrop{background:#101114a6}dialog.trade::backdrop{background:none}dialog.trade{box-shadow:0 0 0 1px #17181c40,0 -6px 26px #0005}
-.sheet{padding:10px 20px calc(26px + env(safe-area-inset-bottom));display:grid;gap:12px}
-.sheet header{position:sticky;top:0;z-index:1;margin:-10px -20px 0;padding:10px 20px 6px;background:#fff;display:flex;justify-content:space-between;align-items:center}.sheet h2{font-size:26px}.sheet h3{font-size:19px;margin-top:10px}
-table{width:100%;border-collapse:collapse;font-size:20px;font-variant-numeric:tabular-nums}th{text-align:left;font-weight:700}td{text-align:right;width:25%}tr+tr>*{border-top:1px solid #cfd0cd}th,td{padding:8px 0}thead td{padding:0;font-size:15px;color:var(--soft)}.old{font-size:17px}
-.acts{display:grid;gap:2px}.acts button,.link{min-height:52px;padding:8px 14px;background:#e7e7e4;text-align:left;font-weight:700}.link{display:flex;align-items:center;text-decoration:none}.acts button.r{background:var(--red);color:#fff}.acts button:disabled{color:#5f6268;font-weight:500}.acts p{padding:6px 14px}
-.sheet ol li{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:5px 0}
+/* what the corner opens is a sheet of paper on the cloth, no bigger than it has to be. It lies over what opened it, and "Close" is in the
+   same spot. A touch beside it puts it away too */
+dialog[open]{display:flex}dialog{position:fixed;z-index:9;inset:4px 8px auto auto;margin:0;border:0;width:min(350px,100vw - 16px);background:#fbfaf5;color:var(--ink);box-shadow:0 0 0 .5px #17181c38,0 2px 3px #0003,0 12px 26px -6px #0007}
+/* its middle scrolls when there's a lot to say; "Close" and the way out stay */
+.sheet{flex:1;position:relative;display:flex;flex-direction:column}.body{padding:6px 16px 0;overflow:auto;overscroll-behavior:contain;display:grid;gap:2px}.sheet>.send{position:absolute;top:0;right:8px;background:#fbfaf5}.sheet button:active,.send:active{background:#17181c1f}
+.people li{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:27px;font-size:17px;font-variant-numeric:tabular-nums}.people span{display:flex;align-items:center;flex-wrap:wrap;gap:0 10px}.people small{font-size:15px;color:var(--soft)}.people .send{min-height:27px;padding:0;font-size:15px;font-weight:500;color:var(--soft)}.gone1 span,.gone1 b{color:#74777d}.sheet :is(.people,.count){padding-right:64px}.count{text-align:right;font-size:15px;line-height:24px;color:var(--soft)}.loan{font-size:16px;line-height:24px}
+.acts>button,.out1 button{display:block;width:100%;min-height:39px;text-align:left;font-size:17.5px;font-weight:700}.acts>*+*{border-top:1px solid #17181c22}.acts [data-do=invite],.acts [data-do=reset]{color:var(--navy)}.acts button:disabled{color:#5f6268}.acts{border-top:1px solid #17181c22}
+.two2{display:flex;align-items:center;justify-content:space-between}:is(.two2,.acts) .langs{gap:14px}:is(.two2,.acts) .langs button{min-height:39px;font-size:16px;font-weight:500}:is(.two2,.acts) .langs button[aria-pressed=true]{font-weight:700;text-decoration-thickness:2px;text-underline-offset:5px}
+/* the way out stands apart */
+.out1{margin:4px 16px;border-top:3px double #17181c55}.out1 .two2 button{width:auto}.out1 small{font-size:15px;color:var(--soft)}.out1 [data-arg="1"]{color:var(--red)}
+.sheet ol{padding:6px 0 10px;font-size:16px}.sheet ol li{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:4px 0}.sheet .low{color:var(--soft);font-size:14.5px}
 /* the chip case: give something, get the same back */
 .swap{display:grid;grid-template-columns:1fr 1fr;gap:10px;min-height:92px;padding:10px 14px;background:#e7e7e4;border-radius:6px;font-size:19px;font-weight:700;text-align:left;box-shadow:0 3px 0 #bfc0bb}.swap span{display:flex;align-items:center;gap:12px}.swap i{--w:44px;flex:none;width:44px;padding-top:14px}.swap:disabled{color:#5f6268;font-weight:500;box-shadow:none}.swap:disabled i{opacity:.45}.swap:active{transform:translateY(3px);box-shadow:none}.need{font-size:20px;font-weight:700;color:var(--navy)}
 .credit{font-size:13px;color:var(--soft)}
@@ -288,7 +296,7 @@ table{width:100%;border-collapse:collapse;font-size:20px;font-variant-numeric:ta
 .door{display:grid;grid-template-columns:minmax(0,min(56vw,88vh)) minmax(0,1fr);grid-template-rows:1fr auto auto auto 1fr;column-gap:2vw}
 .case{grid-area:1/1/6/2;align-self:start;padding:34px 40px 0}.case svg.open{width:calc(100% + 80px);height:auto;clip-path:none;margin:2vh -40px calc(min(56vw,88vh)*-.113)}
 .door .form{grid-column:2;border:0}.door .case+.form{grid-row:2;padding-top:16px}.case+.form+.form{grid-row:3}.case+.form+.form+.form{grid-row:4}h1{font-size:84px}
-dialog{margin:auto}dialog.trade{position:fixed;inset:auto 20px 100px auto;margin:0;width:430px;z-index:7;box-shadow:0 0 0 1px #17181c40,0 10px 30px #0006}}
+}
 /* tablet, upright: the same rows, bigger */
 @media (min-width:600px) and (max-aspect-ratio:1/1){.cloth{--dk:56px;--bx:38vw;--rw:40px;--w1:80px;--wr:46px;--wb:60px;--lh:118px;--ph:122px;--nl:32px;--f:25px;--say:34px}.patch{padding-inline:24px}
 .who h2{font-size:24px;line-height:31px}.did,.say small{font-size:22px}.word{line-height:30px}.say .word,.me .won .word,.round{font-size:29px}
@@ -315,12 +323,11 @@ dialog{margin:auto}dialog.trade{position:fixed;inset:auto 20px 100px auto;margin
 .side{display:flex;align-items:flex-end;gap:8px;white-space:nowrap}.side .bets{display:flex;align-items:flex-end;gap:2px;--w:inherit}.side .cost,.side .word{align-self:center}.side.t{grid-area:1/1/2/4;align-self:end}.side.b{grid-area:3/1/4/4;align-self:start}.side.l{grid-area:2/1;justify-self:end}.side.r{grid-area:2/3;justify-self:start}.side:is(.l,.r){flex-direction:column;align-items:center;gap:2px}.side .word{font-size:calc(var(--f)*1.02);line-height:1.15}.status{font-size:32px}.small{font-size:19px}
 .strip{position:absolute;top:12px;right:24px;padding:0;font-size:19px}
 .outside:not(.door){grid-template-rows:minmax(0,1.26fr) minmax(0,.74fr) auto auto}.seat{grid-area:3/1/4/4;width:min(480px,100%);justify-self:center;min-height:calc(min(15.4vh,var(--free)/4,150px)*1.4 + var(--lh) + 16px)}.seat form .go{min-width:0}.full .seat{grid-area:4/1/5/4;min-height:0;padding-block:0 20px;align-items:center}.full .bar{display:none}
-.full .rival:nth-child(4){grid-area:3/1/4/4;grid-template:auto/auto;padding-block:0 26px}.full .rival:nth-child(4) :is(.hand,.lane){display:none}
 .me{container-type:normal;grid-area:3/1/4/4;grid-template:auto auto/minmax(var(--side),1fr) auto minmax(var(--side),1fr);column-gap:36px;padding:0 24px 16px}.me,.me>*{--c0:min(15.4vh,var(--free)/4,150px);--cw:var(--c0);--cc:min(var(--c0),(var(--lh) + var(--up,0px) + var(--c0)*1.4 - 12px)/2.8);--sm:calc(var(--cw)*.36);--st:min(var(--cw) + 7px,(var(--free) - 30px - var(--cw)*2.72)/3);--gap:0px}.sec,.sec li{--deep:.36;--bend:-38deg}
 .me .side{width:auto}.me .lane{display:flex;grid-area:1/2;height:var(--lh);width:0;min-width:100%;align-items:flex-end;padding-bottom:16px;gap:0}.say{width:auto;min-width:215px;align-self:flex-end;padding:0;justify-items:start;gap:5px;grid-template-rows:auto calc(var(--say)*.66*1.1);font-size:var(--say)}.choosing .me .lane{grid-area:1/1;justify-content:flex-end;align-items:flex-start;padding-top:8px;translate:calc(min(var(--free),var(--c0)*5.72 + 51px)/2 - var(--cc)) 0}.done .me .say{grid-template-rows:auto}.choosing .me .hand{grid-area:1/2/3/3;min-height:calc(var(--lh) + var(--c0)*1.4);width:min(var(--free),calc(var(--c0)*5.72 + 51px))}.choosing .me .pub{left:50%;top:calc(var(--up,0px)*-1)}.choosing .me .fan{--low:-10px}:is(.choosing,.done) .me .say{min-width:0}.choosing .spot{display:none}.rival:has(.told) .lane{translate:0 8px}.say small{font-size:calc(var(--say)*.66)}.spot{min-height:calc(var(--wb)*.95);gap:10px}
 .me .hand{grid-area:2/2;gap:30px;width:calc(var(--cw)*2.72 + 3*var(--st) + 30px);min-height:calc(var(--cw)*1.4)}.me .all{--st:min(var(--cw)*.82,(100% - var(--cw))/6);width:100%;justify-content:center}.me .hand:has(.all){justify-content:center}
 .purse{grid-area:2/3;height:auto;gap:12px}.purse .n{font-size:30px}.purse .stock{gap:9px}
-.me>.deck{position:static;grid-area:2/1;justify-self:end;align-self:end;width:calc(var(--cw)*.74)}.me .old{width:420px}
+.me>.deck{position:static;grid-area:2/1;justify-self:end;align-self:end;width:calc(var(--cw)*.74)}
 .bar{grid-column:1/4;padding:6px 24px 20px}.keys{height:62px;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:14px}.keys>*{grid-column:2}.keys>[data-do=fold]{grid-column:1;justify-self:end}.keys>[data-do=push]{grid-column:3;justify-self:start}.keys>.no:only-child{justify-self:center}.go,.no{flex:none;font-size:25px}.go{min-width:300px;padding:3px 34px}.no{min-width:160px;padding:3px 24px}}
 @media (min-width:900px) and (min-height:560px) and (max-height:760px) and (min-aspect-ratio:1/1){.rival{grid-template-rows:auto auto 44px;row-gap:5px;--cw:min((100cqh - 150px)*.71,25cqw)}.rival .lane{height:42px}.id{height:26px}.who h2{line-height:25px}:is(.n1 .rival,.n3 .rival:nth-child(2)){grid-template-rows:auto 40px;row-gap:4px;padding-top:7px;--cw:min((100cqh - 52px)*.71,8.4vw,126px)}:is(.n1 .rival,.n3 .rival:nth-child(2)) .lane{height:40px}
 .seat{min-height:calc(min(15.4vh,var(--free)/4,150px)*1.4 + 98px)}.full .seat{min-height:0}
