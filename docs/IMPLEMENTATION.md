@@ -73,6 +73,7 @@ That is why:
 - **Paying needs the right chips.** `exact` counts an amount out of what someone has, or says it cannot be done. `pays` and `puts` also allow a chip that is too big if the pile can give change.
 - **An exchange needs another holder.** `swap` trades with a person or the pile at fixed rates (`SWAPS`). `changer` picks who. `needs` says which chip has to be broken first.
 - **Splitting a pile is counted out of the pile itself** (`count`), with an exchange first if the chips there cannot make the amount.
+- **Won chips have their own place until they are stacked.** `over.gain` and `over.got` keep the result. `over.stacked` records which winners have put their heap away, so every browser sees the same place for those chips. `stacks` tells which chips somebody can give back in an exchange before the next deal.
 - **Lending** moves chips from one person to another and the paper remembers it.
 - **The paper** (`paper`) is worked out from the table every time. Only what the table no longer shows is written down: who lent whom, and the chips of people whose place was freed (`putAway`).
 

@@ -95,7 +95,7 @@
    Mom · Pair of threes · 150 · Pair of threes
    Dad · Pair of nines · 150 · Pair of nines
    Sis · Folded · 295
-   Aces and twos · Won 455 · Aces and twos · 2 of spades · 9 of hearts · A of diamonds · [Black 50, ×2] · [Red 10, ×4] · [White 1, ×10] · 150 · [Deal]
+   Aces and twos · [Won 455] · Aces and twos · 2 of spades · 9 of hearts · A of diamonds · [Black 50, ×2] · [Red 10, ×4] · [White 1, ×10] · 150 · [Deal]
    [Next hand]
 
 15. Everyone else folded
@@ -237,7 +237,7 @@
 35. Between hands with a free place, and Dad is away
    Mom · Pair of fives · 299 · Pair of fives
    Dad · King high · 299 · King high
-   Queens and jacks · Won 3 · Queens and jacks · J of spades · Q of diamonds · 9 of hearts · [Black 50, ×4] · [Red 10, ×8] · [White 1, ×10] · [White 1, ×9] · 299 · [Deal]
+   Queens and jacks · [Won 3] · Queens and jacks · J of spades · Q of diamonds · 9 of hearts · [Black 50, ×4] · [Red 10, ×8] · [White 1, ×10] · [White 1, ×9] · 299 · [Deal]
    [Next hand]
 
 36. The title screen, first time

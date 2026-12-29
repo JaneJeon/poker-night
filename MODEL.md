@@ -69,7 +69,7 @@ These are all the moves there are. Anything else is a fault.
 | Bet spot to heap | When the next card is dealt, or the last bet is answered |
 | Bet spot to its owner's stacks | Chips nobody matched, as soon as that round of betting is over |
 | Heap to won heap | At the end, after the hands can be read |
-| Won heap to its owner's stacks | The winner touches it, or the next deal |
+| Won heap to its owner's stacks | The winner touches it, or the next deal. Pulling a chip off the heap takes that chip along, and the rest goes into the stacks. Everyone sees the new place of the chips, also after coming back. |
 | Stacks to case | A place is freed, or the room is sealed |
 
 Never: taken from the middle of a stack. Moved by anyone but the owner. Left lying in the heap as this round's bet. Exchanged with a bet spot while the heap or another person could make the change. A stack moving over because its neighbour emptied.

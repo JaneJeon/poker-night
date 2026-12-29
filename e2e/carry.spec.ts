@@ -35,38 +35,40 @@ test(
     await expect(page.locator('.hold g.c').first()).toBeVisible()
     expect(await realBet()).toBe(2)
 
-    // At takeoff, the chip's destination must be hidden until that very chip arrives.
-    const observed = page.evaluate(
-      () =>
-        new Promise<{ flying: number; missing: number; doubled: number }>(
-          resolve => {
-            const air = document.getElementById('air')!
-            const observer = new MutationObserver(() => {
-              const flying = [...air.querySelectorAll<SVGElement>('[data-fly]')]
-              if (!flying.length) return
-              observer.disconnect()
-              let missing = 0
-              const doubled = flying.filter(chip => {
-                const goal = document.querySelector(
-                  `#app g.c[data-id="${chip.dataset.fly}"]`
-                )
-                if (!goal) {
-                  missing++
-                  return false
-                }
-                return (
-                  Number(getComputedStyle(goal).opacity) > 0 &&
-                  getComputedStyle(goal).visibility !== 'hidden'
-                )
-              }).length
-              resolve({ flying: flying.length, missing, doubled })
-            })
-            observer.observe(air, { childList: true })
+    // Install the observer before release, then inspect the frame just before each flight starts.
+    await page.evaluate(() => {
+      const air = document.getElementById('air')!
+      const observer = new MutationObserver(() => {
+        const flying = [...air.querySelectorAll<SVGElement>('[data-fly]')]
+        if (!flying.length) return
+        observer.disconnect()
+        for (const movement of document.getAnimations()) {
+          movement.pause()
+          movement.currentTime = -1
+        }
+        let missing = 0
+        const doubled = flying.filter(chip => {
+          const goal = document.querySelector(
+            `#app g.c[data-id="${chip.dataset.fly}"]`
+          )
+          if (!goal) {
+            missing++
+            return false
           }
-        )
-    )
+          return (
+            Number(getComputedStyle(goal).opacity) > 0 &&
+            getComputedStyle(goal).visibility !== 'hidden'
+          )
+        }).length
+        window.carryFlight = { flying: flying.length, missing, doubled }
+      })
+      observer.observe(air, { childList: true })
+    })
     await page.mouse.up()
-    const flight = await observed
+    await expect
+      .poll(() => page.evaluate(() => window.carryFlight))
+      .toBeDefined()
+    const flight = await page.evaluate(() => window.carryFlight!)
     expect(flight.flying).toBeGreaterThan(0)
     expect(flight.missing).toBe(0)
     expect(flight.doubled).toBe(0)
@@ -106,3 +108,9 @@ test(
     await expect(page.locator('.me .fore button g.c')).toHaveCount(before - 1)
   }
 )
+
+declare global {
+  interface Window {
+    carryFlight?: { flying: number; missing: number; doubled: number }
+  }
+}
