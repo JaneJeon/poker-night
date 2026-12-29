@@ -13,6 +13,7 @@ const FOLDERS = [
   'state',
   'signs',
   'words',
+  'sound',
   'touch',
   'ui',
   'table',

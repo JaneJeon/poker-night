@@ -1,5 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { layoutFor, type Layout, type Screen } from '../layout/layout.ts'
+import { listen } from '../sound/listen.ts'
+import { speaker } from '../sound/speaker.ts'
 import { takeSeat } from '../state/seat.ts'
 import type { Hears, Talk } from '../talk/talk.ts'
 import { createTouch, type Pointer } from '../touch/touch.ts'
@@ -15,11 +17,15 @@ interface PlayingTableProps {
 export function PlayingTable({ join, screen }: PlayingTableProps) {
   const [{ table, arrive, say }] = useState(() => takeSeat(join))
   useEffect(arrive, [arrive])
-  const touch = useMemo(() => {
-    const layout = (): Layout =>
-      layoutFor(screen, seatedAround(table.store.getState().table))
-    return createTouch({ table, layout, say: s => void say(s) })
-  }, [table, say, screen])
+  const layout = useCallback(
+    (): Layout => layoutFor(screen, seatedAround(table.store.getState().table)),
+    [table, screen]
+  )
+  const touch = useMemo(
+    () => createTouch({ table, layout, say: s => void say(s) }),
+    [table, layout, say]
+  )
+  useEffect(() => listen(table.store, layout, speaker), [table, layout])
 
   return (
     <Table
