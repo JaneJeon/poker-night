@@ -59,7 +59,7 @@ ul,ol{list-style:none}a{color:inherit;text-underline-offset:4px}
 /* the family's own white cotton, from photographs of it (art/cloth.py): the threads, repeated, over the folds of the whole cloth */
 background:${photo('weave.webp')} 0 0/108px,${photo('folds.webp')} 50% 50%/cover,#fff;background-blend-mode:multiply}
 @media (min-aspect-ratio:1/1){.cloth{background-image:${photo('weave.webp')},${photo('folds-wide.webp')};background-size:150px,cover}}
-.cloth:not(.door){grid-template:minmax(0,var(--r,0fr)) auto minmax(0,3.2fr) auto/minmax(0,1fr)}
+.cloth:not(.door){grid-template:auto minmax(0,var(--r,0fr)) auto minmax(0,3.2fr) auto/minmax(0,1fr)}
 .n1{--r:1.5fr}.n2{--r:2.1fr}.n3{--r:2.75fr}
 .rivals{display:grid;grid-auto-rows:minmax(0,1fr);min-height:0}
 .patch{position:relative;padding:5px 14px;min-width:0;min-height:0}
@@ -102,20 +102,42 @@ h2{font-weight:600}.n{font-size:var(--f);font-weight:500;color:var(--soft)}.purs
 /* not here, or without chips. Whoever folds only loses their cards. */
 .absent :is(.nm,.own){opacity:.42;transition:opacity .4s}.out h2{font-weight:500}
 /* the middle: the pot, and on a phone the menu */
-.pot{--cw:52px;display:grid;grid-template-columns:var(--bx) calc(var(--wr)*3.2) minmax(0,1fr) auto;align-items:center;min-height:62px;padding-block:3px}.pot>.round{grid-area:1/1}.pot>:is(.heap,.deck){grid-area:1/2;justify-self:center}.words{grid-area:1/3;min-width:0;padding-left:26px}.pot>.corner{grid-area:1/3/2/5;justify-self:end}
+.pot{--cw:52px;display:grid;grid-template-columns:var(--bx) calc(var(--wr)*3.2) minmax(0,1fr);align-items:center;min-height:54px;padding-block:3px}.pot>:is(.heap,.deck){grid-area:1/2;justify-self:center}.words{grid-area:1/3;min-width:0;padding-left:26px}
 .heap{--w:var(--wr);height:48px;flex:none}.pot .heap{width:100%}.idle .heap{display:none}
 .status{font-size:23px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums;text-wrap:balance}.small{font-size:15px;line-height:1.25;color:var(--soft)}.small:empty,.status:empty{display:none}.small span{white-space:nowrap}
 
-.menu{flex:none;min-width:44px;height:48px;display:flex;align-items:center;justify-content:center;gap:8px;margin-right:-8px;color:#33363cb0}.menu svg{width:27px;height:27px;stroke:currentColor;stroke-width:2.1;stroke-linecap:round}
 .deck{display:block;width:calc(var(--cw)*.8);flex:none;padding:0}button.deck{cursor:pointer}.deck svg{display:block;width:100%;height:auto;filter:drop-shadow(1px 2px 1.5px #0007)}.next0{transition:transform .3s cubic-bezier(.3,.7,.3,1);opacity:0}.off .next0{opacity:1;transform:translate(-30px,15px) rotate(-7deg)}.deck svg{overflow:visible}
 .sheet p a{display:inline-block;padding:11px 0}.credit a{padding:0!important}.plain{min-height:48px;min-width:52px;padding:0 4px;text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1px}
 
-/* the room's own corner: its menu, and its link while there's a free place */
-.corner{display:flex;align-items:center;gap:6px;z-index:6}.send{min-height:48px;padding:0 8px;font-size:17px;font-weight:700;color:var(--navy);text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1.5px;white-space:nowrap}
+/* what's about the table and doesn't lie on it: each of the three has its own spot, whether the others are there or not */
+.strip{
+  position:relative;
+  z-index:8;
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto auto;
+  align-items:center;
+  gap:20px;
+  height:30px;
+  padding:0 14px;
+  font-size:17px;
+}
+.strip .round{grid-column:1}
+.strip .send{grid-column:2}
+.strip .menu{grid-column:3;font-weight:600;color:var(--soft)}
+/* a finger needs more room than the word */
+.strip button{position:relative;white-space:nowrap}
+.strip button::after{content:"";position:absolute;inset:-4px -10px -14px}
+.send{
+  font-weight:700;
+  color:var(--navy);
+  text-decoration:underline;
+  text-underline-offset:4px;
+  text-decoration-thickness:1.5px;
+}
 /* a place nobody has taken yet: only the outline of the chips that will stand there */
 .free{pointer-events:none}.free .ghost{display:none}.free .shell>path,.seat .shell>path{stroke:#17181c;stroke-opacity:.42;stroke-width:2.6}.free .shell[data-k=r]>path,.seat .shell[data-k=r]>path{stroke:#a51d2a;stroke-opacity:.5}
 /* the room before you sit down: your side of the table is where you say who you are */
-.outside:not(.door){grid-template-rows:minmax(0,3fr) auto minmax(0,3.2fr) auto}.outside.full:not(.door){grid-template-rows:minmax(0,4fr) auto auto auto}
+.outside:not(.door){grid-template-rows:auto minmax(0,3fr) auto minmax(0,3.2fr) auto}.outside.full:not(.door){grid-template-rows:auto minmax(0,4fr) auto auto auto}
 .seat{display:flex;flex-direction:column;justify-content:center;gap:10px;font-size:19px;font-weight:600}.seat form{width:100%}.seat .go,.ways .go,.ways .no,.seat .no{flex:none;min-height:61px;font-size:21px;padding:8px 22px}.seat .picks .no{min-height:53px;font-size:19px;padding:4px 18px}.before{margin-top:8px;font-size:17px;font-weight:500;color:var(--soft)}
 .ways{display:grid;gap:10px;max-width:480px}.ways>*{text-wrap:balance;line-height:1.15}.ways .go,.ways .no{min-height:55px;padding-block:4px}
 
@@ -260,7 +282,7 @@ dialog{margin:auto}dialog.trade{position:fixed;inset:auto 20px 100px auto;margin
 /* tablet, upright: the same rows, bigger */
 @media (min-width:600px) and (max-aspect-ratio:1/1){.cloth{--dk:56px;--bx:38vw;--rw:40px;--w1:80px;--wr:46px;--wb:60px;--lh:118px;--ph:122px;--nl:32px;--f:25px;--say:34px}.patch{padding-inline:24px}
 .who h2{font-size:24px;line-height:31px}.did,.say small{font-size:22px}.word{line-height:30px}.say .word,.me .won .word,.round{font-size:29px}
-.pot{min-height:96px}.pot .heap{height:72px}.status{font-size:33px}.small{font-size:21px}.menu svg{width:38px;height:38px}
+.pot{min-height:80px}.pot .heap{height:72px}.status{font-size:33px}.small{font-size:21px}.strip{height:44px;padding-inline:24px;font-size:24px}
 .purse{gap:16px}.purse .n{font-size:32px}.purse .stock{gap:12px}.me>.deck{width:66px;right:24px}
 .keys{height:78px}.bar{padding:12px 24px 22px}.go,.no{font-size:30px}}
 
@@ -281,7 +303,7 @@ dialog{margin:auto}dialog.trade{position:fixed;inset:auto 20px 100px auto;margin
 .pot{--w:38px;grid-area:1/2/3/3;align-self:end;display:grid;grid-template:calc(var(--w)*1.5) calc(var(--w)*2) calc(var(--w)*1.5) auto/minmax(0,1fr) auto minmax(0,1fr);gap:4px 10px;align-items:center;justify-items:center;text-align:center;padding:0 0 calc(10px + var(--up,0px));min-height:0;pointer-events:none}.pot>*{pointer-events:auto}.words{grid-area:4/1/5/4;display:flex;align-items:baseline;gap:14px;padding:0}.pot>:is(.heap,.deck){grid-area:2/2}.round{font-size:21px;font-weight:600}.pot .heap{--w:inherit;width:max(var(--hw),3em);height:calc(var(--w)*2)}
 /* each person's side of the pile */
 .side{display:flex;align-items:flex-end;gap:8px;white-space:nowrap}.side .bets{display:flex;align-items:flex-end;gap:2px;--w:inherit}.side .cost,.side .word{align-self:center}.side.t{grid-area:1/1/2/4;align-self:end}.side.b{grid-area:3/1/4/4;align-self:start}.side.l{grid-area:2/1;justify-self:end}.side.r{grid-area:2/3;justify-self:start}.side:is(.l,.r){flex-direction:column;align-items:center;gap:2px}.side .word{font-size:calc(var(--f)*1.02);line-height:1.15}.status{font-size:32px}.small{font-size:19px}
-.corner{position:absolute;top:14px;right:16px}.menu{margin:0;min-width:48px}.menu svg{width:32px;height:32px}.send{font-size:19px}
+.strip{position:absolute;top:12px;right:24px;padding:0;font-size:19px}
 .outside:not(.door){grid-template-rows:minmax(0,1.26fr) minmax(0,.74fr) auto auto}.seat{grid-area:3/1/4/4;width:min(480px,100%);justify-self:center;min-height:calc(min(15.4vh,var(--free)/4,150px)*1.4 + var(--lh) + 16px)}.seat form .go{min-width:0}.full .seat{grid-area:4/1/5/4;min-height:0;padding-block:0 20px;align-items:center}.full .bar{display:none}
 .full .rival:nth-child(4){grid-area:3/1/4/4;grid-template:auto/auto;padding-block:0 26px}.full .rival:nth-child(4) :is(.hand,.lane){display:none}
 .me{container-type:normal;grid-area:3/1/4/4;grid-template:auto auto/minmax(var(--side),1fr) auto minmax(var(--side),1fr);column-gap:36px;padding:0 24px 16px}.me,.me>*{--c0:min(15.4vh,var(--free)/4,150px);--cw:var(--c0);--cc:min(var(--c0),(var(--lh) + var(--up,0px) + var(--c0)*1.4 - 12px)/2.8);--sm:calc(var(--cw)*.36);--st:min(var(--cw) + 7px,(var(--free) - 30px - var(--cw)*2.72)/3);--gap:0px}.sec,.sec li{--deep:.36;--bend:-38deg}
@@ -297,9 +319,9 @@ dialog{margin:auto}dialog.trade{position:fixed;inset:auto 20px 100px auto;margin
 @media (hover:hover) and (pointer:fine) and (min-width:900px){.keys button::after{content:"Space";font-size:14px;font-weight:600;line-height:1;padding:3px 8px;margin-left:14px;border-radius:4px;box-shadow:inset 0 0 0 1.5px;opacity:.55;vertical-align:.2em}.keys [data-do=fold]::after{content:"F"}.keys [data-do=push]::after{content:"A"}.keys :is([data-do=skip],[data-arg=some])::after{display:none}}
 /* a phone on its side: the others on the left, you on the right */
 @media (max-height:559px) and (min-aspect-ratio:1/1),(max-width:899px) and (min-aspect-ratio:1/1){.cloth{--dk:29px;--bx:17.5vw;--rw:21px;--w1:35px;--wr:23px;--wb:30px;--lh:58px;--ph:48px;--nl:19px;--f:15px;--say:19px}
-.cloth:not(.door){grid-template:auto minmax(0,1fr) auto/minmax(0,1fr) minmax(0,1.2fr)}.rivals{grid-row:1/4}
+.cloth:not(.door){grid-template:auto auto minmax(0,1fr) auto/minmax(0,1fr) minmax(0,1.2fr)}.strip{grid-column:1/3;height:26px;padding-inline:12px;font-size:15px}.rivals{grid-row:2/5}
 .rival{padding-inline:12px;--fit:15cqw}.who h2{font-size:15px;line-height:18px}.did{font-size:14px}
-.pot{min-height:42px;padding-block:1px}.pot .heap{height:34px}.status{font-size:19px}.small{font-size:14px}.menu{height:42px}
+.pot{min-height:36px;padding-block:1px}.pot .heap{height:34px}.status{font-size:19px}.small{font-size:14px}
 .me{padding-block:1px 4px}.say small{font-size:13.5px}.say .word,.me .won .word{font-size:17px}
 .purse{gap:7px}.purse .n{font-size:18px}.purse .stock{gap:5px}.me>.deck{width:30px;bottom:5px}
 .keys{height:44px}.bar{padding:3px 12px calc(9px + env(safe-area-inset-bottom))}.go,.no{font-size:18px}}
@@ -307,10 +329,10 @@ dialog{margin:auto}dialog.trade{position:fixed;inset:auto 20px 100px auto;margin
 /* the smallest phones */
 @media (max-height:600px) and (max-aspect-ratio:1/1),(max-width:350px){.cloth{--dk:29px;--rw:min(22px,5.7vw);--w1:44px;--wr:min(24px,6.1vw);--wb:min(31px,8.2vw);--lh:60px;--ph:62px;--nl:19px;--f:15.5px;--say:20px}.patch{padding-inline:11px}.who h2{font-size:15px;line-height:18px}.did{font-size:13.5px}.word{line-height:18px}
 .rival{padding-block:3px}
-.pot{min-height:48px}.pot .heap{height:38px}.status{font-size:20px}.small{font-size:14px}.me{padding-block:2px 6px}.say small{font-size:13.5px}.say .word,.me .won .word{font-size:18px}.me>.deck{width:32px;right:11px}
+.pot{min-height:42px}.pot .heap{height:38px}.status{font-size:20px}.small{font-size:14px}.me{padding-block:2px 6px}.say small{font-size:13.5px}.say .word,.me .won .word{font-size:18px}.me>.deck{width:32px;right:11px}
 .purse{gap:7px}.purse .n{font-size:20px}.purse .stock{gap:5px}.keys{height:52px}.bar{padding:6px 10px calc(10px + env(safe-area-inset-bottom))}.go,.no{font-size:19px}h1{font-size:40px}.case{padding-top:12px}.case svg.open{margin-top:6px}}
 /* The keyboard is up, and in some browsers the page itself gets smaller then. Nothing matters but what you're typing. */
-@media (max-height:480px) and (max-width:560px){.outside:not(.door){display:flex;flex-direction:column;justify-content:center;overflow:auto}.outside :is(.rivals,.pot,.bar),.outside>.corner{display:none}.seat{gap:6px;padding-block:8px}.seat form{grid-template-columns:minmax(0,1fr) auto}}
+@media (max-height:480px) and (max-width:560px){.outside:not(.door){display:flex;flex-direction:column;justify-content:center;overflow:auto}.outside :is(.rivals,.pot,.bar),.outside>.strip{display:none}.seat{gap:6px;padding-block:8px}.seat form{grid-template-columns:minmax(0,1fr) auto}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 `
 // The chip face, measured off the family's own chips and photos of the same type: six blocks at the rim that
