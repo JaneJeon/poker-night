@@ -22,6 +22,8 @@ This page holds only breaks that were read off the code on `master` and that no 
 
 8. **Collecting a won heap can erase who won the finished hand.** Both screens remove the "Won" word with the heap, even though another person may now hold the deck. Breaks `back.still-table-tells` and `end.won-heap-can-be-stacked`. The candidate keeps the result at the winner's place after collection. A four-seat room with two separate pot winners was checked on both built screens, including while both winners were away and another person had the deck. Live verification remains open.
 
+9. **The deck can extend past the right edge of a laptop table.** The candidate moves that seat's deck within the cloth and above its count, at the same size. Its settled position and the next dealer's actual deal were checked in a room whose winners left. During the transfer the deck can still cross a word and the next action can appear before it lands. Breaks `deck.lies-with-dealer`, `word.never-overlaps` and `sign.lit-only-waited-for`. Live verification remains open.
+
 ## React preview
 
 - `drag.is-the-thing` and `exchange.both-halves-move`: if a reconnect misses the accepted exchange view entirely and receives a newer view after another move, the table can recover the holdings but lose the carried chip’s path. The request counts once. Its original chip may appear back in the owner’s stack. A received exchange view keeps the carried chip through skipped playback.

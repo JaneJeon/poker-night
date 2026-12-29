@@ -11,6 +11,38 @@ const rest: Around = {
   raised: false
 }
 
+test('deck.lies-with-dealer: the right laptop seat can hold the whole deck above its count', () => {
+  for (const screen of [
+    { width: 1470, height: 800 },
+    { width: 1040, height: 728 },
+    { width: 900, height: 560 }
+  ]) {
+    for (const people of [
+      ['a', 'b', 'c'],
+      ['a', 'b', 'c', 'd']
+    ]) {
+      const layout = layoutFor(screen, people)
+      const dealer = people.at(-1)!
+      const seat = layout.seats[dealer]
+      for (const spot of [0, 51]) {
+        const deck = cardSpot(
+          layout,
+          { place: 'deck', spot },
+          {
+            ...rest,
+            dealer,
+            looseDeck: 51
+          }
+        )
+        expect(deck.x).toBeGreaterThan(0)
+        expect(deck.x + deck.width).toBeLessThan(screen.width)
+        expect(deck.y).toBeGreaterThan(0)
+        expect(deck.y + deck.height).toBeLessThan(seat.count.y)
+      }
+    }
+  }
+})
+
 // Winning 600 can make two full rows of chips, for either person.
 test('stack.none-covered: both people can see two rows of chips on a phone', () => {
   const layout = layoutFor({ width: 402, height: 681 }, ['you', 'other'])
