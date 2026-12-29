@@ -1,19 +1,20 @@
 // Every word on the table and the thing it stands by. A word labels one thing, or is something a person at the table would say.
 import { youChoose, yourTurn } from './lit.ts'
 import type { Word } from './word.ts'
-import { worth } from '../../engine.ts'
+import { NONE, worth } from '../../engine.ts'
 import {
+  personOf,
   wonBy,
   type HandSaid,
   type Said,
   type SeatSaid
 } from '../things/said.ts'
 
-/** Where a word stands: by somebody's bet, name, cards or won heap, or in the strip along the top edge. */
-export type LabelAt = 'bet' | 'name' | 'cards' | 'won' | 'strip'
+/** Where a word stands: by somebody's bet, name, cards, won heap or finished result, or in the strip. */
+export type LabelAt = 'bet' | 'name' | 'cards' | 'won' | 'result' | 'strip'
 export interface Label {
   at: LabelAt
-  /** Whose bet, name, cards or won heap. Null for the strip. */
+  /** Whose bet, name, cards, won heap or result. Null for the strip. */
   who: string | null
   word: Word
 }
@@ -82,8 +83,11 @@ function ofTheEnd(said: Said, hand: HandSaid): Label[] {
   const hands = over.shown.map((who): Label => {
     return { at: 'cards', who, word: { say: 'hand', best: over.best[who] } }
   })
-  const won = Object.entries(over.gain).flatMap(([who, n]): Label[] =>
-    worth(wonBy(said, who)) ? [{ at: 'won', who, word: { say: 'won', n } }] : []
-  )
+  const won = Object.entries(over.gain).flatMap(([who, n]): Label[] => {
+    // The preceding step for reading the hands has no awarded chips yet.
+    if (!personOf(said, who) || !worth(over.got[who] ?? NONE)) return []
+    const at = worth(wonBy(said, who)) ? 'won' : 'result'
+    return [{ at, who, word: { say: 'won', n } }]
+  })
   return [...hands, ...won]
 }

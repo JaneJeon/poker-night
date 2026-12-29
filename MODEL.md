@@ -197,7 +197,7 @@ The link of a sealed room shows how it ended: the paper, as it was sealed. From 
 - **Round.** The cards show it: three open, four open, a third hidden card. The word for it ("Round 1", "Last round") is something the dealer would say. It is about the table and labels no one thing on it, so it stands in the strip. No counter, no squares.
 - **What it costs you.** An outline shows the chips still needed for a call, colour by colour. Chips you lay out already count toward that amount, even if you choose other denominations. Your outline lies on your own cloth, where you can fill it without saying anything. It changes to match the chips the call would still take from your stacks, and is gone when enough lies there. Pressing Call commits the amount, including what is already on your cloth, and those chips cross into your paid bet. If the remaining amount cannot be counted out, no outline promises chips you cannot pay. The exchange is offered where possible.
 - **Exchange.** One act, two halves, both shown before and while it happens, on a real stack or the heap. The chips shown coming back are the very colours and counts the exchange delivers. Once you let go, the carried chips stay where you released them until the table answers. If you have already made another exchange since you offered these chips, the offer is old. The table shows the chips as they lie now. If those chips can no longer come back, the exchange is off and the chips go home. The word is "Exchange", with whom.
-- **Winner.** Where the pile went. First the counting cards of every shown hand are lifted and the rest shaded. Then the pile goes.
+- **Winner.** Where the pile went. First the counting cards of every shown hand are lifted and the rest shaded. Then the pile goes. After a winner stacks their heap, the same "Won" word stands by their place, beside their hand's name if shown, until the next deal. It says how much they won in this hand. The stack count still counts the chips lying there now.
 - **Out of chips.** No stacks. An outline of a stack stands where they stood.
 
 ## Every word on the table, and the thing it labels
@@ -217,7 +217,7 @@ The link of a sealed room shows how it ended: the paper, as it was sealed. From 
 | Deal, Next hand | The deck |
 | Exchange, with the pile, with a person | The chips that would come back, on that stack or the heap |
 | Pair of nines | The lifted cards of that hand, at the end only |
-| Won 455 | The won heap |
+| Won 455 | The won heap while it lies there. After collection, that person's result in the finished hand |
 
 Words that go: a sentence saying who deals, any hint on how to take chips, "out of chips", anything explaining that others cannot see something yet.
 

@@ -11,6 +11,7 @@ import { displayName, text } from '../words/words.ts'
 import { useShallow } from 'zustand/react/shallow'
 import { useLayout, useTable } from './context.ts'
 import { useWords } from './words.ts'
+import { Label } from './Label.tsx'
 
 /** Every word and number on the table, each in the box beside the thing it labels. */
 export function Labels() {
@@ -21,14 +22,17 @@ export function Labels() {
     useShallow(({ table, quiet, things }) => ({ table, quiet, things }))
   )
   if (!table) return null
-  const all = labels(table, quiet)
+  const all = labels(table, quiet).map((label): Said =>
+    label.at === 'won' && !chipsIn(things, `won:${label.who}`).length
+      ? { ...label, at: 'result' }
+      : label
+  )
   const waitedFor = lit(table, quiet)
   const byName = (who: string) =>
     all.filter(l => l.at === 'name' && l.who === who)
+  const resultBy = new Set(all.filter(l => l.at === 'result').map(l => l.who))
   const elsewhere = all.filter(
-    l =>
-      l.at !== 'name' &&
-      (l.at !== 'won' || chipsIn(things, `won:${l.who}`).length)
+    l => l.at !== 'name' && (l.at !== 'cards' || !resultBy.has(l.who))
   )
   return (
     <>
@@ -67,18 +71,26 @@ export function Labels() {
       })}
       {elsewhere.map(l => {
         const word = text(words, l.word)
+        const hand =
+          l.at === 'result'
+            ? all.find(rank => rank.at === 'cards' && rank.who === l.who)
+            : undefined
+        const rank = hand && text(words, hand.word)
         return (
           <Label
             key={`${l.at} ${l.who} ${l.word.say}`}
             box={boxOf(layout, l)}
-            plain={word}
+            plain={rank ? `${rank}  ${word}` : word}
             center={
               l.who && (l.at === 'bet' || l.at === 'won')
                 ? groupCenter(layout, things, `${l.at}:${l.who}`)
                 : undefined
             }
           >
-            <span className="said">{word}</span>
+            {rank && <span className="said">{rank}</span>}
+            <span className={l.at === 'result' ? 'said result-word' : 'said'}>
+              {word}
+            </span>
           </Label>
         )
       })}
@@ -104,67 +116,13 @@ function nameOrYourLine(
 function boxOf(layout: Layout, label: Said): Box {
   if (label.at === 'strip' || !label.who) return layout.strip
   const seat = layout.seats[label.who]
-  const boxes = { bet: seat.word, cards: seat.handName, won: seat.wonWord }
+  const boxes = {
+    bet: seat.word,
+    cards: seat.handName,
+    won: seat.wonWord,
+    result: seat.handName
+  }
   return boxes[label.at as keyof typeof boxes]
-}
-
-export function Label({
-  box,
-  plain,
-  center,
-  children
-}: {
-  box: Box
-  plain?: string
-  center?: number
-  children: React.ReactNode
-}) {
-  const { x, y, width, height } = box
-  const fontSize = Math.min(
-    height * 0.78,
-    plain ? (width - 4) / textWidth(plain) : Infinity
-  )
-  const labelWidth =
-    center != null && plain
-      ? Math.min(width, textWidth(plain) * fontSize)
-      : width
-  const left =
-    center != null
-      ? Math.max(x, Math.min(x + width - labelWidth, center - labelWidth / 2))
-      : x
-  return (
-    <div
-      className="label"
-      style={{
-        left,
-        top: y,
-        width: labelWidth,
-        height,
-        fontSize,
-        justifyContent: center != null ? 'center' : undefined
-      }}
-    >
-      {children}
-    </div>
-  )
-}
-
-/** Conservative width in ems for the two writing systems. This leaves room for the edge of a lit name. */
-function textWidth(plain: string) {
-  return (
-    [...plain].reduce(
-      (sum, c) =>
-        sum +
-        (/\p{Script=Hangul}/u.test(c)
-          ? 1
-          : /[A-Z0-9]/.test(c)
-            ? 0.68
-            : c === ' '
-              ? 0.34
-              : 0.58),
-      0
-    ) + 0.6
-  )
 }
 
 /** A label follows the group it counts, inside its own reserved space. */

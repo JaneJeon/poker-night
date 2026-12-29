@@ -20,6 +20,8 @@ This page holds only breaks that were read off the code on `master` and that no 
 
 7. **A player can be unable to make a legal raise when change is still available.** When a paid allocation is incomplete, its unassigned chips are not all loose. The server checks the last-resort change rule if the loose heap cannot supply the exchange. A new quote cannot take those chips as ordinary heap change. Breaks `owe.short-of-a-colour` and `exchange.bet-spot-only-as-last-resort`. The local correction is checked against the 20,000-hand sequence that exposed the failure. Live verification remains open. In the captured hand 3970, safe last-resort quotes restore a complete paid allocation, but the next exact call or raise can lose paid bet spots because their recorded mixes are still the old ones. The chips still add up. Preserving the actual paid mixes across those quotes and the next wager remains open.
 
+8. **Collecting a won heap can erase who won the finished hand.** Both screens remove the "Won" word with the heap, even though another person may now hold the deck. Breaks `back.still-table-tells` and `end.won-heap-can-be-stacked`. The candidate keeps the result at the winner's place after collection. A four-seat room with two separate pot winners was checked on both built screens, including while both winners were away and another person had the deck. Live verification remains open.
+
 ## React preview
 
 - `exchange.from-real-chips` and `exchange.not-possible-goes-back`: React offered ordinary heap change from an incomplete paid allocation. The local correction uses the same completeness check as the server, so the returning chips, landing outline and release agree. The other holders remain available.

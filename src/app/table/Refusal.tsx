@@ -1,5 +1,5 @@
 import { displayName, whyNot } from '../words/words.ts'
-import { Label } from './Labels.tsx'
+import { Label } from './Label.tsx'
 import { useLayout, useTable } from './context.ts'
 import { useWords } from './words.ts'
 

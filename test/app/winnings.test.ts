@@ -5,6 +5,8 @@ import { chipSpot, spotOf, type Point } from '../../src/app/layout/spot.ts'
 import { thingUnder } from '../../src/app/layout/under.ts'
 import { steps } from '../../src/app/pace/steps.ts'
 import { dropButton } from '../../src/app/signs/buttons.ts'
+import { labels } from '../../src/app/signs/labels.ts'
+import { lit } from '../../src/app/signs/lit.ts'
 import { aroundOf } from '../../src/app/state/around.ts'
 import { createTable } from '../../src/app/state/play.ts'
 import { seatedAround } from '../../src/app/table/Table.tsx'
@@ -13,6 +15,7 @@ import { happen } from '../../src/app/things/settle.ts'
 import type { Said } from '../../src/app/things/said.ts'
 import { chipsIn, worthOf, type Chip } from '../../src/app/things/thing.ts'
 import { createTouch } from '../../src/app/touch/touch.ts'
+import { winnerResultRoom } from '../winner-result-fixture.ts'
 
 beforeEach(() => vi.useFakeTimers())
 afterEach(() => vi.useRealTimers())
@@ -98,6 +101,11 @@ function atWonHeap() {
 
 test('end.won-heap-can-be-stacked: a tap collects the same chips, and asks the shared table to record collection', () => {
   const f = atWonHeap()
+  const result = () =>
+    labels(f.state().table!, false).filter(l => l.word.say === 'won')
+  expect(result()).toEqual([
+    { at: 'won', who: f.winner, word: { say: 'won', n: 600 } }
+  ])
   const ids = f
     .heap()
     .map(c => c.id)
@@ -106,6 +114,7 @@ test('end.won-heap-can-be-stacked: a tap collects the same chips, and asks the s
   f.touch.up(f.p(f.from))
   expect(f.heap()).toHaveLength(0)
   expect(f.worthAt(`stacks:${f.winner}`)).toBe(600)
+  expect(result()).toHaveLength(1)
   expect(
     chipsIn(f.state().things, `stacks:${f.winner}`)
       .map(c => c.id)
@@ -117,6 +126,9 @@ test('end.won-heap-can-be-stacked: a tap collects the same chips, and asks the s
   vi.runAllTimers()
   expect(f.heap()).toHaveLength(0)
   expect(f.worthAt(`stacks:${f.winner}`)).toBe(600)
+  expect(result()).toEqual([
+    { at: 'result', who: f.winner, word: { say: 'won', n: 600 } }
+  ])
 })
 
 test('out.lend-by-carrying: a chip taken from the heap can be lent, and the rest stack once', () => {
@@ -161,4 +173,63 @@ test('a combined collection and lend is played on the other seat as two physical
   expect(worthOf(chipsIn(things, `stacks:${other}`))).toBe(50)
   expect(chipsIn(things, `won:${winner}`)).toHaveLength(0)
   expect(t.hand!.over).toEqual({ ...payout, stacked: [winner] })
+})
+
+test('back.still-table-tells: each winner has one result after their heap is collected, even with a different dealer', () => {
+  const { room, tokens } = winnerResultRoom()
+  const result = (t: Said) => labels(t, false).filter(l => l.word.say === 'won')
+  const view = () => room.said(tokens[2])!
+  const no = room.t.hand!.no
+  expect(room.t.hand!.over?.gain).toEqual({ a: 31, b: 182 })
+  expect(E.total(room.t)).toEqual([16, 32, 80])
+  expect(result(view())).toEqual([
+    { at: 'won', who: 'a', word: { say: 'won', n: 31 } },
+    { at: 'won', who: 'b', word: { say: 'won', n: 182 } }
+  ])
+  expect(room.take(tokens[0], { t: 'stack', no })).toBe(true)
+  expect(result(view())).toEqual([
+    { at: 'result', who: 'a', word: { say: 'won', n: 31 } },
+    { at: 'won', who: 'b', word: { say: 'won', n: 182 } }
+  ])
+  expect(room.take(tokens[1], { t: 'stack', no })).toBe(true)
+  delete room.heard[`${tokens[0]} browser`]
+  delete room.heard[`${tokens[1]} browser`]
+  const back = view()
+  expect(back.dealer).toBe('c')
+  expect(lit(back, false)).toEqual(['c'])
+  expect(result(back)).toEqual([
+    { at: 'result', who: 'a', word: { say: 'won', n: 31 } },
+    { at: 'result', who: 'b', word: { say: 'won', n: 182 } }
+  ])
+  expect(back.players.find(p => p.id === 'b')?.chips).toBe(481)
+  const settled = createTable()
+  settled.hear(back)
+  const things = settled.store.getState().things
+  expect(chipsIn(things, 'won:b')).toHaveLength(0)
+  expect(worthOf(chipsIn(things, 'stacks:b'))).toBe(481)
+  expect(room.take(tokens[2], { t: 'deal', v: room.t.v })).toBe(true)
+  expect(result(view())).toEqual([])
+})
+
+test('end.won-heap-can-be-stacked: the amount remains after a fold win, and starts only once the payout is recorded', () => {
+  const t = E.newTable()
+  E.sit(t, 'a', 'A')
+  E.sit(t, 'b', 'B')
+  E.deal(t, () => 0, 0, 'a')
+  for (const seat of t.hand!.seats) E.pick(t, seat.id, seat.down.slice(0, 2))
+  E.nextCard(t)
+  E.act(t, t.hand!.seats[t.hand!.turn].id, { k: 'fold' })
+  const { win, gain } = t.hand!.over!
+  const result = (view: Said) =>
+    labels(view, false).filter(l => l.word.say === 'won')
+  expect(result(seen(t, win))).toEqual([
+    { at: 'won', who: win, word: { say: 'won', n: gain[win] } }
+  ])
+  const reading = seen(t, win)
+  reading.hand!.over!.got = {}
+  expect(result(reading)).toEqual([])
+  E.stackWinnings(t, win)
+  expect(result(seen(t, win))).toEqual([
+    { at: 'result', who: win, word: { say: 'won', n: gain[win] } }
+  ])
 })

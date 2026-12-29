@@ -236,7 +236,8 @@ async function playWinnings(
     await winner.mouse.click(heap.x, heap.y)
     for (const p of pages) {
       await expect(heapAt(p)).toHaveCount(0)
-      await expect(p.getByText('Won 600', { exact: true })).not.toBeVisible()
+      await expect(p.getByText('Won 600', { exact: true })).toHaveCount(1)
+      await expect(p.getByText('Won 600', { exact: true })).toBeVisible()
       await expect(balance(p, 600)).toBeVisible()
     }
     await still(winner, info, 'winner-stacks-600.png')
@@ -278,6 +279,7 @@ async function playWinnings(
       await expect(balance(p, 550)).toBeVisible()
       await expect(balance(p, 50)).toBeVisible()
       await expect(heapAt(p)).toHaveCount(0)
+      await expect(p.getByText('Won 600', { exact: true })).toBeVisible()
     }
     await still(winner, info, 'winner-after-lend.png')
     await still(other, info, 'recipient-after-lend.png')
@@ -315,6 +317,8 @@ async function playWinnings(
       await expect(balance(p, 550)).toBeVisible()
       await expect(balance(p, 50)).toBeVisible()
       await expect(heapAt(p)).toHaveCount(0)
+      await expect(p.getByText('Won 600', { exact: true })).toHaveCount(1)
+      await expect(p.getByText('Won 600', { exact: true })).toBeVisible()
     }
     if (winner === legacy) {
       await expect(button(winner, 'Next hand')).toBeVisible()
@@ -333,6 +337,7 @@ async function playWinnings(
       else await expect(p.locator('.thing[data-at="hand"]')).toHaveCount(8)
       await expect(balance(p, 549)).toBeVisible()
       await expect(balance(p, 49)).toBeVisible()
+      await expect(p.getByText('Won 600', { exact: true })).toHaveCount(0)
     }
     await still(winner, info, 'winner-next-hand.png')
     await still(other, info, 'recipient-next-hand.png')

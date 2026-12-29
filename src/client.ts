@@ -374,11 +374,14 @@ export function client() {
   const columnsOf = (p: Any): StackLayout => stackLayout(plus(p.has,wonBy(p.id),-1),S.stackSources ? p.columns : undefined)
   const currentSource = (layout: StackLayout, take: Lift) => sourceFor(layout,take,S.stackGeneration)
   function won(id: string) {
-    const gain = S.hand?.over?.gain[id]
+    const over = S.hand?.over, gain = over?.gain[id]
     const chips = wonBy(id)
-    if (!gain || stacked(id) || (!worth(chips) && !S.hand?.over?.still)) return ''
+    if (!gain) return ''
+    const resultOnly = !worth(chips) && !over.still
+    const word = `<b class="word ${resultOnly ? 'result' : 'top1'}" data-k="b2">${T.won(String(gain))}</b>`
+    // After the chips are stacked, this is still the result of the finished hand at this place.
+    if (resultOnly) return word
     const [tag, act] = id === S.me && worth(chips) ? ['button', ' data-do="stack"'] : ['span', '']
-    const word = `<b class="word top1" data-k="b2">${T.won(String(gain))}</b>`
     const pile = `<span class="heap" data-k="wh" data-won="${id}">${worth(chips) ? heap(chips, NONE, 0.5) : ''}</span>`
     return `<${tag} class="won" data-k="won"${act}>${word}${pile}</${tag}>`
   }
