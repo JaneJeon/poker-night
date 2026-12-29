@@ -1,6 +1,6 @@
 // Pictures of every moment in moments.ts, without a server and without playing: node test/moments.mjs PAGE.html MOMENTS.json OUT_DIR 1520x942 [ko] [numbers]
 import { createRequire } from 'module'; import fs from 'fs'
-const { webkit } = createRequire('/opt/npm-tools/')('playwright')
+const { webkit } = createRequire(process.env.PLAYWRIGHT ?? '/opt/npm-tools/')('playwright')
 const [file, json, out, size = '1520x942', lang = 'en', only = ''] = process.argv.slice(2), [w, h] = size.split('x').map(Number), html = fs.readFileSync(file, 'utf8'), all = JSON.parse(fs.readFileSync(json, 'utf8'))
 const want = only ? only.split(',').map(Number) : all.map((_, i) => i + 1), dir = new URL('../', import.meta.url).pathname
 fs.mkdirSync(out, { recursive: true })
