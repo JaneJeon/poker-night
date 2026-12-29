@@ -232,7 +232,7 @@ describe('coming and going', () => {
     const key = (await create(a)).key!, p = await sit(a, key, 'Ann'), q = await sit(b, key, 'Ben'), id = new Bun.CryptoHasher('sha256').update(key).digest('hex').slice(0, 40)
     for (const k of (await db.send('ZRANGE', [`poker:here:${id}`, '0', '-1'])) as string[]) if (k.startsWith(p.me)) await db.send('ZADD', [`poker:here:${id}`, String(Date.now() - 11000), k])
     q.hi(); await until(() => q.seat('Ann').on === false)
-    p.hi(); await until(() => p.see); q.hi(); await until(() => q.seat('Ann').on)
+    p.hi(); await until(() => { q.hi(); return q.seat('Ann').on }) // both servers are asked at once, so ask again, as every phone does
   })
   test('“that’s me” from another browser, and the first one can take it back', async () => {
     const key = (await create(a)).key!, p = await sit(a, key, 'Ann'), q = await new Phone(key).open(b), id = p.see.me
