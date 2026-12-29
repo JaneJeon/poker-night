@@ -51,6 +51,8 @@ jobs:
         run: |
           TABLE_KEY=dev PORT=3000 bun dist/index.tsx & sleep 2
           HANDS=2 node test/play.mjs
+      - name: Chips are drawn in one place while you carry some or while they fly
+        run: bun test/moments.ts > moments.json && node test/carry.mjs dist/page.html moments.json
   together:
     runs-on: ubuntu-latest
     container: # the browsers and everything they need are in it, so no job depends on a download on its way
