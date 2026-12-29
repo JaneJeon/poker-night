@@ -58,6 +58,7 @@ class Room {
   waitingOn() {
     const h = this.t.hand
     if (!h || h.over || h.due) return []
+    if (h.showing) return h.seats.filter(s => !s.folded && !h.showing!.includes(s.id)).map(s => s.id)
     return h.street === 0 ? h.seats.filter(s => !s.folded && !s.pick).map(s => s.id) : [h.seats[h.turn].id]
   }
   // The winner deals, once at least two people have put their white in. If the winner is gone or sitting out,
@@ -101,7 +102,7 @@ class Room {
   }
   look(from: Socket, i: unknown) {
     const me = this.owners[from.data.token]
-    if (E.playing(this.t) && this.t.hand!.seats.some(s => s.id === me && !s.folded) && Array.isArray(i) && i.length < 4 && i.every(n => Number.isInteger(n) && n >= 0 && n < 3)) this.tell({ look: { id: me, i } }, from)
+    if (E.playing(this.t) && this.t.hand!.seats.some(s => s.id === me && !s.folded) && Array.isArray(i) && i.length < 5 && i.every(n => Number.isInteger(n) && n >= 0 && n < 4)) this.tell({ look: { id: me, i } }, from)
   }
   tell(m: Record<string, { id: string; no?: number; n?: number; [k: string]: unknown }>, from?: Socket) {
     const { no, n } = this.t.hand!, body = JSON.stringify(Object.fromEntries(Object.entries(m).map(([k, v]) => [k, { ...v, no, n }])))
@@ -127,13 +128,14 @@ class Room {
       return
     }
     // Long enough to see the last bet lie there before the next card comes.
-    if (t.hand!.due && this.isBot(t.dealer!)) return soon(t.hand!.street ? 2600 : 1900, () => E.nextCard(t))
+    if (t.hand!.due && this.isBot(t.dealer!)) return soon(t.hand!.street ? 4600 : 2600, () => E.nextCard(t))
     const who = this.waitingOn().find(this.isBot)
     if (!who) return
     const h = t.hand!, s = h.seats.find(s => s.id === who)!
-    if (!h.street) return soon((h.seats.some(s => s.pick) ? 600 : 3300) + rng(900), () => E.pick(t, who, choose(s.down))) // first let the cards land
+    if (h.showing) return soon(h.showing.length ? 1500 : 3200, () => E.show(t, [...h.seats.slice(h.lead), ...h.seats.slice(0, h.lead)].map(s => s.id).find(p => this.isBot(p) && this.waitingOn().includes(p)) ?? who))
+    if (!h.street) return soon((h.seats.some(s => s.pick) ? 900 : 4200) + rng(1400), () => E.pick(t, who, choose(s.down))) // first let the cards land
     // Long enough for the last move to be seen first, and for the chips to be seen coming off the stack.
-    const wait = 1900 + rng(700), black = h.street > 1, move = decide(E.view(t, who, this.online), who, STYLES[+who[1]], rng), o = E.options(t, who)!
+    const wait = 2300 + rng(1500), black = h.street > 1, move = decide(E.view(t, who, this.online), who, STYLES[+who[1]], rng), o = E.options(t, who)!
     const pays = move.k === 'raise' ? move.to - s.bet : move.k === 'call' ? o.call : 0
     // Short of small chips? Then it changes some first, as a move of its own that everyone can see.
     if (pays && !E.exact(E.player(t, who).has, pays, black)) return soon(1300, () => fit(t, who, pays, black))
@@ -176,7 +178,7 @@ function handle(room: Room, s: Socket, m: Msg) {
   else if (m.t === 'deal') {
     if (!room.mayDeal(me)) throw new E.Nope('wait')
     if (E.playing(t)) E.nextCard(t)
-    else E.deal(t, rng, Date.now())
+    else E.deal(t, rng, Date.now(), me)
   } else if (m.t === 'ante') {
     room.freshNight()
     E.ante(t, me)

@@ -22,9 +22,15 @@ The table is then at `http://localhost:3000/t/dev`, and `/t/dev/practice` is the
 
 ## Where it runs
 
-A Railway Function, which is a single file of at most 96 KB. So `dist/index.tsx` is only the server, and the page and the court cards are stored next to the scores on its volume. The server knows them by their fingerprint and accepts nothing else. After every deploy, run `./send.sh https://…` once. Until then the site says the table is being set up.
+A Railway Function, which is a single file. Railway only runs `src/boot.ts`, a few lines that never change. The server, the page and the court cards are files on its volume, next to the scores. Each is known by its fingerprint, and nothing else is ever accepted or run.
 
-If only the page changed, there's no need to deploy the server file again: set the variable `PAGE` to the new fingerprint that `bun build.ts` prints, then run `send.sh`. That is how it's set now. The `Dockerfile` is for moving it elsewhere.
+So a new version is always the same three steps:
+
+1. `bun build.ts` prints the fingerprints of `index.tsx` and `page.html`.
+2. Set the variables `SERVER` and `PAGE` to them. Railway restarts, and the site says the table is being set up.
+3. `./send.sh https://…` sends the files. Scores and an unfinished hand are kept.
+
+The `Dockerfile` is for moving it elsewhere.
 
 `TABLE_KEY` is the secret part of the family link. Changing it closes the old link.
 
@@ -39,21 +45,30 @@ If only the page changed, there's no need to deploy the server file again: set t
 Three questions, for anything on the screen in any state:
 
 1. Can you point at it and name it with one word from the table (a card, my stack, the pot, Mom)?
-2. When its look changes, did somebody's hand just do that? A smaller stack means fewer chips, a face-up card is an open card, a faded person means nothing. Never borrow size, colour, brightness or tilt to say something else.
-3. If the app knows something the table doesn't (a rule, whose turn it is), does it say so the way a table does: in a few spoken words, at the moment it matters?
+2. When it changes, did somebody's hand just do that? Nothing moves, gets dealt, turns over or gets changed by itself.
+3. If you do with it what your hand does at home, does it answer?
 
 What follows from that:
 
-- **Everyone knows the game.** The app never explains the rules, the pot or what you're holding. Words are for how to work the screen, and for what a screen hides.
-- **A look is a look.** Your hidden cards stay where they are, face down. Only the edges nearest you bend up, all of them together, until you touch them again. Turning over is for everyone, and for good.
-- **Chips are always the same size and can always be touched.** If one can't go in, it comes up, somebody says why, and it drops back.
+- **Everyone knows the game, nobody can see the state.** The app never explains the rules or names your hand. But whose turn it is, which round, who started and who did what must be there in one look. (On 29 December I cut the state along with the explanations. That was wrong.)
+- **One light.** It's on whoever everyone is waiting for, and their name is on a blue plate. It moves from person to person, and rests on the winner at the end. When it's on several people at once, only the plates show it.
+- **What happened is how things lie.** The chips someone put in stay in front of them, always stacked by colour, until the dealer deals again. The bet to match has the big number. Outlines show who still owes, and what. No cards means folded. What you won lies in front of you until you rake it in.
+- **Take hold of things.** Drag a chip onto the cloth and it's what you're betting. Take a stack lower down and the whole stack comes. Push it on into the pot and it's said. Into the case, it comes back changed. Slide a card off the deck to deal, throw your open cards in to fold, rap twice on the cloth to check, pull the heap to rake it in. A tap does the ordinary thing too, because not everybody drags.
+- **A peek is a peel.** The near edges come up under your finger, all your hidden cards together, and fall flat when you let go. A tap leaves them up until the next tap.
+- **A card is hidden or it isn't, also for you.** Your four cards arrive face down. Everyone's two turn over at the same moment. At the end you turn over your own.
+- **The dealer deals every card**, and keeps the deck for the whole hand. Until they do, the bets stay where they are, and everybody can see what happened.
+- **Only the buttons for what you could say right now**, and each has its own place. Fold never turns into something else. The number on Call is what's still missing.
+- **Chips are always the same size.** Each colour keeps its place in front of you.
 - **A number lies beside the chips it counts.** A name stands alone.
-- **One cloth, evenly lit.** Who everyone is waiting for is said in words, at that person and in one fixed line on your side. Blue is only ever you.
-- **Your things move only when you move them.** You put in your own ante and change your own chips, out of the case.
-- **The deck lies in the middle during a hand, and then with whoever deals next.**
-- **What someone did stays in front of them**, with the chips it took, until they act again or the round ends.
-- **A hand has a clear end.** The result stays until you put in your next white. Then the table is empty.
-- **Only sounds a table makes.** Nothing rings.
-- One thing happens at a time, and there is no clock.
+- **Only sounds a table makes**, and there is no clock.
 
-How to check a change: give still pictures to someone who knows this family's game and has never seen the app. Ask two separate questions: what did you have to guess about the app, and what is it telling you that you already know?
+## How to find what's wrong with it
+
+Checking against the list above only finds what's already on the list. What jumps out at someone is whatever isn't what they expected, and whoever built this can't be surprised by it any more. So give it to someone (or a fresh agent) who knows the real evening and has never seen the app, and explain nothing. In this order:
+
+1. **Before they see it**, they write down one whole hand at the real table: what they see that tells them what's going on, and exactly what their hands do.
+2. **Still pictures.** Whose turn is it, what just happened, what would you do? For every answer: did you see it, read it, work it out, or can't you tell? "Read it" is a warning, "worked it out" is a fault.
+3. **They play**, always trying first what their hands do at home, and note every time nothing answers and every time something moves that nobody moved.
+4. **Compare** with the list from step 1.
+
+Then fix what the findings have in common, not the findings. And run it on a version whose faults are known now and then, to see whether the test still finds them.

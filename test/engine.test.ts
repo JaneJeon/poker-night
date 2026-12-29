@@ -14,7 +14,7 @@ const seeded = (n: number): E.Rng => below => {
 // Everyone puts their white in, then the cards are dealt.
 const deal = (t: E.Table, ids: string[], rng: E.Rng) => { for (const id of ids) if (t.players.find(p => p.id === id)!.chips) { fit(t, id, 1); E.ante(t, id) } E.deal(t, rng) }
 // These play on as if the dealer deals the next card the moment it's due.
-const on = (t: E.Table) => { while (t.hand && !t.hand.over && t.hand.due) E.nextCard(t) }
+const on = (t: E.Table) => { while (t.hand && !t.hand.over && t.hand.due) E.nextCard(t); if (t.hand?.showing && !t.hand.over) for (const s of [...t.hand.seats]) if (!s.folded) E.show(t, s.id) }
 const act = (t: E.Table, id: string, m: E.Move) => { E.act(t, id, m); on(t) }
 const pick = (t: E.Table, id: string, two: number[]) => { E.pick(t, id, two); on(t) }
 const skip = (t: E.Table, id: string) => { E.skip(t, id); on(t) }
@@ -462,6 +462,21 @@ describe('chips are real', () => {
     E.swap(t, 'a', 0); E.swap(t, 'a', 1)
     expect(t.players[0].has).toEqual([5, 4, 10]); expect(t.players[0].chips).toBe(300)
     E.swap(t, 'a', 2); expect(t.players[0].has).toEqual([5, 5, 0]); E.swap(t, 'a', 3); expect(t.players[0].has).toEqual([6, 0, 0])
+  })
+  test('everyone turns over their own cards, and nobody wins before the last one has', () => {
+    const t = table([300, 300, 300])
+    chooseAll(t)
+    act(t, turn(t), { k: 'fold' })
+    while (!t.hand!.showing) { E.act(t, turn(t), { k: 'check' }); while (t.hand!.due) E.nextCard(t) }
+    const h = t.hand!, [a, b] = h.seats.filter(s => !s.folded).map(s => s.id), out = h.seats.find(s => s.folded)!.id
+    expect(E.view(t, a, () => true).hand!.seats.find(s => s.id === b)!.down).toBeNull()
+    expect(() => E.show(t, out)).toThrow()
+    E.show(t, b)
+    expect(h.over).toBeNull()
+    expect(E.view(t, a, () => true).hand!.seats.find(s => s.id === b)!.down).toHaveLength(3)
+    expect(E.view(t, b, () => true).hand!.seats.find(s => s.id === a)!.down).toBeNull()
+    E.show(t, a)
+    expect(h.over!.showdown).toBe(true)
   })
   test('the very chips you push in are the ones that lie there, and the winner gets exactly those', () => {
     const t = two(); for (const x of ['a', 'b', 'c']) E.ante(t, x)

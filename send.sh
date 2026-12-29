@@ -1,3 +1,6 @@
 #!/bin/bash
-# After deploying dist/index.tsx: send.sh https://your-address
-for f in page=dist/page.html art=art/courts.webp door=art/door.jpg; do curl -sS -X PUT --data-binary @"${f#*=}" "$1/files/${f%%=*}"; echo " ${f%%=*}"; done
+# Puts a new version on a running table. First set SERVER and PAGE on Railway to the fingerprints build.ts printed, then:
+#   send.sh https://your-address
+u=$1; put() { curl -sS -X PUT --data-binary @"$2" "$u/files/$1"; echo " $1"; }
+if [ "$(curl -s -o /dev/null -w '%{http_code}' -X PUT --data-binary @dist/index.tsx "$u/files/server")" = 200 ]; then echo "kept server"; sleep 3; fi # only a table that is waiting for its server takes one
+put page dist/page.html; put art art/courts.webp; put door art/door.jpg

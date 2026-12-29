@@ -1,6 +1,6 @@
-// Makes the two things that go to Railway. dist/index.tsx is the whole server in one file. dist/page.html is
-// everything a browser needs, stored beside the table together with art/courts.webp: the server knows both by
-// fingerprint, so after a change to either, deploy index.tsx first and then send them (send.sh does it).
+// Makes the two things that go to Railway: dist/index.tsx, the whole server in one file, and dist/page.html, everything a
+// browser needs. Railway itself only runs src/boot.ts. It knows both by fingerprint (SERVER and PAGE), so after a change:
+// build, set those two to what this prints, and send the files with send.sh.
 import { mkdirSync } from 'node:fs'
 import { PAGE } from './src/page'
 const sha = (b: string | ArrayBuffer) => new Bun.CryptoHasher('sha256').update(b).digest('hex')
