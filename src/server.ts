@@ -110,6 +110,9 @@ app.onError((e, c) => {
 })
 app.get('/health', async c => {
   if (!KEY) return c.text('TABLE_KEY is not set', 500, headers)
+  // Rooms would be gone with every restart.
+  if (!process.env.REDIS_URL)
+    return c.text('REDIS_URL is not set', 500, headers)
   await store.load(FAMILY)
   return c.text('ok', 200, headers)
 })

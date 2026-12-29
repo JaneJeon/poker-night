@@ -44,7 +44,7 @@ export default defineConfig({
   // The app as it ships: what `npm run build` made, served the way the host serves it.
   webServer: {
     command: 'npm start',
-    url: `http://localhost:${port}/health`,
+    url: `http://localhost:${port}/`,
     env: { TABLE_KEY: 'dev', PORT: String(port) }
   }
 })

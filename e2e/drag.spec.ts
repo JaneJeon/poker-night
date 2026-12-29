@@ -5,6 +5,7 @@ import { expect, test } from '@playwright/test'
 import { sit } from '../dev/scene.ts'
 
 const N = Number(process.env.N ?? 6)
+const FULL_SLOT = '.slot:not([style*="--n0:0"])'
 const SEEDS = (process.env.SEED ?? '1,2').split(',').map(Number)
 
 for (const SEED of SEEDS)
@@ -28,7 +29,7 @@ for (const SEED of SEEDS)
         const hear = sit(text => ws.send(text))
         ws.onMessage(said => hear(String(said)))
       })
-      await page.goto('/t/dev/practice')
+      await page.goto('/t/dev')
       await page.waitForTimeout(1800)
 
       const look = () =>
@@ -111,7 +112,8 @@ for (const SEED of SEEDS)
       for (let i = 0; i < N; i++) {
         await myTurn()
         const was = await look()
-        const from = was.fore && rnd(3) === 0 ? '.fore button' : '.slot'
+        const staged = !!was.fore && rnd(3) === 0
+        const from = staged ? '.fore button' : FULL_SLOT
         const r = await box(from)
         if (!r) {
           await page.waitForTimeout(300)
@@ -122,9 +124,7 @@ for (const SEED of SEEDS)
         const fast = rnd(2) > 0
         const at: Spot = [
           r.x + r.width / 2,
-          from === '.slot'
-            ? r.y + r.width * (0.1 + 0.08 * rnd(8))
-            : r.y + r.height / 2
+          staged ? r.y + r.height / 2 : r.y + r.width * (0.1 + 0.08 * rnd(8))
         ]
         await page.mouse.move(at[0] - 6, at[1] - 2)
         await page.mouse.move(...at)
@@ -138,25 +138,23 @@ for (const SEED of SEEDS)
           await page.mouse.up()
           continue
         }
+        const far = Math.hypot(goal[0] - at[0], goal[1] - at[1])
+        if (to[name] && far < 10) goal[0] += 40 // a few pixels aren't a drag
         await page.mouse.move(...goal, { steps: fast ? 2 : 12 })
         if (!fast) await page.waitForTimeout(120)
         const during = await look()
         await page.mouse.up()
         if (name === 'off the page')
           await page.mouse.move(520, 400, { steps: 3 })
-        await page.waitForTimeout(500)
-        let now = await look()
-        if (now.air) {
-          await page.waitForTimeout(1600)
-          now = await look()
-        }
-        const what = `${i} ${from === '.slot' ? 'stack' : 'staged'} → ${name}${fast ? ' (fast)' : ''}`
+        await page.waitForTimeout(350)
+        await expect(page.locator('[data-fly], .hold')).toHaveCount(0)
+        const now = await look()
+        const what = `${i} ${staged ? 'staged' : 'stack'} → ${name}${fast ? ' (fast)' : ''}`
         steps.push(
           `${what} | ${was.turn ? 'my turn' : 'not my turn'} "${was.go}" → "${now.go}" | own ${was.own}→${now.own} staged ${was.fore}→${now.fore} | carried ${during.air}`
         )
         const stayed = was.turn && now.turn
         const wrong = [
-          now.air && 'something still in the air',
           now.hidden && `${now.hidden} chips hidden`,
           now.aim && !now.air && `${now.aim} outlines left`,
           now.soon && 'incoming outline left',

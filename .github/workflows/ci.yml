@@ -15,10 +15,16 @@ permissions:
 
 jobs:
   check:
-    name: Types, lint, rules, and words
+    name: Types, lint, rules, rooms, and words
     runs-on: ubuntu-latest
     timeout-minutes: 4
+    services:
+      redis: &redis
+        image: redis:8-alpine
+        ports: ['6379:6379']
+        options: --health-cmd "redis-cli ping" --health-interval 1s --health-retries 30
     env:
+      TEST_REDIS_URL: redis://localhost:6379
       GH_TOKEN: ${{ github.token }}
       PR: ${{ github.event.number }}
       RANDOM_HANDS: ${{ github.event_name == 'push' && '20000' || '3000' }}
@@ -66,9 +72,12 @@ jobs:
         include:
           - name: Layout of every moment
             tests: moments server
-          - name: Dragging and whole hands
-            tests: drag play
+          - name: Hands, drags, and rooms
+            tests: drag play together
+    services:
+      redis: *redis
     env:
+      TEST_REDIS_URL: redis://redis:6379
       HOME: /root # Firefox wants a home that belongs to whoever starts it
       HUSKY: '0'
       HANDS: ${{ github.event_name == 'push' && '2' || '1' }}
@@ -100,38 +109,15 @@ jobs:
     if: needs.check.outputs.app
     runs-on: ubuntu-latest
     timeout-minutes: 4
+    services:
+      redis: *redis
     steps:
       - uses: actions/checkout@v7
       - run: docker build --tag poker-night .
       - name: Start it, ask for the table, and stop it
         run: |
-          docker run --detach --name table --env TABLE_KEY=dev --publish 3000:3000 poker-night
+          docker run --detach --name table --network host --env TABLE_KEY=dev --env REDIS_URL=redis://localhost:6379 poker-night
           curl --fail --silent --show-error --retry 10 --retry-delay 1 --retry-all-errors http://localhost:3000/health
           curl --fail --silent --show-error http://localhost:3000/t/dev | grep --quiet '/assets/'
           docker stop --timeout 5 table
           test "$(docker inspect --format '{{.State.ExitCode}}' table)" = 0
-
-  times:
-    name: Time each part took
-    needs: [check, browser, image]
-    if: always()
-    runs-on: ubuntu-latest
-    timeout-minutes: 2
-    permissions:
-      actions: read
-    env:
-      GH_TOKEN: ${{ github.token }}
-      RUN: repos/${{ github.repository }}/actions/runs/${{ github.run_id }}
-    steps:
-      - run: |
-          export START=$(gh api "$RUN" --jq .run_started_at)
-          gh api "$RUN/jobs" --jq '
-            def seconds(from; to): (to | fromdate) - (from | fromdate);
-            [.jobs[] | select(.conclusion != "skipped" and .completed_at)] as $jobs
-            | "\($jobs | map(seconds(env.START; .completed_at)) | max) seconds in all\n",
-              "| Part | Began after | Took | Longest steps |",
-              "| --- | --: | --: | --- |",
-              ($jobs | sort_by(.started_at)[]
-                | [.steps[] | select(.completed_at) | { name, took: seconds(.started_at; .completed_at) } | select(.took > 2)] as $steps
-                | "| \(.name) | \(seconds(env.START; .started_at)) s | \(seconds(.started_at; .completed_at)) s | \($steps | map("\(.name): \(.took) s") | join("<br>")) |")
-          ' >> "$GITHUB_STEP_SUMMARY"

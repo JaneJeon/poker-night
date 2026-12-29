@@ -42,7 +42,7 @@ export function measure() {
     .map(e => ({
       kind: 'word',
       e,
-      r: e.matches('button,input') ? e.getBoundingClientRect() : text(e)
+      r: e.matches('button,input,h2') ? e.getBoundingClientRect() : text(e)
     }))
 
   for (const { kind, e, r } of [...things, ...words])

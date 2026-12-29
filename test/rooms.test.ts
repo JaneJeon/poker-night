@@ -1,5 +1,5 @@
-// Rooms, the way they run live: the built server (dist/), several of them at once, on one real Redis. REDIS_URL says which Redis to use;
-// without it a `redis-server` is started here. With neither there is nothing to test, so this fails instead of looking fine.
+// Rooms, the way they run live: several servers at once, on one real Redis. TEST_REDIS_URL says which, and every room in it is deleted.
+// Without it a `redis-server` is started here. With neither there is nothing to test, so this fails instead of looking fine.
 import { spawn, type ChildProcess } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { setTimeout as sleep } from 'node:timers/promises'
@@ -12,7 +12,7 @@ import { Memory, PER_HOUR, ROOMS, type Store } from '../src/store.ts'
 vi.setConfig({ testTimeout: 20000 })
 const FAMILY = 'family-link-for-tests'
 const ROOT = `${import.meta.dirname}/..`
-let url = process.env.REDIS_URL ?? ''
+let url = process.env.TEST_REDIS_URL ?? ''
 let redis: ChildProcess | null = null
 let db: ReturnType<typeof createClient>
 const ask = <T>(command: string, args: string[]) =>
@@ -31,18 +31,23 @@ async function until<T>(
   }
   throw new Error(why)
 }
-async function serve() {
-  const at = port++
+function start(at: number, REDIS_URL: string) {
+  const env = {
+    ...process.env,
+    TABLE_KEY: FAMILY,
+    REDIS_URL,
+    PORT: String(at)
+  }
   const p = spawn('node', [`${ROOT}/src/server.ts`], {
-    env: {
-      ...process.env,
-      TABLE_KEY: FAMILY,
-      REDIS_URL: url,
-      PORT: String(at)
-    },
+    env,
     stdio: ['ignore', 'ignore', 'inherit']
   })
   servers.push(p)
+  return p
+}
+async function serve() {
+  const at = port++
+  const p = start(at, url)
   await until(
     () =>
       fetch(`http://localhost:${at}/health`).then(
@@ -188,7 +193,7 @@ beforeAll(async () => {
   await Promise.race([
     db.connect(),
     sleep(6000).then(() => {
-      throw new Error('no Redis: install redis-server or set REDIS_URL')
+      throw new Error('no Redis: install redis-server or set TEST_REDIS_URL')
     })
   ])
   for (const k of await ask<string[]>('KEYS', ['poker:*']))
@@ -240,6 +245,16 @@ describe('rooms', () => {
       ...Array.from({ length: n }, (_, i) => `full${i}`)
     ])
     expect((await create(a)).status).toBe(201)
+  })
+  test('a server that would forget every room when it stops says that it isn’t well', async () => {
+    const at = port++
+    start(at, '')
+    const health = await until(
+      () => fetch(`http://localhost:${at}/health`).catch(() => null),
+      'the server never came up'
+    )
+    expect(health.status).toBe(500)
+    expect(await health.text()).toBe('REDIS_URL is not set')
   })
   test('another site can’t make one or listen in', async () => {
     expect(
@@ -481,6 +496,32 @@ describe('coming and going', () => {
     expect(
       goes.see.players.find((p: any) => p.id === goes.see.me)
     ).toMatchObject({ chips: 299, on: true })
+  }, 15000)
+  test('a deal pressed before somebody left and ended the hand doesn’t start the next one', async () => {
+    const key = (await create(a)).key!
+    const all = [
+      await sit(a, key, 'Ann'),
+      await sit(b, key, 'Ben'),
+      await sit(a, key, 'Cat')
+    ]
+    await play(all, v => v.hand?.street === 1)
+    const dealer = all.find(p => p.see.me === p.see.dealer)!
+    const [folder, leaver] = all.filter(p => p !== dealer)
+    while (!folder.see.options) {
+      const turn = await until(() => all.find(p => p.see.options))
+      if (turn !== folder)
+        await turn.do({ t: 'act', move: { k: 'check' }, ...turn.at() })
+    }
+    await folder.do({ t: 'act', move: { k: 'fold' }, ...folder.at() })
+    await play(all, v => v.hand.due)
+    const pressed = { t: 'deal', v: dealer.see.v }
+    leaver.say({ t: 'leave' })
+    await until(() => dealer.see.hand.over)
+    expect(await dealer.do(pressed)).toBe('late')
+    expect(dealer.see.hand).toMatchObject({
+      no: 1,
+      over: { win: dealer.see.me }
+    })
   }, 15000)
   test('somebody whose phone is gone can be passed over after a few seconds, but not before', async () => {
     const key = (await create(a)).key!

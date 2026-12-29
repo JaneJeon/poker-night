@@ -608,6 +608,34 @@ const uneven = (t: E.Table, rng: E.Rng) => {
   }
 }
 
+test('change out of the pile never comes out of somebody’s bet while a person can change it', () => {
+  const t = E.newTable()
+  for (const id of ['a', 'b', 'c']) E.sit(t, id, id)
+  E.deal(t, seeded(5), 0, 'a', ['a', 'b', 'c'])
+  for (const s of t.hand!.seats) E.pick(t, s.id, s.down.slice(0, 2))
+  E.nextCard(t)
+  const next = () => t.hand!.seats[t.hand!.turn].id
+  const one = next()
+  E.act(t, one, { k: 'raise', to: 4 })
+  const two = next()
+  E.act(t, two, { k: 'call' })
+  const me = next()
+  expect(t.hand!.pot).toEqual([0, 0, 11]) // three antes and two bets of four
+  expect(() => E.swap(t, me, 1, 'pot')).toThrow() // ten whites lie there, but eight of them are bets
+  expect(E.changer(t, me, 1)!.who).not.toBe('pot')
+  // Nobody has ten whites any more: then the bets help out, and nobody is stuck.
+  const mine = E.player(t, me)
+  for (const id of [one, two]) {
+    const p = E.player(t, id)
+    const whites: E.Chips = [0, 0, Math.max(0, p.has[2] - 9)]
+    p.has = E.plus(p.has, whites, -1)
+    p.chips = E.worth(p.has)
+    mine.has = E.plus(mine.has, whites)
+    mine.chips = E.worth(mine.has)
+  }
+  expect(E.changer(t, me, 1)!.who).toBe('pot')
+})
+
 // A few thousand for every push, in seconds. After a merge it's 20,000 (.github/workflows/ci.yml), and then the rarest things have to
 // have happened as well.
 const HANDS = Number(process.env.RANDOM_HANDS ?? 3000)

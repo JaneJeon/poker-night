@@ -1,5 +1,5 @@
 // Two people in two browsers: a room, its link, a hand while the server is replaced, leaving and coming back. The one test that needs
-// Redis uses REDIS_URL, or starts a redis-server.
+// Redis uses TEST_REDIS_URL, or starts a redis-server.
 import { spawn, type ChildProcess } from 'node:child_process'
 import { once } from 'node:events'
 import {
@@ -174,14 +174,14 @@ test.describe('two people', { tag: '@phone' }, () => {
     const port = 3300 + test.info().parallelIndex
     const redisPort = port + 100
     const home = `http://localhost:${port}`
-    const redis = process.env.REDIS_URL
+    const redis = process.env.TEST_REDIS_URL
       ? null
       : spawn('redis-server', ['--port', String(redisPort), '--save', ''])
     const env = {
       ...process.env,
       TABLE_KEY: 'dev',
       PORT: String(port),
-      REDIS_URL: process.env.REDIS_URL ?? `redis://localhost:${redisPort}`
+      REDIS_URL: process.env.TEST_REDIS_URL ?? `redis://localhost:${redisPort}`
     }
     const serve = async () => {
       const server = spawn('node', ['src/server.ts'], { env })
