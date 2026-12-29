@@ -1,7 +1,7 @@
 # Everything here runs by itself on every push and every pull request, so nobody has to remember to. The host only puts a version
-# of main live once this has passed.
+# of master live once this has passed.
 name: check
-on: { push: { branches: [main] }, pull_request: {} }
+on: { push: { branches: [master] }, pull_request: {} }
 concurrency: { group: "check-${{ github.ref }}", cancel-in-progress: true }
 jobs:
   check:
