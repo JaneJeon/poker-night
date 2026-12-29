@@ -20,7 +20,7 @@ This page names observed breaks in the live app and the status of candidate corr
 
 7. **Long names can leave too little room for another word.** Generated last-round stills show a Korean "Go on without" button extending past the right edge on a phone, and "Away" lying on a card on a laptop. Breaks `word.never-overlaps`. The candidate gives the Skip button room across the bar and keeps the across-seat label clear of the cards. Both faults passed the same generated views in English and Korean on the standalone recovery branch, and their exact exceptions have been removed. Live verification remains open.
 
-8. **A player who folded while choosing can see a blank place.** `src/client.ts` hides the folded label before the first betting round. A generated still shows the player with no chips, no cards and a Deal button while the dealer is away. Breaks `fold.cards-stay-folded` and `back.still-table-tells`.
+8. **A player who folded while choosing can see a blank place.** `src/client.ts` hides the folded label before the first betting round. A generated still shows the player with no chips, no cards and a Deal button while the dealer is away. Breaks `fold.cards-stay-folded` and `back.still-table-tells`. The standalone recovery candidate showed the squared face-down pile and Folded until the next deal, independently of the dealer's permission to deal. The same generated viewer passed on phone and laptop in both languages. Integrated browser and live verification remain open.
 
 ## Not looked at on `master`
 

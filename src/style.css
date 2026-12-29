@@ -79,6 +79,8 @@ h2{font-weight:600}.n{font-size:var(--f);font-weight:500;color:var(--soft)}.purs
 .word{font-size:var(--f);font-weight:600;color:var(--ink);line-height:20px;white-space:nowrap}.word.top1{font-weight:700;color:var(--ink);font-size:calc(var(--f)*1.18)}.cnt.sum1{font-size:var(--f);font-weight:700;line-height:20px;white-space:nowrap}
 
 .rival .hand{position:relative}.rival .cards:empty{width:0}
+/* Folded cards lie squared, with their word beside them, until the next deal. */
+.folded-hand{display:flex;align-items:center;gap:8px}.folded-hand .cards{width:var(--cw)}.folded-cards .back{box-shadow:0 0 0 1px #fdfdfb,1px 2px 0 1px #b5b5b5,2px 4px 2px #0005}
 
 /* not here, or without chips. Whoever folds only loses their cards. */
 .absent :is(.nm,.own){opacity:.42;transition:opacity .4s}.out h2{font-weight:500}

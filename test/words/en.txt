@@ -71,14 +71,14 @@
 11. Round 1 is over
    Mom · 1st · Called · 287 · 3 of spades · Q of diamonds · K of clubs
    Dad · Called · 287 · 4 of hearts · J of hearts · 9 of clubs
-   Sis · Folded · 295
+   Sis · 295 · Folded
    Pot 44
    Raised to 12 · 5 of diamonds · 2 of diamonds · K of hearts · [Look at your card] · [Black 50, ×4] · [Red 10, ×7] · [White 1, ×10] · [White 1, ×7] · 287
 
 12. Round 2, your turn, nobody has bet
    Mom · 287 · 3 of spades · Q of diamonds · K of clubs · J of spades
    Dad · 287 · 4 of hearts · J of hearts · 9 of clubs · 2 of hearts
-   Sis · Folded · 295
+   Sis · 295 · Folded
    Pot 44
    1st · Your turn · Take chips to bet · 5 of diamonds · 2 of diamonds · K of hearts · A of clubs · [Look at your card] · [Black 50, ×4] · [Red 10, ×7] · [White 1, ×10] · [White 1, ×7] · 287
    [Fold] · [Check] · [All in 287]
@@ -86,7 +86,7 @@
 13. Mom has bet 137
    Mom · Bet 137 · 150 · 3 of spades · Q of diamonds · K of clubs · J of spades
    Dad · Called · 150 · 4 of hearts · J of hearts · 9 of clubs · 2 of hearts
-   Sis · Folded · 295
+   Sis · 295 · Folded
    Pot 318
    1st · Your turn · Take chips to raise · 137 · 5 of diamonds · 2 of diamonds · K of hearts · A of clubs · [Look at your card] · [Black 50, ×4] · [Red 10, ×7] · [White 1, ×10] · [White 1, ×7] · 287
    [Fold] · [Call 137] · [All in 287]
@@ -94,14 +94,14 @@
 14. The end, cards compared
    Mom · Pair of threes · 150 · Pair of threes
    Dad · Pair of nines · 150 · Pair of nines
-   Sis · Folded · 295
+   Sis · 295 · Folded
    Aces and twos · [Won 455] · Aces and twos · 2 of spades · 9 of hearts · A of diamonds · [Black 50, ×2] · [Red 10, ×4] · [White 1, ×10] · 150 · [Deal]
    [Next hand]
 
 15. Everyone else folded
    Mom · 299 · Won 4 · 3 of spades · Q of diamonds · K of clubs
-   Dad · Folded · 299
-   Sis · Folded · 299
+   Dad · 299 · Folded
+   Sis · 299 · Folded
    Folded · [Black 50, ×4] · [Red 10, ×8] · [White 1, ×10] · [White 1, ×9] · 299
 
 16. You deal and it’s your turn

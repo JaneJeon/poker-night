@@ -83,8 +83,28 @@ for (const device of ['phone', 'laptop'])
               )
             ).toBeVisible()
             const answers = about(view)
-            if (answers.you === 'folded and deal')
+            if (answers.you === 'folded and deal') {
               await expect(page.locator('.keys [data-do=deal]')).toBeVisible()
+              await expect(page.locator('.keys button')).toHaveCount(1)
+            }
+            if (!view.sealed && view.me && view.hand)
+              for (const seat of view.hand.seats.filter(seat => seat.folded)) {
+                const place = page.locator(
+                  seat.id === view.me ? '.me' : `.rival[data-id="${seat.id}"]`
+                )
+                const pile = place.locator('.folded-hand')
+                await expect(
+                  pile.locator('.back'),
+                  'fold.cards-stay-folded'
+                ).toBeVisible()
+                await expect(
+                  pile.locator('.did'),
+                  'back.still-table-tells'
+                ).toHaveText(lang === 'ko' ? '다이' : 'Folded')
+                await expect(
+                  place.locator('.hand .card:not(.back), .hand button')
+                ).toHaveCount(0)
+              }
             if (moment.situationHand)
               await checkHand(page, moment.situationHand)
             await info.attach('Named combinations', {
