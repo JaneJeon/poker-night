@@ -8,7 +8,7 @@ This page is the model. Three pages hang on it:
 
 ## The one idea
 
-The family has played this at a kitchen table for years. They already know what a chip, a card and a deck will do. Everything on screen makes a promise by how it looks. The app is right when what happens is what they expected, and nobody had to be told anything.
+Whoever has played this at a kitchen table already knows what a chip, a card and a deck will do. Everything on screen makes a promise by how it looks. The app is right when what happens is what they expected, and nobody had to be told anything.
 
 ## The nine rules
 
