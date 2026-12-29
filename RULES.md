@@ -42,7 +42,7 @@ Rows that end in "Not built yet" say what has been decided and the engine does n
 | "Nobody goes all in" in round 1 | Nobody can bet more than the player with the fewest chips could call and still keep one. |
 | "No black" in round 1, when nobody can change a black any more | Then only the reds and whites you have can go in. |
 | Someone has fewer chips than the bet (round 2 and 3) | They put in what they have and are all in. They can win from each person only as much as they put in themselves. The rest is a side pot for the others. |
-| Chips nobody matched | Go straight back to whoever bet them. |
+| Chips nobody matched | Go straight back to whoever bet them as soon as that round of betting is over, from where they stand. They never join the pile. |
 | Everyone is all in, or only one person still has chips | Every card is turned face up. The dealer still deals the cards to come, one round at a time. |
 | The end | After the last bet, everybody's cards turn over at once. The winner has the chips at once. The cards stay to be looked at until the next deal. |
 | Everyone else folded | The one left wins. No cards are shown. |
