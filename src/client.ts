@@ -383,10 +383,11 @@ export function client() {
     return { heap, side }
   }
   // Somebody's chips on their side, what would come on top, and the word for it. A word about chips stands by those chips.
-  // More than three stacks stand closer together, so the place never gets wider.
+  // More stacks than there's room for stand closer together, so the place never gets wider.
   function stake(id: string, real: Mix, rest: Mix) {
+    const room = wide.matches || id === S.me ? 3 : 2.1
     const on = KINDS.map((k, j) => (real[j] + rest[j] ? `<span class="lot" data-k="e${k}">${lot(k, real[j], real[j] + rest[j])}</span>` : '')).join(''), n = real.reduce((n, m, j) => n + Math.ceil((m + rest[j]) / 10), 0)
-    return on ? `<span class="need0 bets" data-k="bets" data-side="${id}" style="--over:${n > 3 ? ((n - 3) / (n - 1)).toFixed(3) : 0}">${on}</span>` : ''
+    return on ? `<span class="need0 bets" data-k="bets" data-side="${id}" style="--over:${n > room ? ((n - room) / (n - 1)).toFixed(3) : 0}">${on}</span>` : ''
   }
   const cost = (n: number) => (n > 0 ? `<b class="cost" data-k="cost">${n}</b>` : '')
   // What somebody has bet this round and what they still owe, as chips, and in words what that is. In a row on a phone your own
@@ -439,6 +440,8 @@ export function client() {
   // Out of chips: where the stacks stood there's room for new ones, as many as everybody starts with, and whoever has some can put
   // them there.
   const EMPTY = () => ([['k', 4], ['r', 8], ['w', 10], ['w', 10]] as const).map(([k, n]) => `<i class="col">${partly(k, 0, n)}</i>`).join('')
+  // Four Korean letters are as wide as eight Latin ones.
+  const short = (name: string) => [...name].reduce((width, letter) => width + (letter > '\u1100' ? 2 : 1), 0) <= 8
   function rival(p: Any) {
     const h = S.hand, s = h?.seats.find((s: Any) => s.id === p.id), over = h?.over, best = over?.best?.[p.id], open = !!s?.down, eyes = h && ui.looks[p.id]?.no === h.no ? ui.looks[p.id].i : []
     const end = best && open ? told([...s.down, ...s.up], p.id) : null
@@ -450,8 +453,10 @@ export function client() {
     const got = wonBy(p.id), has = plus(p.has, got, -1), [on, what] = s && !over && !wide.matches ? bet(s, h, p.chips) : ['', ''], state = did && !end ? `<em class="did">${did}</em>` : ''
     // On a phone what they did or have stands in one place, over the place for their bet.
     const line = wide.matches || !s ? state : over ? said(s, h, p.chips) || state : state || what || aside(s, h, p.chips)
-    return `<article data-k="${p.id}" data-id="${p.id}" class="patch rival ${waiting().includes(p.id) ? 'on' : ''} ${gone ? 'out' : ''} ${!p.on || p.away || broke ? 'absent' : ''}">
-      <div class="who"><div class="id" data-k="id"><span class="nm" data-k="nm"><h2>${esc(nm(p))}</h2><span class="by" data-k="by">${first(s, h) ? starts() : ''}${!wide.matches ? '' : state || (s && !over ? aside(s, h, p.chips) : '')}</span></span>${wide.matches || !line ? '' : `<span class="line" data-k="line">${line}</span>`}</div>${dealing() === p.id ? (deckReady() ? deck.replace('class="deck"', 'class="deck soon"') : deck) : ''}<p class="own" data-k="own"><span class="stock ${heaped(has) ? 'deep' : ''}" data-k="stock" style="${rows(p.chips || !between() ? has : [4, 8, 20], wide.matches ? 5 : 3)}">${p.chips || !between() ? stock(has, lifts(has, lifting(p.id))) : EMPTY()}</span>${worth(has) ? `<i class="cnt n" data-k="n">${worth(has)}</i>` : ''}</p></div>
+    // On a phone the number stands by the name, right above the stacks it counts. On a laptop it stands beside them.
+    const count = worth(has) ? `<b class="cnt n" data-k="n">${worth(has)}</b>` : ''
+    return `<article data-k="${p.id}" data-id="${p.id}" class="patch rival ${short(nm(p)) ? 'short' : ''} ${waiting().includes(p.id) ? 'on' : ''} ${gone ? 'out' : ''} ${!p.on || p.away || broke ? 'absent' : ''}">
+      <div class="who"><div class="id" data-k="id"><span class="nm" data-k="nm"><h2>${esc(nm(p))}</h2>${wide.matches ? '' : count}<span class="by" data-k="by">${first(s, h) ? starts() : ''}${!wide.matches ? '' : state || (s && !over ? aside(s, h, p.chips) : '')}</span></span>${wide.matches || !line ? '' : `<span class="line" data-k="line">${line}</span>`}</div>${dealing() === p.id ? (deckReady() ? deck.replace('class="deck"', 'class="deck soon"') : deck) : ''}<p class="own" data-k="own"><span class="stock ${heaped(has) ? 'deep' : ''}" data-k="stock" style="${rows(p.chips || !between() ? has : [4, 8, 20], wide.matches ? 5 : 4)}">${p.chips || !between() ? stock(has, lifts(has, lifting(p.id))) : EMPTY()}</span>${wide.matches ? count : ''}</p></div>
       <div class="lane"><div class="put" data-k="put">${!s ? '' : over ? (wide.matches ? said(s, h, p.chips) : '') + won(p.id) : on}</div></div>
       <div class="hand"><ul class="cards ${open ? 'open' : ''} ${end ? 'told' : ''}"${best && open ? ` aria-label="${esc(T.hand(best))}"` : ''} style="--us:${s ? Math.max(0, s.up.length + (open ? s.down.length : 0) - 1) : 0};--bs:${s && !open ? s.hidden - (s.up.length ? 0 : 1) : 0}">${cards}</ul></div></article>`
   }
@@ -484,18 +489,18 @@ export function client() {
     return Array.from({ length: n - 1 }, (_, i) => S.players[(from + 1 + i) % n] ?? null)
   }
   // A free place: the chips that will stand there are missing.
-  const free = (i: number) => `<article data-k="free${i}" class="patch rival free" aria-hidden="true"><div class="who"><div class="id"></div><p class="own"><span class="stock" style="${rows([4, 8, 20], wide.matches ? 5 : 3)}">${EMPTY()}</span></p></div><div class="lane"></div><div class="hand"></div></article>`
+  const free = (i: number) => `<article data-k="free${i}" class="patch rival free" aria-hidden="true"><div class="who"><div class="id"></div><p class="own"><span class="stock" style="${rows([4, 8, 20], wide.matches ? 5 : 4)}">${EMPTY()}</span></p></div><div class="lane"></div><div class="hand"></div></article>`
   const round0 = (l: Any[]) => `<div class="rivals" data-k="rivals">${l.map((p, i) => (p ? rival(p) : free(i))).join('')}</div>`
   // The middle: the pile. After a hand it goes to whoever won.
   const pile = (): Mix => (between() ? NONE : S.hand.pot)
-  function middle(status: string) {
+  function middle(status: string, you = '') {
     const h = S.hand, pot = pile(), live = !!worth(pot)
     const at = S.players.findIndex((p: Any) => p.id === S.me), n = S.players.length, side = sides(h), low = side.heap
     // Your side is the near one. The others' are where they sit.
     const around = !wide.matches || !h?.street ? '' : S.players.map((_: Any, i: number) => { const p = S.players[(Math.max(0, at) + i) % n], s = h.seats.find((s: Any) => s.id === p.id); return `<div class="side ${i ? [['t'], ['l', 'r'], ['l', 't', 'r']][n - 2]?.[i - 1] ?? 't' : 'b'}" data-k="side${p.id}">${s && !(h.over && !h.over.still) ? staked(s, h, p.chips) : ''}</div>` }).join('')
     // The number is what lies in the heap: the bets of this round are with their owners until the next card.
     const sum = worth(low)
-    return `<section data-k="pot" class="patch pot ${live ? '' : 'idle'}">${!live && !dealing() ? deck : ''}${around}<div class="heap" data-k="heap" style="--hw:${live ? spread(low) : 0}em">${live ? heap(low) : ''}</div>
+    return `<section data-k="pot" class="patch pot ${live ? '' : 'idle'}">${!live && !dealing() ? deck : ''}${around}${you}<div class="heap" data-k="heap" style="--hw:${live ? spread(low) : 0}em">${live ? heap(low) : ''}</div>
       <div class="words"><p class="status" role="status">${status || (live ? `<b class="sum" aria-label="${T.pot} ${worth(pot)}"><span>${sum}</span></b>` : '')}</p>${wide.matches ? round() : ''}<p class="small">${esc(ui.note)}</p></div></section>`
   }
   // Short of the right chips? Then one has to be changed first, and the button says what for what. It's with whoever really has them.
@@ -597,12 +602,17 @@ export function client() {
     const mine0 = !s || picking || !h.street ? '' : over && end ? said(s, h, me.chips) : s.folded ? `<em class="did">${T.did.fold}</em>` : over ? '' : aside(s, h, me.chips)
     // On your side of the pile: what you've bet, and at the end what you won. What you're laying out is beside it and nearer to you.
     const [on1, what1] = s && !over && h.street && !wide.matches ? bet(s, h, me.chips) : ['', ''], res = !s ? '' : over ? `<div class="put" data-k="put">${won(S.me)}</div>` : wide.matches ? '' : `<div class="side b" data-k="side${S.me}">${on1}${what1}</div>`
-    return `<main class="cloth n${around.length} ${dead ? 'dead' : ''} ${choosing ? 'choosing' : over ? 'done' : ''}">${strip()}${rivals}${middle(status)}
+    // On a laptop everything about you in words stands over your cards. On a phone what you're asked to do stands beside the pile,
+    // whether you start stands with your number, and only what your hand is stands over your cards.
+    const lead = first(s, h) ? starts() : '', small = hint ? `<small>${hint}</small>` : ''
+    const line = wide.matches ? lead + (say ? `<b>${say}</b>` : mine0) : say ? `<b>${say}</b>` : ''
+    const words = `<p class="say ${calling ? '' : 'calm'}" data-k="say">${line ? `<span class="by">${line}</span>` : ''}${small}</p>`
+    return `<main class="cloth n${around.length} ${dead ? 'dead' : ''} ${choosing ? 'choosing' : over ? 'done' : ''}">${strip()}${rivals}${middle(status, wide.matches ? '' : words)}
       <section data-k="me" class="patch me">
-        <div class="lane" data-k="lane"><p class="say ${calling ? '' : 'calm'}" data-k="say">${say || mine0 || first(s, h) ? `<span class="by">${first(s, h) ? starts() : ''}${say ? `<b>${say}</b>` : mine0}</span>` : ''}${hint ? `<small>${hint}</small>` : ''}</p>
+        <div class="lane" data-k="lane">${wide.matches ? words : `<p class="mine" data-k="mine">${mine0}</p>`}
           <div class="spot" data-k="spot">${res}${need ? `<div class="need0 fore" data-k="need" data-do="${gap || 'wait'}">${need}</div>` : ''}</div></div>
         <div class="hand" data-k="hand">${old || (choosing ? `<ul class="cards fan" data-k="fan">${s.down.map((c: number, i: number, l: Any) => (ui.sel.includes(c) ? `<li class="hole" data-k="h${i}" style="--f:${i - (l.length - 1) / 2}"></li>` : inHand(c, i - (l.length - 1) / 2, leaves(S.me, true)(i, 3)))).join('')}</ul>` : '') + (open ? `<ul class="cards ${kept.length || choosing ? 'pub' : 'all'} ${end ? 'told' : ''}" data-k="pub"${best ? ` aria-label="${esc(T.hand(best))}"` : ''}>${open}</ul>` : '') + (kept.length ? `<div class="kept" data-k="kept"><ul class="cards sec ${kept.length < 3 ? 'two' : ''} ${faced ? 'faced' : ''} ${end ? 'told' : ''}" data-k="sec">${kept.join('')}</ul>${faced ? '' : `<button class="touch" data-k="touch" data-do="peek" aria-pressed="${!!ui.up}" aria-label="${ui.up ? down.map((c: number) => T.card(R[c >> 2], T.suitName[c & 3])).join(', ') : T.peek}"></button>`}</div>` : '')}</div>
-        <div class="purse" data-k="purse"><div class="stock" data-k="stock" style="${shape(me.chips || !between() ? has1 : [4, 8, 20], most)}">${me.chips || !between() ? stock(has1, ui.lift, true, NONE, HIGH10, gone1) : EMPTY()}</div>${worth(stays) ? `<i class="cnt n" data-k="n">${worth(stays)}</i>` : !me.chips && between() ? `<i class="cnt" data-k="n0">${T.broke}</i>` : ''}</div>
+        <div class="purse" data-k="purse"><div class="stock" data-k="stock" style="${shape(me.chips || !between() ? has1 : [4, 8, 20], most)}">${me.chips || !between() ? stock(has1, ui.lift, true, NONE, HIGH10, gone1) : EMPTY()}</div>${worth(stays) ? `<i class="cnt n" data-k="n">${worth(stays)}</i>` : !me.chips && between() ? `<i class="cnt" data-k="n0">${T.broke}</i>` : ''}${wide.matches ? '' : lead}</div>
         ${dealing() === S.me ? (S.deal && deckReady() ? deck.replace('<i class="deck"', `<button class="deck soon" data-do="deal" aria-label="${T.deal}"`).replace(/<\/i>$/, '</button>') : deck) : ''}</section>
       <nav data-k="bar" class="bar"><div class="keys" data-k="keys">${keys}</div></nav></main>`
   }
@@ -788,7 +798,7 @@ export function client() {
     // Drawn anew while one is still on its way: the drawing goes on waiting for it.
     for (const s of now) { const f = flying.get(s.id!); if (f && f.to !== s.e) away(f, s.e) }
     // A number counts the chips it lies next to, so it changes when they arrive and not before.
-    const nums: [string, Any][] = [...S.players.map((p: Any) => ['s:' + p.id, root.querySelector(p.id === S.me ? '.purse .n' : `.rival[data-id="${p.id}"] .own .n`)]), ['heap', root.querySelector('.sum span')]] as Any
+    const nums: [string, Any][] = [...S.players.map((p: Any) => ['s:' + p.id, root.querySelector(p.id === S.me ? '.purse .n' : `.rival[data-id="${p.id}"] .n`)]), ['heap', root.querySelector('.sum span')]] as Any
     for (const [g, e] of nums) {
       const v = e ? +e.textContent : 0, old = shown.get(g), at = due.get(g)
       shown.set(g, v)
@@ -1454,7 +1464,7 @@ export function client() {
     g.home = y > own.top - (g.mouse ? 6 : 20) && x > own.left - 20
     let tip: Offer | null = null // under the fingertip: that counts when the chips themselves aren't over anything that takes them
     for (const o of g.offers as Offer[]) {
-      const el = placeOf(o.at), boxes = (o.at === 'pot' ? (wide.matches ? [...root.querySelectorAll('.pot .heap,.pot .side.b,.pot .words')] : [el]) : o.at === 'fore' ? [...root.querySelectorAll('.me .lane,.me .hand')] : [...(el?.querySelectorAll('.who,.cards,.lane') ?? [])]).filter(Boolean).map((e: Any) => e.getBoundingClientRect()), pad = o.at === 'pot' ? (wide.matches ? 14 : 2) : 10, over = (y: number) => !g.home && boxes.some((r: Any) => x > r.left - pad && x < r.right + pad && y > r.top - pad && y < r.bottom + pad)
+      const el = placeOf(o.at), boxes = (o.at === 'pot' ? (wide.matches ? [...root.querySelectorAll('.pot .heap,.pot .side.b,.pot .words')] : [el]) : o.at === 'fore' ? [...root.querySelectorAll('.me .lane,.me .hand')] : [...(el?.querySelectorAll('.id,.own,.cards,.lane') ?? [])]).filter(Boolean).map((e: Any) => e.getBoundingClientRect()), pad = o.at === 'pot' ? (wide.matches ? 14 : 2) : 10, over = (y: number) => !g.home && boxes.some((r: Any) => x > r.left - pad && x < r.right + pad && y > r.top - pad && y < r.bottom + pad)
       if (over(y)) { if (o.ok) { if (!g.to || g.to === tip) g.to = o } else g.not ??= o } else if (!g.mouse && o.ok && !g.to && over(e.clientY)) g.to = tip = o
     }
     if (g.to === tip && g.not?.at === 'pot') g.to = null // the pile has said why not, so that's the answer

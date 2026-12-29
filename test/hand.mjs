@@ -40,7 +40,8 @@ export async function pickEveryTwo(page) {
     }
   }
   const pick = async card => {
-    await page.locator(`.me [data-do=mark][data-arg="${card}"]`).click()
+    // The next card may lie over most of it, but never over its near corner.
+    await page.locator(`.me [data-do=mark][data-arg="${card}"]`).click({ position: { x: 14, y: 30 } })
     // A mouse that stays lifts the card it's on.
     await page.mouse.move(0, 0)
   }
