@@ -182,7 +182,7 @@ The link of a sealed room shows how it ended: the paper, as it was sealed. From 
 - **Turn.** The table waiting for one person to bet. The lit name. For you: the lit line and the buttons. Dealing is not a turn: the deck is loose and the button says "Deal". Choosing two is not a turn: two outlines wait.
 - **First.** A small flat label by the name of who starts the betting, with a plain edge. From the card landing until the next deal.
 - **Round.** The cards show it: three open, four open, a third hidden card. The word for it ("Round 1", "Last round") is something the dealer would say. It is about the table and labels no one thing on it, so it stands in the strip. No counter, no squares.
-- **What it costs you.** The outline of the very chips "Call" would pay, colour by colour, on your bet spot.
+- **What it costs you.** An outline shows the chips still needed for a call, colour by colour. Chips you lay out already count toward that amount, even if you choose other denominations. The outline changes to match the chips the call would take from your stacks, and is gone when enough lies there. If the remaining amount cannot be counted out, no outline promises chips you cannot pay. The exchange is offered where possible.
 - **Exchange.** One act, two halves, both shown before and while it happens, on a real stack or the heap. The word is "Exchange", with whom.
 - **Winner.** Where the pile went. First the counting cards of every shown hand are lifted and the rest shaded. Then the pile goes.
 - **Out of chips.** No stacks. An outline of a stack stands where they stood.

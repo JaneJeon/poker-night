@@ -11,6 +11,7 @@ import {
 } from '../things/said.ts'
 import { cardsIn, chipsIn, count } from '../things/thing.ts'
 import { bet } from '../things/offers.ts'
+import { callRemainder } from '../things/call.ts'
 
 export interface Button {
   is:
@@ -89,8 +90,7 @@ function main(s: Now): Button | null {
 /** Too little lies there for a call, so the button brings what's missing. */
 function restOfCall(table: Said, laid: Chips): Button | null {
   const { call } = table.options!
-  const left = plus(personOf(table, table.me!)!.has, laid, -1)
-  const rest = exact(left, call - worth(laid), table.hand!.street > 1)
+  const rest = callRemainder(table, laid, call)
   if (!rest) return null
   const says = act(table, { k: 'call', c: plus(laid, rest) })
   return { is: 'call', n: call, says, side: 'middle' }

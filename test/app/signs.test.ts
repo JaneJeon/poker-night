@@ -213,7 +213,10 @@ describe('outlines the table waits for', () => {
     for (const t of betting) {
       const owing = t.hand!.seats.filter(seat => {
         const has = t.players.find(p => p.id === seat.id)!.chips
-        return !seat.folded && seat.bet < t.hand!.high && has > 0
+        const owes = !seat.folded && seat.bet < t.hand!.high && has > 0
+        // A personal outline promises the exact payment. A call needing change is represented by the action instead.
+        const exact = seat.id !== t.me || (!!t.pay?.c && !worth(t.pay.back))
+        return owes && exact
       })
       expect(owed(t).map(o => o.place)).toEqual(owing.map(s => `bet:${s.id}`))
     }
@@ -233,9 +236,11 @@ describe('outlines the table waits for', () => {
     const mine = betting.filter(t => t.options && t.options.call > 0)
     expect(mine.length).toBeGreaterThan(50)
     for (const t of mine) {
-      const outline = owed(t).find(o => o.place === `bet:${t.me}`)!
-      expect(worth(outline.chips)).toBe(t.options!.call)
-      if (t.pay?.c && !worth(t.pay.back)) expect(outline.chips).toEqual(t.pay.c)
+      const outline = owed(t).find(o => o.place === `bet:${t.me}`)
+      if (t.pay?.c && !worth(t.pay.back)) {
+        expect(outline?.chips).toEqual(t.pay.c)
+        expect(worth(outline!.chips)).toBe(t.options!.call)
+      } else expect(outline).toBeUndefined()
     }
   })
   it('sign.outline-only-awaited: nobody owes anything while two are chosen, the deck is awaited, or the hand is over', () => {

@@ -227,14 +227,14 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 | `other.word-is-what-was-said` | The word on a bet is the one the person pressed: "Raise to 12" becomes "Raised to 12". | both | |
 | `other.checked-by-name` | "Checked" stands by the name, and goes with the next bet or card. | both | |
 | `other.you-have-no-bet-buttons` | You have no betting buttons, and your chips can still be taken up for an exchange. | both | D |
-| `owe.outline-for-everyone` | After a bet or raise, everyone who still has to answer shows the outline of what they owe on their own bet spot. | both | |
+| `owe.outline-for-everyone` | After a bet or raise, each other person who still has to answer shows the outline of what they owe. Your own outline is based on what you still need to lay out. | both | |
 
 ## Owing
 
 | Name | Expectation | With | |
 |---|---|---|---|
 | `owe.outline-on-bet-spot` | The outline of what you owe stands on your bet spot, on top of what you already put in this round. | both | |
-| `owe.outline-is-exact` | The outline shows the very chips "Call" would pay, colour by colour, and its number is the number on the Call button. | both | D |
+| `owe.outline-is-exact` | Your outline shows the chips "Call" would still take from your stacks, given what you have already laid out. It shows nothing more once the call is funded, or when the remainder cannot be counted out. | both | D |
 | `owe.call-one-press` | "Call 4" with nothing laid out takes exactly those chips from your stacks to your bet spot. | both | |
 | `owe.short-of-a-colour` | If your chips cannot make the amount, the main button offers the exchange that makes it possible and says what for what and with whom. | both | |
 | `owe.too-big-chip-is-two-acts` | Paying with a chip that is too big shows as an exchange first and then the call, in that order. | both | D |

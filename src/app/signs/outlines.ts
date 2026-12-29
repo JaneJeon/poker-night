@@ -1,6 +1,7 @@
 // The outline: this thing is not here, and this is its place. Either the table is waiting for it there, or it could land there.
 // These are the ones the table waits for. Where carried things could land is the hand's business.
 import { exact, worth, type Chips } from '../../engine.ts'
+import { callRemainder } from '../things/call.ts'
 import { youChoose } from './lit.ts'
 import type { Theirs } from '../things/place.ts'
 import type { Said } from '../things/said.ts'
@@ -28,20 +29,21 @@ function owed(said: Said, things: Things): Outline[] {
     if (seat.folded || !person) return []
     const n = Math.min(hand.high - seat.bet, person.chips)
     if (n <= 0) return []
-    const all = owedChips(said, seat.id, person.has, n)
-    const chips = seat.id === said.me ? without(all, laid) : all
-    return [{ of: 'chips', place: `bet:${seat.id}`, chips }]
+    const mine = seat.id === said.me
+    const chips = mine
+      ? callRemainder(said, laid, n)
+      : owedChips(person.has, n, hand.street > 1)
+    return chips && worth(chips)
+      ? [{ of: 'chips', place: `bet:${seat.id}`, chips }]
+      : []
   })
 }
-const without = (chips: Chips, there: Chips) =>
-  chips.map((n, i) => Math.max(0, n - there[i])) as Chips
-/** The very chips "Call" would pay. For you the table says which. For the others it's what their stacks can make. Whoever can't
- * make it without change shows the amount in the fewest chips: those are what will stand there once the change is back. */
-function owedChips(said: Said, who: string, has: Chips, n: number): Chips {
-  const pay = who === said.me ? said.pay : null
-  const mine = pay?.c && worth(pay.back) === 0 ? pay.c : null
-  const fewest: Chips = [Math.floor(n / 50), Math.floor((n % 50) / 10), n % 10]
-  return mine ?? exact(has, n) ?? fewest
+/** For the other seats we can show what their stacks might pay. These are their obligations, as seen before they choose any chips. */
+function owedChips(has: Chips, n: number, black: boolean): Chips {
+  const fewest: Chips = black
+    ? [Math.floor(n / 50), Math.floor((n % 50) / 10), n % 10]
+    : [0, Math.floor(n / 10), n % 10]
+  return exact(has, n, black) ?? fewest
 }
 
 function spots(said: Said, things: Things): Outline[] {
