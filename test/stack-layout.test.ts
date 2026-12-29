@@ -55,7 +55,11 @@ describe('stack.remade-only-at-deal', () => {
   test('a chosen source is persisted, another seat pays from its last stack, and the same request counts only once', () => {
     const room = atBet()
     const { t } = room
-    const source = sourceFor(E.columnsOf(t, 'Ann'), { w0: 8 })
+    const source = sourceFor(
+      E.columnsOf(t, 'Ann'),
+      { w0: 8 },
+      room.stackGeneration
+    )
     const m = request(room, { k: 'raise', to: 8, c: [0, 0, 8], source })
     expect(room.take('Ann', m)).toBe(true)
     expect(E.columnsOf(t, 'Ann')[2]).toEqual([2, 9])
@@ -92,7 +96,11 @@ describe('stack.remade-only-at-deal', () => {
   test('another player can exchange chips from a tentatively held stack; the stale source is refused even if enough remain', () => {
     const room = atBet()
     const { t } = room
-    const source = sourceFor(E.columnsOf(t, 'Ann'), { w0: 8 })
+    const source = sourceFor(
+      E.columnsOf(t, 'Ann'),
+      { w0: 8 },
+      room.stackGeneration
+    )
     expect(
       room.glance('Ann', { t: 'hold', x: [0, 0, 8], source })
     ).toMatchObject({ held: { source: { w0: 8 } } })
@@ -131,6 +139,52 @@ describe('stack.remade-only-at-deal', () => {
     expect(
       restored.view('Ben').players.find(player => player.id === 'Ann')
         ?.columnReset
+    ).toEqual([])
+  })
+
+  test('a legacy serialization breaks the generation even when totals changed back, and stale sources cannot act', () => {
+    const room = atBet()
+    const { t } = room
+    const source = sourceFor(
+      E.columnsOf(t, 'Ann'),
+      { w0: 8 },
+      room.stackGeneration
+    )
+    room.take('Ann', request(room, { k: 'raise', to: 8, c: [0, 0, 8], source }))
+    expect(E.columnsOf(t, 'Ann')[2]).toEqual([2, 9])
+    // An older writer preserves unknown player fields but does not write the external generation.
+    const old = JSON.parse(room.text()) as { stackGeneration?: number }
+    delete old.stackGeneration
+    const restored = new Room({ v: 12, text: JSON.stringify(old), heard: {} })
+    expect(restored.stackGeneration).toBe(12)
+    expect(E.player(restored.t, 'Ann').has).toEqual(E.player(t, 'Ann').has)
+    expect(E.columnsOf(restored.t, 'Ann')[2]).toEqual([10, 1])
+    // The actual red slot is unchanged. Its old generation must still be refused.
+    const oldRed = sourceFor(
+      E.columnsOf(t, 'Ann'),
+      { r0: 1 },
+      room.stackGeneration
+    )
+    const before = restored.text()
+    const swap = { t: 'swap', k: 1, with: 'Ben', i: 'old', source: oldRed }
+    expect(() => restored.take('Ann', swap)).toThrow('late')
+    expect(restored.text()).toBe(before)
+    expect(
+      restored.take('Ann', {
+        ...swap,
+        i: 'new',
+        source: sourceFor(
+          E.columnsOf(restored.t, 'Ann'),
+          { r0: 1 },
+          restored.stackGeneration
+        )
+      })
+    ).toBe(true)
+    const later = new Room({ v: 13, text: restored.text(), heard: {} })
+    expect(later.stackGeneration).toBe(12)
+    expect(later.view('Ben')).toMatchObject({ stackGeneration: 12 })
+    expect(
+      later.view('Ben').players.find(p => p.id === 'Ann')?.columnReset
     ).toEqual([])
   })
 

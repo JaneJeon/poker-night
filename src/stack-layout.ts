@@ -8,6 +8,7 @@ export type StackTake = Record<string, number>
 export interface StackSource {
   take: StackTake
   from: StackTake
+  generation?: number
 }
 
 export function packed(has: Chips): StackLayout {
@@ -101,12 +102,17 @@ const selection = (input: unknown): input is StackTake =>
       n <= STACK_HEIGHT
   )
 
-export function sourceFor(layout: StackLayout, take: StackTake): StackSource {
+export function sourceFor(
+  layout: StackLayout,
+  take: StackTake,
+  generation?: number
+): StackSource {
   return {
     take,
     from: Object.fromEntries(
       Object.keys(take).map(key => [key, countAt(layout, key)])
-    )
+    ),
+    ...(generation === undefined ? {} : { generation })
   }
 }
 

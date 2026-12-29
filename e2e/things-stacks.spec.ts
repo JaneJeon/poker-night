@@ -2,6 +2,7 @@ import { expect, test, type Page, type WebSocketRoute } from '@playwright/test'
 import * as E from '../src/engine.ts'
 import { Room, type Message } from '../src/room.ts'
 import { middle } from './hand.ts'
+import { sourceFor } from '../src/stack-layout.ts'
 
 const WHO = ['Ann', 'Ben', 'Cam', 'Dan']
 function roomAtBet(call: boolean) {
@@ -221,6 +222,174 @@ for (const action of ['raise', 'call', 'exchange'])
       }
     }
   )
+test(
+  'a different stack generation is recovered without inventing a chip journey',
+  { tag: ['@laptop', '@firefox'] },
+  async ({ page }) => {
+    const room = roomAtBet(false)
+    E.act(room.t, 'Ann', {
+      k: 'raise',
+      to: 8,
+      c: [0, 0, 8],
+      source: sourceFor(E.columnsOf(room.t, 'Ann'), { w0: 8 })
+    })
+    const capable = room.view('Ben')
+    // A legacy server still spreads unknown player fields but does not advertise the contract.
+    const {
+      stackSources: _capability,
+      stackGeneration: _generation,
+      ...legacy
+    } = capable as typeof capable & {
+      stackSources?: boolean
+      stackGeneration?: number
+    }
+    let socket: WebSocketRoute | undefined
+    await page.routeWebSocket(/\/ws\//, ws => {
+      socket = ws
+      ws.onMessage(raw => {
+        if (String(raw).includes('"hi"')) ws.send('{"hi":1}')
+      })
+      ws.send(JSON.stringify(capable))
+    })
+    await page.goto('/t/dev?lang=en')
+    const layout = async () =>
+      Object.values(await slots(page, false)).map(ids => ids.length)
+    await expect.poll(layout).toEqual([2, 9])
+    await page.evaluate(() => {
+      window.stackFlights = []
+      new MutationObserver(records => {
+        for (const record of records)
+          for (const e of record.addedNodes)
+            if (e instanceof Element && e.matches('[data-fly]'))
+              window.stackFlights.push(e.getAttribute('data-fly')!)
+      }).observe(document.getElementById('air')!, { childList: true })
+    })
+    for (const [view, counts] of [
+      [legacy, [10, 1]],
+      [capable, [2, 9]]
+    ] as const) {
+      socket!.send(JSON.stringify(view))
+      await expect.poll(layout).toEqual(counts)
+      await expect(page.locator('[data-fly]')).toHaveCount(0)
+    }
+    // The observer missed the first reset. The repaired snapshot has no columnReset left.
+    const old = JSON.parse(room.text()) as { stackGeneration?: number }
+    delete old.stackGeneration
+    const reopened = new Room({
+      v: 18,
+      text: JSON.stringify(old),
+      heard: room.heard
+    })
+    const later = new Room({ v: 19, text: reopened.text(), heard: room.heard })
+    socket!.send(JSON.stringify(later.view('Ben')))
+    await expect.poll(layout).toEqual([10, 1])
+    await expect(page.locator('[data-fly]')).toHaveCount(0)
+    expect(await page.evaluate(() => window.stackFlights)).toEqual([])
+  }
+)
+
+test(
+  'a hand left holding chips during a generation change cannot say the old bet',
+  { tag: ['@laptop', '@firefox'] },
+  async ({ page }) => {
+    const room = roomAtBet(false)
+    let socket: WebSocketRoute | undefined
+    const said: Message[] = []
+    await page.routeWebSocket(/\/ws\//, ws => {
+      socket = ws
+      ws.onMessage(raw => {
+        const m = JSON.parse(String(raw)) as Message
+        if (m.t === 'hi') ws.send('{"hi":1}')
+        else said.push(m)
+      })
+      ws.send(JSON.stringify(room.view('Ann')))
+    })
+    await page.goto('/t/dev?lang=en')
+    await expect(page.locator('.me .purse')).toBeVisible()
+    await page.waitForTimeout(450)
+    const from = await middle(page.locator('.me .slot[data-col=w0]'))
+    const pot = await middle(page.locator('.pot .heap'))
+    await page.mouse.move(from.x, from.y)
+    await page.waitForTimeout(80)
+    await page.mouse.down()
+    await page.mouse.move(pot.x, pot.y, { steps: 8 })
+    await expect(page.locator('.hold g.c[data-id]')).not.toHaveCount(0)
+    const old = JSON.parse(room.text()) as { stackGeneration?: number }
+    delete old.stackGeneration
+    const reopened = new Room({
+      v: 18,
+      text: JSON.stringify(old),
+      heard: room.heard
+    })
+    socket!.send(JSON.stringify(reopened.view('Ann')))
+    await expect(page.locator('.hold')).toHaveCount(0)
+    await expect(page.locator('[data-fly]')).toHaveCount(0)
+    await page.mouse.up()
+    await page.waitForTimeout(100)
+    expect(said.filter(m => m.t === 'act')).toEqual([])
+    await expect
+      .poll(async () =>
+        Object.values(await slots(page, true)).map(ids => ids.length)
+      )
+      .toEqual([10, 9])
+  }
+)
+
+test(
+  'switching generation settles a flight already in the air',
+  { tag: ['@laptop', '@firefox'] },
+  async ({ page }) => {
+    const room = roomAtBet(false)
+    let socket: WebSocketRoute | undefined
+    await page.addInitScript(() => {
+      // Hold only a real chip flight unfinished so the reset must settle it.
+      // eslint-disable-next-line @typescript-eslint/unbound-method
+      const animate = Element.prototype.animate
+      Element.prototype.animate = function (frames, options) {
+        const a = animate.call(this, frames, options)
+        if (this.matches('[data-fly]')) a.pause()
+        return a
+      }
+    })
+    await page.routeWebSocket(/\/ws\//, ws => {
+      socket = ws
+      ws.onMessage(raw => {
+        if (String(raw).includes('"hi"')) ws.send('{"hi":1}')
+      })
+      ws.send(JSON.stringify(room.view('Ann')))
+    })
+    await page.goto('/t/dev?lang=en')
+    await expect(page.locator('.me .purse')).toBeVisible()
+    await page.waitForTimeout(450)
+    await drag(
+      page,
+      await middle(page.locator('.me .slot[data-col=w0]')),
+      await middle(page.locator('.me .hand'))
+    )
+    await expect(page.locator('[data-fly]')).toHaveCount(8)
+    const old = JSON.parse(room.text()) as { stackGeneration?: number }
+    delete old.stackGeneration
+    const recovered = new Room({
+      v: 18,
+      text: JSON.stringify(old),
+      heard: room.heard
+    })
+    socket!.send(JSON.stringify(recovered.view('Ann')))
+    await expect(page.locator('[data-fly]')).toHaveCount(0)
+    await expect(page.locator('.me .fore g.c[data-id]')).toHaveCount(0)
+    await expect(
+      page.locator('.me .slot[data-col=w0] g.c[data-id]')
+    ).toHaveCount(10)
+    expect(
+      await page
+        .locator('.me .slot[data-col=w0] g.c[data-id]')
+        .evaluateAll(es =>
+          es.every(e => Number(getComputedStyle(e).opacity) > 0)
+        )
+    ).toBe(true)
+  }
+)
+
 declare global {
   interface Window {
     stackFlights: string[]
