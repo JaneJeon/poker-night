@@ -5,8 +5,8 @@
   "scripts": {
     "test": "bun test",
     "build": "bun build.ts",
-    "drag": "bun test/part.ts /tmp/part.html && for b in firefox webkit; do B=$b URL=file:///tmp/part.html N=20 node test/drag.mjs; done",
-    "play": "node test/play.mjs",
+    "drag": "bun dev/part.ts /tmp/part.html && for b in firefox webkit; do B=$b URL=file:///tmp/part.html N=20 node e2e/drag.spec.ts; done",
+    "play": "node e2e/play.spec.ts",
     "dev": "bun build.ts && TABLE_KEY=dev PORT=3000 bun dist/index.tsx"
   },
   "devDependencies": {

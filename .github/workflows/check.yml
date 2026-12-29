@@ -18,12 +18,12 @@ jobs:
       - run: bun build.ts
       - run: bunx playwright install --with-deps webkit firefox
       - name: Nothing is cut off and nothing lies on top of something else, in any moment on any screen
-        run: bun test/moments.ts > moments.json && node test/fit.mjs dist/page.html moments.json
+        run: bun e2e/moments.ts > moments.json && node e2e/fit.spec.ts dist/page.html moments.json
       - name: Whole hands, in the browser every iPhone has and in Firefox
         run: |
           TABLE_KEY=dev DATA_DIR=$RUNNER_TEMP/data PORT=3000 bun dist/index.tsx & sleep 2
-          for b in webkit firefox; do B=$b HANDS=2 node test/play.mjs; done
+          for b in webkit firefox; do B=$b HANDS=2 node e2e/play.spec.ts; done
       - name: Chips dragged every which way
         run: |
-          bun test/part.ts part.html
-          for b in webkit firefox; do B=$b URL=file://$PWD/part.html N=12 node test/drag.mjs; done
+          bun dev/part.ts part.html
+          for b in webkit firefox; do B=$b URL=file://$PWD/part.html N=12 node e2e/drag.spec.ts; done
