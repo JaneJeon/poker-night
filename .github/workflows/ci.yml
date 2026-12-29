@@ -124,7 +124,7 @@ jobs:
             minutes: 4
           - name: Hands, drags, and rooms
             tests: things drag play together
-            minutes: 4
+            minutes: 6 # Let the whole hands finish and their reports upload.
           - name: React gestures and winnings
             tests: react-gestures react-winnings
             minutes: 4
