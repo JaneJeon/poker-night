@@ -105,6 +105,8 @@ jobs:
         run: |
           TABLE_KEY=dev PORT=3000 bun dist/index.tsx & sleep 2
           HANDS=2 node test/play.mjs
+      - name: Chips are drawn in one place while you carry some or while they fly
+        run: bun test/moments.ts > moments.json && node test/carry.mjs dist/page.html moments.json
   together:
     needs: lookup
     if: ${{ !needs.lookup.outputs.passed && !github.event.pull_request.draft }}
