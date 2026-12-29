@@ -167,7 +167,7 @@ export function cardSpot(l: Layout, card: LyingCard, around: Around): Spot {
     const loose = around.looseDeck === card.spot
     const thickness = card.spot * g.size * 0.004
     return {
-      x: g.x + (loose ? -g.size * 0.12 : 0) + (carried?.x ?? 0),
+      x: g.x + (loose ? (g.looseX ?? -g.size * 0.12) : 0) + (carried?.x ?? 0),
       y: g.y - thickness - (loose ? g.size * 0.1 : 0) + (carried?.y ?? 0),
       width: g.size,
       height: g.size * CARD_HEIGHT,

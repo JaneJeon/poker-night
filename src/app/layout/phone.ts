@@ -24,7 +24,12 @@ export function phone({ width, height }: Screen, people: string[]): Layout {
   const rowsEnd = rowsStart + others.length * rowHeight
   const usualRowsEnd = STRIP * s + others.length * rowHeight
   const heapY = Math.max(rowsEnd + 12 * s, (usualRowsEnd + fromBottom(345)) / 2)
-  const heap = { is: 'heap' as const, size: 27 * s, x: width / 2, y: heapY }
+  const heap = {
+    is: 'heap' as const,
+    size: 27 * s,
+    x: others.length === 3 ? width * 0.68 : width / 2,
+    y: heapY
+  }
   const stacks: StackGround = {
     is: 'stacks',
     size: 46 * s,
@@ -43,7 +48,7 @@ export function phone({ width, height }: Screen, people: string[]): Layout {
     y: cardsY,
     step: card * step
   })
-  const laneTop = fromBottom(twoSeats ? 398 : 425)
+  const laneTop = fromBottom(twoSeats ? 398 : others.length === 3 ? 392 : 425)
   const paidFloor = fromBottom(twoSeats ? 378 : 320)
   const ownFloor = stacks.floor
   const betX = (twoSeats ? 174 : 114) * s
@@ -127,30 +132,53 @@ export function phone({ width, height }: Screen, people: string[]): Layout {
 function row(width: number, top: number, s: number, people: number): Seat {
   const roomy = people <= 2
   const alone = people <= 1
-  const floor = top + (alone ? 121 : 62) * s
-  const chips = (alone ? 34 : roomy ? 28 : 23.5) * s
+  const floor = top + (alone ? 121 : roomy ? 62 : 66) * s
+  const chips = (alone ? 34 : roomy ? 28 : 18.5) * s
   const stacksX = 14 * s
-  const betX = (alone ? 110 : roomy ? 14 : 184) * s
-  const betFloor = roomy ? top + (alone ? 160 : 104) * s : floor
-  const card = (alone ? 76 : roomy ? 65 : 58) * s
+  const betX = (alone ? 110 : roomy ? 14 : 151) * s
+  const betFloor = roomy ? top + (alone ? 160 : 104) * s : top + 66 * s
+  const card = (alone ? 76 : roomy ? 65 : 54) * s
   // The largest possible rank in the corner fits within this exposed width.
-  const step = card * 0.32
-  const cardsX = width - 10 * s - card - 6 * step
+  const step = roomy ? card * 0.32 : 58 * 0.32 * s
+  // Keep a strip of bare cloth between the deck and the backs beside it.
+  const cardsX = width - (roomy ? 10 : 4) * s - card - 6 * step
   const cards = (x: number): CardGround => ({
     is: 'cards',
     size: card,
     x,
-    y: top + (alone ? 15 : 2) * s,
+    y: top + (alone ? 15 : roomy ? 2 : 10) * s,
     step
   })
-  const nameWidth = (roomy ? 132 : 110) * s
+  const nameWidth = 132 * s
+  const deckX = (alone ? 14 : roomy ? 146 : 209) * s
+  const wordX = roomy ? betX : 130 * s
+  const betWord = {
+    x: wordX,
+    y: roomy ? betFloor + 1 * s : top + 86 * s,
+    width: roomy
+      ? Math.max(54 * s, cardsX - betX - 5 * s)
+      : deckX - wordX - 4 * s,
+    height: roomy ? 22 * s : 14 * s
+  }
   return {
-    name: { x: stacksX, y: top, width: nameWidth, height: 22 * s },
-    count: { x: stacksX, y: floor + 1 * s, width: 88 * s, height: 22 * s },
+    name: {
+      x: stacksX,
+      y: roomy ? top : top + 67 * s,
+      width: nameWidth,
+      height: (roomy ? 22 : 17) * s
+    },
+    count: {
+      x: stacksX,
+      y: roomy ? floor + 1 * s : top + 84 * s,
+      width: 88 * s,
+      height: (roomy ? 22 : 16) * s
+    },
     placeAction: {
-      x: stacksX + 96 * s,
+      x: roomy ? stacksX + 96 * s : betX,
       y: floor + 1 * s,
-      width: Math.max(60 * s, cardsX - stacksX - 101 * s),
+      width: roomy
+        ? Math.max(60 * s, cardsX - stacksX - 101 * s)
+        : cardsX - betX - 5 * s,
       height: 22 * s
     },
     stacks: {
@@ -158,7 +186,7 @@ function row(width: number, top: number, s: number, people: number): Seat {
       size: chips,
       x: stacksX,
       floor,
-      columns: OTHER_HAS
+      columns: roomy ? OTHER_HAS : { black: 1, red: 2, white: 4 }
     },
     bet: {
       is: 'stacks',
@@ -167,36 +195,27 @@ function row(width: number, top: number, s: number, people: number): Seat {
       floor: betFloor,
       columns: OTHER_BETS
     },
-    word: {
-      x: roomy ? betX : 108 * s,
-      y: roomy ? betFloor + 1 * s : top + 81 * s,
-      width: Math.max(54 * s, cardsX - (roomy ? betX : 108 * s) - 5 * s),
-      height: roomy ? 22 * s : 19 * s
-    },
+    word: betWord,
     won: {
       is: 'heap',
       size: chips,
       x: betX + 28 * s,
       y: betFloor - chips * 0.6
     },
-    wonWord: {
-      x: roomy ? betX : 108 * s,
-      y: roomy ? betFloor + 1 * s : top + 81 * s,
-      width: Math.max(54 * s, cardsX - (roomy ? betX : 108 * s) - 5 * s),
-      height: roomy ? 22 * s : 19 * s
-    },
+    wonWord: betWord,
     handName: {
       x: cardsX,
-      y: top + card * 1.4 + (alone ? 18 : 4) * s,
+      y: roomy ? top + card * 1.4 + (alone ? 18 : 4) * s : top + 86 * s,
       width: width - cardsX - 6 * s,
       height: 14 * s
     },
     deck: {
       is: 'cards',
       size: card,
-      x: (alone ? 14 : roomy ? 146 : 123) * s,
-      y: alone ? top + 148 * s : top + 2 * s,
-      step: 0
+      x: deckX,
+      y: alone ? top + 148 * s : top + (roomy ? 2 : 8) * s,
+      step: 0,
+      ...(!roomy ? { looseX: 0 } : {})
     },
     hand: cards(cardsX + 3 * step),
     open: cards(cardsX + 3 * step),

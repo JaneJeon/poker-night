@@ -37,6 +37,8 @@ export interface CardGround {
   y: number
   /** How far one card is from the next. */
   step: number
+  /** The sideways offset of a loose top card, when this ground holds the deck. */
+  looseX?: number
 }
 /** One side of the table: a person's things and the words about them. */
 export interface Seat {
