@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
+import { pressNewRoom, test } from './room-creation.ts'
 
 interface CardTurnWatch {
   news: { ready: number; oldSides: number }[]
@@ -106,7 +107,7 @@ test(
     })
     try {
       await page.goto('/')
-      await page.locator('[data-do=fresh]').click()
+      await pressNewRoom(page, page.locator('[data-do=fresh]'))
       await sit(page, 'First')
       for (const [other, name] of [
         [peer, 'Second'],
