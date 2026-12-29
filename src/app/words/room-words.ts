@@ -33,6 +33,8 @@ export interface RoomWords {
   you: string
   bot: (number: string) => string
   wonSoFar: string
+  hasNow: (n: number) => string
+  gotUpWith: (n: number) => string
   borrowed: (from: string, to: string, n: number) => string
   sendLink: string
   linkCopied: string

@@ -14,6 +14,9 @@ import { Sealed } from '../../src/app/room/Sealed.tsx'
 import { Title } from '../../src/app/room/Title.tsx'
 import { en } from '../../src/app/words/en.ts'
 import { ko } from '../../src/app/words/ko.ts'
+import { Room } from '../../src/room.ts'
+import { roomNow } from '../../src/room-now.ts'
+import { leave } from '../../src/engine.ts'
 import { signed } from '../../src/app/words/room-words.ts'
 
 const nothing = () => {}
@@ -30,9 +33,9 @@ const buttons = (html: string) =>
   )
 
 const LINES: PaperLine[] = [
-  { id: 'a', name: 'Ann', here: true, net: -80 },
-  { id: 'b', name: 'Ben', here: false, net: 120 },
-  { id: 'c', name: 'Cleo', here: true, net: -40 }
+  { id: 'a', name: 'Ann', here: true, chips: 270, net: -80 },
+  { id: 'b', name: 'Ben', here: false, chips: 370, net: 120 },
+  { id: 'c', name: 'Cleo', here: false, chips: 260, putAway: true, net: -40 }
 ]
 
 describe.each(BOTH)('the title, in %s', (_, words) => {
@@ -138,11 +141,11 @@ describe.each(BOTH)('the paper, in %s', (_, words) => {
         ...props
       })
     )
-  it('paper.line-says: each line says the name, whether they are here, and how far they are up or down', () => {
+  it('paper.line-says: the line shows what they have or got up with and how far they are up or down', () => {
     const seen = read(paper())
-    expect(seen).toContain(`Ben ${words.away} +120`)
-    expect(seen).toContain('Cleo −40')
-    expect(seen).toContain('Ann −80')
+    expect(seen).toContain(`Ben ${words.away} ${words.hasNow(370)} +120`)
+    expect(seen).toContain(`Cleo ${words.gotUpWith(260)} −40`)
+    expect(seen).toContain(`Ann ${words.hasNow(270)} −80`)
   })
   it('paper.one-line-each: one line for each person, the best first', () => {
     const seen = read(paper())
@@ -245,4 +248,26 @@ describe.each(BOTH)('the corner, in %s', (_, words) => {
 
 it('paper.adds-up-to-zero: a line is written with its sign', () => {
   expect([signed(120), signed(-80), signed(0)]).toEqual(['+120', '−80', '0'])
+})
+
+it('paper.line-says: the room sends the real chip amount even after a place is freed', () => {
+  const room = new Room()
+  room.take('one', { t: 'sit', name: 'Ann' })
+  room.take('two', { t: 'sit', name: 'Ben' })
+  const id = room.playerOf.two
+  leave(room.t, id)
+  const now = roomNow(room, 'one')
+  expect(now.is).toBe('table')
+  if (now.is !== 'table') return
+  expect(
+    now.lines.map(({ name, chips, putAway, net }) => ({
+      name,
+      chips,
+      putAway,
+      net
+    }))
+  ).toEqual([
+    { name: 'Ann', chips: 300, putAway: false, net: 0 },
+    { name: 'Ben', chips: 300, putAway: true, net: 0 }
+  ])
 })

@@ -100,6 +100,8 @@ export const en: Words = {
     you: 'You',
     bot: number => `Bot ${number}`,
     wonSoFar: 'Won so far',
+    hasNow: n => `Has ${n}`,
+    gotUpWith: n => `Got up with ${n}`,
     borrowed: (from, to, n) => `${to} borrowed ${n} from ${from}`,
     sendLink: 'Send the link',
     linkCopied: 'Link copied',

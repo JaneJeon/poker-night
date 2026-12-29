@@ -29,9 +29,11 @@ export function roomNow(room: Room, token: string): RoomNow {
     }
   return {
     is: 'table',
-    lines: E.paper(room.t).map(({ id, name, net }) => ({
+    lines: E.paper(room.t).map(({ id, name, chips, net }) => ({
       id: id ?? lineId(name),
       name,
+      chips,
+      putAway: !id,
       net,
       here: !!id && room.online(id)
     })),

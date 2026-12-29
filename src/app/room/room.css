@@ -81,6 +81,17 @@
   gap: 8px;
   padding: 6px 0;
 }
+.paper-person {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  min-width: 0;
+}
+.paper-person .holding {
+  font-variant-numeric: tabular-nums;
+  color: var(--soft);
+}
 .paper li b {
   margin-left: auto;
   font-variant-numeric: tabular-nums;

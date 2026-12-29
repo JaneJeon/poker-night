@@ -1,13 +1,7 @@
+import type { Line } from '../../wire.ts'
 import { signed, type RoomWords } from '../words/room-words.ts'
 
-/** One person's line on the room's paper. */
-export interface PaperLine {
-  id: string
-  name: string
-  here: boolean
-  /** How far they are up or down, in whites. What they borrowed or lent is already in it. */
-  net: number
-}
+export type PaperLine = Line
 export interface Loan {
   from: string
   to: string
@@ -36,10 +30,21 @@ export function Paper({
       <ul>
         {best.map(line => (
           <li key={line.id}>
-            <span className="name">
-              {line.id === me ? words.you : line.name}
-            </span>
-            {!line.here && <span className="tag">{words.away}</span>}
+            <div className="paper-person">
+              <span className="name">
+                {line.id === me ? words.you : line.name}
+              </span>
+              {!line.here && !line.putAway && (
+                <span className="tag">{words.away}</span>
+              )}
+              {line.chips !== undefined && (
+                <span className="holding">
+                  {line.putAway
+                    ? words.gotUpWith(line.chips)
+                    : words.hasNow(line.chips)}
+                </span>
+              )}
+            </div>
             <b>{signed(line.net)}</b>
           </li>
         ))}

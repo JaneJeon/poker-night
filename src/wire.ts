@@ -81,6 +81,10 @@ export interface Line {
   id: string
   name: string
   here: boolean
+  /** Open rooms show what stands on each line. After sealing only the final net remains. */
+  chips?: number
+  /** Their place was freed and the amount on the line went back into the case. */
+  putAway?: boolean
   /** How far they are up or down, in whites. What they borrowed or lent is already in it. */
   net: number
 }
