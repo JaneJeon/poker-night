@@ -9,7 +9,7 @@ import { gives, planExchange, SWAPS } from './exchange.ts'
 import { open as playAlone } from './solo.ts'
 import { readGrip } from './grip.ts'
 
-import { addStacks, chooseStacks, countAt, packed, removeStacks, sourceFor, stackLayout, type StackLayout } from './stack-layout.ts'
+import { addStacks, checkedSource, chooseStacks, countAt, packed, removeStacks, sourceFor, stackLayout, type StackLayout } from './stack-layout.ts'
 
 export function client() {
   type Any = any
@@ -449,7 +449,16 @@ export function client() {
   // Who would be dealt in now.
   const ready = () => !S.all && S.players.filter((p: Any) => p.on && p.chips > 0).length > 1
   // Chips someone has picked up and not put in yet are still theirs: they stand apart from their stack, for everyone to see.
-  const lifting = (p: Any): Lift => { const h = S?.hand, x = ui.held; if (!(h && x?.id === p.id && x.no === h.no && x.n === h.n && h.turn === p.id)) return {}; const columns = columnsOf(p); return S.stackSources ? x.source && x.generation === S.stackGeneration ? (chooseStacks(columns,x.x,x.source) ?? {}) : {} : lifts(p.has,x.x,columns) }
+  function heldLift(table: Any, p: Any, x: Any): Lift | null {
+    const h=table?.hand
+    if (!(p?.on && h && !h.over && !h.due && x?.id===p.id && x.no===h.no && x.n===h.n && h.turn===p.id)) return null
+    if (!table.stackSources) return chooseStacks(stackLayout(p.has),x.x)
+    if (x.generation!==table.stackGeneration) return null
+    // A source-free glimpse has no verified stack to lift on a capable table.
+    if (!x.source || !x.from) return {}
+    return checkedSource(stackLayout(p.has,p.columns),x.x,{take:x.source,from:x.from})
+  }
+  const lifting = (p: Any): Lift => heldLift(S,p,ui.held) ?? {}
   // Out of chips: where the stacks stood there's room for new ones, as many as everybody starts with, and whoever has some can put
   // them there.
   const EMPTY = () => ([['k', 4], ['r', 8], ['w', 10], ['w', 10]] as const).map(([k, n]) => `<i class="col">${partly(k, 0, n)}</i>`).join('')
@@ -532,7 +541,8 @@ export function client() {
     // What you let go of over somebody or over the pile is on its way. It's theirs as soon as your chips say so.
     // And what you still hold goes home first when your own chips change under you, or when it was a bet and your turn is over.
     const h0 = ui.hand, columns = columnsOf(me), changed = (cols: Lift) => !!ui.had && Object.keys(cols).some(k => countAt(ui.had,k) !== countAt(columns,k))
-    if (h0 && (h0.has.join() !== me.has.join() || changed(h0.front ? ui.out : h0.cols) || (h0.done && now > h0.until) || (h0.front && !h0.done && !o))) { ui.hand = null; if (grip?.kind === 'chip' || grip?.kind === 'fore') { grip = null; flag('') } }
+    if (h0 && (((h0.done || !S.stackSources) && h0.has.join() !== me.has.join()) || changed(h0.front ? ui.out : h0.cols) || (h0.done && now > h0.until) || (h0.front && !h0.done && !o))) { ui.hand = null; if (grip?.kind === 'chip' || grip?.kind === 'fore') { grip = null; flag('') } }
+    else if (h0 && !h0.done && S.stackSources) h0.has=me.has
     if (o && changed(both(ui.out,ui.lift))) Object.assign(ui, { bag: NONE, lift: {}, out: {}, fore: NONE, x: 0 })
     ui.had = columns
     if (!picking && ui.card) ui.card = null
@@ -1088,7 +1098,7 @@ export function client() {
     const ownNews=m.news?.n!==S.news?.n && m.news?.who===S.me
     if(ownBet||ownNews) return 0
     const selected=both(both(ui.out,ui.lift),h&&!h.front?h.cols:{})
-    if (!Object.keys(selected).length || (!Object.keys(selected).some(k=>countAt(ui.had,k)!==countAt(p.columns,k)) && !(h && h.has.join()!==p.has.join()))) return 0
+    if (!Object.keys(selected).some(k=>countAt(ui.had,k)!==countAt(p.columns,k))) return 0
     Object.assign(ui,{bag:NONE,lift:{},out:{},fore:NONE,x:0,hand:null,own:true})
     if(grip?.kind==='chip'||grip?.kind==='fore') { grip=null;flag('') }
     shout({t:'hold',x:NONE,source:currentSource(myColumns(),{})})
@@ -1212,8 +1222,13 @@ export function client() {
       const m = JSON.parse(e.data)
       if (m.hi) return
       if (m.held) {
-        if (S?.stackSources ? m.held.generation !== S.stackGeneration : m.held.generation !== undefined && m.held.source) return
-        ui.held = m.held; if (S?.hand) draw(); return
+        const table=newest ?? S, p=table?.players.find((p: Any)=>p.id===m.held.id)
+        if (!table?.stackSources && m.held.generation!==undefined && m.held.source) return
+        const lift=heldLift(table,p,m.held)
+        if(lift===null) return
+        ui.held=Object.keys(lift).length ? m.held : null
+        if(S?.hand) draw()
+        return
       }
       if (m.look) { ui.looks[m.look.id] = m.look; if (S?.hand) draw(); return }
       if (m.go) { ws = null; w.close(); return location.replace(`/t/${m.go}${location.search}`) } // you asked to play again
@@ -1241,7 +1256,9 @@ export function client() {
       ui.sent = !!asking
       if(ui.held && newest) {
         const id=ui.held.id, before=newest.players.find((p: Any)=>p.id===id), after=m.players.find((p: Any)=>p.id===id)
-        if(!before||!after||before.has.join()!==after.has.join()||JSON.stringify(before.columns)!==JSON.stringify(after.columns)) ui.held=null
+        const lift=heldLift(m,after,ui.held)
+        // Unrelated colours can change while the source stacks are still exactly as shown.
+        if(!lift || !Object.keys(lift).length || changedGeneration(newest,m) || (!m.stackSources && ui.held.x.some((n: number,j: number)=>n>0 && before?.has[j]!==after?.has[j]))) ui.held=null
       }
       if (m.news && m.news.n !== seenNews) {
         const say = seenNews && m.news.who !== m.me && T.news[m.news.k]

@@ -103,7 +103,7 @@ describe('stack.remade-only-at-deal', () => {
     )
     expect(
       room.glance('Ann', { t: 'hold', x: [0, 0, 8], source })
-    ).toMatchObject({ held: { source: { w0: 8 } } })
+    ).toMatchObject({ held: { source: { w0: 8 }, from: { w0: 10 } } })
     E.swap(t, 'Ben', 1, 'Ann')
     expect(E.columnsOf(t, 'Ann')[2]).toEqual([9, 0])
     expect(room.glance('Ann', { t: 'hold', x: [0, 0, 8], source })).toBeNull()
@@ -115,6 +115,31 @@ describe('stack.remade-only-at-deal', () => {
       )
     ).toThrow('late')
     expect(room.text()).toBe(before)
+  })
+
+  test('a trade of other colours leaves the observed source and its eventual bet valid', () => {
+    const room = atBet()
+    const t = room.t
+    const source = sourceFor(
+      E.columnsOf(t, 'Ann'),
+      { w0: 8 },
+      room.stackGeneration
+    )
+    const message = { t: 'hold', x: [0, 0, 8], source }
+    const held = room.glance('Ann', message)
+    expect(held).toMatchObject({
+      held: { source: { w0: 8 }, from: { w0: 10 } }
+    })
+    E.swap(t, 'Cam', 0, 'Ann')
+    expect(E.player(t, 'Ann').has).toEqual([5, 3, 19])
+    expect(room.glance('Ann', message)).toEqual(held)
+    expect(
+      room.take(
+        'Ann',
+        request(room, { k: 'raise', to: 8, c: [0, 0, 8], source })
+      )
+    ).toBe(true)
+    expect(E.columnsOf(t, 'Ann')[2]).toEqual([2, 9])
   })
 
   test('an old-room or old-writer layout falls back only for the mismatched colour', () => {

@@ -1,6 +1,6 @@
 // The generation belongs to the room serialization, not to the game rules or individual chip IDs.
 import * as E from './engine.ts'
-import { checkedSource } from './stack-layout.ts'
+import { checkedSource, sourceFor } from './stack-layout.ts'
 
 export function restoreStackGeneration(
   t: E.Table,
@@ -59,10 +59,9 @@ export function heldStack(
     return null
   const has = E.player(t, id).has
   if (!x.every((count, i) => count <= has[i])) return null
+  const layout = E.columnsOf(t, id)
   const take =
-    source === undefined
-      ? undefined
-      : checkedSource(E.columnsOf(t, id), x, source)
+    source === undefined ? undefined : checkedSource(layout, x, source)
   if (take === null) return null
   return {
     held: {
@@ -71,7 +70,7 @@ export function heldStack(
       no: t.hand.no,
       n: t.hand.n,
       generation,
-      ...(take ? { source: take } : {})
+      ...(take ? { source: take, from: sourceFor(layout, take).from } : {})
     }
   }
 }

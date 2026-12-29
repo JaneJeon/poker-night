@@ -6,7 +6,7 @@ import { carry, choose, decide, STYLES } from './bot.ts'
 import { Hub, type Connection } from './hub.ts'
 import { randomBelow, Room } from './room.ts'
 import { Memory } from './store.ts'
-import { chooseStacks } from './stack-layout.ts'
+import { chooseStacks, sourceFor } from './stack-layout.ts'
 
 const ID = 'solo'
 const ME = 'me'
@@ -126,7 +126,8 @@ class Bots {
     }
     this.next = setTimeout(() => {
       const chips = move.c!
-      const source = chooseStacks(E.columnsOf(t, bot), chips)
+      const layout = E.columnsOf(t, bot)
+      const source = chooseStacks(layout, chips)
       if (source)
         this.hub.pass(ID, bot, {
           held: {
@@ -135,6 +136,7 @@ class Bots {
             no: hand.no,
             n: hand.n,
             source,
+            from: sourceFor(layout, source).from,
             generation: room.stackGeneration
           }
         })
