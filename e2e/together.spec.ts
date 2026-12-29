@@ -12,7 +12,7 @@ import {
 } from '@playwright/test'
 
 const PHONE: BrowserContextOptions = {
-  viewport: { width: 440, height: 728 },
+  viewport: { width: 402, height: 681 },
   hasTouch: true,
   isMobile: true,
   locale: 'ko-KR'
@@ -34,7 +34,7 @@ const test = base.extend<{ laptop: Page }, { otherBrowser: Browser }>({
     // What isn't said here it would take over from the phone.
     const context = await otherBrowser.newContext({
       baseURL,
-      viewport: { width: 1040, height: 728 },
+      viewport: { width: 1470, height: 800 },
       hasTouch: false,
       isMobile: false,
       locale: 'en-US'
@@ -57,6 +57,7 @@ async function sitDown(page: Page, name: string) {
 
 async function makeRoom(page: Page, home = '/') {
   await page.goto(home)
+  await expect(page.locator('.ways button')).toHaveCount(2) // it knows no room yet
   await page.locator('[data-do=fresh]').click()
   await sitDown(page, '엄마')
   expect(page.url()).toMatch(/\/t\/[\w-]{22}$/)
@@ -80,14 +81,30 @@ async function playUntil(pages: Page[], done: () => Promise<boolean>) {
   }).toPass({ intervals: [100], timeout: 45_000 })
 }
 
+// A room with two people in it.
+async function bothSit(page: Page, laptop: Page, home?: string) {
+  const link = await makeRoom(page, home)
+  await laptop.goto(link)
+  await sitDown(laptop, 'Dad')
+  await expect(table(page)).toContainText('Dad')
+  return link
+}
+
+async function playUntilDadChooses(page: Page, laptop: Page) {
+  const choosing = laptop.locator('.choosing .fan')
+  await playUntil([page], async () => (await choosing.count()) > 0)
+  return choosing
+}
+
 test.describe('two people', { tag: '@phone' }, () => {
   test('one makes a room and the other comes in through its link', async ({
     page,
     laptop
   }) => {
     const link = await makeRoom(page)
-    await expect(page.locator('.keys button')).toHaveCount(0)
-    await page.locator('.send').click()
+    // Alone there's one thing to do.
+    await expect(page.locator('.keys button')).toHaveCount(1)
+    await page.locator('.keys [data-do=invite]').click()
     await expect(table(page)).toContainText('링크 복사했어요')
     await laptop.goto(link)
     await expect(table(laptop)).toContainText('엄마')
@@ -95,25 +112,39 @@ test.describe('two people', { tag: '@phone' }, () => {
     await expect(table(page)).toContainText('Dad')
   })
 
-  test('one leaves in the middle of a hand and comes back', async ({
+  test('one folds and leaves in the middle of a hand, and comes back', async ({
     page,
     laptop
   }) => {
-    const link = await makeRoom(page)
-    await laptop.goto(link)
-    await sitDown(laptop, 'Dad')
-    const choosing = laptop.locator('.choosing .fan')
-    await playUntil([page], async () => (await choosing.count()) > 0)
+    await bothSit(page, laptop)
+    await playUntilDadChooses(page, laptop)
     await laptop.locator('[data-do=sheet]').click()
     await laptop.locator('#box [data-do=leave]').click()
-    await expect(laptop.locator('#box [data-do=stay]')).toBeVisible()
+    await expect(laptop.locator('#box')).toContainText('Fold and leave')
     await laptop.locator('#box [data-do=leave]').click()
     await expect(table(laptop)).toContainText('Back to the room with 엄마')
-    await expect(table(page)).toContainText('나갔어요')
+    await expect(table(page)).toContainText('자리에 없어요')
     await expect(table(page)).toContainText('땄어요')
+
+    await laptop.goBack().catch(() => {}) // there may be nothing to go back to
+    expect(laptop.url()).not.toContain('/t/')
+    await laptop.goto('/')
     await laptop.locator('[data-do=room]').click()
     await expect(mySeat(laptop)).toBeVisible()
-    await expect(page.locator('.rival .did')).not.toContainText('나갔어요')
+    await expect(table(page)).not.toContainText('자리에 없어요')
+  })
+
+  test('the browser’s own way back neither asks nor folds', async ({
+    page,
+    laptop
+  }) => {
+    await laptop.goto('/')
+    await bothSit(page, laptop)
+    const cards = await playUntilDadChooses(page, laptop)
+    await laptop.goBack()
+    await expect(table(page)).toContainText('자리에 없어요')
+    await laptop.locator('[data-do=room]').click()
+    await expect(cards).toBeVisible()
   })
 
   test('somebody comes back on the same phone, and then from another browser', async ({
@@ -121,24 +152,55 @@ test.describe('two people', { tag: '@phone' }, () => {
     laptop,
     browser
   }) => {
-    const link = await makeRoom(page)
-    await laptop.goto(link)
-    await sitDown(laptop, 'Dad')
+    const link = await bothSit(page, laptop)
     await page.goto('about:blank')
     await page.goto(link)
     await expect(mySeat(page)).toBeVisible()
     await page.close()
-    await expect(table(laptop)).toContainText('Offline')
+    await expect(table(laptop)).toContainText('Away')
 
     const context = await browser.newContext(PHONE)
     const other = await context.newPage()
     await other.goto(link)
+    await expect(table(other)).toContainText('엄마 맞으세요?')
+    await other.locator('[data-do=other]').click()
     await other.locator('#name').fill('엄마')
     await other.locator('.seat form button').click()
     await expect(table(other)).toContainText('엄마 맞으세요?')
     await other.locator('[data-do=claim]').click()
     await expect(mySeat(other)).toBeVisible()
     await context.close()
+  })
+
+  test('the paper is put away with its button, and with a touch beside it', async ({
+    page
+  }) => {
+    await makeRoom(page)
+    const paper = page.locator('#box[open]')
+    await page.locator('[data-do=sheet]').click()
+    await paper.locator('[data-do=hands]').click()
+    await paper.locator('[data-do=sheet]').click()
+    await expect(paper).toHaveCount(0)
+    await page.locator('[data-do=sheet]').click()
+    await expect(paper).toBeVisible()
+    await page.mouse.click(20, 650)
+    await expect(paper).toHaveCount(0)
+  })
+
+  test('one makes a second room and goes back to the first', async ({
+    page,
+    laptop
+  }) => {
+    await bothSit(page, laptop)
+    await page.goBack()
+    await expect(table(laptop)).toContainText('Away')
+    await page.locator('[data-do=fresh]').click()
+    await expect(mySeat(page)).toBeVisible() // the name is known by now
+    await page.goBack()
+    await expect(table(page)).toContainText('만들어 둔 방')
+    await page.locator('[data-do=room]', { hasText: 'Dad' }).click()
+    await expect(mySeat(page)).toBeVisible()
+    await expect(table(page)).toContainText('Dad')
   })
 
   test('a chat app’s browser, which keeps only cookies, still knows who you are', async ({
@@ -205,8 +267,7 @@ test.describe('two people', { tag: '@phone' }, () => {
     let server: ChildProcess | undefined
     try {
       server = await serve()
-      await laptop.goto(await makeRoom(page, home))
-      await sitDown(laptop, 'Dad')
+      await bothSit(page, laptop, home)
       const inRound1 = async () =>
         /Round 1/.test(await table(laptop).innerText())
       await playUntil([page, laptop], inRound1)
@@ -218,7 +279,7 @@ test.describe('two people', { tag: '@phone' }, () => {
       for (const p of [page, laptop])
         await p.evaluate(() => {
           const app = document.getElementById('app')!
-          const lost = /연결이 끊겼어요|연결 끊김|Connection lost|Offline/
+          const lost = /연결이 끊겼어요|자리에 없어요|Connection lost|Away/
           new MutationObserver(() => {
             const said = lost.exec(app.innerText)
             if (said)

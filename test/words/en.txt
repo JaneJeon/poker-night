@@ -132,6 +132,7 @@
    Dad · Pair of nines · Won 1200 · Pair of nines
    Sis · Pair of sevens · Pair of sevens
    Pair of twos · Pair of twos · 4 of clubs · 9 of hearts · A of diamonds · Out of chips
+   [Start over]
 
 20. Sis is out of chips
    Mom · 1st · 299 · 5 of diamonds · 5 of clubs · A of diamonds
@@ -177,62 +178,87 @@
    [Fold] · [Check] · [All in 299]
 
 26. Alone in a new room
+   Free
+   Free
+   Free
    [Black 50, ×4] · [Red 10, ×8] · [White 1, ×10] · [White 1, ×10] · 300
+   [Send the invite link]
 
 27. Two of four there, you have the deck
    Mom · 300
+   Free
+   Free
    [Black 50, ×4] · [Red 10, ×8] · [White 1, ×10] · [White 1, ×10] · 300 · [Deal]
    [Deal]
 
 28. Three of four there, Mom has the deck
    Dad · 300
+   Free
    Mom · 300
    [Black 50, ×4] · [Red 10, ×8] · [White 1, ×10] · [White 1, ×10] · 300
 
 29. A new room before you sit down
-   Your name · [] · [Sit down]
+   Free
+   Free
+   Free
+   Your name · [] · [Sit down] · [한국어] · [English]
 
 30. A link before you sit down
+   Free
    Mom · 300
    Dad · 300
-   Your name · [] · [Sit down]
+   Your name · [] · [Sit down] · [한국어] · [English]
 
 31. The same link, and Dad was here before but isn’t now
+   Free
    Mom · 300
-   Dad · Offline · 300
-   Your name · [] · [Sit down] · Were you here before? · [Dad]
+   Dad · Away · 300
+   Are you Dad? · [Yes, that’s me] · [Sit down with another name] · [한국어] · [English]
 
-32. A full room, seen from outside
+32. The same link, and two people aren’t here right now
+   Mom · 300
+   Dad · Away · 300
+   Sis · Away · 300
+   Who are you? · [Dad] · [Sis] · [Sit down with another name] · [한국어] · [English]
+
+33. A full room, seen from outside
    Grandma Soonja · 300
    Mom · 300
    Dad · 300
+   Sis · 300 · All four places are taken. · [Leave] · [한국어] · [English]
    Sis · 300
-   All four places are taken. · [Leave]
 
-33. A link in the middle of a hand
-   Me · 299
+34. A link in the middle of a hand
+   Ann · 299
    Mom · 299
    Dad · 299
-   Your name · [] · [Sit down]
+   Your name · [] · [Sit down] · [한국어] · [English]
 
-34. Between hands with a free place, and Dad has left
+35. Between hands with a free place, and Dad is away
    Mom · Pair of fives · 299 · Pair of fives
    Dad · King high · 299 · King high
    Queens and jacks · Won 3 · Queens and jacks · J of spades · Q of diamonds · 9 of hearts · [Black 50, ×4] · [Red 10, ×8] · [White 1, ×10] · [White 1, ×9] · 299 · [Deal]
    [Next hand]
 
-35. The title screen, first time
+36. The title screen, first time
    Poker night · [한국어] · [English]
    [New room] · [Single player]
 
-36. The title screen, back again
+37. The title screen, back again
    Poker night · [한국어] · [English]
    [Back to the room with Mom and Dad] · [New room] · [Single player]
 
-37. The title screen, three rooms and long names
+38. The title screen, three rooms and long names
    Poker night · [한국어] · [English]
    [Back to the room with 할아버지할머니, Grandma Soonja and Maximiliana] · [Back to the room with 엄마 and 아빠] · [Back to your room] · [New room] · [Single player]
 
-38. A link to a room that isn’t there any more
+43. A link to a room that isn’t there any more
    Poker night · [한국어] · [English]
-   That room isn’t there any more. · [New room] · [Single player]
+   That room isn’t there any more. Ask for the link again. · [New room] · [Single player]
+
+44. A room that is over
+   It’s over · Won · 할아버지할머니 · +912 · Maximiliana · −12 · Grandma Soonja · −300 · 엄마 · −300 · Kate · −300 · [Play again] · [한국어] · [English] · [Leave]
+
+45. The title screen, and one of the rooms is over
+   Poker night · [한국어] · [English]
+   [Back to the room with Mom and Dad] · [New room] · [Single player] · [아빠, Sis, Kate · It’s over]

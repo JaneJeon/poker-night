@@ -1,104 +1,102 @@
-// Where rooms are kept. The server keeps nothing itself, so it can stop at any moment and another one carries on: this is all they share.
-// In front of it stands Redis (redis.ts), or this process's own memory for tests and a quick run, or the browser for single player.
-import type { Heard, Kept } from './room.ts'
+// Where rooms are kept. The server keeps nothing itself, so any number of them can share the rooms and any of them can stop.
+import type { Heard, StoredRoom } from './room.ts'
 
-export interface Store {
-  // The room as it is right now, or null if there is none.
-  load(id: string): Promise<Kept | null>
-  // Puts the changed room in the place of the one it was made from, and tells everyone. False if somebody else was quicker, and then
-  // nothing has happened: look again and think again. `was` 0 makes a new room. `note` is a line for the record of hands.
-  save(
-    id: string,
-    was: number,
-    text: string,
-    note?: string | null
-  ): Promise<boolean>
-  // One connection says it's still there, or that it's going. Answers how things are now, or null if there is no such room.
-  hear(
-    id: string,
-    line: string,
-    gone?: boolean
-  ): Promise<{ v: number; heard: Heard } | null>
-  // Something light for everyone in the room, wherever they're connected. It may get lost, and nothing may depend on it.
-  shout(id: string, m: News): void
-  listen(f: (id: string, m: News) => void): void
-  // A new room for somebody at this address, unless there are too many.
-  make(id: string, text: string, from: string): Promise<'' | 'full' | 'many'>
-}
-// v: this version is there now. say: pass this on to everyone except the person it comes from. Neither: somebody came or went.
+export const MOST_ROOMS = 200
+export const ROOMS_PER_HOUR = 10 // from one address
+const HOUR = 3600_000
+const DAY = 24 * HOUR
+
+// What the servers tell each other about a room. `v`: this version is there now. `say`: pass this on to everyone but the person it
+// comes from. Neither: somebody came or went. News may get lost, and nothing may depend on it.
 export interface News {
   v?: number
   say?: object
   from?: string
 }
-export const ROOMS = 200
-export const PER_HOUR = 10 // how many rooms there can be, and how many one address can make in an hour
+export type NewsListener = (id: string, news: News) => void
+export type Refusal = '' | 'full' | 'many'
 
-// `box` is where the text lies: a Map, or something that stays when the page is closed.
+export interface Store {
+  load(id: string): Promise<StoredRoom | null>
+  // Replaces version `was`. False, and nothing happens, if somebody else has replaced it already. 0 makes a new room.
+  save(id: string, was: number, text: string): Promise<boolean>
+  // A connection says that it is still there, or that it is ending. Null if there is no such room.
+  hear(
+    id: string,
+    line: string,
+    ending?: boolean
+  ): Promise<{ v: number; heard: Heard } | null>
+  shout(id: string, news: News): void
+  listen(listener: NewsListener): void
+  // A new room, unless there are too many.
+  make(id: string, text: string, address: string): Promise<Refusal>
+}
+
+interface Shelf {
+  get(id: string): string | null | undefined
+  set(id: string, value: string): unknown
+  size?: number
+}
+
+// For tests, a quick local run, and single player, whose shelf is the browser's storage.
 export class Memory implements Store {
+  private shelf: Shelf
   private heard = new Map<string, Heard>()
-  private ears: ((id: string, m: News) => void)[] = []
-  private made: Record<string, number[]> = {}
-  notes: string[] = []
-  private box: {
-    get(k: string): string | null | undefined
-    set(k: string, v: string): unknown
-    size?: number
+  private listeners: NewsListener[] = []
+  private madeAt = new Map<string, number[]>()
+
+  constructor(shelf: Shelf = new Map<string, string>()) {
+    this.shelf = shelf
   }
-  constructor(box: Memory['box'] = new Map<string, string>()) {
-    this.box = box
+
+  private read(id: string): { v: number; text: string } | null {
+    const value = this.shelf.get(id)
+    return value ? (JSON.parse(value) as { v: number; text: string }) : null
   }
-  private read(id: string) {
-    try {
-      return JSON.parse(this.box.get(id) ?? 'null') as {
-        v: number
-        text: string
-      } | null
-    } catch {
-      return null
-    }
-  }
+
   async load(id: string) {
-    const k = this.read(id)
-    return k && { ...k, heard: { ...this.heard.get(id) } }
+    const room = this.read(id)
+    return room && { ...room, heard: { ...this.heard.get(id) } }
   }
-  async save(id: string, was: number, text: string, note?: string | null) {
-    if ((this.read(id)?.v ?? 0) !== was) return false
-    this.box.set(id, JSON.stringify({ v: was + 1, text }))
-    if (note) this.notes.push(note)
+
+  async save(id: string, was: number, text: string) {
+    const current = this.read(id)?.v ?? 0
+    if (current !== was) return false
+    this.shelf.set(id, JSON.stringify({ v: was + 1, text }))
     this.shout(id, { v: was + 1 })
     return true
   }
-  async hear(id: string, line: string, gone = false) {
-    const k = this.read(id)
+
+  async hear(id: string, line: string, ending = false) {
+    const room = this.read(id)
+    if (!room) return null
     const now = Date.now()
-    if (!k) return null
-    const heard = Object.fromEntries(
-      Object.entries(this.heard.get(id) ?? {}).filter(
-        ([, at]) => now - at < 864e5
-      )
+    const recent = Object.entries(this.heard.get(id) ?? {}).filter(
+      ([, at]) => now - at < DAY
     )
-    if (gone) {
-      delete heard[line]
-      heard[line.split(' ')[0]] = now
-    } else heard[line] = now
+    const heard = Object.fromEntries(recent)
+    if (ending) delete heard[line]
+    heard[ending ? line.split(' ')[0] : line] = now
     this.heard.set(id, heard)
-    return { v: k.v, heard: { ...heard } }
+    return { v: room.v, heard: { ...heard } }
   }
-  shout(id: string, m: News) {
-    queueMicrotask(() => {
-      for (const f of this.ears) f(id, m)
-    })
+
+  shout(id: string, news: News) {
+    queueMicrotask(() => this.listeners.forEach(listener => listener(id, news)))
   }
-  listen(f: (id: string, m: News) => void) {
-    this.ears.push(f)
+
+  listen(listener: NewsListener) {
+    this.listeners.push(listener)
   }
-  async make(id: string, text: string, from: string) {
+
+  async make(id: string, text: string, address: string): Promise<Refusal> {
     const now = Date.now()
-    const mine = (this.made[from] ?? []).filter(at => now - at < 3600e3)
-    if ((this.box.size ?? 0) >= ROOMS) return 'full'
-    if (mine.length >= PER_HOUR) return 'many'
-    this.made[from] = [...mine, now]
+    const recent = (this.madeAt.get(address) ?? []).filter(
+      at => now - at < HOUR
+    )
+    if ((this.shelf.size ?? 0) >= MOST_ROOMS) return 'full'
+    if (recent.length >= ROOMS_PER_HOUR) return 'many'
+    this.madeAt.set(address, [...recent, now])
     await this.save(id, 0, text)
     return ''
   }

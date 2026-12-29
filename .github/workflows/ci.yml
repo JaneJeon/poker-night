@@ -1,6 +1,6 @@
 name: Check
 
-# Nothing here reads documents.
+# The host puts a version of master live only when all of this has passed on it. Nothing here reads documents.
 on:
   push:
     branches: [master]
@@ -11,7 +11,8 @@ on:
 
 concurrency:
   group: check-${{ github.ref }}
-  cancel-in-progress: true
+  # On master a run is finished before the next one starts, or nothing would go live while changes come quickly.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -56,10 +57,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: Layout as a phone
-            tests: moments --project=phone
-          - name: Layout as a laptop
-            tests: moments choose server --project=laptop --project=phone --grep-invert "phone (en|ko)"
+          - name: Layout of every moment
+            tests: moments choose server
           - name: Hands, drags, and rooms
             tests: things drag play together
     services:

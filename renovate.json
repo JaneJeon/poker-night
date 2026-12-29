@@ -1,6 +1,7 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["github>JaneJeon/dev//packages/renovate-config/default.json"],
+  "draftPR": true,
   "packageRules": [
     {
       "description": "The tests and the image with their browsers only work with each other's version.",

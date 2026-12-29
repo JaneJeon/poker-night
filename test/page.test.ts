@@ -28,6 +28,7 @@ beforeEach(() => {
   }))
   Element.prototype.animate = () => ({}) as Animation
   Element.prototype.getAnimations = () => []
+  HTMLDialogElement.prototype.close = () => {}
 })
 afterEach(() => {
   vi.useRealTimers()

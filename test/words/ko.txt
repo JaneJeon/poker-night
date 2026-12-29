@@ -132,6 +132,7 @@
    Dad · 9 원페어 · 1200 땄어요 · 9 원페어
    Sis · 7 원페어 · 7 원페어
    2 원페어 · 2 원페어 · 클로버 4 · 하트 9 · 다이아 A · 칩 없음
+   [처음부터 다시]
 
 20. Sis is out of chips
    Mom · 선 · 299 · 다이아 5 · 클로버 5 · 다이아 A
@@ -177,62 +178,87 @@
    [다이] · [체크] · [올인 299]
 
 26. Alone in a new room
+   빈자리
+   빈자리
+   빈자리
    [검은 칩 50, ×4] · [빨간 칩 10, ×8] · [흰 칩 1, ×10] · [흰 칩 1, ×10] · 300
+   [초대 링크 보내기]
 
 27. Two of four there, you have the deck
    Mom · 300
+   빈자리
+   빈자리
    [검은 칩 50, ×4] · [빨간 칩 10, ×8] · [흰 칩 1, ×10] · [흰 칩 1, ×10] · 300 · [카드 돌리기]
    [카드 돌리기]
 
 28. Three of four there, Mom has the deck
    Dad · 300
+   빈자리
    Mom · 300
    [검은 칩 50, ×4] · [빨간 칩 10, ×8] · [흰 칩 1, ×10] · [흰 칩 1, ×10] · 300
 
 29. A new room before you sit down
-   이름 · [] · [들어가기]
+   빈자리
+   빈자리
+   빈자리
+   이름 · [] · [들어가기] · [한국어] · [English]
 
 30. A link before you sit down
+   빈자리
    Mom · 300
    Dad · 300
-   이름 · [] · [들어가기]
+   이름 · [] · [들어가기] · [한국어] · [English]
 
 31. The same link, and Dad was here before but isn’t now
+   빈자리
    Mom · 300
-   Dad · 연결 끊김 · 300
-   이름 · [] · [들어가기] · 전에 앉았던 자리 · [Dad]
+   Dad · 자리에 없어요 · 300
+   Dad 맞으세요? · [네, 맞아요] · [다른 이름으로 들어가기] · [한국어] · [English]
 
-32. A full room, seen from outside
+32. The same link, and two people aren’t here right now
+   Mom · 300
+   Dad · 자리에 없어요 · 300
+   Sis · 자리에 없어요 · 300
+   누구세요? · [Dad] · [Sis] · [다른 이름으로 들어가기] · [한국어] · [English]
+
+33. A full room, seen from outside
    Grandma Soonja · 300
    Mom · 300
    Dad · 300
+   Sis · 300 · 자리가 다 찼어요. · [나가기] · [한국어] · [English]
    Sis · 300
-   자리가 다 찼어요. · [나가기]
 
-33. A link in the middle of a hand
-   Me · 299
+34. A link in the middle of a hand
+   Ann · 299
    Mom · 299
    Dad · 299
-   이름 · [] · [들어가기]
+   이름 · [] · [들어가기] · [한국어] · [English]
 
-34. Between hands with a free place, and Dad has left
+35. Between hands with a free place, and Dad is away
    Mom · 5 원페어 · 299 · 5 원페어
    Dad · K탑 · 299 · K탑
    Q, J 투페어 · 3 땄어요 · Q, J 투페어 · 스페이드 J · 다이아 Q · 하트 9 · [검은 칩 50, ×4] · [빨간 칩 10, ×8] · [흰 칩 1, ×10] · [흰 칩 1, ×9] · 299 · [카드 돌리기]
    [다음 판]
 
-35. The title screen, first time
+36. The title screen, first time
    포커 한판 · [한국어] · [English]
    [방 만들기] · [혼자 하기]
 
-36. The title screen, back again
+37. The title screen, back again
    포커 한판 · [한국어] · [English]
-   [Mom, Dad랑 하던 방] · [방 만들기] · [혼자 하기]
+   [Mom, Dad] · [방 만들기] · [혼자 하기]
 
-37. The title screen, three rooms and long names
+38. The title screen, three rooms and long names
    포커 한판 · [한국어] · [English]
-   [할아버지할머니, Grandma Soonja, Maximiliana랑 하던 방] · [엄마, 아빠랑 하던 방] · [만들어 둔 방] · [방 만들기] · [혼자 하기]
+   [할아버지할머니, Grandma Soonja, Maximiliana] · [엄마, 아빠] · [만들어 둔 방] · [방 만들기] · [혼자 하기]
 
-38. A link to a room that isn’t there any more
+43. A link to a room that isn’t there any more
    포커 한판 · [한국어] · [English]
-   없어진 방이에요. · [방 만들기] · [혼자 하기]
+   없어진 방이에요. 링크를 다시 받아 주세요. · [방 만들기] · [혼자 하기]
+
+44. A room that is over
+   끝났어요 · 딴 칩 · 할아버지할머니 · +912 · Maximiliana · −12 · Grandma Soonja · −300 · 엄마 · −300 · Kate · −300 · [한 판 더] · [한국어] · [English] · [나가기]
+
+45. The title screen, and one of the rooms is over
+   포커 한판 · [한국어] · [English]
+   [Mom, Dad] · [방 만들기] · [혼자 하기] · [아빠, Sis, Kate · 끝났어요]

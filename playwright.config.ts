@@ -1,13 +1,14 @@
 import { defineConfig, devices } from '@playwright/test'
 
 const port = 3200
+// An iPhone 17 and a MacBook Air, with what their browsers leave of the screen.
 const phone = {
-  viewport: { width: 440, height: 728 },
+  viewport: { width: 402, height: 681 },
   deviceScaleFactor: 2,
   hasTouch: true,
   isMobile: true
 }
-const laptop = { viewport: { width: 1040, height: 728 }, deviceScaleFactor: 1 }
+const laptop = { viewport: { width: 1470, height: 800 }, deviceScaleFactor: 1 }
 
 // Every browser on an iPhone is WebKit. The tag on a test says where it runs.
 export default defineConfig({

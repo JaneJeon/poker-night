@@ -6,7 +6,6 @@ const NO_SUCH_ROOM = 4404
 // Opens the page at one moment. There's no server behind it: all the page ever hears is this one view.
 export async function open(page: Page, moment: Moment, lang: string) {
   const { view, path = '/t/dev', keep = {}, gone } = moment
-  let show = () => {}
   await page.routeWebSocket(/\/ws\//, ws => {
     if (gone) {
       void ws.close({ code: NO_SUCH_ROOM })
@@ -15,8 +14,7 @@ export async function open(page: Page, moment: Moment, lang: string) {
     ws.onMessage(said => {
       if (String(said).includes('"hi"')) ws.send('{"hi":1}')
     })
-    show = () => ws.send(JSON.stringify(view))
-    show()
+    ws.send(JSON.stringify(view))
   })
   await page.addInitScript(keep => {
     for (const k in keep) localStorage.setItem(k, keep[k])
@@ -25,21 +23,10 @@ export async function open(page: Page, moment: Moment, lang: string) {
   await page.goto(`${path}?lang=${lang}`)
   await settle(page)
   if (moment.doing) await act(page, moment.doing)
-  return {
-    // Some things are fitted to the screen when they're drawn, and what's in your hand was picked up at the old size.
-    async resize(size: string) {
-      const [width, height] = size.split('x').map(Number)
-      await page.setViewportSize({ width, height })
-      if (moment.doing) await page.reload()
-      else show()
-      await settle(page)
-      if (moment.doing) await act(page, moment.doing)
-    }
-  }
 }
 
 async function act(page: Page, steps: Step[]) {
-  for (const [what, selector, which] of steps) {
+  for (const [what, selector, which = 0] of steps) {
     const thing = page.locator(selector).nth(which)
     if (what === 'tap') await thing.click()
     else {

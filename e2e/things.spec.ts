@@ -106,7 +106,8 @@ for (const seed of SEEDS)
   test(
     `every chip and card is in one place and never jumps, seed ${seed}`,
     { tag: ['@laptop', '@firefox', '@finger'] },
-    async ({ page, isMobile }) => {
+    async ({ page, isMobile, viewport }) => {
+      const { width, height } = viewport!
       test.setTimeout(60_000 + N * 5_000)
       const errors: string[] = []
       page.on('pageerror', e => errors.push(e.message))
@@ -243,7 +244,9 @@ for (const seed of SEEDS)
           return
         }
         if (name === 'nowhere') {
-          const cloth: Point = isMobile ? [400, 660] : [20 + pick(60), 300]
+          const cloth: Point = isMobile
+            ? [width - 40, height - 68]
+            : [20 + pick(60), 300]
           await act('a stack dragged nowhere', () => drag(from, cloth))
           await expectWays('mine', 'mine>hand(>air)*>mine', NOT_FROM_THE_FRONT)
           return
