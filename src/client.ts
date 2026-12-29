@@ -468,7 +468,11 @@ export function client() {
     if (mine && h.street === 3 && ui.unseen === null) ui.unseen = keep.get('seen') === `${h.no}.${s.down.at(-1)}` ? -1 : s.down.at(-1)
     if (!o) Object.assign(ui, { bag: NONE, lift: {}, out: {}, fore: NONE, x: 0 })
     // What you let go of over somebody or over the pile is on its way. It's theirs as soon as your chips say so.
-    if (ui.hand?.done && (ui.hand.has.join() !== me.has.join() || now > ui.hand.until)) ui.hand = null
+    // And what you still hold goes home first when your own chips change under you, or when it was a bet and your turn is over.
+    const h0 = ui.hand
+    if (h0 && (h0.has.join() !== me.has.join() || (h0.done && now > h0.until) || (h0.front && !h0.done && !o))) { ui.hand = null; if (grip?.kind === 'chip' || grip?.kind === 'fore') { clearTimeout(grip.timer); grip = null; flag('') } }
+    if (o && ui.had !== me.has.join() && Object.keys(both(ui.out, ui.lift)).some(k => both(ui.out, ui.lift)[k] > Math.min(HIGH10, me.has[KINDS.indexOf(k[0])] - +k.slice(1) * HIGH10))) Object.assign(ui, { bag: NONE, lift: {}, out: {}, fore: NONE, x: 0 })
+    ui.had = me.has.join()
     if (!picking && ui.card) ui.card = null
     if (!h) Object.assign(ui, { no: 0, sel: [], up: false })
     const rivals = `<div class="rivals" data-k="rivals">${around.map((i: number) => rival(S.players[i])).join('')}</div>`
@@ -970,7 +974,8 @@ export function client() {
       if (b.street > a.street) steps.push([{ ...kept, hand: { ...b, over: null, turn: null, next: null, pot: last.hand.pot } }, 500 + gone.length * NEXT + (b.over ? 900 : 0)])
       // The end. The cards turn over, each straight to where it belongs, with what they make and who won beside them. Everybody
       // gets to read that, and only then does the pile move.
-      if (b.over) steps.push([{ ...kept, hand: { ...b, pot: last.hand.pot, over: { ...b.over, still: true } } }, b.over.showdown ? 2200 : 700])
+      const back = b.over?.back && !b.over.swaps?.length ? b.over.back : null // chips nobody matched go home before the hands are read
+      if (b.over) steps.push([{ ...kept, players: back ? kept.players.map((p: Any) => (p.id === back.id ? { ...p, has: plus(p.has, back.c), chips: p.chips + back.n } : p)) : kept.players, hand: { ...b, pot: back ? plus(last.hand.pot, back.c, -1) : last.hand.pot, over: { ...b.over, still: true } } }, b.over.showdown ? 2200 : 700])
     }
     newest = m
     steps.push([m, 0, steps.length > 0])
@@ -1124,7 +1129,7 @@ export function client() {
   doc.addEventListener('click', e => {
     const b = (e.target as HTMLElement).closest('[data-do]:not(form)') as HTMLButtonElement | null
     if (e.target === box) return box.close()
-    if (b?.closest('.keys') && (busy() || (/^(deal|skip|choose|fold|check|call|push|raise|away|swap)$/.test(b.dataset.do!) && performance.now() - ui.fresh < 350 && !ui.mine))) return
+    if (b?.closest('.keys') && (busy() || (/^(deal|skip|choose|fold|check|call|push|raise|away|swap)$/.test(b.dataset.do!) && ((e.detail ? ui.down?.t ?? 0 : performance.now()) - ui.fresh < 350 && !ui.mine || (e.detail && ui.down?.k !== b.dataset.k))))) return
     if (moved) { moved = false; return } // that was the end of a drag, not a tap
     if (b && !b.disabled && ui.why) { ui.why = ''; if (b.dataset.do !== 'add') draw() }
     if (b?.matches('.slot') && e.detail) return // fingers and mouse have their own way with chips, below
@@ -1243,7 +1248,7 @@ export function client() {
       const { most, why: no } = limit(whole[0] ? 'k' : 'w'), sum = worth(whole), to = s.bet + sum
       pot = sum < o.call && sum < me.chips ? null : sum > most ? { at: 'pot', ok: false, say: no } : { at: 'pot', ok: true, say: sum === me.chips ? `${T.allin} ${sum}${U}` : sum === o.call ? `${T.call} ${sum}${U}` : h.high ? T.raiseTo(to + U, h.high + U, to - h.high + U) : T.betGo(sum + U), act: () => tell({ t: 'act', move: sum === o.call ? { k: 'call', c: whole } : { k: 'raise', to, c: whole }, ...at() }) }
       pot ??= { at: 'pot', ok: false, say: T.short(o.call - sum + U) } // on your turn the pile is for putting in, and for nothing else
-    } else if (h && !h.over) pot = swap('pot', h.pot, 'pot') ?? { at: 'pot', ok: false, say: h.turn ? esc(T.turn(who(h.turn))) : '' }
+    } else if (h && !h.over) pot = swap('pot', sides(h).heap, 'pot') ?? { at: 'pot', ok: false, say: h.turn ? esc(T.turn(who(h.turn))) : '' }
     // The cloth in front of you: there they wait until you say so.
     const most = o ? limit(whole[0] ? 'k' : 'w') : null
     if (most) out.push(worth(whole) <= most.most ? { at: 'fore', ok: true, say: `${worth(whole)}`, act() {} } : { at: 'fore', ok: false, say: '' })
@@ -1315,17 +1320,20 @@ export function client() {
     g.c = c; g.all = S.options ? (cols ? plus(ui.fore, c) : c) : null
     ui.own = true; draw()
   }
+  // Others go on while you carry something. What it could do is asked again whenever the table has changed.
+  function refresh(g: Any) { if (g.S === S && g.offers) return; g.S = S; g.all = S.options ? (ui.hand.front ? g.c : plus(ui.fore, g.c)) : null; g.offers = offers(g.c, g.all ?? g.c) }
   function carry(e: PointerEvent) {
     const g = grip, x = e.clientX, y = e.clientY - (e.pointerType === 'mouse' ? 0 : ABOVE)
     if (g.kind === 'fold') { for (const c of mineAll()) c.style.translate = `${e.clientX - g.x}px ${e.clientY - g.y}px`; g.far = g.y - e.clientY > g.b.offsetHeight * 0.75; return flag(g.far ? 'fold' : 'cards') }
     if (g.kind === 'deck') { g.air.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; return flag('deck') }
     if (g.kind === 'card') return carryCard(e)
     ui.hand.x = x; ui.hand.y = y; drawHand()
+    refresh(g)
     const had = g.to?.at
     g.to = g.not = null
-    // Over your own chips it always means: back.
+    // Where the chips are decides, not where the fingertip is. Over your own chips it always means: back.
     const own = root.querySelector('.purse')!.getBoundingClientRect()
-    g.home = e.clientY > own.top - 6 && e.clientX > own.left - 20
+    g.home = y > own.top - (g.mouse ? 6 : 20) && x > own.left - 20
     for (const o of g.offers as Offer[]) {
       const el = placeOf(o.at), boxes = (o.at === 'pot' ? (wide.matches ? [...root.querySelectorAll('.pot .heap,.pot .side.b,.pot .words')] : [el]) : o.at === 'fore' ? [...root.querySelectorAll('.me .lane,.me .hand')] : [...(el?.querySelectorAll('.who,.cards,.lane') ?? [])]).filter(Boolean).map((e: Any) => e.getBoundingClientRect()), pad = o.at === 'pot' ? (wide.matches ? 14 : 2) : 10, into = !g.home && boxes.some((r: Any) => x > r.left - pad && x < r.right + pad && y > r.top - pad && y < r.bottom + pad)
       if (into && !g.to) { if (o.ok) g.to = o; else g.not ??= o }
@@ -1372,7 +1380,7 @@ export function client() {
     if (!g || e.pointerId !== g.id) return
     if (!g.on) {
       const dx = e.clientX - g.x, dy = e.clientY - g.y
-      if (Math.hypot(dx, dy) < (g.mouse ? (g.kind === 'chip' ? 5 : 8) : 10)) return
+      if (Math.hypot(dx, dy) < (g.mouse ? (g.kind === 'chip' ? 5 : 8) : Math.max(10, (g.w ?? 0) / 4))) return
       g.on = moved = true; clearTimeout(g.timer)
       try { doc.documentElement.setPointerCapture(e.pointerId) } catch {} // outside the window it still belongs to you
       if (g.kind === 'fore') pick0(g, null, e.clientX, e.clientY)
@@ -1381,7 +1389,7 @@ export function client() {
         if (g.mouse) { const col = g.col, lifted = S.options && lift1(g.b) > 0; over0 = null; pick0(g, lifted ? { ...ui.lift, [col]: g.n } : { [col]: g.n }, e.clientX, e.clientY) }
       } else if (g.kind === 'card') { const li = g.b.closest('li'); g.c = +g.k; li.classList.add('drag') }
       else if (g.kind === 'deck') { air.insertAdjacentHTML('beforeend', `<span class="card back held2" style="width:${g.b.offsetWidth * 0.84}px">${back}</span>`); g.air = air.lastElementChild }
-      if (g.kind === 'chip' || g.kind === 'fore') { g.offers = offers(g.c, g.all ?? g.c); announce(g) }
+      if (g.kind === 'chip' || g.kind === 'fore') { refresh(g); announce(g) }
       flick(0)
     }
     carry(e)
@@ -1413,6 +1421,7 @@ export function client() {
       return hold(both(ui.out, cols))
     }
     if (!g.on) {
+      if (!g.mouse && !off && (g.kind === 'card' || g.kind === 'fore')) { moved = true; return g.kind === 'card' ? go.mark(g.k, g.b) : go.unfore(g.k) } // the click that may still come is this same touch
       if (g.kind !== 'chip' || !g.b.isConnected) return
       // What you see is what you get. A second click in the same place takes one more.
       const up = lift1(g.b), n = off ? up : up && g.n === up ? up + 1 : g.n
@@ -1452,6 +1461,11 @@ export function client() {
   // Keeping hold of a pointer from the moment it goes down until it lets go, whatever happens in between, is interact.js's job.
   // What it means for chips and cards is ours.
   let broke0 = false
+  interact.maxInteractions(1) // you have one hand here: a second finger does nothing
+  // A long touch on something you hold is for holding it, not for the browser's menu, its magnifying glass or going back a page.
+  doc.addEventListener('touchstart', e => { if (e.cancelable && (e.target as HTMLElement).closest('.slot,.fore button,.choosing button.card')) e.preventDefault() }, { passive: false })
+  // A press counts for what was there when the finger went down, and only if it had stood there long enough to be seen.
+  addEventListener('pointerdown', e => { moved = false; ui.down = { k: ((e.target as HTMLElement).closest?.('.keys button') as HTMLElement)?.dataset.k, t: performance.now() } }, true)
   for (const k of ['pointerdown', 'pointercancel', 'blur']) addEventListener(k, () => { broke0 = k !== 'pointerdown' }, true)
   const as = (g: Any, e: Any) => ({ pointerId: g?.id, pointerType: g?.mouse === false ? 'touch' : 'mouse', clientX: e.clientX, clientY: e.clientY }) as PointerEvent
   const held = (what: string, down: Any, on: Any, up: Any) => interact(what).draggable({ autoScroll: false, listeners: { move: on, end: (e: Any) => up(e, broke0) } }).styleCursor(false).preventDefault('never').on('down', (e: Any) => down(e.originalEvent ?? e))
@@ -1461,9 +1475,9 @@ export function client() {
   addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && !(e.buttons & 1)) { if (grip?.id === e.pointerId) letGo(e, true); if (peel?.id === e.pointerId) flat(e, true) } }, true)
   // A tap isn't a drag.
   addEventListener('pointerup', e => setTimeout(() => { if (grip?.id === e.pointerId) letGo(e); if (peel?.id === e.pointerId) flat(e) }))
-  // Two raps on the bare cloth in front of you are a check, as they are at home.
+  // Two raps with the mouse on the bare cloth in front of you are a check, as they are at home. Not with a finger: that happens by itself.
   let rap = 0, knuckle: Any = null
-  doc.addEventListener('pointerdown', e => { const t = e.target as HTMLElement; knuckle = e.button || t.closest('button,.cards,.stock') || !t.closest('.me') ? null : { id: e.pointerId, x: e.clientX, y: e.clientY } })
+  doc.addEventListener('pointerdown', e => { const t = e.target as HTMLElement; knuckle = e.button || e.pointerType !== 'mouse' || t.closest('button,.cards,.stock') || !t.closest('.me') ? null : { id: e.pointerId, x: e.clientX, y: e.clientY } })
   doc.addEventListener('pointerup', e => {
     const k = knuckle
     if (k?.id !== e.pointerId || Math.hypot(e.clientX - k.x, e.clientY - k.y) > 10) return void (rap = 0)
@@ -1490,7 +1504,7 @@ export function client() {
   addEventListener('keydown', e => { if (e.key === 'Tab') doc.documentElement.classList.add('typing') }); addEventListener('pointerdown', () => doc.documentElement.classList.remove('typing'))
   doc.addEventListener('click', () => { const el = doc.activeElement as HTMLElement | null; if (el?.matches('button') && !doc.documentElement.classList.contains('typing')) el.blur() })
   wide.addEventListener('change', () => { if (S) draw() })
-  doc.addEventListener('contextmenu', e => { if ((e.target as HTMLElement).closest('.kept')) e.preventDefault() })
+  doc.addEventListener('contextmenu', e => { if (!(e.target as HTMLElement).closest('input,dialog,a')) e.preventDefault() })
   doc.addEventListener('input', e => { ui.draft = (e.target as HTMLInputElement).value })
   doc.addEventListener('submit', e => { e.preventDefault(); tell({ t: 'sit', name: ui.draft }); wake() })
   draw()
