@@ -40,4 +40,13 @@ fresh(); run(s1); show(); E.nextCard(t); act({ k: 'raise', to: 4 }); until('me')
 finish(); keep('Three are out of chips', 'One person has everything.')
 fresh(); { const p = E.player(t, 'sis'), q = E.player(t, 'dad'); q.has = E.plus(q.has, p.has); p.has = [0, 0, 0]; for (const x of [p, q]) x.chips = E.worth(x.has) } run(s1); show(); E.nextCard(t); keep('Sis is out of chips', 'Lend her some, or play on.')
 fresh(['me', 'mom']); run(s1); show(); E.nextCard(t); until('me'); keep('Only two of you', 'Your turn.')
+// the same trouble a round later, when all in is there as well
+fresh(); run(s1); show(); E.nextCard(t); while (turn()) act({ k: 'check' }); E.nextCard(t); { const p = E.player(t, 'me'), q = E.player(t, 'sis'), w: E.Chips = [0, 0, p.has[2] - 3]; q.has = E.plus(q.has, w); p.has = E.plus(p.has, w, -1); for (const x of [p, q]) x.chips = E.worth(x.has) }
+if (turn() === 'me') act({ k: 'check' }); act({ k: 'raise', to: 6 }); until('me'); keep('6 to call and 3 whites', 'Exchange a red first, or go all in.')
+while (turn()) act(E.options(t, turn())!.check ? { k: 'check' } : { k: 'fold' })
+// long names, a lot of money and the deck with somebody else: whatever fits here fits
+fresh(); t.players[1].name = '할아버지할머니'; t.players[2].name = 'Grandma Soonja'; t.players[3].name = 'Maximiliana'; { const [p, q] = [E.player(t, 'dad'), E.player(t, 'mom')], w: E.Chips = [3, 7, 8]; p.has = E.plus(p.has, w); q.has = E.plus(q.has, w, -1); for (const x of [p, q]) x.chips = E.worth(x.has) }
+run(s1); show(); E.nextCard(t); if (turn() === 'mom') act({ k: 'raise', to: 3 }); until('me'); keep('Long names, and one of them is rich', 'Call or raise.', { practice: true })
+act({ k: 'call' }); while (E.playing(t)) { if (t.hand!.due) E.nextCard(t); else { const o = E.options(t, turn())!; act(o.check && o.max && t.hand!.street === 3 ? { k: 'raise', to: Math.min(o.max, 30) } : o.check ? { k: 'check' } : { k: 'call' }) } } keep('The end, with long names', 'Who won what?', { practice: true })
+fresh(); run(s1); show(); for (let i = 0; i < 3; i++) { E.nextCard(t); while (turn() && (i < 2 || turn() !== 'me')) act(i === 2 && E.options(t, turn())!.check && t.hand!.high === 0 ? { k: 'raise', to: 28 } : E.options(t, turn())!.check ? { k: 'check' } : { k: 'call' }) } keep('The last round, 28 to call', 'Look at the new card, then decide.')
 console.log(JSON.stringify(out))

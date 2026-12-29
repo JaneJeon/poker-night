@@ -1,0 +1,45 @@
+// Measures instead of looking: every moment of a hand, on many screens, in both languages. Fails when something sticks out of the
+// screen, when a word is cut off, or when a word or number lies on another word, a card or a chip.
+// bun test/moments.ts > /tmp/moments.json && node test/fit.mjs dist/page.html /tmp/moments.json [402x666,1040x728] [3,14] [PICTURES_DIR]
+import { createRequire } from 'module'; import fs from 'fs'
+const { webkit } = createRequire(process.env.PLAYWRIGHT ?? '/opt/npm-tools/')('playwright')
+const [file, json, sizes = '440x728,402x666,402x778,375x553,390x664,393x655,430x739,440x763,360x640,1040x728,1440x780', only = '', pics = ''] = process.argv.slice(2), html = fs.readFileSync(file, 'utf8'), all = JSON.parse(fs.readFileSync(json, 'utf8')), dir = new URL('../', import.meta.url).pathname
+const want = only ? only.split(',').map(Number) : all.map((_, i) => i + 1), found = new Map(); let looked = 0
+const b = await webkit.launch(), jobs = sizes.split(',').flatMap(s => ['en', 'ko'].map(lang => ({ s, lang })))
+const measure = () => {
+  const W = innerWidth, H = innerHeight, out = [], q = s => [...document.querySelectorAll(s)], vis = e => { const r = e.getBoundingClientRect(); return r.width > 1 && r.height > 1 && +getComputedStyle(e).opacity > .05 && !e.closest('.next0,#air,.edge,.back') }
+  const name = e => (e.innerText || e.getAttribute?.('aria-label') || '').replace(/\s+/g, ' ').trim().slice(0, 26) || e.className?.baseVal || e.className || e.tagName
+  const range = e => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect() }
+  const things = [...q('.cards li>.card:not(.back,.edge),.cards li>.back').filter(e => !(e.matches('.back') && e.nextElementSibling)).map(e => ['card', e, e.getBoundingClientRect()]), ...q('.stock .stack,.bets .stack,.heap .stack').filter(vis).map(e => ['chips', e, e.getBoundingClientRect()])]
+  const words = q('h2,.cnt,.word,.cost,.say b,.say small,.sum,.round,.did,.lead,.keys button,.menu span').filter(vis).map(e => ['word', e, e.matches('button') ? e.getBoundingClientRect() : range(e)])
+  const off = r => Math.max(-r.left, r.right - W, -r.top, r.bottom - H)
+  for (const [k, e, r] of [...things, ...words]) if (off(r) > 1.5) out.push(`${k} "${name(e)}" sticks out by ${Math.round(off(r))}`)
+  for (const e of q('.keys button')) { const r = range(e), o = e.getBoundingClientRect(); if (Math.max(o.left - r.left, r.right - o.right) > 1) out.push(`button "${name(e)}" is too small for its text`) }
+  // a card or a chip you're meant to touch is big enough to touch, and nobody's cards are too small to read
+  for (const e of q('.me .cards li')) { const r = e.lastElementChild?.getBoundingClientRect(), w = e.lastElementChild?.offsetWidth; if (r && w && w < Math.min(W * .17, 84)) { out.push(`your cards are only ${w} wide`); break } }
+  for (const e of q('.rival .card')) if (e.offsetWidth < 38) { out.push(`somebody's cards are only ${e.offsetWidth} wide`); break }
+  for (const e of q('.purse .stack')) if (e.getBoundingClientRect().width < 34) { out.push('your chips are too small to touch'); break }
+  const over = (a, b) => Math.min(Math.min(a.right, b.right) - Math.max(a.left, b.left), Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top))
+  words.forEach(([, e, r], i) => {
+    for (const [, f, s] of words.slice(i + 1)) if (!e.contains(f) && !f.contains(e) && over(r, s) > 2.5) out.push(`"${name(e)}" and "${name(f)}" lie on each other`)
+    if (!e.matches('button') && !(document.querySelector('.fan') && e.matches('.cnt'))) for (const [k, f, s] of things) if (over({ left: r.left, right: r.right, top: r.top + r.height * .18, bottom: r.bottom - r.height * .18 }, s) > 3) { out.push(`"${name(e)}" lies on ${k === 'card' ? 'a card' : 'chips'}`); break }
+  })
+  return [...new Set(out)]
+}
+const work = async () => {
+  for (let j; (j = jobs.shift());) {
+    const [w, h] = j.s.split('x').map(Number), phone = w < 700, c = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: pics ? 2 : 1, hasTouch: phone, isMobile: phone, locale: j.lang })
+    await c.route('**/*', r => { const u = new URL(r.request().url()); return u.pathname.startsWith('/art/') ? r.fulfill({ path: `${dir}art/${u.pathname.endsWith('.jpg') ? 'door.jpg' : 'courts.webp'}` }) : u.host === 'table.test' ? r.fulfill({ contentType: 'text/html; charset=utf-8', body: html }) : r.continue() })
+    for (const n of want) {
+      const p = await c.newPage(); await p.addInitScript(v => { window.WebSocket = class { readyState = 1; constructor() { setTimeout(() => this.onmessage({ data: JSON.stringify(v) }), 20) } send(x) { if (x.includes('"hi"')) setTimeout(() => this.onmessage({ data: '{"hi":1}' })) } close() {} } }, all[n - 1].view)
+      await p.goto(`http://table.test/t/x?lang=${j.lang}`); await p.waitForTimeout(700); looked++
+      for (const x of await p.evaluate(measure)) { const k = `${n}. ${all[n - 1].name ?? all[n - 1].title ?? ''}: ${x.replace(/\d+$/, '')}`, f = found.get(k) ?? found.set(k, []).get(k); f.push(`${j.s}${j.lang === 'ko' ? 'ko' : ''}${(x.match(/ (\d+)$/) ?? [''])[0].replace(' ', '+')}`) }
+      if (pics) { fs.mkdirSync(pics, { recursive: true }); await p.screenshot({ path: `${pics}/${j.s}-${j.lang}-${n}.png` }) }
+      await p.close()
+    }
+    await c.close()
+  }
+}
+await Promise.all([work(), work(), work()]); await b.close()
+for (const [k, v] of [...found].sort((a, b) => b[1].length - a[1].length)) console.log(`${String(v.length).padStart(3)}  ${k}   ${v.slice(0, 4).join(' ')}${v.length > 4 ? ' …' : ''}`)
+console.log(`${looked} looked at, ${found.size} kinds of trouble`); process.exit(found.size ? 1 : 0)

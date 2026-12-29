@@ -1,0 +1,122 @@
+# How it is built, and why so
+
+Read `MODEL.md` first. The code is an attempt to make the screen behave like that page says, and most of its odd choices only make sense from there.
+
+## The shape
+
+    browser  <— whole visible table, after every change —  server  —  engine (rules)
+    browser  —  one small message per act  —>              server
+
+- **The server holds the truth.** One process, one table, all in memory, with a copy on disk after each change. There are no accounts: a browser makes a secret token, and the token owns a seat.
+- **After every change the server sends each person the whole table they may see** (`view` in `src/engine.ts`). Hidden cards leave as a count, never as cards. The browser never works out rules. It asks, and is told what the table now is.
+- **The browser draws that table from scratch as HTML**, then changes the page as little as possible to match (`morph`), so a card that is already there stays the same element.
+- **Movement is worked out by comparing.** Before and after each draw the client notes where everything lies (`lie`). Then `settle` compares the two and moves whatever changed place: chips from a stack to the pile, the pile to the winner, cards from the deck, cards turning over. Nothing in the server's message says "animate this". If a movement ever goes wrong, the table underneath is still right.
+
+Why this way: there is one source of truth, a late or lost message cannot leave two people seeing different tables, and a phone that wakes up just gets the current table.
+
+## The files
+
+| File | What it holds |
+|---|---|
+| `src/engine.ts` | Every rule. No network, no clock, no randomness of its own (the shuffle is passed in), so each rule can be tested alone. |
+| `src/bot.ts` | Practice players. A bot is handed the same view a person gets, so it cannot see hidden cards. |
+| `src/server.ts` | Seats, sockets, who is online, who may deal, the practice table, saving, the new evening after six quiet hours. |
+| `src/client.ts` | One function, `client()`, that runs in the browser: words in both languages, drawing, movement, sound, pacing, taking hold of things. |
+| `src/page.ts` | The page shell and all styles. It puts the client function, the drag library and the sounds into one HTML file. |
+| `src/boot.ts` | The only file the host runs. See "Going live". |
+| `build.ts` | Makes `dist/index.tsx` (engine, bot and server joined) and `dist/page.html`. |
+
+## Things in the code, and where each is drawn
+
+| Thing in `MODEL.md` | In the engine | Drawn by (in `src/client.ts`) |
+|---|---|---|
+| Chips someone has | `player.has`, a mix | `stock`, `stack`, `coin` |
+| The pile | `hand.pot`, a mix | `heap`, inside `middle` |
+| This round's bets on their owner's side of the pile | `seat.put` | `sides`, `stake`, `staked` |
+| Outline of chips still owed | `owes`, `options().call` | `lot`, `hollow`, `partly`, through `stake` |
+| Chips you have taken up but not said | not in the engine; `ui.bag`, `ui.lift`, `ui.fore` in the client | `stock` with a lift, and the place in front of you |
+| Cards | `seat.up`, `seat.down` (others get only `hidden`, a count) | `card`, `secret`, `inHand`, `backs` |
+| The deck | `table.dealer` says who has it | `deck` |
+| Who the table waits for | `hand.turn`, `hand.due`, who has not chosen | `waiting`, which lights the name |
+| Who starts the betting | `hand.lead` | a label by the name |
+| The end of a hand | `hand.over` | `told` for the cards, `said` for the words |
+| Another person, the middle, you | | `rival`, `middle`, `table` |
+| The door, the menu | | `join`, `sheet` |
+
+**A mix is always `[black, red, white]`.** Black is 50, red is 10, white is 1. Amounts are counted in whites. Mixing the order up is the easiest mistake to make in this code.
+
+## Chips are real
+
+The engine has no "add 20 to someone's balance". Chips lie in a person's `has` or in the `pot`, and every move takes from one place and puts into another (`lay`, `trade`, `give`, `pay`). New chips come out of the case only when someone sits down or a new evening starts.
+
+That is why:
+
+- **Paying needs the right chips.** `exact` counts an amount out of what someone has, or says it cannot be done. `pays` and `puts` also allow a chip that is too big if the pile can give change.
+- **An exchange needs another holder.** `swap` trades with a person or the pile at fixed rates (`SWAPS`). `changer` picks who. `needs` says which chip has to be broken first.
+- **Splitting a pile is counted out of the pile itself** (`count`), with an exchange first if the chips there cannot make the amount.
+- **Lending** moves chips from one person to another and the scores remember it.
+
+The client follows the same rule on screen. It never draws a number that the chips beside it do not add up to, and a number changes when the chips arrive, not before.
+
+## Pacing: one thing at a time
+
+At a table one thing happens, everyone sees it, and then the next. Messages from the server can arrive faster than that.
+
+- `play` puts each new table into a queue of steps. A step is a table plus how long to hold it (`PACE`: a check is shorter than a raise).
+- Between the table before and the table after, `play` makes in-between tables: the table right after someone's move and before the turn passes (`acted`), the new card landed before anyone is asked to act, the cards turned over with the result readable before the pile moves (`over.still`).
+- While a step is held, `landing` is set and nothing can be pressed. `rest` and `settled` keep the buttons back until everything they depend on has come to rest.
+- If the page was hidden, or too much was missed, it skips straight to the present.
+- Things a person does to their own chips are not held back. You can take the next chip while the last one is still moving.
+
+## How chips find their way
+
+- `lie` records every place chips can be: each person's stacks, the place in front of you, each person's side of the pile, the heap.
+- `settle` works out what each stack gained and lost and what the pile gained and lost, and decides which journey that was: person to pile, pile to person, or two people exchanging (both halves move at once).
+- `toss` flies one stack per colour from where the chips were to the exact place they now lie. The chips already drawn at the destination stay hidden until the flying ones arrive, so nothing is ever in two places or in none.
+- `shove` pushes the whole heap to the winner as it lies. `drop` sets down stacks out of the case. `muck` sends cards back to the deck face down.
+- `sides` splits the pile into the heap and what each person put in this round. When the next card comes, what stood on the sides goes into the heap it was touching.
+
+## Taking hold of things
+
+Two layers.
+
+- **interact.js** (`lib/interact.min.js`) keeps hold of a pointer from the moment it goes down until it lets go, on mouse and touch, in every browser. It replaced hand-written pointer code, which was the source of several drag faults.
+- **What a drag means is ours**: `take`, `pull`, `letGo` for chips, cards and the deck; `lift`, `curl`, `flat` for peeling up your hidden cards.
+
+Chips: `deep` turns where you point on a stack into how many come (one at the top, all at the foot). `paint` shows that before you take them. `offers` lists what the chips you carry could do at each place (bet, call, exchange, lend, wait in front of you). `announce` shows the outline of those chips at the place where they would lie. Letting go over your own stacks always means "back".
+
+The place in front of you has a fixed spot for each colour, shares its ground with no text, and does not rearrange when you let go. That was a fault once; keep it so.
+
+Everything that can be dragged can also be done with a tap, a button or a key.
+
+## Words
+
+All words are in one table, `W`, in `src/client.ts`, English and Korean side by side. Korean is not a translation of the English: a raise is said the way it is said at a Korean card table. Any change to Korean needs a native reader.
+
+## Looks
+
+The chips, case and cloth are drawn from photographs of the family's own set. The real chips are matte: no highlight, the side a little darker than the face, colour blocks running from the face over the rim, chips sitting slightly out of line. The card faces come from a traced real deck; the back and inks were measured from photographs. If you redraw any of it, work from the photographs and compare side by side.
+
+Size, colour and tilt already mean something on a table (a smaller stack is fewer chips). So a chip is never drawn smaller, and a stack is never taller than ten.
+
+## Going live
+
+The host runs one small file and has a small size limit for it, so:
+
+- `src/boot.ts` is all the host runs. It knows the fingerprint (SHA-256) of the server file from the variable `SERVER`. If that exact file is not on its disk, it waits and accepts only a file with that fingerprint.
+- The server in turn knows the fingerprints of the page and the pictures (`PAGE`, and two built in) and serves only those.
+- So a new version is: `bun build.ts`, set `SERVER` and `PAGE` to the printed fingerprints, then `./send.sh` with the address. Scores and an unfinished hand survive.
+- `TABLE_KEY` is the secret part of the link. It is set on the host and never written in this repository.
+
+## Traps
+
+- **The client is one function sent to the browser as text.** `src/page.ts` turns `client` into a string. It cannot import anything or use anything defined outside itself. interact.js is put into the page separately and is there as a global.
+- **The server files are joined into one.** `build.ts` strips the imports and concatenates engine, bot and server. Two top-level names that are the same would silently become one. The build stops if that happens, and it once did not. Test what ships, not only the source.
+- **The client carries a copy of a little chip arithmetic** (`exact`, `worth`, `SWAPS`) because it cannot import the engine. Keep the two the same.
+- **The stills hide your hand of four.** In `test/moments.mjs` pictures, the four cards you choose from sit mostly below the edge, because they rise when a pointer is near. That is the still, not a bug.
+- **Two engines.** Run the drag test in Firefox and WebKit. Every browser on an iPhone is WebKit, and it has laid things out differently from Chrome more than once.
+- **A mix is `[black, red, white]`**, and black is 50, not 100.
+- **`data-k` is identity.** `morph` matches elements by it. Change a key and the element is rebuilt, and whatever was moving jumps.
+- **Reduced motion.** With that setting on, nothing flies. Things fade in where they end up, at the same moments, with the same sounds. Check both.
+- **Sound starts only after a touch**, and on iPhones the audio engine can get stuck after a trip to another app, so it is restarted if asking once did not help.
+- **Practice is a separate room per browser** with the same rules and three bots. A fault that shows only with real people needs more than one browser to see.

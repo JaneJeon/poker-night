@@ -523,6 +523,17 @@ test('20,000 random hands: every colour adds up after every step, nobody is ever
   for (const k of ['side pots', 'by suit', 'given back', 'all in', 'called off', 'lent', 'left', 'sat', 'new night', 'too big a chip', 'changed to call', 'changed to raise', 'changed to pay out', 'changed for the white', 'black into the pile in round 1', 'called with a black in round 1', 'not enough small chips to raise in round 1']) expect([k, did[k] ?? 0]).not.toEqual([k, 0])
 }, 300000)
 
+test('the chips each of them put in this round are known, until the next card', () => {
+  const t = table([300, 300, 300]), put = (id: string) => E.view(t, null, () => true).hand!.seats.find(s => s.id === id)!
+  const ok = () => { for (const s of t.hand!.seats) expect(E.worth(put(s.id).put)).toBe(s.bet) }
+  chooseAll(t); ok()
+  const a = turn(t); act(t, a, { k: 'raise', to: 4 }); expect(put(a).put).toEqual([0, 0, 4])
+  const b = turn(t); act(t, b, { k: 'call' }); act(t, turn(t), { k: 'raise', to: 12 }); ok()
+  act(t, a, { k: 'call' }); expect(put(a).put).toEqual([0, 0, 12]) // more of theirs on top of what stood there
+  E.act(t, b, { k: 'fold' }); expect(put(b).put).toEqual([0, 0, 4]) // folded, but their chips are still in
+  on(t); for (const s of t.hand!.seats) expect(put(s.id).put).toEqual([0, 0, 0]) // the next card comes, and it's all one pile
+})
+
 test('someone who was gone can tell what happened', () => {
   const t = E.newTable(); for (const x of ['a', 'b', 'c']) E.sit(t, x, x)
   const rng = (n: number) => Math.floor(Math.random() * n)
@@ -607,7 +618,7 @@ describe('chips are real', () => {
     E.deal(t, seeded(3)); chooseAll(t)
     act(t, turn(t), { k: 'raise', to: 4 })
     const id = turn(t), p = E.player(t, id)
-    p.has = [5, 4, 9]; act(t, id, { k: 'raise', to: 12, c: [0, 1, 2] })
+    p.has = [5, 4, 9]; act(t, id, { k: 'raise', to: 12 })
     const next = turn(t), q = E.player(t, next); q.has = [5, 4, 0]; q.chips = 290
     expect(E.view(t, next, () => true).pay).toEqual({ n: 12, c: [0, 2, 0], back: [0, 0, 8], change: null })
     nope(() => act(t, next, { k: 'call', c: [0, 3, 0] }), 'bad') // one more than it takes

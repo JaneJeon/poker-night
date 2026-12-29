@@ -31,6 +31,7 @@ export interface Last { k: 'fold' | 'check' | 'call' | 'bet' | 'raise'; n: numbe
 export interface Seat {
   id: string; down: number[]; up: number[]; pick: number[] | null
   folded: boolean; acted: boolean; bet: number; paid: number; last: Last | null
+  put?: Chips // the chips they put in this round, less the change they took
   gone?: boolean // the others went on without them, and they haven't decided anything since
 }
 export interface Best { cat: number; ranks: number[]; run: '' | 'top' | 'wheel'; cards: number[]; score: number }
@@ -200,6 +201,7 @@ const live = (h: Hand) => h.seats.filter(s => !s.folded)
 function pay(t: Table, s: Seat, c: Chips, back = NONE) {
   const n = worth(c) - worth(back)
   trade(t, s.id, 'pot', c, back)
+  s.put = plus(plus(s.put ?? NONE, c), back, -1)
   s.bet += n
   s.paid += n
 }
@@ -367,6 +369,7 @@ function nextStreet(t: Table, h: Hand) {
   for (let i = 0; i < h.seats.length; i++) {
     const s = h.seats[(first + i) % h.seats.length]
     s.bet = 0
+    s.put = NONE
     s.acted = false
     s.last = null
     if (!s.folded) (h.street === 3 ? s.down : s.up).push(h.deck.pop()!)
@@ -544,7 +547,7 @@ export function view(t: Table, me: string | null, online: (id: string) => boolea
       seats: h.seats.map(s => {
         const open = s.id === me || (!!h.faceUp && !s.folded) || !!h.over?.shown.includes(s.id)
         return {
-          id: s.id, folded: s.folded, bet: s.bet, paid: s.paid, last: s.last, ready: !!s.pick, gone: !!s.gone,
+          id: s.id, folded: s.folded, bet: s.bet, put: s.put ?? NONE, paid: s.paid, last: s.last, ready: !!s.pick, gone: !!s.gone,
           hidden: s.folded && !open ? 0 : s.down.length,
           down: open ? s.down : null,
           up: s.folded && !open ? [] : s.up,
