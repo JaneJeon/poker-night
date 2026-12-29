@@ -397,11 +397,23 @@ export function client() {
     return [stake(s.id, real, n > 0 ? count1(has, n) : NONE), n > 0 ? cost(n) : s.folded || !s.bet ? '' : said(s, h, chips)]
   }
   const staked = (s: Any, h: Any, chips: number) => bet(s, h, chips).join('')
-  // What somebody just won lies beside their stacks as it lay in the middle, with what it is. At the next deal it's put away.
-  const wonBy = (id: string): Mix => { const o = S.hand?.over, p = S.players.find((p: Any) => p.id === id); return o && !o.still && p ? least(o.got?.[id] ?? NONE, p.has) : NONE }
+  // What somebody just won lies beside their stacks as it lay in the middle, with what it is. At the next deal it's put away. You can
+  // put yours into your stacks earlier with a touch: when you've won everything, there's no next deal until you've lent somebody some.
+  const stacked = (id: string) => id === S.me && ui.stacked === S.hand?.no
+  function wonBy(id: string): Mix {
+    const over = S.hand?.over
+    const player = S.players.find((p: Any) => p.id === id)
+    if (!over || over.still || !player || stacked(id)) return NONE
+    return least(over.got?.[id] ?? NONE, player.has)
+  }
   function won(id: string) {
-    const n = S.hand?.over?.gain[id], c = wonBy(id)
-    return n ? `<span class="won" data-k="won"><b class="word top1" data-k="b2">${T.won(String(n))}</b><span class="heap" data-k="wh" data-won="${id}">${worth(c) ? heap(c, NONE, 0.5) : ''}</span></span>` : ''
+    const gain = S.hand?.over?.gain[id]
+    if (!gain || stacked(id)) return ''
+    const chips = wonBy(id)
+    const [tag, act] = id === S.me && worth(chips) ? ['button', ' data-do="stack"'] : ['span', '']
+    const word = `<b class="word top1" data-k="b2">${T.won(String(gain))}</b>`
+    const pile = `<span class="heap" data-k="wh" data-won="${id}">${worth(chips) ? heap(chips, NONE, 0.5) : ''}</span>`
+    return `<${tag} class="won" data-k="won"${act}>${word}${pile}</${tag}>`
   }
   const spots = (c: Mix, n: number) => missing(c) + (n > 1 ? `<b class="cost">${n}</b>` : '')
   function said(s: Any, h: Any, chips: number) {
@@ -538,7 +550,15 @@ export function client() {
       // Between two hands. The old cards stay to be looked at until whoever has the deck starts the next hand. That's one press for
       // the whole table: everyone's white goes in and the cards go round.
       const here = (f: (p: Any) => boolean) => S.players.some(f)
-      if (S.all && S.players.length > 1) { say = S.all === S.me ? T.allMine : ''; calling = S.all === S.me; keys = btn('reset', T.reset, 'go') }
+      if (S.all && S.players.length > 1) {
+        // While what you've won still lies there, it says so itself.
+        if (S.all === S.me && !worth(wonBy(S.me))) {
+          say = T.allMine
+          hint = T.needChips
+          calling = true
+        }
+        keys = btn('reset', T.reset, 'go')
+      }
       else if (me.chips < 1) { if (solo) keys = btn('reset', T.reset, 'go') }
       else if (S.deal) keys = btn('deal', S.hands ? T.again0 : T.deal, 'go')
       else if (S.players.length < 2) keys = btn('invite', ui.copied ? T.copied : T.invite1, 'go') // alone, it's the one thing to do, so it stands where that always stands
@@ -1282,6 +1302,11 @@ export function client() {
     add(k: string, b: Any) { if (S.options && !busy()) grabbed(b, (ui.lift[b.dataset.col] ?? 0) + Math.max(1, ui.x < S.options.call ? lacks()[KINDS.indexOf(k)] : 1)); else hop(b) },
     // One of them comes back to your stack.
     unfore(k: string) { const col = Object.keys(ui.out).filter(c => c[0] === k).sort().at(-1); if (col) hold(both(ui.out, { [col]: 1 }, -1), ui.lift) },
+    stack() {
+      ui.stacked = S.hand.no
+      ui.own = true
+      draw()
+    },
     take(k: string) { const col = Object.keys(ui.lift).filter(c => c[0] === k).sort().at(-1); if (col) hold(ui.out, both(ui.lift, { [col]: 1 }, -1)); else go.unfore(k) },
     // All in, or as much as anyone could still match. It's one thing to say, so it's one press.
     push() { const s = S.hand.seats.find((s: Any) => s.id === S.me); for (let n = S.options.max - s.bet; n > 0; n--) { const c = exact(mine(), n, black()); if (c) return tell({ t: 'act', move: n > S.options.call ? { k: 'raise', to: s.bet + n, c } : { k: 'call', c }, ...at() }) } },
@@ -1658,13 +1683,33 @@ export function client() {
     }
     return lifted
   }
+  // The chip of the won heap that lies where you touch it, or its top one.
+  function chipAt0(pile: Any, x: number, y: number) {
+    const lies = [...pile.querySelectorAll('g.c')] as Any[]
+    const touched = lies.filter(chip => {
+      const box = chip.firstElementChild.getBoundingClientRect()
+      return x > box.left && x < box.right && y > box.top && y < box.bottom
+    })
+    return (touched.at(-1) ?? lies.at(-1)).dataset.c as string
+  }
+  // It comes along, and the others go into your stacks.
+  function pullFromWon(g: Any, x: number, y: number) {
+    ui.stacked = S.hand.no
+    draw()
+    const have = mine()[KINDS.indexOf(g.k)]
+    const col = `${g.k}${Math.ceil(have / HIGH10) - 1}`
+    const w = slotOf(col).querySelector('.stack')!.getBoundingClientRect().width
+    Object.assign(g, { kind: 'chip', col, n: 1, w })
+    pick0(g, { [col]: 1 }, x, y)
+  }
   function take(e: PointerEvent) {
     moved = false
-    const b = e.button || grip ? null : ((e.target as HTMLElement).closest('.slot,.fore button,.me .fore,[data-do=mark],button.deck,.me .pub') as HTMLElement | null)
-    const kind = !b ? '' : b.matches('.slot') ? 'chip' : b.closest('.fore') ? 'fore' : b.dataset.do === 'mark' ? 'card' : b.matches('.deck') ? 'deck' : 'fold'
+    const b = e.button || grip ? null : ((e.target as HTMLElement).closest('.slot,.fore button,.me .fore,.me button.won,[data-do=mark],button.deck,.me .pub') as HTMLElement | null)
+    const kind = !b ? '' : b.matches('.slot') ? 'chip' : b.matches('.won') ? 'won' : b.closest('.fore') ? 'fore' : b.dataset.do === 'mark' ? 'card' : b.matches('.deck') ? 'deck' : 'fold'
     if (!b || ui.sent || ui.hand || !online || busy() || (kind === 'fold' && !S.options) || (kind === 'fore' && !worth(ui.fore))) return
     const g: Any = (grip = { b, id: e.pointerId, x: e.clientX, y: e.clientY, k: b.dataset.arg, kind, mouse: e.pointerType === 'mouse' })
     if (kind === 'fore') g.w = b.querySelector('.stack')!.getBoundingClientRect().width
+    if (kind === 'won') g.k = chipAt0(b, e.clientX, e.clientY)
     if (kind !== 'chip') return
     if (!count0(b)) return void (grip = null)
     g.col = b.dataset.col; g.w = b.querySelector('.stack')!.getBoundingClientRect().width
@@ -1688,6 +1733,7 @@ export function client() {
       g.on = moved = true
       try { doc.documentElement.setPointerCapture(e.pointerId) } catch {} // outside the window it still belongs to you
       if (g.kind === 'fore') pick0(g, null, e.clientX, e.clientY)
+      else if (g.kind === 'won') pullFromWon(g, e.clientX, e.clientY)
       else if (g.kind === 'chip') {
         // On your turn everything the mouse holds comes along. Otherwise it's just what you took hold of here.
         if (g.mouse) { const col = g.col, lifted = S.options && lift1(g.b) > 0; over0 = null; pick0(g, lifted ? { ...ui.lift, [col]: g.n } : { [col]: g.n }, e.clientX, e.clientY) }
@@ -1781,7 +1827,7 @@ export function client() {
   for (const k of ['pointerdown', 'pointercancel', 'blur']) addEventListener(k, () => { broke0 = k !== 'pointerdown' }, true)
   const as = (g: Any, e: Any) => ({ pointerId: g?.id, pointerType: g?.mouse === false ? 'touch' : 'mouse', clientX: e.clientX, clientY: e.clientY }) as PointerEvent
   const held = (what: string, down: Any, on: Any, up: Any) => interact(what).draggable({ autoScroll: false, listeners: { move: on, end: (e: Any) => up(e, broke0) } }).styleCursor(false).preventDefault('never').on('down', (e: Any) => down(e.originalEvent ?? e))
-  held('.slot,.me .fore,[data-do=mark],button.deck,.me .pub', take, (e: Any) => pull(as(grip, e)), (e: Any, off: boolean) => letGo(as(grip, e), off))
+  held('.slot,.me .fore,.me button.won,[data-do=mark],button.deck,.me .pub', take, (e: Any) => pull(as(grip, e)), (e: Any, off: boolean) => letGo(as(grip, e), off))
   held('.touch', lift, (e: Any) => curl(as(peel, e)), (e: Any, off: boolean) => flat(as(peel, e), off))
   // The one thing it can't know: the button was let go where no page hears it. The next time the mouse comes by, what you carried goes back.
   addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && !(e.buttons & 1)) { if (grip?.id === e.pointerId) letGo(e, true); if (peel?.id === e.pointerId) flat(e, true) } }, true)
