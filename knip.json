@@ -1,6 +1,6 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "entry": ["src/app/main.tsx"],
+  "entry": ["src/app/main.tsx", "dev/react-parts.tsx"],
   "ignoreExportsUsedInFile": true,
   "ignoreDependencies": ["@fontsource/gothic-a1"],
   "ignoreBinaries": ["redis-server"]
