@@ -175,14 +175,19 @@ export function createTouch({ table, layout, say }: Hands): Touch {
         things,
         GOES_BACK,
         { hand: null, target: null },
-        grip.ids
+        grip.ids,
+        true
       )
     }
     if (grip.is === 'deck') {
       say({ t: 'deal', v: said!.v })
-      return table.move(things, GOES_BACK, { hand: null, target: null }, [
-        grip.id
-      ])
+      return table.move(
+        things,
+        GOES_BACK,
+        { hand: null, target: null },
+        [grip.id],
+        true
+      )
     }
     if (hand.moved) return dropChips(here)
     if (grip.is === 'won') return collect(here, grip)
@@ -220,7 +225,8 @@ export function createTouch({ table, layout, say }: Hands): Touch {
       letGo(things, said!.me!),
       GOES_BACK,
       { hand: null, target: null },
-      cards
+      cards,
+      true
     )
   }
   return { down, move, up, cancel }

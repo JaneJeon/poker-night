@@ -10,6 +10,8 @@ export interface Trip {
   ms: number
   /** A card off the deck shows its back until it has landed. */
   covered?: true
+  /** A speculative or cancelled movement is not an accepted contact. */
+  sound?: 'pending' | 'silent'
 }
 export const lands = (t: Trip) => t.delay + t.ms
 
@@ -35,9 +37,12 @@ export function trips(
       const isCard = m.id.startsWith('card')
       return [
         m.id,
-        isCard
-          ? cardTrip(m, act, cards++)
-          : chipTrip(m, act, giver ?? null, explicitExchange)
+        {
+          ...(isCard
+            ? cardTrip(m, act, cards++)
+            : chipTrip(m, act, giver ?? null, explicitExchange)),
+          ...(act === 'refused' ? { sound: 'silent' as const } : {})
+        }
       ]
     })
   )

@@ -74,6 +74,12 @@ These are all the moves there are. Anything else is a fault.
 
 Never: taken from the middle of a stack. Moved by anyone but the owner. Left lying in the heap as this round's bet. Exchanged with a bet spot while the heap or another person could make the change. A stack moving over because its neighbour emptied.
 
+## What the table sounds like
+
+Chips, cards and knuckles sound as they meet the table or each other. A handful makes a handful of uneven clicks. A heap rattles across the cloth. A check is two quiet taps of the knuckles. The recordings vary, and sounds come from where the things lie. Sounds from other people's places are quieter. The phone or video call is still the evening.
+
+An unsaid move that physically takes up or puts down a thing can be heard. A bet or exchange is heard when the table accepts it and its chips arrive. A refused drop or interrupted move makes no new sound. Coming back to a table shows where things lie without playing the missed sounds.
+
 ## Cards
 
 | Place | What it means |

@@ -2,6 +2,7 @@
 import type { Point } from '../layout/spot.ts'
 import type { Glimpse, QuotedExchange } from '../../wire.ts'
 import type { Trip } from '../pace/trips.ts'
+import type { Act } from '../things/moves.ts'
 import type { Reason } from '../things/limits.ts'
 import type { ChipPlace } from '../things/place.ts'
 import type { Offer } from '../things/offers.ts'
@@ -32,6 +33,12 @@ export interface TableState {
   things: Things
   /** What's still on its way. */
   trips: ReadonlyMap<string, Trip>
+  /** Recovery cancels even sounds whose first contact already played. */
+  soundEpoch: number
+  /** A broken line cannot play queued sounds until its next table view. */
+  soundPaused: boolean
+  /** The particular paced act that supplied this table. */
+  soundAct: Act | null
   hand: Hand | null
   /** How far the near edges of your hidden cards are bent, from flat to a full peek. */
   peek: number
@@ -60,6 +67,9 @@ export const EMPTY: TableState = {
   quiet: false,
   things: unpacked(),
   trips: new Map(),
+  soundEpoch: 0,
+  soundPaused: false,
+  soundAct: null,
   hand: null,
   peek: 0,
   glimpses: new Map(),
