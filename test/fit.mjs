@@ -12,7 +12,7 @@ const measure = () => {
   const name = e => (e.innerText || e.getAttribute?.('aria-label') || '').replace(/\s+/g, ' ').trim().slice(0, 26) || e.className?.baseVal || e.className || e.tagName
   const range = e => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect() }
   const things = [...q('.cards li>.card:not(.back,.edge),.cards li>.back').filter(e => !(e.matches('.back') && e.nextElementSibling)).map(e => ['card', e, e.getBoundingClientRect()]), ...q('.stock .stack,.bets .stack,.heap .stack').filter(vis).map(e => ['chips', e, e.getBoundingClientRect()])]
-  const words = q('h1,h2,.cnt,.word,.cost,.say b,.say small,.sum,.round,.did,.lead,.keys button,.send,.menu,.small,.seat :is(p:not(.own),label,input,button),.door :is(p.err,button),.people :is(b,small),.over1').filter(vis).map(e => ['word', e, e.matches('button,input,h2') ? e.getBoundingClientRect() : range(e)])
+  const words = q('h1,h2,.cnt,.word,.cost,.say b,.say small,.sum,.round,.did,.lead,.keys button,.send,.menu,.small,.seat :is(p:not(.own),label,input,button),.door :is(p.err,button),.scores :is(b,small),.scores-heading').filter(vis).map(e => ['word', e, e.matches('button,input,h2') ? e.getBoundingClientRect() : range(e)])
   const paper = document.querySelector('#box[open]')?.getBoundingClientRect(), me = document.querySelector('.me')?.getBoundingClientRect()
   if (paper && me && Math.min(paper.bottom, me.bottom) - Math.max(paper.top, me.top) > 2) out.push(`the paper lies ${Math.round(paper.bottom - me.top)} over your own place`)
   const off = r => Math.max(-r.left, r.right - W, -r.top, r.bottom - H)

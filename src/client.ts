@@ -625,8 +625,8 @@ export function client() {
       <section class="patch form"><p class="err" role="alert">${T[({ gone: 'noRoom', many: 'many', full: 'noMore', net: 'noNet' } as Any)[ui.err]] ?? ''}</p><div class="ways">${all.map(([act, label, arg], i) => btn(act, label, i ? 'no' : 'go', arg)).join('')}${past.map(r => btn('room', `${r.who.map(esc).join(', ')} · ${T.over}`, 'send', r.key)).join('')}</div></section></main>`
   }
   // A room that's over. How it ended, as plain text on the cloth, and one thing to press.
-  const ended = () => `<main class="cloth sealed"><section class="patch"><p class="over1"><span>${T.over}</span><span>${T.inAll}</span></p><ul class="people">${[...S.sealed].sort((a: Any, b: Any) => b.net - a.net).map((l: Any) => `<li><span>${esc(l.name)}</span><b>${signed(l.net)}</b></li>`).join('')}</ul>
-      ${btn('again', T.replay, 'go')}<div class="two2"><p class="langs">${tongues()}</p>${btn('leave', T.leave, 'send')}</div></section></main>`
+  const ended = () => `<main class="cloth sealed"><section class="patch"><p class="scores-heading"><span>${T.over}</span><span>${T.inAll}</span></p><ul class="scores">${[...S.sealed].sort((a: Any, b: Any) => b.net - a.net).map((l: Any) => `<li><span>${esc(l.name)}</span><b>${signed(l.net)}</b></li>`).join('')}</ul>
+      ${btn('again', T.replay, 'go')}<div class="side-by-side"><p class="langs">${tongues()}</p>${btn('leave', T.leave, 'send')}</div></section></main>`
   const signed = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n)}`
   // The room before you have a place in it: who's there, what's free, and your name. The cards of a hand that's going on aren't for you yet.
   function outside() {
@@ -664,16 +664,16 @@ export function client() {
       const note = where(l)
       const wrong = seated && l.id === S.me ? btn('notme', T.notme, 'send') : ''
       const gone = !S.players.some((p: Any) => p.id === l.id && p.on)
-      return `<li data-k="${esc(l.name)}" class="${gone ? 'gone1' : ''}"><span>${esc(nm(l))}${note ? `<small>${esc(note)}</small>` : ''}${wrong}</span>${even ? '' : `<b>${signed(l.net)}</b>`}</li>`
+      return `<li data-k="${esc(l.name)}" class="${gone ? 'is-away' : ''}"><span>${esc(nm(l))}${note ? `<small>${esc(note)}</small>` : ''}${wrong}</span>${even ? '' : `<b>${signed(l.net)}</b>`}</li>`
     }
     const hands = `<ol data-k="list">${T.list.map((n: string, i: number) => `<li><span>${n}</span><span class="eg">${mini(eg[i])}</span></li>`).join('')}<li class="low">${T.low}</li><li class="low">${T.suits}<span class="eg">${[3, 2, 1, 0].map(suit).join(' &gt; ')}</span></li><li class="credit" lang="en"><p>Card faces: <a href="https://code.google.com/archive/p/vectorized-playing-cards/" target="_blank" rel="noreferrer">Vectorized Playing Cards 1.3</a>, copyright 2011 Chris Aguilar, used under the <a href="https://www.gnu.org/licenses/lgpl-3.0.html" target="_blank" rel="noreferrer">LGPL 3</a>.</p></li></ol>`
-    return `<div class="sheet"><div class="body">
-      ${even ? '' : `<p class="count">${T.soFar}</p>`}<ul class="people">${paper.map(row).join('')}</ul>
+    return `<div class="paper"><div class="scrolling">
+      ${even ? '' : `<p class="scores-heading">${T.soFar}</p>`}<ul class="scores">${paper.map(row).join('')}</ul>
       ${S.loans.map((l: Any) => `<p class="loan">${esc(T.loan(l.from, l.to, l.n))}</p>`).join('')}
-      <div class="acts">${solo ? btn('reset', T.reset) : seated ? btn('invite', ui.copied ? T.copied : T.invite) : ''}
+      <div class="choices">${solo ? btn('reset', T.reset) : seated ? btn('invite', ui.copied ? T.copied : T.invite) : ''}
         <button data-k="hands" data-do="hands" aria-expanded="${!!ui.hands}">${T.ranks}</button>${ui.hands ? hands : ''}
         ${solo || seated ? `<p class="langs">${tongues()}</p>` : ''}</div></div>${btn('sheet', T.close, 'send')}
-      <div class="out1">${ui.go ? `<div class="two2">${btn('leave', T.foldLeave, '', '1')}<small>${T.chipsStay}</small></div>` + btn('stay', T.stay) : btn('leave', T.leave)}</div></div>`
+      <div class="way-out">${ui.go ? `<div class="side-by-side">${btn('leave', T.foldLeave, '', '1')}<small>${T.chipsStay}</small></div>` + btn('stay', T.stay) : btn('leave', T.leave)}</div></div>`
   }
 
   // ------------------------------------------------------------------ keeping the page in step
