@@ -7,11 +7,12 @@ const KEY = Bun.env.TABLE_KEY ?? ''
 const DIR = Bun.env.DATA_DIR ?? '/data'
 // The page and the picture of the court figures sit beside the table on disk, too big for this file. Their
 // fingerprints are written in here when it's built, and nothing else is ever accepted or served as them.
-const FILES: Record<string, string> = { page: Bun.env.PAGE ?? 'PAGEHASH', art: Bun.env.ART ?? 'ARTHASH' } // PAGE and ART can be set to a newer file's fingerprint without touching this code
+const FILES: Record<string, string> = { page: Bun.env.PAGE ?? 'PAGEHASH', art: Bun.env.ART ?? 'ARTHASH', door: Bun.env.DOOR ?? 'DOORHASH' } // PAGE and ART can be set to a newer file's fingerprint without touching this code
 const NIGHT = 6 * 3600e3 // a gap this long means a new evening
-const SLOW = 120e3, GONE = 30e3 // how long the others wait before they may move on without someone
-// After a hand: a moment to see who won, then the winner deals, then anyone can. Someone with no chips gets longer.
-const LOOK = 5e3, DEAL_WAIT = 10e3, REFILL = 15e3
+// There are no time limits: at a family table people talk. The others may go on without someone only when that
+// person's phone is really gone, and then it's still up to them.
+const GONE = 4e3
+const QUIET = 10e3 // a phone says hello every few seconds; one that has been silent this long isn't there
 
 const rng: E.Rng = n => {
   const limit = Math.floor(2 ** 32 / n) * n, box = new Uint32Array(1)
@@ -22,13 +23,12 @@ const fs = process.getBuiltinModule('fs')
 const BOOT = Date.now() // after a restart, give everyone time to reconnect
 const id = () => [...crypto.getRandomValues(new Uint8Array(9))].map(b => b.toString(36).padStart(2, '0')).join('')
 
-type Socket = Bun.ServerWebSocket<{ token: string; room: Room }>
+type Socket = Bun.ServerWebSocket<{ token: string; room: Room; at: number }>
 class Room {
   t = E.newTable()
   owners: Record<string, string> = {} // token -> player id
   before: Record<string, string> = {} // browsers that had a seat until someone claimed it from another one
   sockets = new Set<Socket>()
-  since = Date.now() // when the current wait began
   left: Record<string, number> = {} // player id -> when they dropped off
   timer: Timer | null = null
   used = Date.now()
@@ -51,46 +51,51 @@ class Room {
     }).catch(e => console.error('could not save', e))
   }
   isBot = (p: string) => p.startsWith('~')
-  online = (p: string) => this.isBot(p) || [...this.sockets].some(s => this.owners[s.data.token] === p)
+  online = (p: string) => this.isBot(p) || [...this.sockets].some(s => this.owners[s.data.token] === p && Date.now() - s.data.at < QUIET)
   waitingOn() {
     const h = this.t.hand
     if (!h || h.over) return []
     return h.street === 0 ? h.seats.filter(s => !s.folded && !s.pick).map(s => s.id) : [h.seats[h.turn].id]
   }
-  // How long until this person may deal.
-  dealWait(me: string | null) {
-    const { hand, dealer } = this.t
-    if (!hand?.over) return 0
-    const broke = !this.practice && this.t.players.some(p => p.chips < 1 && !p.away && this.online(p.id))
-    const mine = dealer === me || !dealer || this.isBot(dealer) || !this.online(dealer)
-    return Math.max(0, this.since + (broke ? REFILL : mine ? LOOK : DEAL_WAIT) - Date.now())
+  // The winner deals. If they've left the table, anyone may.
+  mayDeal(me: string | null) {
+    const { hand, dealer } = this.t, d = this.t.players.find(p => p.id === dealer)
+    return !hand?.over || !d || d.id === me || d.away || this.isBot(d.id) || !this.online(d.id)
   }
-  // Someone who comes back on their own turn gets a fresh start, so nobody is offered to go on without them.
-  welcome(p: string) { if (this.waitingOn().includes(p)) this.since = Date.now() }
-  maySkip(p: string) {
-    const now = Date.now()
-    return this.waitingOn().includes(p) && (now - this.since > SLOW || (!this.online(p) && now - (this.left[p] ?? BOOT) > GONE))
+  // A phone that locks or loses its signal goes silent long before its connection closes, and the others should know.
+  there: Record<string, boolean> = {}
+  roll() {
+    let news = false
+    for (const { id } of this.t.players) {
+      const on = this.online(id)
+      if (this.there[id] !== undefined && this.there[id] !== on) { news = true; if (!on) this.left[id] = Date.now() }
+      this.there[id] = on
+    }
+    if (news) this.changed(false)
   }
+  maySkip(p: string) { return this.waitingOn().includes(p) && this.goneFor(p) > GONE }
+  goneFor = (p: string) => (this.online(p) ? -1 : Date.now() - Math.max(this.left[p] ?? 0, BOOT + 15e3))
   send(s: Socket) {
     const me = this.owners[s.data.token] ?? null, now = Date.now()
     s.send(JSON.stringify({
       ...E.view(this.t, me, this.online), me, practice: this.practice, was: me ? null : this.before[s.data.token] ?? null,
       // Milliseconds from now, so nobody's clock has to be right.
-      skipIn: Object.fromEntries(this.waitingOn().filter(p => p !== me).map(p => [p, Math.max(0, Math.min(
-        this.since + SLOW, this.online(p) ? Infinity : (this.left[p] ?? BOOT) + GONE) - now)])),
-      dealIn: this.dealWait(me), waited: now - this.since,
+      skipIn: Object.fromEntries(this.waitingOn().filter(p => p !== me && !this.online(p)).map(p => [p, Math.max(0, GONE - this.goneFor(p))])),
+      dealIn: this.mayDeal(me) ? 0 : 1e9,
     }))
   }
-  // Chips someone is putting out or pulling back before they commit. Everyone sees that at a real table.
+  // Chips someone has picked up but not bet yet. Everyone sees that at a real table.
   hold(from: Socket, x: unknown) {
     const me = this.owners[from.data.token], h = this.t.hand, o = me && E.options(this.t, me)
-    if (!h || !o || !o.max || !Number.isInteger(x)) return
-    const held = { id: me, no: h.no, n: h.n, x: Math.max(0, Math.min(x as number, o.max - h.high)) }
-    for (const s of this.sockets) if (s !== from) s.send(JSON.stringify({ held }))
+    if (h && o && o.max && Number.isInteger(x)) this.lift(me, Math.max(0, Math.min(x as number, o.max - h.high)), from)
+  }
+  lift(id: string, x: number, from?: Socket) {
+    const { no, n } = this.t.hand!
+    for (const s of this.sockets) if (s !== from) s.send(JSON.stringify({ held: { id, no, n, x } }))
   }
   // Call after any change to the table.
   changed(moved = true) {
-    if (moved) { this.t.v++; this.since = Date.now() }
+    if (moved) this.t.v++
     for (const s of this.sockets) this.send(s)
     this.store()
     if (this.practice) this.bots()
@@ -99,12 +104,15 @@ class Room {
     clearTimeout(this.timer!)
     const who = this.waitingOn().find(this.isBot)
     if (!who || !this.sockets.size) return
+    const h = this.t.hand!, s = h.seats.find(s => s.id === who)!
+    // Long enough for the last move to be seen first, and for the chips to be seen coming off the stack.
+    const wait = h0(this) ? 700 + rng(900) : 1900 + rng(700), move = h0(this) ? null : decide(E.view(this.t, who, this.online), who, STYLES[+who[1]], rng)
+    if (move?.k === 'raise' && move.to! > h.high) setTimeout(() => this.t.hand === h && this.waitingOn().includes(who) && this.lift(who, move.to! - h.high), wait)
     this.timer = setTimeout(() => {
-      const h = this.t.hand!, s = h.seats.find(s => s.id === who)!
-      if (h.street === 0) E.pick(this.t, who, choose(s.down))
-      else E.act(this.t, who, decide(E.view(this.t, who, this.online), who, STYLES[+who[1]], rng))
+      if (move) E.act(this.t, who, move)
+      else E.pick(this.t, who, choose(s.down))
       this.changed()
-    }, h0(this) ? 500 : 900 + rng(900))
+    }, wait + (move?.k === 'raise' ? 1000 : 0))
   }
   freshNight() {
     if (this.practice || !this.t.at || Date.now() - this.t.at < NIGHT) return
@@ -136,11 +144,10 @@ function handle(room: Room, s: Socket, m: Msg) {
     for (const k in room.owners) if (room.owners[k] === p.id) { delete room.owners[k]; room.before[k] = p.id }
     room.owners[token] = p.id
     delete room.before[token]
-    room.welcome(p.id)
     t.news = { n: (t.news?.n ?? 0) + 1, k: 'back', who: p.id }
   } else if (!seated) throw new E.Nope('seat')
   else if (m.t === 'deal') {
-    if (room.dealWait(me)) throw new E.Nope('wait')
+    if (!room.mayDeal(me)) throw new E.Nope('wait')
     room.freshNight()
     if (room.practice) for (const p of t.players) if (p.chips < 1) E.restack(t, p.id)
     E.deal(t, t.players.filter(p => room.online(p.id)).map(p => p.id), rng, Date.now())
@@ -203,20 +210,21 @@ async function keep(req: Request, kind: string) {
   return new Response('kept')
 }
 let page = '' // read once, the first time someone asks
-async function servePage() {
+async function servePage(host: string) {
   if (!page && (await stored('page').exists())) page = await stored('page').text()
-  return page ? new Response(page, { headers }) : new Response('One moment, the table is being set up.', { status: 503, headers: { 'retry-after': '20' } })
+  return page ? new Response(page.replaceAll('OGHOST', host), { headers }) : new Response('One moment, the table is being set up.', { status: 503, headers: { 'retry-after': '20' } })
 }
 
-const server = Bun.serve<{ token: string; room: Room }>({
+const server = Bun.serve<{ token: string; room: Room; at: number }>({
   port: Number(Bun.env.PORT ?? 3000),
   fetch(req, srv) {
     const url = new URL(req.url), [, dir, key, sub] = url.pathname.split('/')
     if (url.pathname === '/health') return new Response(family ? 'ok' : 'TABLE_KEY is not set', { status: family ? 200 : 500 })
     if (dir === 'files' && FILES[key] && req.method === 'PUT') return keep(req, key)
-    if (dir === 'art' && key === FILES.art.slice(0, 16) + '.webp') {
-      const file = stored('art')
-      return file.exists().then(ok => (ok ? new Response(file, { headers: { 'content-type': 'image/webp', 'cache-control': 'public, max-age=31536000, immutable' } }) : new Response('no picture', { status: 404 })))
+    const pic = dir === 'art' && (key === FILES.art.slice(0, 16) + '.webp' ? 'art' : key === FILES.door.slice(0, 16) + '.jpg' ? 'door' : '')
+    if (pic) {
+      const file = stored(pic)
+      return file.exists().then(ok => (ok ? new Response(file, { headers: { 'content-type': pic === 'art' ? 'image/webp' : 'image/jpeg', 'cache-control': 'public, max-age=31536000, immutable' } }) : new Response('no picture', { status: 404 })))
     }
     const known = !!family && key === KEY
     if (dir === 'ws' && known) {
@@ -226,22 +234,22 @@ const server = Bun.serve<{ token: string; room: Room }>({
       if (!/^[0-9a-f]{32}$/.test(token)) return new Response('no', { status: 400 })
       const room = sub === 'practice' ? practiceRoom(token) : family!
       if (!room || room.sockets.size >= 24) return new Response('busy', { status: 503 })
-      return srv.upgrade(req, { data: { token, room } }) ? undefined : new Response('no', { status: 400 })
+      return srv.upgrade(req, { data: { token, room, at: Date.now() } }) ? undefined : new Response('no', { status: 400 })
     }
-    if (dir === 't' && known && (!sub || sub === 'practice')) return servePage()
+    if (dir === 't' && known && (!sub || sub === 'practice')) return servePage(req.headers.get('host') ?? '')
     return new Response(door, { status: url.pathname === '/' ? 200 : 404, headers })
   },
   websocket: {
     maxPayloadLength: 2048, idleTimeout: 60, sendPings: true,
     open(s) {
-      const { room, token } = s.data, p = room.owners[token], was = p && room.online(p)
+      const { room } = s.data
       room.freshNight()
       room.sockets.add(s)
-      if (p && !was) room.welcome(p)
       room.changed(false)
     },
     message(s, raw) {
       const { room } = s.data
+      s.data.at = Date.now()
       try {
         const m = JSON.parse(String(raw))
         if (m.t === 'hi') return s.send('{"hi":1}')
@@ -261,5 +269,6 @@ const server = Bun.serve<{ token: string; room: Room }>({
     },
   },
 })
+setInterval(() => family?.roll(), 3000)
 process.on('SIGTERM', async () => { await family?.save; server.stop(true); process.exit(0) })
 console.log(`table is open on port ${server.port}`)

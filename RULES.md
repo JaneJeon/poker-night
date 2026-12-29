@@ -25,6 +25,6 @@ Jane's rules, from her messages on 28 December 2026. "Decided" marks a gap I fil
 | Putting out the call | Your first tap puts out what it takes to call. Every chip you tap goes on top, as in "받고 3 더" (decided). |
 | Everyone all in | The cards still to come are dealt one round at a time, then hands turn over (decided). |
 | Turning over | One hand at a time, from whoever led the betting in the last round (decided). |
-| Dealing the next hand | The winner gets about 7 seconds before the others can deal too (decided). |
-| Someone gone or slow | After 30 seconds without a connection, or 2 minutes with one, the others may go on without them. That takes two taps, and it checks for them if checking is free (decided). |
+| Dealing the next hand | The winner deals, whenever they feel like it. If they've left the table, anyone can. |
+| Time | There are no time limits: "we can talk it out" (Jane, 29 December). Only when someone's phone has really dropped off can the others go on without them. That takes two taps, and it checks for them if checking is free. |
 | A new evening | Six hours after the last hand, everyone starts at 300 again and the old scores are kept to look at (decided). |
