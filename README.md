@@ -36,6 +36,6 @@ If only the page changed, there's no need to deploy the server file again: set t
 
 ## The rules for every thing on the table
 
-One thing looks like one thing. Whatever is true about it shows on the thing itself, not in a label or a place. When that changes, you see it change. Before you touch it you can tell what will happen, and exactly that happens. One thing happens at a time, and there is no clock.
+One thing looks like one thing. Whatever is true about it shows on the thing itself, not in a label or a place. When that changes, you see it change. Before you touch it you can tell what will happen, and exactly that happens. One thing happens at a time, and there is no clock. If you look away and come back, the still table tells you what happened and whose turn it is, so a move that takes no chips (a check, a fold, a pick) leaves a trace too.
 
 So: blue is face down and white is face up. A floating card or chip is in someone's hand, a flat one is down. Big chips are yours to use now. A cream button goes on, a dark one doesn't. The lit place is whose turn it is.
