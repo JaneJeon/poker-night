@@ -42,7 +42,7 @@ The whole design rests on one idea: **the family already knows what a chip, a ca
 | | |
 |---|---|
 | `src/engine.ts` | the rules, and the truth about them |
-| `src/server.ts`, `src/boot.ts` | the table server and how it starts |
+| `src/server.ts` | the table server |
 | `src/client.ts`, `src/page.ts` | everything in the browser |
 | `src/bot.ts` | the practice players |
 | `lib/`, `art/` | the drag library; cards, sounds, pictures |

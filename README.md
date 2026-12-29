@@ -9,7 +9,8 @@ It tries to be the kitchen table and nothing else: chips, cards and a deck that 
 - `RULES.md`: the house rules, and what the app does where they are silent.
 - `MODEL.md`: what lies on the table, what a person expects of each thing, and the few signs there are. Everything on screen has to follow from it. Read it before drawing or coding anything.
 - `docs/GAPS.md`: where the app still breaks the model, worst first.
-- `docs/WHY.md`: why the same mistakes kept coming back, and what is done about it.
+- `docs/CRITIQUE.md`: how to judge a screen here. `docs/PROCESS.md`: why the same mistakes kept coming back, and what is done about it.
+- `docs/IMPLEMENTATION.md`: how it's built, and why so.
 
 ## How it is put together
 
@@ -20,7 +21,6 @@ It tries to be the kitchen table and nothing else: chips, cards and a deck that 
 | `src/server.ts` | One Bun server. It holds the cards and sends each person only what they may see. |
 | `src/client.ts` | Everything in the browser: words, drawing, movement, sound. |
 | `src/page.ts` | The page itself: layout for each screen size, the chip face, the card back. |
-| `src/boot.ts` | The few lines the host runs. They fetch the server and the page by fingerprint. |
 | `lib/interact.min.js` | interact.js, which does the dragging. |
 | `art/` | Court cards, the picture shown when the link is shared, and the recordings of chips and cards. |
 
@@ -28,7 +28,6 @@ It tries to be the kitchen table and nothing else: chips, cards and a deck that 
 
     bun build.ts
     TABLE_KEY=dev DATA_DIR=./data PORT=3000 bun dist/index.tsx
-    ./send.sh http://localhost:3000
 
 The table is then at `/t/dev` on that port, and `/t/dev/practice` is the table with bots. `TABLE_KEY` is the secret part of the family's link. Never write the real one down anywhere in this repository.
 
@@ -50,13 +49,9 @@ Stills answer most questions faster than playing does. Give them to someone who 
 
 ## Putting it live
 
-The host runs only `src/boot.ts`. The server and the page are files on its disk, each known by its fingerprint, and nothing else is accepted.
+Nobody has to remember to. A push to `main` runs the checks (`.github/workflows/check.yml`) and, when they pass, the host builds the `Dockerfile` and swaps it in. Scores and an unfinished hand are on its disk and carry on; everyone's phone reconnects by itself within a few seconds. So work on a branch, open a pull request, and merge when it's right.
 
-1. `bun build.ts` prints the fingerprints of `dist/index.tsx` and `dist/page.html`.
-2. Set the variables `SERVER` and `PAGE` on the host to those two. It restarts and waits for its files.
-3. `./send.sh https://the-address` sends them. Scores and an unfinished hand are kept.
-
-Then open the live table and check the change there. A change is done when it can be seen live, not before.
+A change is done when it can be seen live, not before.
 
 ## Where things come from
 

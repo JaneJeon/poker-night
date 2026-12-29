@@ -23,7 +23,6 @@ Why this way: there is one source of truth, a late or lost message cannot leave 
 | `src/server.ts` | Seats, sockets, who is online, who may deal, the practice table, saving, the new evening after six quiet hours. |
 | `src/client.ts` | One function, `client()`, that runs in the browser: words in both languages, drawing, movement, sound, pacing, taking hold of things. |
 | `src/page.ts` | The page shell and all styles. It puts the client function, the drag library and the sounds into one HTML file. |
-| `src/boot.ts` | The only file the host runs. See "Going live". |
 | `build.ts` | Makes `dist/index.tsx` (engine, bot and server joined) and `dist/page.html`. |
 
 ## Things in the code, and where each is drawn
@@ -101,12 +100,7 @@ Size, colour and tilt already mean something on a table (a smaller stack is fewe
 
 ## Going live
 
-The host runs one small file and has a small size limit for it, so:
-
-- `src/boot.ts` is all the host runs. It knows the fingerprint (SHA-256) of the server file from the variable `SERVER`. If that exact file is not on its disk, it waits and accepts only a file with that fingerprint.
-- The server in turn knows the fingerprints of the page and the pictures (`PAGE`, and two built in) and serves only those.
-- So a new version is: `bun build.ts`, set `SERVER` and `PAGE` to the printed fingerprints, then `./send.sh` with the address. Scores and an unfinished hand survive.
-- `TABLE_KEY` is the secret part of the link. It is set on the host and never written in this repository.
+`bun build.ts` makes `dist/`, a folder that runs on its own. The host builds it from `main` after every push (`Dockerfile`), once the checks have passed. It's told one thing, `TABLE_KEY`, the secret part of the link, which is never written in this repository, and keeps one folder, `/data`.
 
 ## Traps
 

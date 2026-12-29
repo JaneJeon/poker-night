@@ -27,4 +27,4 @@ for (let i = 0; i < 2600 && hands < (+process.env.HANDS || 3); i++) {
   }
   await w(60)
 }
-log(hands, 'hands'); console.log(bad.length ? [...new Set(bad)].join('\n') : 'nothing went wrong'); await b.close()
+log(hands, 'hands'); console.log(bad.length ? [...new Set(bad)].join('\n') : 'nothing went wrong'); await b.close(); process.exit(bad.length || !hands ? 1 : 0)

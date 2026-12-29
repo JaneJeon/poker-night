@@ -7,7 +7,7 @@ const KEY = Bun.env.TABLE_KEY ?? ''
 const DIR = Bun.env.DATA_DIR ?? '/data'
 // The page and the picture of the court figures sit beside the table on disk, too big for this file. Their
 // fingerprints are written in here when it's built, and nothing else is ever accepted or served as them.
-const FILES: Record<string, string> = { page: Bun.env.PAGE ?? 'PAGEHASH', art: Bun.env.ART ?? 'ARTHASH', door: Bun.env.DOOR ?? 'DOORHASH' } // PAGE and ART can be set to a newer file's fingerprint without touching this code
+const HERE = import.meta.dir, FILES: Record<string, [string, string, string]> = { art: ['courts.webp', 'ARTHASH.webp', 'image/webp'], door: ['door.jpg', 'DOORHASH.jpg', 'image/jpeg'] } // the file beside the server, the name it's known by (which changes when it does), and what it is
 const NIGHT = 6 * 3600e3 // a gap this long means a new evening
 // There are no time limits: at a family table people talk. The others may go on without someone only when that
 // person's phone is really gone, and then it's still up to them.
@@ -281,20 +281,10 @@ const door = `<!doctype html><meta charset=utf-8><meta name=viewport content="wi
 <body style="margin:0;min-height:100vh;display:grid;place-content:center;background:#e4e3df;color:#17181c;font:500 20px/1.5 sans-serif;text-align:center;padding:24px">
 <p>가족이 보내 준 링크를 눌러서 들어와 주세요.<p>Open the link your family sent you.`
 
-// Anyone may offer the picture, but only the exact file this code was built with is ever kept.
-const hash = (b: ArrayBuffer) => new Bun.CryptoHasher('sha256').update(b).digest('hex')
-const stored = (kind: string) => Bun.file(`${DIR}/${kind}-${FILES[kind].slice(0, 16)}`)
-async function keep(req: Request, kind: string) {
-  if (Number(req.headers.get('content-length') ?? 1e9) > 6e5) return new Response('too big', { status: 413 })
-  const body = await req.arrayBuffer()
-  if (hash(body) !== FILES[kind]) return new Response('not that file', { status: 403 })
-  await Bun.write(stored(kind), body)
-  return new Response('kept')
-}
 let page = '' // read once, the first time someone asks
 async function servePage(host: string) {
-  if (!page && (await stored('page').exists())) page = await stored('page').text()
-  return page ? new Response(page.replaceAll('OGHOST', host), { headers }) : new Response('잠깐만요, 자리를 준비하고 있어요.\nOne moment, the table is being set up.', { status: 503, headers: { 'retry-after': '20', 'content-type': 'text/plain; charset=utf-8' } })
+  page ||= await Bun.file(`${HERE}/page.html`).text()
+  return new Response(page.replaceAll('OGHOST', host), { headers })
 }
 
 const server = Bun.serve<{ token: string; room: Room; at: number }>({
@@ -302,12 +292,8 @@ const server = Bun.serve<{ token: string; room: Room; at: number }>({
   fetch(req, srv) {
     const url = new URL(req.url), [, dir, key, sub] = url.pathname.split('/')
     if (url.pathname === '/health') return new Response(family ? 'ok' : 'TABLE_KEY is not set', { status: family ? 200 : 500 })
-    if (dir === 'files' && FILES[key] && req.method === 'PUT') return keep(req, key)
-    const pic = dir === 'art' && (key === FILES.art.slice(0, 16) + '.webp' ? 'art' : key === FILES.door.slice(0, 16) + '.jpg' ? 'door' : '')
-    if (pic) {
-      const file = stored(pic)
-      return file.exists().then(ok => (ok ? new Response(file, { headers: { 'content-type': pic === 'art' ? 'image/webp' : 'image/jpeg', 'cache-control': 'public, max-age=31536000, immutable' } }) : new Response('no picture', { status: 404 })))
-    }
+    const pic = dir === 'art' && Object.values(FILES).find(f => f[1] === key)
+    if (pic) return new Response(Bun.file(`${HERE}/${pic[0]}`), { headers: { 'content-type': pic[2], 'cache-control': 'public, max-age=31536000, immutable' } })
     const known = !!family && key === KEY
     if (dir === 'ws' && known) {
       const from = req.headers.get('origin')

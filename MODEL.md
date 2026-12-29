@@ -2,7 +2,7 @@
 
 Last change folded in: 29 December 2026, a word is only ever a label on a thing.
 
-The rules of the game are in `RULES.md`. Where the app still breaks this page: `docs/GAPS.md`. Why that keeps happening: `docs/WHY.md`.
+The rules of the game are in `RULES.md`. Where the app still breaks this page: `docs/GAPS.md`. Why that keeps happening: `docs/PROCESS.md`.
 
 ## The one idea
 

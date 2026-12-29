@@ -23,4 +23,4 @@ for (let i = 0; i < N && !bad; i++) {
   const wrong = [now.air && 'something still in the air', now.hidden && now.hidden + ' chips hidden', now.aim && !now.air && now.aim + ' outlines left', now.soon && 'incoming outline left', now.brief && 'an empty mat left', now.turn && was.turn && (now.spot !== was.spot || now.plate !== was.plate) && `staging moved ${was.plate},${was.spot} → ${now.plate},${now.spot}`, now.own + now.fore !== was.own + was.fore && now.turn && was.turn && now.go && name !== 'pile' && `chips ${was.own}+${was.fore} → ${now.own}+${now.fore}`, now.drag && 'still thinks it drags', errs.length && errs[0], !during.air && name !== 'just a little' && was.turn && 'did not pick up'].filter(Boolean)
   if (wrong.length) { bad++; console.log(steps.slice(-3).join('\n')); console.log('WRONG:', wrong.join('; ')); await p.screenshot({ path: '/tmp/d.png' }) }
 }
-console.log(kind, 'seed', seed0, bad ? 'stopped' : `${steps.length} drags, all fine`); await b.close()
+console.log(kind, 'seed', seed0, bad ? 'stopped' : `${steps.length} drags, all fine`); await b.close(); process.exit(bad ? 1 : 0)

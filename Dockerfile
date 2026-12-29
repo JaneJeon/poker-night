@@ -1,8 +1,12 @@
-# Only needed if this ever moves off Railway. It's the same single file, plus a folder to keep.
+# What the host runs. It builds this after every push to main. The one thing it needs to be told is TABLE_KEY, the secret part of
+# the link, and the one thing to keep is /data: the scores and the hand that's being played.
+FROM oven/bun:1.4-alpine AS build
+WORKDIR /app
+COPY . .
+RUN bun build.ts
+
 FROM oven/bun:1.4-alpine
 WORKDIR /app
-COPY dist/index.tsx .
-ENV PORT=3000 DATA_DIR=/data
-VOLUME /data
-EXPOSE 3000
+COPY --from=build /app/dist .
+ENV DATA_DIR=/data
 CMD ["bun", "index.tsx"]
