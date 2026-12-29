@@ -405,6 +405,17 @@ const uneven = (t: E.Table, rng: E.Rng) => {
   }
 }
 
+test('change out of the pile never comes out of somebody\'s bet while a person can change it', () => {
+  const t = E.newTable(); for (const id of ['a', 'b', 'c']) E.sit(t, id, id)
+  ;(E.deal as any)(t, seeded(5), 0, 'a', ['a', 'b', 'c']); for (const s of t.hand!.seats) E.pick(t, s.id, s.down.slice(0, 2)); E.nextCard(t)
+  const one = t.hand!.seats[t.hand!.turn].id; E.act(t, one, { k: 'raise', to: 4 }); const two = t.hand!.seats[t.hand!.turn].id; E.act(t, two, { k: 'call' }); const me = t.hand!.seats[t.hand!.turn].id
+  expect(t.hand!.pot).toEqual([0, 0, 11]) // three antes and two bets of four
+  expect(() => E.swap(t, me, 1, 'pot')).toThrow() // ten whites lie there, but eight of them are bets
+  expect(E.changer(t, me, 1)!.who).not.toBe('pot')
+  for (const id of [one, two]) { const p = E.player(t, id); const q = E.player(t, me); const w: E.Chips = [0, 0, Math.max(0, p.has[2] - 9)]; p.has = E.plus(p.has, w, -1); q.has = E.plus(q.has, w); p.chips = E.worth(p.has); q.chips = E.worth(q.has) }
+  expect(E.changer(t, me, 1)!.who).toBe('pot') // nobody has ten whites any more: then the bets help out, and nobody is stuck
+})
+
 test('20,000 random hands: every colour adds up after every step, nobody is ever stuck, hidden cards never leak', () => {
   const rng = seeded(99), N = 20000, did: Record<string, number> = {}, note = (k: string) => { did[k] = (did[k] ?? 0) + 1 }
   let hands = 0, name = 0

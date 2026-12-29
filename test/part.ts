@@ -1,8 +1,8 @@
 // One part of the table to try by hand, made of the app's own page, so it can never fall behind: bun test/part.ts OUT.html
-// It starts where it's your turn and somebody has bet. Everything runs in the page itself: the rules, and three simple others.
+// It starts where it's your turn and somebody has bet. With QUICK after the file name nobody takes their time: the others act at once and the pauses between moves are short. That's for tests. Everything runs in the page itself: the rules, and three simple others.
 import { PAGE } from '../src/page'
 const entry = `import * as E from '${import.meta.dir}/../src/engine'; import { choose, decide, STYLES } from '${import.meta.dir}/../src/bot'
-const rng = (n: number) => Math.floor(Math.random() * n)
+const QUICK = ${process.argv[3] === 'QUICK'}, rng = (n: number) => Math.floor(Math.random() * n)
 let t: any, sock: any, timer: any
 const seat = ['me', '~0', '~1', '~2'], names = ['~me', 'Mom', 'Dad', 'Sis']
 function scene() {
@@ -24,7 +24,7 @@ function others() {
   if (!h || h.over || h.due) return
   const who = h.street ? h.seats[h.turn]?.id : h.seats.find((s: any) => s.id !== 'me' && !s.pick)?.id
   if (!who || who === 'me') return
-  timer = setTimeout(() => { try { if (!h.street) E.pick(t, who, choose(h.seats.find((s: any) => s.id === who).down)); else { try { E.act(t, who, decide(E.view(t, who, () => true) as any, who, STYLES[+who[1]], rng)) } catch { E.act(t, who, E.options(t, who)!.check ? { k: 'check' } : { k: 'call' }) } } } catch { E.skip(t, who) } send(); others() }, h.street ? 1500 : 700)
+  timer = setTimeout(() => { try { if (!h.street) E.pick(t, who, choose(h.seats.find((s: any) => s.id === who).down)); else { try { E.act(t, who, decide(E.view(t, who, () => true) as any, who, STYLES[+who[1]], rng)) } catch { E.act(t, who, E.options(t, who)!.check ? { k: 'check' } : { k: 'call' }) } } } catch { E.skip(t, who) } send(); others() }, QUICK ? 60 : h.street ? 1500 : 700)
 }
 ;(window as any).WebSocket = class { readyState = 1; onmessage: any; onclose: any
   constructor() { sock = this; scene(); setTimeout(() => { send(); others() }, 30) }
@@ -46,5 +46,8 @@ const art = Buffer.from(await Bun.file(import.meta.dir + '/../art/courts.webp').
 let page = PAGE.replaceAll('/art/ART.webp', `data:image/webp;base64,${art}`).replace(/\/art\/DOOR\.jpg/g, '')
 const at = page.indexOf('<script>'); if (at < 0) throw new Error('no script')
 page = page.slice(0, at) + `<script>${js}</script>` + page.slice(at)
+page = page.replace(/function draw\(\) \{/, 'function draw(){window.__table=S;window.__mine=ui;'); // the tests look at what the page knows
+if (!page.includes('window.__table=S')) throw new Error('draw is written differently now')
+if (process.argv[3] === 'QUICK') { const was = page; page = page.replace(/check: ?750, ?fold: ?900, ?call: ?1050, ?bet: ?1150, ?raise: ?1300/, 'check:300,fold:300,call:420,bet:420,raise:420').replace(/did\.allin \? 1700/g, 'did.allin ? 500').replace(/showdown \? 2200 : 700/g, 'showdown ? 600 : 300'); if (page === was) throw new Error('the pauses are written differently now') }
 await Bun.write(process.argv[2], page.replaceAll('OGHOST', 'x'))
 console.log(`${process.argv[2]} ${(page.length / 1024).toFixed(0)} KB, ${page.split('data:image/webp').length - 1} pictures`)
