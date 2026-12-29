@@ -8,7 +8,9 @@ if (!(await here())) await new Promise<void>(go => {
   const wait = Bun.serve({
     port: Number(Bun.env.PORT ?? 3000),
     async fetch(req) {
-      if (req.method !== 'PUT' || new URL(req.url).pathname !== '/files/server') return new Response('One moment, the table is being set up.', { status: 503, headers: { 'retry-after': '10' } })
+      const { pathname } = new URL(req.url)
+      if (pathname === '/health') return new Response('waiting for the server file') // Railway only lets people in once this says yes
+      if (req.method !== 'PUT' || pathname !== '/files/server') return new Response('One moment, the table is being set up.', { status: 503, headers: { 'retry-after': '10' } })
       if (Number(req.headers.get('content-length') ?? 1e9) > 3e5) return new Response('too big', { status: 413 })
       const body = await req.arrayBuffer()
       if (print(body) !== code) return new Response('not that file', { status: 403 })
