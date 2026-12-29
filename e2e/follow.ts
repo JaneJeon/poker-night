@@ -42,10 +42,33 @@ export function follow() {
   const wrong = new Map<string, string>()
   const ways = new Map<string, Where[]>()
   let act = 'the start'
-  let last = 0
+  let lastWall: number | null = null
+  let lastAnimation: number | null = null
   let chips = new Map<string, Chip>()
   let cards = new Map<string, Card>()
   let myHand = 0
+  type Pointer = Spot & { id: number }
+  let pointer: Pointer | null = null
+  let oldPointer: Pointer | null = null
+  const remember = (e: PointerEvent) => {
+    if (e.isPrimary) pointer = { x: e.clientX, y: e.clientY, id: e.pointerId }
+  }
+  addEventListener('pointerdown', remember, true)
+  addEventListener(
+    'pointermove',
+    e => {
+      if (pointer?.id === e.pointerId) remember(e)
+    },
+    true
+  )
+  for (const type of ['pointerup', 'pointercancel'] as const)
+    addEventListener(
+      type,
+      e => {
+        if (pointer?.id === e.pointerId) pointer = null
+      },
+      true
+    )
 
   const fault = (what: string) => {
     if (!wrong.has(what)) wrong.set(what, act)
@@ -121,7 +144,20 @@ export function follow() {
         continue
       }
       const carried = a.where === 'hand' || b.where === 'hand'
-      const px = distance(a, b)
+      // A hand can move across the table between two frames. While both observations
+      // are in that same moving hand, follow the chip relative to its pointer.
+      const from =
+        a.where === 'hand' &&
+        b.where === 'hand' &&
+        pointer &&
+        oldPointer &&
+        pointer.id === oldPointer.id
+          ? {
+              x: a.x + pointer.x - oldPointer.x,
+              y: a.y + pointer.y - oldPointer.y
+            }
+          : a
+      const px = distance(from, b)
       if (px > 60 + ms * 5 + (carried ? 400 : 0))
         fault(`a ${a.colour} chip jumped ${px} px: ${a.where} to ${b.where}`)
     }
@@ -164,12 +200,18 @@ export function follow() {
   }
 
   function look() {
-    const time = performance.now()
-    const ms = time - last
+    const wall = performance.now()
     const nowChips = seeChips()
     const nowCards = seeCards()
     const hand = handImIn()
     count()
+    // Another frame callback can run late. The geometry can have advanced on
+    // the animation timeline or on the compositor's later wall clock.
+    const animation = Number(document.timeline.currentTime ?? wall)
+    const ms =
+      lastWall === null || lastAnimation === null
+        ? PAUSE
+        : Math.max(wall - lastWall, animation - lastAnimation)
     if (ms < PAUSE) {
       compareChips(nowChips, ms)
       compareCards(nowCards, ms, hand > 0 && hand === myHand)
@@ -178,10 +220,12 @@ export function follow() {
       const way = ways.get(id) ?? []
       if (way.at(-1) !== where) ways.set(id, [...way, where])
     }
-    last = time
+    lastWall = wall
+    lastAnimation = animation
     chips = nowChips
     cards = nowCards
     myHand = hand
+    oldPointer = pointer
     requestAnimationFrame(look)
   }
 
@@ -194,5 +238,5 @@ export function follow() {
     },
     ways: () => [...ways.values()].filter(way => way.length > 1)
   }
-  look()
+  requestAnimationFrame(look)
 }

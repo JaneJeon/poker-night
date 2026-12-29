@@ -37,6 +37,7 @@ Why this way: there is one source of truth, a late or lost message cannot leave 
 | `src/links.ts` | Links: a new one, the room it belongs to, and the one after it. |
 | `src/server.ts` | HTTP: the page, new rooms and their limits, headers, connections, stopping. |
 | `src/solo.ts`, `src/bot.ts` | Single player: the bots, and all of the above in the page. A bot is handed the same view a person gets, so it cannot see hidden cards. |
+| `src/grip.ts` | How many chips a finger grips, from the way it went. |
 | `src/client.ts` | One function, `client()`, that is everything in the browser: words in both languages, drawing, movement, sound, pacing, taking hold of things. |
 | `index.html`, `src/main.ts` | The page shell, and what starts the client in it. |
 | `src/style.css` | All styles. |
@@ -70,8 +71,9 @@ The engine has no "add 20 to someone's balance". Chips lie in a person's `has` o
 That is why:
 
 - **Paying needs the right chips.** `exact` counts an amount out of what someone has, or says it cannot be done. `pays` and `puts` also allow a chip that is too big if the pile can give change.
-- **An exchange needs another holder.** `swap` trades with a person or the pile at fixed rates (`SWAPS`). `changer` picks who. `needs` says which chip has to be broken first.
+- **An exchange needs another holder.** `swap` trades with a person or the pile at fixed rates (`SWAPS`). `changer` picks who. `needs` says which chip has to be broken first. `exchange.ts` owns what comes back from each swap and works out the drag offer by replaying the swaps against the holder's remaining chips. The caller sends `by` in order and shows the net `get`.
 - **Splitting a pile is counted out of the pile itself** (`count`), with an exchange first if the chips there cannot make the amount.
+- **Won chips have their own place until they are stacked.** `over.gain` and `over.got` keep the result. `over.stacked` records which winners have put their heap away, so every browser sees the same place for those chips. `stacks` tells which chips somebody can give back in an exchange before the next deal.
 - **Lending** moves chips from one person to another and the paper remembers it.
 - **The paper** (`paper`) is worked out from the table every time. Only what the table no longer shows is written down: who lent whom, and the chips of people whose place was freed (`putAway`).
 
@@ -121,6 +123,8 @@ Size, colour and tilt already mean something on a table (a smaller stack is fewe
 ## Going live
 
 `npm run build` makes `dist/`, everything a browser gets. Each file in it has a name that changes when it does, so a phone keeps it for good, and only the small `index.html` is asked for again. The server isn't built: Node runs its TypeScript as it is, by leaving the types out. The host makes an image of both from `master` after every push (`Dockerfile`), once the checks have passed. It's told `TABLE_KEY`, the secret part of the family's link, which is never written in this repository, and `REDIS_URL`.
+
+Every run of the checks starts by looking up whether exactly these files have passed all of them before (`.github/workflows/check.yml`). If so, nothing else runs, and the run's summary links to the one that passed. Documents don't count. No check in this workflow gets to see them, so no result can rest on one, and a check of the documents needs a workflow of its own. A result holds for a week, because the machines the checks run on change too. To check the same files again sooner, delete the artifact `passed-…` from the run that passed.
 
 ## Traps
 

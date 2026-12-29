@@ -10,6 +10,7 @@ import {
   type BrowserContextOptions,
   type Page
 } from '@playwright/test'
+import { middle } from './hand.ts'
 
 const PHONE: BrowserContextOptions = {
   viewport: { width: 402, height: 681 },
@@ -118,7 +119,7 @@ test.describe('two people', { tag: '@phone' }, () => {
   }) => {
     await bothSit(page, laptop)
     await playUntilDadChooses(page, laptop)
-    await laptop.locator('[data-do=sheet]').click()
+    await laptop.locator('.strip [data-do=sheet]').click()
     await laptop.locator('#box [data-do=leave]').click()
     await expect(laptop.locator('#box')).toContainText('Fold and leave')
     await laptop.locator('#box [data-do=leave]').click()
@@ -177,12 +178,16 @@ test.describe('two people', { tag: '@phone' }, () => {
   }) => {
     await makeRoom(page)
     const paper = page.locator('#box[open]')
-    await page.locator('[data-do=sheet]').click()
+    await page.locator('.strip [data-do=sheet]').click()
     await paper.locator('[data-do=hands]').click()
     await paper.locator('[data-do=sheet]').click()
     await expect(paper).toHaveCount(0)
-    await page.locator('[data-do=sheet]').click()
+    await page.locator('.strip [data-do=sheet]').click()
     await expect(paper).toBeVisible()
+    await expect(paper.locator('[data-do=hands]')).toHaveAttribute(
+      'aria-expanded',
+      'false'
+    )
     await page.mouse.click(20, 650)
     await expect(paper).toHaveCount(0)
   })
@@ -221,7 +226,7 @@ test.describe('two people', { tag: '@phone' }, () => {
     const first = await context.newPage()
     await first.goto(link)
     await sitDown(first, '할머니')
-    await first.locator('[data-do=sheet]').click()
+    await first.locator('.strip [data-do=sheet]').click()
     await first.locator('#box [data-do=invite]').click()
     await expect(first.locator('#box')).toContainText('링크 복사했어요')
     await first.close()
@@ -237,6 +242,115 @@ test.describe('two people', { tag: '@phone' }, () => {
     await page.goto('/t/nothing-of-the-kind')
     await expect(table(page)).toContainText('없어진 방이에요')
     expect(new URL(page.url()).pathname).toBe('/')
+  })
+
+  test('out.lend-by-carrying: the winner picks up winnings, lends one chip and deals again', async ({
+    page,
+    laptop
+  }) => {
+    test.setTimeout(90_000)
+    await bothSit(page, laptop)
+    const people = [page, laptop]
+    const heap = (p: Page) => p.locator('.me .won .heap')
+    const reset = (p: Page) => p.locator('.bar:not(.wait) [data-do=reset]')
+    const chips = (p: Page, selector: string) =>
+      p.locator(selector).evaluateAll(elements => {
+        const values: Record<string, number> = { k: 50, r: 10, w: 1 }
+        return elements
+          .filter(e => !e.closest('.ghost,.soon'))
+          .reduce((sum, e) => sum + values[(e as SVGElement).dataset.c!], 0)
+      })
+    const own = (p: Page) => chips(p, '.me .purse g.c')
+    const theirs = (p: Page) => chips(p, '.rival .own .stock g.c')
+    const won = (p: Page) => chips(p, '.me .won .heap g.c')
+    const stackCount = (p: Page, at: string) =>
+      p.locator(at).evaluate(e => Number(e.textContent))
+
+    // Finish the first round normally and go all in when allowed. Stop before
+    // either player can reset the room or deal a second hand.
+    let winner: Page | undefined
+    // A fan card may still be landing when its locator first appears. Retry the actual steps until somebody wins.
+    await expect(async () => {
+      for (const p of people) {
+        if ((await reset(p).isVisible()) && (await won(p)) === 600) {
+          winner = p
+          return
+        }
+      }
+      for (const p of people) {
+        if (await p.locator('.bar.wait').count()) continue
+        const fan = p.locator('.choosing .fan [data-do=mark]')
+        if (
+          (await fan.count()) &&
+          (await p.locator('.choosing .pub .sel').count()) < 2
+        )
+          await fan.first().click({ timeout: 1000 })
+        const push = p.locator('.bar:not(.wait) [data-do=push]')
+        const next = p.locator(
+          '.bar:not(.wait) .keys .go:enabled:not([data-do=reset])'
+        )
+        if (await push.isVisible()) await push.click({ timeout: 1000 })
+        else if (await next.isVisible()) await next.click({ timeout: 1000 })
+      }
+      expect(winner).toBeDefined()
+    }).toPass({ timeout: 60_000, intervals: [100] })
+    const holder = winner!
+    const loser = people.find(p => p !== holder)!
+    await expect(reset(loser)).toBeVisible()
+    expect(await own(loser)).toBe(0)
+    expect(await own(holder)).toBe(0)
+    await expect(holder.locator('.keys [data-do=deal]')).toHaveCount(0)
+    await expect(holder.locator('.rival .own .ghost').first()).toBeVisible()
+
+    // Lift a real chip off the won heap. It must be in the hand and the rest
+    // must be in the winner's stacks before the loan is said.
+    const from = await middle(heap(holder))
+    const to = await middle(holder.locator('.rival .own'))
+    await holder.mouse.move(from.x, from.y)
+    await holder.mouse.down()
+    await holder.mouse.move(to.x, to.y, { steps: 12 })
+    await expect(holder.locator('.hold g.c')).toHaveCount(1)
+    const loan = await chips(holder, '.hold g.c')
+    expect([1, 10, 50]).toContain(loan)
+    expect(await won(holder)).toBe(0)
+    expect(await own(holder)).toBe(600 - loan)
+    const outline = holder.locator('.rival .stock [data-aim]')
+    await expect(outline.first()).toBeVisible()
+    // Keep the hand still while the other browser receives the stack action and its chips land.
+    await expect(loser.locator('.rival .won')).toHaveCount(0)
+    await expect.poll(() => theirs(loser)).toBe(600)
+    await expect.poll(() => stackCount(loser, '.rival .own .n')).toBe(600)
+    await expect(outline.first()).toBeVisible()
+    await expect(holder.locator('.hold g.c')).toHaveCount(1)
+    expect(await chips(holder, '.hold g.c')).toBe(loan)
+    await holder.mouse.up()
+    await expect.poll(() => own(loser)).toBe(loan)
+    await expect.poll(() => own(holder)).toBe(600 - loan)
+    await expect(holder.locator('.hold,[data-fly]')).toHaveCount(0)
+    await expect(loser.locator('[data-fly]')).toHaveCount(0)
+    await expect.poll(() => theirs(loser)).toBe(600 - loan)
+    await expect.poll(() => theirs(holder)).toBe(loan)
+    await expect.poll(() => stackCount(loser, '.purse .n')).toBe(loan)
+    await expect
+      .poll(() => stackCount(loser, '.rival .own .n'))
+      .toBe(600 - loan)
+    await expect(loser.locator('.rival .won')).toHaveCount(0)
+    await holder.reload()
+    await expect(mySeat(holder)).toBeVisible()
+    await expect.poll(() => own(holder)).toBe(600 - loan)
+    await expect.poll(() => stackCount(holder, '.purse .n')).toBe(600 - loan)
+    await expect.poll(() => theirs(holder)).toBe(loan)
+    await expect(holder.locator('.me .won')).toHaveCount(0)
+    await expect(holder.locator('.keys [data-do=reset]')).toHaveCount(0)
+    const nextHand = holder.locator('.bar:not(.wait) .keys [data-do=deal]')
+    await expect(nextHand).toBeVisible()
+    // The next-hand button rejects presses for 350 ms after it appears.
+    await holder.waitForTimeout(380)
+    await nextHand.click()
+    for (const p of people)
+      await expect(p.locator('.choosing .fan [data-do=mark]')).toHaveCount(4)
+    await expect.poll(() => own(holder)).toBe(599 - loan)
+    await expect.poll(() => own(loser)).toBe(loan - 1)
   })
 
   test('nobody notices that the server is replaced in the middle of a hand', async ({

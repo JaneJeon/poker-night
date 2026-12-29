@@ -1,13 +1,14 @@
 name: Check
 
-# The host puts a version of master live only when all of this has passed on it. Nothing here reads documents.
+# The host puts a version of master live only when all of this has passed on it.
+#
+# Files that have passed once aren't checked again. A pull request is checked as it will be once it's merged, so if master hasn't moved,
+# master gets exactly the files that have just passed.
 on:
   push:
     branches: [master]
-    paths-ignore: ['**.md', 'docs/**']
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-    paths-ignore: ['**.md', 'docs/**']
 
 concurrency:
   group: check-${{ github.ref }}
@@ -15,10 +16,53 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
+  actions: read
   contents: read
 
 jobs:
+  lookup:
+    name: Have these files passed before?
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    outputs:
+      files: ${{ steps.look.outputs.files }}
+      passed: ${{ steps.look.outputs.passed }}
+    steps:
+      # What's left out here can change without anything being checked again. No job gets to see it, so a check that needs it fails.
+      - &files
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !*.md
+            !/docs/
+            !/art/*.txt
+      - name: The last job waits for every other one, and all of them see the same files
+        run: |
+          yq --output-format=json .github/workflows/ci.yml | jq --exit-status '
+            (.jobs | keys - ["remember"]) == (.jobs.remember.needs | sort) and
+            ([.jobs[].steps[] | select(.uses // "" | startswith("actions/checkout"))] | unique | length == 1)'
+      - id: look
+        name: Look for a run in which every check passed on them
+        shell: bash # it stops when any part of a line fails, so a failed lookup is never taken for an answer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          files=$(git ls-files -s -t | grep -v '^S' | sha256sum | cut -d ' ' -f 1)
+          echo "files=$files" >> "$GITHUB_OUTPUT"
+          # A fork can store whatever it likes under this name, so only runs of this repository's own branches count.
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=passed-$files" --jq "first(.artifacts[]
+            | select(.expired == false and .workflow_run.head_repository_id == $GITHUB_REPOSITORY_ID) | .workflow_run.id)")
+          if [ -n "$run" ]; then
+            link="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run"
+            echo "passed=$link" >> "$GITHUB_OUTPUT"
+            echo "Every check has already passed on these files, [in this run]($link). So none runs again." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
   check:
+    needs: lookup
+    if: ${{ !needs.lookup.outputs.passed }}
     name: Types, lint, rules, rooms, and words
     runs-on: ubuntu-latest
     timeout-minutes: 4
@@ -29,9 +73,8 @@ jobs:
         options: --health-cmd "redis-cli ping" --health-interval 1s --health-retries 30
     env:
       TEST_REDIS_URL: redis://localhost:6379
-      RANDOM_HANDS: ${{ github.event_name == 'push' && '20000' || '3000' }}
     steps:
-      - uses: actions/checkout@v7
+      - *files
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
@@ -44,11 +87,27 @@ jobs:
           name: dist
           path: dist
 
+  hands:
+    name: Twenty thousand random hands
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    env:
+      RANDOM_HANDS: '20000'
+    steps:
+      - *files
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --prefer-offline
+      - run: npx vitest run --project rules engine --testNamePattern 'random hands'
+
   browser:
     name: ${{ matrix.name }}
     needs: check
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    timeout-minutes: ${{ matrix.minutes }}
     # The same version as @playwright/test in package.json.
     container:
       image: mcr.microsoft.com/playwright:v1.63.0-noble
@@ -59,10 +118,16 @@ jobs:
         include:
           - name: Layout of every moment
             tests: moments choose server
+            minutes: 6 # Time for all stills to upload after the checks pass.
+          - name: Presses, grips, and carried chips
+            tests: press grip carry
+            minutes: 4
           - name: Hands, drags, and rooms
             tests: things drag play together
+            minutes: 4
           - name: React gestures and winnings
             tests: react-gestures react-winnings
+            minutes: 4
     services:
       redis: *redis
     env:
@@ -71,7 +136,7 @@ jobs:
       HUSKY: '0'
       HANDS: '1'
     steps:
-      - uses: actions/checkout@v7
+      - *files
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
@@ -100,7 +165,7 @@ jobs:
     services:
       redis: *redis
     steps:
-      - uses: actions/checkout@v7
+      - *files
       - run: docker build --tag poker-night .
       - name: Start it, ask for the table, and stop it
         run: |
@@ -109,3 +174,16 @@ jobs:
           curl --fail --silent --show-error http://localhost:3000/t/dev | grep --quiet '/assets/'
           docker stop --timeout 5 table
           test "$(docker inspect --format '{{.State.ExitCode}}' table)" = 0
+
+  remember:
+    name: Remember that these files passed
+    needs: [lookup, check, hands, browser, image] # it's skipped unless each of them ran and passed
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: echo "$GITHUB_SHA" > passed
+      - uses: actions/upload-artifact@v7
+        with:
+          name: passed-${{ needs.lookup.outputs.files }}
+          path: passed
+          retention-days: 7 # the machines and images change too

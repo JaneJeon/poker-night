@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import * as E from '../src/engine.ts'
 import { planExchange, type ExchangePlan } from '../src/exchange.ts'
-import { Room } from '../src/room.ts'
+import { Room, type Message } from '../src/room.ts'
 import { exchangeFor } from '../src/app/things/exchange.ts'
 import { offerAt } from '../src/app/things/offers.ts'
 import { take } from '../src/app/things/hand.ts'
@@ -80,6 +80,26 @@ const cases: {
     has: [0, 2, 0],
     own: [0, 0, 20],
     plan: { get: [0, 2, 0], by: [2, 2] }
+  },
+  { c: [1, 0, 0], has: [0, 4, 9], own: [1, 8, 0], plan: null },
+  {
+    c: [2, 0, 0],
+    has: [0, 7, 30],
+    own: [2, 8, 0],
+    plan: { get: [0, 7, 30], by: [0, 0] }
+  },
+  {
+    c: [2, 0, 0],
+    has: [0, 4, 60],
+    own: [2, 8, 0],
+    plan: { get: [0, 4, 60], by: [0, 0] }
+  },
+  { c: [2, 0, 0], has: [0, 9, 9], own: [2, 8, 0], plan: null },
+  {
+    c: [0, 2, 0],
+    has: [0, 0, 40],
+    own: [0, 2, 20],
+    plan: { get: [0, 0, 20], by: [1, 1] }
   }
 ]
 
@@ -177,4 +197,51 @@ test('exchange.not-possible-goes-back: the React heap does not promise black cha
     swaps: [0]
   })
   expect(() => room.take('0', { t: 'swap', with: 'pot', k: 0 })).toThrow('none')
+})
+
+test('exchange.both-halves-before: a black pulled off the won heap returns four reds and ten whites', () => {
+  const room = roomWith([1, 8, 1], [0, 4, 21], [1, 0, 1])
+  const t = room.t
+  E.deal(t, () => 0, 0, '0', ['0', '1', '2'])
+  const h = t.hand!
+  for (const s of h.seats) E.pick(t, s.id, s.down.slice(0, 2))
+  E.nextCard(t)
+  const turn = () => h.seats[h.turn].id
+  while (!h.due)
+    E.act(t, turn(), turn() === '1' ? { k: 'fold' } : { k: 'check' })
+  E.nextCard(t)
+  E.act(t, turn(), { k: 'raise', to: 50, c: [1, 0, 0] })
+  E.act(t, turn(), { k: 'call', c: [1, 0, 0] })
+  while (!h.over) {
+    if (h.due) E.nextCard(t)
+    else E.act(t, turn(), { k: 'check' })
+  }
+  const id = h.over.win
+  const held: E.Chips = [1, 0, 0]
+  expect(h.over.got[id]).toEqual([2, 0, 3])
+  expect(E.stacks(t, '1')).toEqual([0, 4, 20])
+  const own = E.player(t, id).has
+  const before = E.total(t)
+  const messages: Message[] = []
+
+  const plan = planExchange(held, E.stacks(t, '1'), own)!
+  expect(plan).toEqual({ get: [0, 4, 10], by: [0] })
+  for (const k of plan.by) {
+    const message = { t: 'swap', with: '1', k, fromWon: h.no }
+    messages.push(message)
+    expect(room.take(id, message)).toBe(true)
+  }
+  expect(messages).toEqual([{ t: 'swap', with: '1', k: 0, fromWon: h.no }])
+  expect(h.over.stacked).toEqual([id])
+  expect(E.stacks(t, id)).toEqual(E.plus(E.plus(own, held, -1), plan.get))
+  expect(E.stacks(t, '1')).toEqual([1, 0, 10])
+  expect(E.total(t)).toEqual(before)
+})
+
+test('owe.short-of-a-colour: the main exchange quote matches the actual mixed return', () => {
+  const room = roomWith([1, 0, 0], [0, 4, 20])
+  const quote = E.changer(room.t, '0', 0)!
+  expect(quote.get).toEqual([0, 4, 10])
+  room.take('0', { t: 'swap', with: '1', k: quote.k })
+  expect(E.player(room.t, '0').has).toEqual(quote.get)
 })

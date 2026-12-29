@@ -8,6 +8,8 @@ This page holds only breaks that were read off the code on `master` and that no 
 
 1. **A wrong name can't be put right after the first hand.** "Not me" in the menu gives the place up (`giveBack` in `src/room.ts`). Somebody who has played keeps the name they typed. Breaks `name.can-be-put-right`.
 
+2. **The exchange can return different chips from the ones shown.** A black offered to a holder with four reds and twenty whites shows four reds and ten whites coming back. The two swaps sent return three reds and twenty whites. Breaks `exchange.both-halves-before` and `exchange.from-real-chips`. The candidate fixes this and checks the main exchange button and the heap's round 1 restriction. Live verification remains open.
+
 ## React preview
 
 - `title.case-can-be-touched`: the title shows the original case illustration, which cannot yet be picked up or dragged.
