@@ -95,6 +95,7 @@ export const en: Words = {
     allPlacesTaken: 'All four places are taken.',
     here: 'Here',
     freePlace: 'Free place',
+    freeThisPlace: 'Free this place',
     away: 'Away',
     corner: 'Menu',
     close: 'Close',

@@ -162,6 +162,7 @@ function side(x: number, betX: number, top: number, s: number): Seat {
   return {
     name: { x, y: words, width: 110 * s, height: 24 * s },
     count: { x: x + 112 * s, y: words, width: 50 * s, height: 24 * s },
+    placeAction: { x, y: floor + 151 * s, width: 186 * s, height: 26 * s },
     stacks: { is: 'stacks', size: 26 * s, x, floor, columns: HAS },
     bet: { is: 'stacks', size: 26 * s, x: betX, floor, columns: BETS },
     word: { x: betX, y: floor + 6 * s, width: 130 * s, height: 22 * s },
@@ -200,6 +201,7 @@ function across(x: number, top: number, s: number): Seat {
   return {
     name: { x, y: words, width: 110 * s, height: 24 * s },
     count: { x: x + 112 * s, y: words, width: 50 * s, height: 24 * s },
+    placeAction: { x, y: words + 25 * s, width: 186 * s, height: 26 * s },
     stacks: { is: 'stacks', size: 26 * s, x, floor, columns: HAS },
     bet: {
       is: 'stacks',

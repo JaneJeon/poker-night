@@ -43,6 +43,8 @@ export interface Seat {
   name: Box
   stacks: StackGround
   count: Box
+  /** A word beside a place that can be freed. */
+  placeAction?: Box
   bet: StackGround
   /** What they said, by their bet. */
   word: Box

@@ -147,6 +147,12 @@ function row(width: number, top: number, s: number, people: number): Seat {
   return {
     name: { x: stacksX, y: top, width: nameWidth, height: 22 * s },
     count: { x: stacksX, y: floor + 1 * s, width: 88 * s, height: 22 * s },
+    placeAction: {
+      x: stacksX + 96 * s,
+      y: floor + 1 * s,
+      width: Math.max(60 * s, cardsX - stacksX - 101 * s),
+      height: 22 * s
+    },
     stacks: {
       is: 'stacks',
       size: chips,

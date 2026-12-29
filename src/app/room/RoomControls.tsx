@@ -5,6 +5,7 @@ import type { Room } from '../talk/room.ts'
 import { leavePractice, resetPractice } from '../talk/practice.ts'
 import { useTable } from '../table/context.ts'
 import { useWords } from '../table/words.ts'
+import { PlaceActions } from './PlaceActions.tsx'
 import { Corner, CornerSign } from './Corner.tsx'
 import {
   go,
@@ -74,6 +75,12 @@ export function RoomControls({ at, lost, ...language }: Props) {
   }
   return (
     <>
+      {at && !lost && (
+        <PlaceActions
+          room={at.room}
+          onLost={() => setNotice(words.noConnection)}
+        />
+      )}
       <div className="table-controls">
         {at && table && table.players.length < 4 && (
           <AriaButton className="link-action" onPress={() => void sendLink()}>

@@ -16,6 +16,7 @@ This page holds only breaks that were read off the code on `master` and that no 
 
 ## React preview
 
+- `free.chips-to-case`: after freeing a place at the end of a hand, the React table changes straight to the new holdings. The exchange and the return to the case still need separate movements.
 - `title.case-can-be-touched`: the candidate fixes the title case's missing drag. The built preview was checked with a phone-sized finger gesture and a laptop mouse. Live verification remains open.
 
 ## Not looked at on `master`

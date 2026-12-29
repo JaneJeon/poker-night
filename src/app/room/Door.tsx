@@ -39,8 +39,9 @@ export interface DoorProps {
  * and taking back your own place are kept apart, because they do different things. */
 export function Door(props: DoorProps) {
   const { words, people } = props
-  const [asked, setAsked] = useState<AtTheDoor | null>(null)
+  const [askedId, setAsked] = useState<string | null>(null)
   const reclaimable = people.filter(p => !p.here || p.id === props.was)
+  const asked = reclaimable.find(p => p.id === askedId)
   return (
     <main className="entry-cloth door-screen">
       <div className="room door">
@@ -85,7 +86,7 @@ export function Door(props: DoorProps) {
                 <h2>{words.wasHereBefore}</h2>
                 <div className="ways">
                   {reclaimable.map(p => (
-                    <Way key={p.id} look="dark" onPress={() => setAsked(p)}>
+                    <Way key={p.id} look="dark" onPress={() => setAsked(p.id)}>
                       {p.name}
                     </Way>
                   ))}

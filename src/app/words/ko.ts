@@ -90,6 +90,7 @@ export const ko: Words = {
     allPlacesTaken: '자리가 다 찼어요.',
     here: '자리에 있어요',
     freePlace: '빈자리',
+    freeThisPlace: '자리 비우기',
     away: '자리에 없어요',
     corner: '메뉴',
     close: '닫기',

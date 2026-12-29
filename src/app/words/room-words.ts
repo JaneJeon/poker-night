@@ -25,6 +25,7 @@ export interface RoomWords {
   allPlacesTaken: string
   here: string
   freePlace: string
+  freeThisPlace: string
   away: string
 
   /** What the three lines open, for somebody who can't see them. */
