@@ -18,14 +18,14 @@ export function client() {
   const R = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A']
   const W: Any = {
     en: {
-      title: 'Family poker', pot: 'Pot', opening: 'Opening the table', lost: 'Connection lost. Trying again', me: 'You', bot: (n: Any) => 'Bot ' + n,
+      think: 'Thinking', picks: 'Picking', left: (n: Any, x: Any) => `${n} only has ${x} left`, title: 'Family poker', pot: 'Pot', opening: 'Opening the table', lost: 'Connection lost. Trying again', me: 'You', bot: (n: Any) => 'Bot ' + n,
       yourTurn: 'Your turn', turn: (n: Any) => `${n}’s turn`, choose: 'Pick two', chooseGo: 'Show these two',
       change: 'Change', ante: 'Ante', dealGo: (n: Any) => `Deal without ${n}`, dealSure: (n: Any) => `Tap again to leave out ${n}`, undo: 'Tap to take back',
       swap: 'Change chips', give: (x: Any) => `Give ${x}`, get: (x: Any) => `Get ${x}`, waitIn: (n: Any) => `Waiting for ${n}`, need: 'Change some chips first', some: (n: Any, k: Any) => `${n} ${{ k: 'black', r: 'red', w: 'white' }[k as 'k']}`,
       wait: (n: Any) => `Waiting for ${n}`, choosing: (n: Any) => `Waiting for ${n}`, 
-      fold: 'Fold', sure: 'Tap again to fold', check: 'Check', call: 'Call', bet: 'Bet', raise: 'Raise', allin: 'All in', most: 'Max', cap: 'Opening bet: 4 at most',
-      raiseTo: (n: Any) => `Raise to ${n}`, betGo: (n: Any) => `Bet\u00a0${n}`, one: (n: Any) => `Take back ${n}`, howBet: 'Tap your chips to bet', howRaise: 'Tap your chips to raise', peek: 'Look at your card', look: 'Hold a card to look', noBlack: 'No black chips in round 1', noAllin: (n: Any, x: Any) => (n ? `${n} has ${x} left. ` : '') + 'No all-ins in round 1', chip: { k: 'Black', r: 'Red', w: 'White' },
-      did: { fold: 'Folded', check: 'Checked', call: 'Called', bet: 'Bet', raise: 'Raised\u00a0to' }, ready: 'Ready', 
+      fold: 'Fold', sure: 'Tap again to fold', check: 'Check', call: 'Call', bet: 'Bet', raise: 'Raise', allin: 'All in', most: 'Max', cap: '4 at most to open',
+      raiseTo: (n: Any) => `Raise to ${n}`, betGo: (n: Any) => `Bet\u00a0${n}`, one: (n: Any) => `Take back ${n}`, howBet: 'Tap your chips to bet', howRaise: 'Tap your chips to raise', peek: 'Look at your card', look: 'Touch your cards to look', noBlack: 'No black in round 1', noAllin: (n: Any, x: Any) => (n ? `${n} has ${x} left. ` : '') + 'No all-ins in round 1', chip: { k: 'Black', r: 'Red', w: 'White' },
+      did: { fold: 'Folded', check: 'Checked', call: 'Called', bet: 'Bet', raise: 'Raised' }, ready: 'Ready', 
       deal: 'Deal', yourDeal: 'You deal', next: (n: Any) => `${n} deals`, won: (n: Any, k: Any) => `${n} won ${k}`, iWon: (k: Any) => `You won ${k}`, 
       show: 'Show my cards',
       skip: (n: Any) => `Go on without ${n}`, off: 'Offline', awayTag: 'Sitting out', broke: 'Out of chips',
@@ -40,18 +40,18 @@ export function client() {
         return [`${up(one[a])} high`, `Pair of ${s(a)}`, `${up(s(a))} and ${s(c)}`, `Three ${s(a)}`, `Straight to the ${top}`, `Flush, ${one[a]} high`, `Full house, ${s(a)} over ${s(c)}`, `Four ${s(a)}`, b.run === 'top' ? 'Royal flush' : `Straight flush to the ${top}`][b.cat]
       },
       list: ['Royal flush', 'Straight flush', 'Four of a kind', 'Full house', 'Flush', 'Straight', 'Three of a kind', 'Two pair', 'One pair', 'High card'], low: 'A-2-3-4-5 is the lowest straight',
-      restAfter: 'You’ll sit out after this hand', goneFold: 'You were gone, so the others folded for you', goneCheck: 'You were gone, so the others checked for you', iDid: (t: Any, k: Any) => (k === 'allin' ? `You’re all in${t}` : `You ${t.toLowerCase()}`), no: 'Not yet', cols: ['Chips', 'Score'], practice: 'Practice',
+      restAfter: 'You’ll sit out after this hand', goneFold: 'You were gone, so the others folded for you', goneCheck: 'You were gone, so the others checked for you', no: 'Not yet', cols: ['Chips', 'Score'], practice: 'Practice',
       again: (n: Any, free: Any) => `Tap again and ${n} ${free ? 'checks' : 'folds'}`,
       suitName: ['clubs', 'hearts', 'diamonds', 'spades'], card: (r: Any, s: Any) => `${r} of ${s}`,
     },
     ko: {
-      title: '가족 포커', pot: '판돈', opening: '들어가는 중이에요', lost: '연결이 끊겼어요. 다시 연결 중', me: '나', bot: (n: Any) => '컴퓨터 ' + n,
+      think: '생각 중', picks: '고르는 중', left: (n: Any, x: Any) => `${n} 칩이 ${x}개뿐이에요`, title: '가족 포커', pot: '판돈', opening: '들어가는 중이에요', lost: '연결이 끊겼어요. 다시 연결 중', me: '나', bot: (n: Any) => '컴퓨터 ' + n,
       yourTurn: '내 차례', turn: (n: Any) => `${n} 차례`, choose: '두 장 고르세요', chooseGo: '이 두 장 공개',
       change: '바꾸기', ante: '1개 내기', dealGo: (n: Any) => `${n} 빼고 카드 돌리기`, dealSure: (n: Any) => `한 번 더 누르면 ${n} 빼고 돌려요`, undo: '다시 누르면 돌아와요',
       swap: '칩 바꾸기', give: (x: Any) => `${x} 내고`, get: (x: Any) => `${x} 받기`, waitIn: (n: Any) => `${n} 기다리는 중`, need: '먼저 칩을 바꾸세요', some: (n: Any, k: Any) => `${{ k: '검은', r: '빨간', w: '흰' }[k as 'k']} 칩 ${n}개`,
       wait: (n: Any) => `${n} 오면 시작해요`, choosing: (n: Any) => `${n}만 고르면 돼요`, 
-      fold: '다이', sure: '한 번 더 누르면 다이', check: '체크', call: '콜', bet: '베팅', raise: '레이즈', allin: '올인', most: '최대', cap: '먼저 걸 때는 흰 칩 4개까지',
-      raiseTo: (n: Any, c: Any, x: Any) => `${c}\u00a0받고\u00a0${x}\u00a0더`, betGo: (n: Any) => `베팅 ${n}`, one: (n: Any) => `${n} 빼기`, howBet: '베팅은 칩을 누르세요', howRaise: '레이즈는 칩을 누르세요', peek: '내 카드 보기', look: '카드를 누르고 있으면 보여요', noBlack: '첫 번째 베팅에는 검은 칩을 안 써요', noAllin: (n: Any, x: Any) => (n ? `${n} 칩이 ${x}개 남았어요. ` : '') + '첫 번째 베팅에서는 올인을 안 해요', chip: { k: '검은 칩', r: '빨간 칩', w: '흰 칩' },
+      fold: '다이', sure: '한 번 더 누르면 다이', check: '체크', call: '콜', bet: '베팅', raise: '레이즈', allin: '올인', most: '최대', cap: '처음엔 4개까지',
+      raiseTo: (n: Any, c: Any, x: Any) => `${c}\u00a0받고\u00a0${x}\u00a0더`, betGo: (n: Any) => `베팅 ${n}`, one: (n: Any) => `${n} 빼기`, howBet: '베팅은 칩을 누르세요', howRaise: '레이즈는 칩을 누르세요', peek: '내 카드 보기', look: '카드를 누르면 보여요', noBlack: '첫 베팅엔 검은 칩 안 돼요', noAllin: (n: Any, x: Any) => (n ? `${n} 칩이 ${x}개 남았어요. ` : '') + '첫 번째 베팅에서는 올인을 안 해요', chip: { k: '검은 칩', r: '빨간 칩', w: '흰 칩' },
       did: { fold: '다이', check: '체크', call: '콜', bet: '베팅', raise: '레이즈' }, ready: '골랐어요', 
       deal: '카드 돌리기', yourDeal: '내가 돌릴 차례', next: (n: Any) => `${n} 돌릴 차례`, won: (n: Any, k: Any) => `${n} 승리 +${k}`, iWon: (k: Any) => `이겼어요! +${k}`, 
       show: '내 카드 보여주기',
@@ -67,7 +67,7 @@ export function client() {
         return [`${A} 탑`, `${A} 원페어`, `${A}, ${C} 투페어`, `${A} 트리플`, run, `${A} 플러시`, `${A} 풀하우스`, `${A} 포카드`, b.run === 'top' ? '로열 스트레이트 플러시' : b.run === 'wheel' ? '백스트레이트 플러시' : `${A} 스트레이트 플러시`][b.cat]
       },
       list: ['로열 스트레이트 플러시', '스트레이트 플러시', '포카드', '풀하우스', '플러시', '스트레이트', '트리플', '투페어', '원페어', '탑 (노페어)'], low: '백스트레이트(A-2-3-4-5)는 가장 낮은 스트레이트예요',
-      restAfter: '이번 판까지만 하고 쉬어요', goneFold: '연결이 끊겨서 다른 사람들이 다이로 넘겼어요', goneCheck: '연결이 끊겨서 다른 사람들이 체크로 넘겼어요', iDid: (t: Any, k: Any) => (k === 'allin' ? `나: 올인${t}` : `나: ${t}`), no: '아니요', cols: ['칩', '점수'], practice: '연습',
+      restAfter: '이번 판까지만 하고 쉬어요', goneFold: '연결이 끊겨서 다른 사람들이 다이로 넘겼어요', goneCheck: '연결이 끊겨서 다른 사람들이 체크로 넘겼어요', no: '아니요', cols: ['칩', '점수'], practice: '연습',
       again: (n: Any, free: Any) => `한 번 더 누르면 ${n} ${free ? '체크' : '다이'}`,
       suitName: ['클로버', '하트', '다이아몬드', '스페이드'], card: (r: Any, s: Any) => `${s} ${r}`,
     },
@@ -180,7 +180,7 @@ export function client() {
     seen.set(id, out)
     return out
   }
-  const stack = (k: string, n: number, seed = 1, style = '') => `<svg class="stack" data-k="${k}${seed}" viewBox="0 0 100 69" aria-hidden="true"${style ? ` style="${style}"` : ''}><ellipse data-k="s" cx="53" cy="43" rx="57" ry="34" fill="url(#shade)"/>${Array.from({ length: n }, (_, i) => coin(k, i, seed, i > n - 3)).join('')}</svg>`
+  const stack = (k: string, n: number, seed = 1, style = '', all = false) => `<svg class="stack" data-k="${k}${seed}" viewBox="0 0 100 69" aria-hidden="true"${style ? ` style="${style}"` : ''}><ellipse data-k="s" cx="53" cy="43" rx="57" ry="34" fill="url(#shade)"/>${Array.from({ length: n }, (_, i) => coin(k, i, seed, all || i > n - 3)).join('')}</svg>`
   // Blacks, reds and whites. Nothing is worked out from an amount: what you see is what is really there.
   type Mix = [number, number, number]
   const KINDS = ['k', 'r', 'w'], VAL: Any = { k: 50, r: 10, w: 1 }, NONE: Mix = [0, 0, 0]
@@ -192,15 +192,14 @@ export function client() {
     const k = black ? Math.min(has[0], Math.floor(n / 50)) : 0, r = Math.min(has[1], Math.floor((n - k * 50) / 10)), w = n - k * 50 - r * 10
     return w <= has[2] ? [k, r, w] : null
   }
-  // Someone's own chips, stacked ten high, and every colour to the same height. More chips make more stacks, and only
-  // when there's no more room do they all grow taller.
-  const piles = (c: Mix) => { let tall = 10; while (c.some(n => n > tall * 4) || c.reduce((n, m) => n + Math.ceil(m / tall), 0) > 5) tall++; return tall }
-  const high = (c: Mix) => { const tall = piles(c); return Math.max(9, ...c.map(m => Math.min(m, tall) - 1 + (m > tall ? 3 : 0))) }
+  // Someone's own chips: stacks of ten, side by side, and what's left over in a last short one. Only a very big win
+  // makes them stand higher.
+  const piles = (c: Mix) => { let tall = 10; while (c.reduce((n, m) => n + Math.ceil(m / tall), 0) > 5) tall += 5; return tall }
+  const high = (c: Mix) => { const tall = piles(c); return Math.max(9, ...c.map(m => Math.min(m, tall) - 1)) }
   function stock(c: Mix, slots?: (k: string, chips: string, n: number) => string) {
     const tall = piles(c)
     return KINDS.map((k, j) => {
-      const m = c[j], cols = Math.ceil(m / tall), order = [1, 3, 0, 2].filter(i => i < cols)
-      const chips = m ? `<span class="wall" data-k="wall" style="--c:${cols};--t:${Math.min(m, tall) - 1 + (cols > 1 ? 3 : 0)}">${order.map(i => stack(k, Math.min(tall, m - i * tall), i + 3, `--i:${i}`)).join('')}</span>` : ''
+      const m = c[j], chips = Array.from({ length: Math.ceil(m / tall) }, (_, i) => stack(k, Math.min(tall, m - i * tall), i + 3, '', !!slots)).join('')
       return !m ? '' : slots ? slots(k, chips, m) : `<span data-k="${k}">${chips}</span>`
     }).join('')
   }
@@ -229,8 +228,9 @@ export function client() {
     return `<li data-k="c${c}"${o.spare ? ' class="spare"' : ''}${o.at != null ? ` data-at="${o.at}"` : ''}>${o.tap ? `<button class="${cls}" data-do="mark" data-arg="${c}" aria-pressed="${!!o.on}" aria-label="${label}">${face(c)}</button>` : `<span class="${cls}" role="img" aria-label="${label}">${face(c)}</span>`}</li>`
   }
   const back = '<svg viewBox="0 0 100 140" aria-hidden="true"><use href="#back"/></svg>'
-  // One of your own secret cards: face down, or turned over in your hand while you look.
-  const secret = (c: number, seen: boolean, at: number | null) => `<li data-k="c${c}" class="${seen ? 'held' : c === ui.unseen ? 'fresh' : ''}"${at != null ? ` data-at="${at}"` : ''}><button class="card ${seen ? ((c & 3) === 1 || (c & 3) === 2 ? 'r' : 'k') : 'back'}" data-do="peek" data-arg="${c}" aria-label="${seen ? T.card(R[c >> 2], T.suitName[c & 3]) : T.peek}">${seen ? face(c) : back}</button></li>`
+  // One of your own hidden cards. It lies face down and stays face down. When you peek, only the edge nearest you bends
+  // up, and since that edge comes up towards you, what's printed in its corner reads the right way up.
+  const secret = (c: number, i: number, at: number | null) => `<li data-k="c${c}" class="${c === ui.unseen ? 'fresh' : ui.up ? 'up' : ''}" style="--i:${i}"${at != null ? ` data-at="${at}"` : ''}><span class="card back">${back}</span><span class="card edge ${(c & 3) === 1 || (c & 3) === 2 ? 'r' : 'k'}" aria-hidden="true">${face(c)}</span></li>`
   const backs = (n: number, at: (i: number) => number | null, sent = false, eyes: number[] = []) => Array.from({ length: n }, (_, i) => `<li class="b ${sent && i > 1 ? 'sent' : eyes.includes(i) ? 'held' : ''}" data-k="b${i}"${at(i) != null ? ` data-at="${at(i)}"` : ''}><span class="card back">${back}</span></li>`).join('')
   // One card at a time, clockwise from whoever the round starts with, as at the table.
   function leaves(id: string, down: boolean) {
@@ -240,7 +240,7 @@ export function client() {
   }
   // A bet as it lies in front of someone: a few chips lie loose, more than that are stacked by colour.
   const laid = (c: Mix) => { const l = list(c); return l.length < 6 ? l.map((k, i) => `<span class="one" data-k="${k}${l.slice(0, i).filter(x => x === k).length}">${stack(k, 1, i * 3 + 2)}</span>`).join('')
-    : c.flatMap((m, j) => Array.from({ length: Math.ceil(m / 10) }, (_, i) => `<span data-k="${KINDS[j]}${i}">${stack(KINDS[j], Math.min(10, m - i * 10), j * 4 + i + 5)}</span>`)).join('') }
+    : c.flatMap((m, j) => Array.from({ length: Math.ceil(m / 10) }, (_, i) => `<span class="pile" style="--t:${Math.min(10, m - i * 10)}" data-k="${KINDS[j]}${i}">${stack(KINDS[j], Math.min(10, m - i * 10), j * 4 + i + 5)}</span>`)).join('') }
   // The pot: everyone's chips pushed together, lying as they fell. The highest ones are in the middle.
   function heap(c: Mix) {
     const all = c.flatMap((m, j) => Array.from({ length: Math.min(m, 24) }, (_, i) => [KINDS[j], i] as [string, number])).sort((a, b) => a[1] - b[1] || 'wrk'.indexOf(a[0]) - 'wrk'.indexOf(b[0])), N = all.length, tight = N < 6 ? 0.46 : 0.3 * Math.min(1, Math.sqrt(20 / N)), edge = tight * Math.sqrt(N)
@@ -278,46 +278,50 @@ export function client() {
   const today = new Date().toDateString(), knows = (k: string) => keep.get(k) === today, learn = (k: string) => keep.set(k, today)
   const quiet = (a: string, b = '') => `<p class="quiet"><b>${a}</b>${b ? `<small>${b}</small>` : ''}</p>`
 
-  // In front of everyone is one spot for what they did last, in plain words, together with the chips it took.
-  // It stays until they act again or the round ends.
-  const word = (t: string, cls = 'word') => `<b class="sum1 ${cls}" data-k="b1">${t}</b>`
+  // In front of everyone is what they said last and the chips they put in for it, with their number beside them. While
+  // the table waits for somebody, that's what it says there instead.
+  const word = (t: string, cls = '') => `<b class="word ${cls}" data-k="b1">${t}</b>`
   const spotted = (s: Any, h: Any, chips: number) => {
-    const my = (t: string, k = '') => (s.id === S.me ? T.iDid(t, k) : k ? T.allin.replace(' ', '\u00a0') + t : t)
-    const lie = s.bet && !h.over ? `<span class="bet" data-k="bet">${laid(s.put)}</span>` : ''
-    if (s.folded) return lie + word(my(T.did.fold), 'word rest')
-    if (h.over || h.hold) return ''
-    if (h.street === 0) return s.ready && s.id !== S.me ? word(T.ready) : ''
-    if (s.bet) return lie + word(s.last?.allin ? my(` ${s.bet}`, 'allin') : my(`${T.did[s.last?.k] ?? ''} ${s.bet}`), 'two')
-    return s.last?.k === 'check' ? word(my(T.did.check)) : chips < 1 ? word(my('', 'allin'), 'word rest') : ''
+    const lie = s.bet && !h.over ? `<span class="lies" data-k="lies"><span class="bet" data-k="bet">${laid(s.put)}</span><i class="cnt sum1" data-k="cnt">${s.bet}</i></span>` : '', me = s.id === S.me
+    const now = !h.over && !h.hold && !s.folded && (h.street === 0 ? !s.ready : h.turn === s.id && !h.just)
+    return (s.folded ? word(T.did.fold) : h.over || h.hold ? '' : now ? (me ? '' : word(h.street ? T.think : T.picks, 'now')) : h.street === 0 ? (me ? '' : word(T.ready))
+      : s.last?.allin || chips < 1 ? word(T.allin) : s.last && (s.bet || s.last.k === 'check') ? word(T.did[s.last.k]) : '') + lie
   }
   // Between hands: whoever has put their white in has it lying in front of them.
   const isIn = (id: string) => !S.hand && S.in.includes(id), white = () => `<span class="bet" data-k="bet">${laid([0, 0, 1])}</span>`
   const due = () => S.players.filter((p: Any) => p.on && !p.away && p.chips > 0 && !S.in.includes(p.id))
   // Chips someone has picked up and not bet yet float in front of them, for everyone to see.
   const lifting = (id: string): Mix => { const h = S?.hand, x = ui.held; return id === S?.me ? ui.bag : h && x?.id === id && x.no === h.no && x.n === h.n && h.turn === id ? x.x : NONE }
-  const floating = (c: Mix, mine = false) => { const l = list(c); return `<div class="pend" data-k="pend" style="--lap:${Math.min(mine ? 0.62 : 0.5, (mine ? 2.5 : 1.7) / Math.max(1, l.length - 1)).toFixed(3)}">${l.map((k, i) => { const n = `${k}${l.slice(0, i).filter(y => y === k).length}`, pic = stack(k, 1, i * 3 + 2); return mine ? `<button data-k="${n}" data-do="take" data-arg="${k}" aria-label="${T.one(VAL[k])}">${pic}</button>` : `<span data-k="${n}">${pic}</span>` }).join('')}</div>` }
+  const floating = (c: Mix, mine = false) => {
+    const l = list(c)
+    // A handful is held as stacks.
+    if (l.length > 7) return `<div class="pend held0" data-k="pend">${KINDS.flatMap((k, j) => Array.from({ length: Math.ceil(c[j] / 10) }, (_, i) => { const n = Math.min(10, c[j] - i * 10), pic = stack(k, n, i + 7, '', mine), at = `class="pile" style="--t:${n}" data-k="p${k}${i}"`; return mine ? `<button ${at} data-do="take" data-arg="${k}" aria-label="${T.one(VAL[k])}">${pic}</button>` : `<span ${at}>${pic}</span>` })).join('')}</div>`
+    return `<div class="pend" data-k="pend" style="--lap:${Math.min(mine ? 0.62 : 0.5, (mine ? 2.5 : 1.7) / Math.max(1, l.length - 1)).toFixed(3)}">${l.map((k, i) => { const n = `${k}${l.slice(0, i).filter(y => y === k).length}`, pic = stack(k, 1, i * 3 + 2); return mine ? `<button data-k="${n}" data-do="take" data-arg="${k}" aria-label="${T.one(VAL[k])}">${pic}</button>` : `<span data-k="${n}">${pic}</span>` }).join('')}</div>`
+  }
   function rival(p: Any) {
-    const h = S.hand, s = h?.seats.find((s: Any) => s.id === p.id), over = h?.over, betting = h && !over && !h.hold, wait = h ? [] : due()
-    const turn = h ? betting && (h.street === 0 ? s && !s.folded && !s.ready : h.turn === p.id || h.just?.id === p.id) : wait.length ? wait.includes(p) : S.in.length > 1 && S.dealer === p.id
-    const best = (over ?? h?.hold)?.best?.[p.id], open = !!s?.down, five = over && best?.cards, gain = over?.gain[p.id], up = lifting(p.id), eyes = h && ui.looks[p.id]?.no === h.no ? ui.looks[p.id].i : []
+    const h = S.hand, s = h?.seats.find((s: Any) => s.id === p.id), over = h?.over
+    const best = (over ?? h?.hold)?.best?.[p.id], open = !!s?.down, five = over && best?.cards, up = lifting(p.id), eyes = h && ui.looks[p.id]?.no === h.no ? ui.looks[p.id].i : []
     const cards = !s ? '' : five && open ? sorted([...s.down, ...s.up], five).map(c => card(c, { spare: !five.includes(c) })).join('')
       : (open ? s.down.map((c: number) => card(c)).join('') : backs(s.hidden, i => leaves(p.id, true)(i, s.hidden - 1), h.street === 0 && !over && s.ready, eyes)) + s.up.map((c: number, i: number) => card(c, { at: leaves(p.id, false)(i, s.up.length - 1) })).join('')
     const did = !p.on ? T.off : p.away ? T.awayTag : best && open ? esc(tag(best)) : h && !s && !over && p.chips ? T.later : !p.chips && !(h && !over && s && !s.folded) && !isIn(p.id) ? T.broke : ''
-    // On a phone a long name, a long number or a rich stack needs a little more of the row, and the cards give it up.
-    const left = p.chips - worth(up), wide = Math.min(108, [...nm(p)].reduce((n, c) => n + (c > '\u1100' ? 18.5 : 10.6), 0)) + String(left).length * 11.6 + 12
-    const extra = Math.round(Math.min(46, Math.max(0, wide - 114)))
-    return `<article data-k="${p.id}" style="--more:${extra}px" class="patch rival ${turn ? 'live' : ''} ${s?.folded || (h && !s) || !p.on || p.away ? 'out' : ''} ${gain ? 'won' : ''}">
-      <div class="who"><h2><span>${esc(nm(p))}</span><b class="n">${left}</b></h2><span class="stock" data-k="stock" style="--tall:${high(p.has)}">${stock(plus(p.has, up, -1))}</span></div>
+    const left = p.chips - worth(up)
+    return `<article data-k="${p.id}" class="patch rival">
+      <div class="who"><h2>${esc(nm(p))}</h2><p class="own" data-k="own"><span class="stock" data-k="stock" style="--tall:${high(p.has)}">${stock(plus(p.has, up, -1))}</span>${left ? `<i class="cnt n" data-k="n">${left}</i>` : ''}</p></div>
       <div class="lane"><div class="put" data-k="put">${did && !isIn(p.id) ? '' : isIn(p.id) ? white() : s ? spotted(s, h, p.chips) : ''}</div><div class="top" data-k="top">${worth(up) ? floating(up) : ''}</div>${did ? `<p class="did">${did}</p>` : ''}</div>
-      <div class="hand"><ul class="cards ${open ? 'open' : ''}" style="--us:${s ? Math.max(0, s.up.length + (open ? s.down.length : 0) - 1) : 0};--bs:${s && !open ? s.hidden - (s.up.length ? 0 : 1) : 0}">${cards}</ul></div></article>`
+      <div class="hand">${dealing() === p.id ? deck : ''}<ul class="cards ${open ? 'open' : ''}" style="--us:${s ? Math.max(0, s.up.length + (open ? s.down.length : 0) - 1) : 0};--bs:${s && !open ? s.hidden - (s.up.length ? 0 : 1) : 0}">${cards}</ul></div></article>`
   }
 
-  // The deck: a thick block of cards in the middle of the table. Every card comes from it and goes back to it.
-  const deck = `<svg viewBox="0 0 122 170"><path d="M6 144L20 166H118V24L104 6V140Z" fill="#e9e8e1"/>${Array.from({ length: 9 }, (_, i) => `<path d="M${5 + i * 1.7} ${142 + i * 2.6}H${103 + i * 1.7}V${8 + i * 2.2}" fill="none" stroke="#8d8c84" stroke-width=".8"/>`).join('')}<path d="M4 140L18.500 166.500H118.500V22L103 4" fill="none" stroke="#17181c" stroke-opacity=".5" stroke-width="1"/><svg x="2" y="2" width="102" height="142.800" viewBox="0 0 100 140"><rect width="100" height="140" rx="5" fill="#fff"/><use href="#back"/></svg></svg>`.replace(/(\.\d*?[1-9])0+(?=\D)/g, '$1')
+  // The deck: a thick block of cards. During a hand it lies in the middle; then whoever won takes it, because they deal.
+  const dealing = () => (S.hand ? null : S.deal ? S.me : S.dealer && !S.players.find((p: Any) => p.id === S.dealer)?.away ? S.dealer : null)
+  const deck = `<i class="deck" data-k="deck" aria-hidden="true"><svg viewBox="0 0 122 170"><path d="M6 144L20 166H118V24L104 6V140Z" fill="#e9e8e1"/>${Array.from({ length: 9 }, (_, i) => `<path d="M${5 + i * 1.7} ${142 + i * 2.6}H${103 + i * 1.7}V${8 + i * 2.2}" fill="none" stroke="#8d8c84" stroke-width=".8"/>`).join('')}<path d="M4 140L18.500 166.500H118.500V22L103 4" fill="none" stroke="#17181c" stroke-opacity=".5" stroke-width="1"/><svg x="2" y="2" width="102" height="142.800" viewBox="0 0 100 140"><rect width="100" height="140" rx="5" fill="#fff"/><use href="#back"/></svg></svg></i>`.replace(/(\.\d*?[1-9])0+(?=\D)/g, '$1')
+  // The family's case, open, from above: black, blue, green, the cards, red, white, white.
+  const rolls: [string, string, number][] = [['#26272d', '#ebe8dc', 9], ['#1f3f94', '#ebe8dc', 21], ['#1d7a45', '#ebe8dc', 33], ['#ad2330', '#ebe8dc', 61], ['#ebe8dc', '#25347c', 73], ['#ebe8dc', '#25347c', 85]]
+  const trunk = `<svg viewBox="0 0 104 72" aria-hidden="true"><path d="M37 63v4q0 3 3 3h24q3 0 3-3v-4" fill="none" stroke="#7f868d" stroke-width="3.4"/><rect x="1" y="1" width="102" height="63" rx="5" fill="url(#alu)" stroke="#6d747b"/><rect x="6" y="6" width="92" height="53" rx="2" fill="#0f1012"/>${rolls.map(([c, n, x], i) => `<rect x="${x}" y="9" width="10.6" height="47" rx="1" fill="${c}"/><path d="M${x + 3 + (i % 2) * 3} 9V56" stroke="${n}" stroke-width="3" stroke-dasharray="3 ${3 + (i % 3) * 0.6}"/>`).join('')}<rect x="45.500" y="19" width="13.500" height="19" rx="1" fill="#fff"/><rect x="46.500" y="20" width="11.500" height="17" fill="#25418a"/></svg>`
   function middle(status: string, small = '') {
     const h = S.hand, live = h && !h.over
-    return `<section data-k="pot" class="patch pot ${live ? '' : 'idle'}"><div class="heap" data-k="heap">${live ? heap(h.pot) : ''}</div>
-      <div class="words"><p class="status" role="status">${status || (live ? `<b class="sum" aria-label="${T.pot} ${worth(h.pot)}">${worth(h.pot)}</b>` : '')}</p><p class="small">${ui.note ? esc(ui.note) : small}</p></div>${S.deal && !h && !due().length ? `<button class="deck" data-k="deck" data-do="deal" aria-label="${T.deal}">${deck}</button>` : `<i class="deck" data-k="deck" aria-hidden="true">${deck}</i>`}</section>`
+    return `<section data-k="pot" class="patch pot ${live ? '' : 'idle'}"><div class="heap" data-k="heap" style="--hw:${live ? Math.min(3.8, Math.max(2.4, 0.72 * Math.sqrt(h.pot.reduce((a: number, b: number) => a + Math.min(b, 24), 0)) + 1)).toFixed(2) : 0}em">${live ? heap(h.pot) : ''}</div>
+      <div class="words"><p class="status" role="status">${status || (live ? `<b class="sum" aria-label="${T.pot} ${worth(h.pot)}">${worth(h.pot)}</b>` : '')}</p><p class="small">${ui.note ? esc(ui.note) : small}</p></div>
+      ${dealing() ? '' : deck}<button class="trunk" data-k="case" data-do="case">${trunk}<span>${T.change}</span></button></section>`
   }
 
   // Everyone here knows the game. Nobody needs to be told its rules, what a pot is or what they're holding. What they
@@ -328,11 +332,11 @@ export function client() {
   function table() {
     const h = S.hand, over = h?.over, at = S.players.findIndex((p: Any) => p.id === S.me), me = S.players[at], s = h?.seats.find((s: Any) => s.id === S.me)
     const around = S.players.map((_: Any, i: number) => (at + i) % S.players.length).slice(1), o = S.options, mine = s && !s.folded
-    if (h && ui.hand !== h.no) Object.assign(ui, { hand: h.no, sel: s?.pick ?? [], bag: NONE, x: 0, sure: false, eyes: [], unseen: null })
+    if (h && ui.hand !== h.no) Object.assign(ui, { hand: h.no, sel: s?.pick ?? [], bag: NONE, x: 0, sure: false, up: false, unseen: null })
     // The last card comes face down like the others, and nobody turns it over but you.
     if (mine && h.street === 3 && ui.unseen === null) ui.unseen = keep.get('seen') === `${h.no}.${s.down.at(-1)}` ? -1 : s.down.at(-1)
     if (!o) Object.assign(ui, { bag: NONE, x: 0, sure: false })
-    if (!h) Object.assign(ui, { hand: 0, sel: [], eyes: [] })
+    if (!h) Object.assign(ui, { hand: 0, sel: [], up: false })
     const rivals = `<div class="rivals" data-k="rivals">${around.map((i: number) => rival(S.players[i])).join('')}</div>`
     const now = performance.now(), late = Object.keys(S.skipIn).find(id => S.skipIn[id] <= now)
     const skip = (id: string) => { const x = h.seats.find((s: Any) => s.id === id); return btn('skip', esc(ui.skip === id ? T.again(who(id), h.street && x.bet === h.high) : T.skip(who(id))), 'no', id) }
@@ -368,36 +372,40 @@ export function client() {
         const all = me.chips === ui.x, raise = ui.x > o.call
         say = ui.why || T.yourTurn; calling = true
         hint = ui.why || ui.sure ? '' : ui.x ? (knows('undo') ? '' : T.undo) : o.max && !knows('bet') ? (h.high ? T.howRaise : T.howBet) : knows('look') ? '' : T.look
-        keys = btn('fold', ui.sure ? T.sure : T.fold, 'no') + (raise ? btn('raise', all ? `${T.allin} ${ui.x}` : h.high ? T.raiseTo(s.bet + ui.x, o.call, ui.x - o.call) : T.betGo(ui.x), 'go') : o.check ? btn('check', T.check, 'go') : btn('call', o.call === me.chips ? `${T.allin} ${o.call}` : `${T.call} ${o.call}`, 'go'))
+        keys = btn('fold', ui.sure ? T.sure : T.fold, 'no') + (!ui.sure && !ui.x && o.max - h.high > 9 && h.street > 1 ? btn('push', me.chips + s.bet === o.max ? T.allin : T.most, 'no') : '') + (raise ? btn('raise', all ? `${T.allin} ${ui.x}` : h.high ? T.raiseTo(s.bet + ui.x, o.call, ui.x - o.call) : T.betGo(ui.x), 'go') : o.check ? btn('check', T.check, 'go') : btn('call', o.call === me.chips ? `${T.allin} ${o.call}` : `${T.call} ${o.call}`, 'go'))
         // Chips you've picked up but not bet yet float over the table. Tap one and it goes back.
-        top = ui.x ? floating(ui.bag, true) : o.max - h.high > 9 && h.street > 1 ? btn('push', (me.chips + s.bet === o.max ? T.allin : T.most) + '...', 'no') : ''
+        top = ui.x ? floating(ui.bag, true) : ''
       } else {
         const turn = h.just?.id ?? h.turn
         say = turn && turn !== S.me ? esc(T.turn(who(turn))) : ''
         if (late) keys = skip(late)
       }
     }
+    // What you turned out to have is said where you'd be looking, as it is for everyone else.
+    const best = (over ?? h?.hold)?.best?.[S.me]
+    if (best && mine) { say = esc(T.hand(best)); calling = false }
     if (s?.gone && !o) say = s.folded ? T.goneFold : T.goneCheck
     if (!hint && !o && mine && !over && !picking && !h.hold) hint = knows('look') ? '' : T.look
     if (h && !over && !s && !me.away) { hint = T.later; if (!late && me.chips < 1 && !S.practice) keys = btn('stack', T.more, 'go') }
     if (me.away && (!mine || over)) { say = T.meResting; calling = false }
     if (!online && now - ui.gone > 900) { say = T.lost; hint = ''; keys = ''; top = ''; calling = false }
 
-    const best = (over ?? h?.hold)?.best?.[S.me], five = over?.showdown && best?.cards, shown = over ? over.shown.includes(S.me) : h?.hold?.me
+    const five = over?.showdown && best?.cards, shown = over ? over.shown.includes(S.me) : h?.hold?.me
     // Your open cards lie on the cloth. The hidden ones are on your side until they're shown.
     const open = !mine || picking ? [] : five ? sorted([...s.up, ...s.down], five).map(c => card(c, { spare: !five.includes(c) })) : [...(shown ? s.down.map((c: number) => card(c)) : []), ...s.up.map((c: number, i: number) => card(c, { at: leaves(S.me, false)(i, s.up.length - 1) }))]
-    const kept = !mine || shown || five ? [] : s.down.map((c: number, i: number) => { const at = leaves(S.me, true)(i, s.down.length - 1); return picking ? card(c, { tap: true, on: ui.sel.includes(c), at }) : secret(c, ui.eyes.includes(c), at) })
+    const kept = !mine || shown || five ? [] : picking ? s.down.map((c: number, i: number) => card(c, { tap: true, on: ui.sel.includes(c), at: leaves(S.me, true)(i, s.down.length - 1) }))
+      // The newest lies on top. The ones under it stick out to the right, so once the edges are up you can read them all.
+      : [...s.down.keys()].sort((a: number, b: number) => (b > 1 ? 1 : 0) - (a > 1 ? 1 : 0) || a - b).map((i: number, n: number) => secret(s.down[i], n, leaves(S.me, true)(i, s.down.length - 1)))
     // Between evenings the empty table shows how the last one went.
     const old = !h && S.last && !S.hands ? `<table class="old"><caption>${T.last}</caption><tbody>${S.last.rows.map((r: Any) => `<tr><th>${esc(r.name)}</th><td>${r.net > 0 ? '+' : ''}${r.net}</td></tr>`).join('')}</tbody></table>` : ''
-    const dead = !online && now - ui.gone > 900, live = calling || (h?.just?.id === S.me && !over), room = o?.max ? o.max - s.bet - ui.x : 0, name = best && mine && (over || h.hold) ? esc(T.hand(best)) : ''
-    const state = (!over && (s?.folded || (h && !s))) || me.away ? 'out' : '', left = plus(me.has, ui.bag, -1)
+    const dead = !online && now - ui.gone > 900
+    const left = plus(me.has, ui.bag, -1)
     return `<main class="cloth n${around.length} ${dead ? 'dead' : ''} ${picking && mine ? 'choosing' : over ? 'done' : ''}">${rivals}${middle(status, small)}
-      <section data-k="me" class="patch me ${live ? 'live' : ''} ${over?.gain[S.me] ? 'won' : ''} ${state}">
+      <section data-k="me" class="patch me">
         <div class="lane" data-k="lane"><p class="say ${calling ? '' : 'calm'}" data-k="say">${say ? `<b>${say}</b>` : ''}${hint ? `<small>${hint}</small>` : ''}</p><div class="put" data-k="put">${joined ? white() : s && !(s.folded && s.gone) ? spotted(s, h, me.chips) : ''}</div><div class="top" data-k="top">${top}</div></div>
-        <div class="hand" data-k="hand" style="--g:${Math.max(0, open.length - 1)};--m:${Math.max(0, kept.length - 1)};--both:${open.length && kept.length ? 1 : 0}">${old || (open.length ? `<ul class="cards ${kept.length ? 'pub' : 'all'}" data-k="pub">${open.join('')}</ul>` : '') + (kept.length ? `<ul class="cards sec" data-k="sec">${kept.join('')}</ul>` : '')}</div>
-        <div class="who" data-k="who"><h2><span>${esc(nm(me))}</span><b class="n">${worth(left)}</b></h2><p class="name" data-k="name">${name}</p></div>
-        <div class="purse ${o?.max && !dead ? 'free' : ''}" data-k="purse"><div class="stock" data-k="stock" style="--tall:${high(me.has)}">${stock(left, (k, chips, n) => `<button data-k="${k}" class="slot ${o?.max && ((k === 'k' && h.street === 1) || room < VAL[k]) ? 'shut' : ''}" data-do="add" data-arg="${k}"${o?.max && !dead ? '' : ' disabled'} aria-label="${T.chip[k]} ${VAL[k]}, ×${n}">${chips}</button>`)}</div></div></section>
-      <nav data-k="bar" class="bar"><div class="keys" data-k="keys">${keys}</div><div class="side" data-k="side">${btn('case', `${chip('w')}${T.change}`, 'menu')}${btn('sheet', T.sheet, 'menu')}</div></nav></main>`
+        <div class="hand" data-k="hand" style="--g:${Math.max(0, open.length - 1)};--m:${Math.max(0, kept.length - 1)};--both:${open.length && kept.length ? 1 : 0}">${dealing() === S.me ? deck : ''}${old || (open.length ? `<ul class="cards ${kept.length ? 'pub' : 'all'}" data-k="pub">${open.join('')}</ul>` : '') + (kept.length ? `<div class="kept" data-k="kept"><ul class="cards sec" data-k="sec">${kept.join('')}</ul>${picking ? '' : `<button class="touch" data-k="touch" data-do="peek" aria-pressed="${!!ui.up}" aria-label="${ui.up ? s.down.map((c: number) => T.card(R[c >> 2], T.suitName[c & 3])).join(', ') : T.peek}"></button>`}</div>` : '')}</div>
+        <div class="purse" data-k="purse"><div class="stock" data-k="stock" style="--tall:${high(me.has)}">${stock(left, (k, chips, n) => `<button data-k="${k}" class="slot" data-do="add" data-arg="${k}" aria-label="${T.chip[k]} ${VAL[k]}, ×${n}">${chips}</button>`)}</div>${worth(left) ? `<i class="cnt n" data-k="n">${worth(left)}</i>` : ''}</div></section>
+      <nav data-k="bar" class="bar"><div class="keys" data-k="keys">${keys}</div>${btn('sheet', T.sheet, 'menu')}</nav></main>`
   }
 
   function join() {
@@ -497,7 +505,7 @@ export function client() {
     const pick = (l: Any[], k: string) => { const i = l.findIndex(c => c.k === k); return i < 0 ? null : l.splice(i, 1)[0] }
     const near = to.chips?.at(-1)?.w || from.chips?.at(-1)?.w || 24, few = n < 7
     kinds.slice(0, 48).forEach((k, i) => {
-      const a = pick(src, k) ?? { ...from.at, w: near }, b = pick(dst, k), z = b ?? { ...((to.chips ?? []).filter((c: Any) => c.k === k).at(-1) ?? to.at), w: near }
+      const a = pick(src, k) ?? { ...from.at, w: from.at.fix ?? near }, b = pick(dst, k), z = b ?? { ...((to.chips ?? []).filter((c: Any) => c.k === k).at(-1) ?? to.at), w: to.at.fix ?? near }
       const far = Math.hypot(z.x - a.x, z.y - a.y), ms = (o.own ? Math.min(300, 170 + far * 0.4) : Math.min(560, 400 + far * 0.4)) * (o.slow ?? 1), delay = (o.wait ?? 0) + i * (o.gap ?? (few ? 70 : 26))
       if (!calm.matches) {
         air.insertAdjacentHTML('beforeend', `<svg class="stack" viewBox="0 0 100 69">${coin(k, 0, i + 40, true)}</svg>`)
@@ -547,7 +555,7 @@ export function client() {
     requestAnimationFrame(step)
   }
   function settle(was: Any, now: Any) {
-    const deck = now.on.deck ?? now.on.heap.at, dealing = now.no !== null && now.no !== was.no, cleared = now.no === null && was.no !== null
+    const deck = was.on.deck ?? now.on.deck ?? now.on.heap.at, dealing = now.no !== null && now.no !== was.no, cleared = now.no === null && was.no !== null
     fresh = new Set(added.flatMap(n => (n.querySelectorAll ? [n, ...n.querySelectorAll('g.c,.stack>ellipse')] : [])).filter(e => e.matches('g.c,.stack>ellipse')))
     landed = 0
     const middle = (l: Any) => ({ at: l.on.heap.at, chips: l.on.heap.chips })
@@ -591,7 +599,7 @@ export function client() {
       // Anything left over went to the case or came out of it: chips changed, or three hundred more.
       const gone = more(NONE, own), came = more(own, NONE)
       if (worth(gone) || worth(came)) {
-        const far = { at: id === S.me ? now.on.case : { x: -40, y: there.has.at.y, w: 24 } }
+        const far = { at: id === S.me ? { ...now.on.case, fix: 26 } : { x: -40, y: there.has.at.y, w: 24 } }
         toss(here.has, far, gone)
         toss(far, there.has, came, { wait: worth(gone) ? 420 : 0, gap: 40 })
       }
@@ -603,7 +611,6 @@ export function client() {
         const first = wait + 380
         toss(mid, now.on[id].has, now.got[id], { wait, gap: Math.min(30, 700 / Math.max(1, list(now.got[id]).length)), slow: 1.35 })
         for (const n of now.on[id].box.querySelectorAll('.n')) count(n, now.chips[id] - worth(now.got[id]), now.chips[id], first, Math.max(300, landed - first))
-        for (const e of now.on[id].box.querySelectorAll('.lane em')) hide(e, first)
         hide(root.querySelector('.pot .words'), wait + 200)
       }
       // The heap waits for the last hand to be seen before it moves.
@@ -614,7 +621,7 @@ export function client() {
     // A check is a rap on the table: that person's things jump, twice, and the word lands.
     if (now.just && now.just !== was.just && now.just.k === 'check') {
       const box = now.on[now.just.id].box
-      if (!calm.matches) for (const e of box.querySelectorAll('.who,.purse,.hand .cards')) e.animate([{ translate: '0 0', easing: 'ease-out' }, { translate: '0 -9px', offset: 0.22, easing: 'ease-in' }, { translate: '0 0', offset: 0.42, easing: 'ease-out' }, { translate: '0 -6px', offset: 0.62, easing: 'ease-in' }, { translate: '0 0', offset: 0.8 }, { translate: '0 0' }], { duration: 520 })
+      if (!calm.matches) for (const e of box.querySelectorAll('.own,.purse,.hand .cards')) e.animate([{ translate: '0 0', easing: 'ease-out' }, { translate: '0 -9px', offset: 0.22, easing: 'ease-in' }, { translate: '0 0', offset: 0.42, easing: 'ease-out' }, { translate: '0 -6px', offset: 0.62, easing: 'ease-in' }, { translate: '0 0', offset: 0.8 }, { translate: '0 0' }], { duration: 520 })
       const word = box.querySelector('.word')
       if (word) move(word, [{ scale: 1.6, opacity: 0 }, { scale: 1, opacity: 1 }], { duration: 240, delay: 190, easing: 'ease-in', fill: 'backwards' })
       knock(210); knock(410, 1)
@@ -627,22 +634,16 @@ export function client() {
         if (a && z && !li.dataset.at && Math.hypot(a.x - z.x, a.y - z.y) > 1.5) move(li.firstElementChild, [{ transform: `translate(${a.x - z.x}px,${a.y - z.y}px) scale(${a.w / z.w})` }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.3,.7,.3,1)' })
       }
     }
-    // You lift one of your hidden cards to look at it: the edge nearest you comes up. Let go and it drops back.
+    // A card is only ever turned over for good: the two you keep go face down, and at the end they come face up.
     if (!dealing && !cleared) for (const li of cardsOf(S.me, null)) {
       const k = li.dataset.k, before = was.on[S.me]?.side.get(k), up = now.on[S.me].side.get(k), c = +k.slice(1)
       if (before == null || before === up) continue
-      // The last card: the back comes away slowly, from the bottom up, so you see it bit by bit.
-      if (ui.slow === c && !calm.matches) {
-        li.firstElementChild.insertAdjacentHTML('beforeend', back.replace('<svg', '<svg class="cover"'))
-        li.firstElementChild.lastElementChild.animate([{ transform: 'none' }, { transform: 'translateY(-30%)', offset: 0.45 }, { transform: 'translateY(-101%)' }], { duration: 1300, easing: 'ease-in-out', fill: 'both' }).onfinish = (x: Any) => x.target.effect.target.remove()
-        flick(80); continue
-      }
-      const mine = !!li.closest('.sec'), turn = (d: number) => (mine ? `perspective(700px) rotateX(${d}deg)` : `perspective(700px) rotateY(${d}deg)`)
+      const turn = (d: number) => `perspective(700px) rotateY(${d}deg)`
       if (!calm.matches) {
         li.insertAdjacentHTML('beforeend', `<span class="card old ${before ? ((c & 3) === 1 || (c & 3) === 2 ? 'r' : 'k') : 'back'}">${before ? face(c) : back}</span>`)
-        li.lastElementChild.animate([{ transform: turn(0) }, { transform: turn(before ? -90 : 90) }], { duration: 100, easing: 'ease-in', fill: 'both' }).onfinish = (x: Any) => x.target.effect.target.remove()
+        li.lastElementChild.animate([{ transform: turn(0) }, { transform: turn(before ? -90 : 90) }], { duration: 130, easing: 'ease-in', fill: 'both' }).onfinish = (x: Any) => x.target.effect.target.remove()
       }
-      move(li.firstElementChild, [{ transform: turn(before ? 90 : -90) }, { transform: turn(0) }], { duration: 130, delay: 100, easing: 'ease-out', fill: 'backwards' })
+      move(li.firstElementChild, [{ transform: turn(before ? 90 : -90) }, { transform: turn(0) }], { duration: 170, delay: 130, easing: 'ease-out', fill: 'backwards' })
       flick(before ? 60 : 20)
     }
     let n = 0, last = 0
@@ -655,8 +656,9 @@ export function client() {
         if (n++ < 20) flick(+at + 300)
       } else if (id !== S.me && !was.on[id]?.cards.has(e.dataset.k)) { move(c, [{ transform: 'rotateY(90deg)' }, { transform: 'none' }], { duration: 340, easing: 'ease-out' }); if (!n++) flick(60) }
     }
-    // Nobody can read their hand before the last card is down.
-    if (last) for (const e of root.querySelectorAll('.me .name')) hide(e, last)
+    // The deck goes to the winner once the old cards are back in it, and into the middle once everyone has theirs.
+    const pack = root.querySelector('.deck') as Any, a = was.on.deck, z = now.on.deck
+    if (pack && a && z && Math.hypot(a.x - z.x, a.y - z.y) > 3) move(pack, [{ transform: `translate(${a.x - z.x}px,${a.y - z.y}px) scale(${a.w / z.w})` }, { transform: 'none' }], { duration: 460, delay: dealing ? last + 60 : 640, easing: 'cubic-bezier(.4,.1,.3,1)', fill: 'backwards' })
   }
 
   const root = doc.getElementById('app')!, box = doc.getElementById('box') as HTMLDialogElement
@@ -858,29 +860,21 @@ export function client() {
   // Short of the right chips? Nothing is changed behind your back: the case opens and says what you need.
   const lack = (n: number) => { ui.need = n; open('case') }
   const open = (page: string) => { ui.end = false; ui.page = page; ui.sheet = S.hand?.over ? 0 : S.hand?.no; box.innerHTML = sheet(); if (!box.open) box.showModal(); box.scrollTop = 0 }
-  // A peek lasts as long as your finger stays on the card. A quick tap gives a short look. Then it's face down again.
-  let eye: Any = null, letGo = 0
-  const seen0 = () => shout({ t: 'look', i: ui.eyes.map((c: number) => S.hand.seats.find((s: Any) => s.id === S.me).down.indexOf(c)) })
-  function lift(c: number) {
-    if (eye?.c === c && !eye.down) return
-    clearTimeout(eye?.timer)
-    const first = ui.unseen === c
-    eye = { c, until: performance.now() + (first ? 2300 : 900) }
-    ui.eyes = [c]; learn('look'); ui.slow = first ? c : null
-    seen0(); draw(); ui.slow = null
-    if (first) setTimeout(() => { if (ui.unseen !== c) return; ui.unseen = -1; keep.set('seen', `${S.hand?.no}.${c}`); draw() }, 1300)
+  // A peek. Your hidden cards stay where they are, face down, and their near edges come up together. Touch them again
+  // and they drop. The others see that you're looking, as they would.
+  function peek() {
+    const down = S.hand?.seats.find((s: Any) => s.id === S.me)?.down ?? [], fresh = ui.unseen != null && ui.unseen >= 0
+    ui.up = fresh || !ui.up; learn('look')
+    if (fresh) { keep.set('seen', `${S.hand.no}.${ui.unseen}`); ui.unseen = -1 }
+    shout({ t: 'look', i: ui.up ? down.map((_: Any, i: number) => i) : [] }); flick(0); draw()
   }
-  function lower() {
-    if (!eye || eye.down) return
-    const now = eye; now.down = true; letGo = performance.now()
-    now.timer = setTimeout(() => { if (eye !== now) return; eye = null; ui.eyes = []; if (S.hand) seen0(); draw() }, Math.max(0, now.until - letGo))
-  }
-  // The one way of saying no: the thing itself shakes its head.
-  const rock = (b: Any) => b?.animate([0, -4, 4, -3, 3, 0].map(x => ({ translate: `${x}px 0` })), { duration: 240 })
+  // When something can't go in, it does what it does at the table: the chip is picked up, somebody says why, and it's
+  // put back. The words stay until you touch something else.
+  const back0 = (b: Any) => { const c = [...(b?.querySelectorAll('g.c') ?? [])].at(-1); if (c && !calm.matches) c.animate([{ translate: '0 0', easing: 'ease-out' }, { translate: '0 -26px', offset: 0.45, easing: 'ease-in' }, { translate: '0 0' }], { duration: 260 }); clack(220, 0.95) }
   const go: Any = {
-    mark(c: string, b: Any) { const n = +c, on = ui.sel.includes(n); if (!on && ui.sel.length > 1) return rock(b); ui.sel = on ? ui.sel.filter((x: number) => x !== n) : [...ui.sel, n]; flick(0); draw() },
+    mark(c: string, b: Any) { const n = +c, on = ui.sel.includes(n); if (!on && ui.sel.length > 1) return b.animate([{ translate: '0 0' }, { translate: '0 -9px', offset: 0.45 }, { translate: '0 0' }], { duration: 240 }); ui.sel = on ? ui.sel.filter((x: number) => x !== n) : [...ui.sel, n]; flick(0); draw() },
     choose: () => tell({ t: 'pick', cards: ui.sel, ...at() }),
-    peek(v: string) { if (!eye && performance.now() - letGo > 400) { lift(+v); lower() } }, // from a keyboard or a screen reader
+    peek,
     fold() {
       if (S.options?.check && !ui.sure) return soft('sure', true, 3500)
       tell({ t: 'act', move: { k: 'fold' }, ...at() })
@@ -888,19 +882,18 @@ export function client() {
     check: () => tell({ t: 'act', move: { k: 'check' }, ...at() }),
     // Chips you've already put forward count towards the call, and the rest is counted out of your stacks.
     call() { const o = S.options, rest = exact(plus(mine(), ui.bag, -1), o.call - ui.x, black()); if (rest) tell({ t: 'act', move: { k: 'call', c: plus(rest, ui.bag) }, ...at() }); else lack(o.call) },
-    // A tap on one of your stacks picks up one chip. It lies on your side until you bet it. A stack you can't use
-    // right now shakes and says why.
+    // A tap on one of your stacks picks up one chip. It lies on your side until you bet it.
     add(k: string, b: Any) {
-      const o = S.options, n = VAL[k], no = k === 'k' && S.hand?.street === 1, room = o?.max ? o.max - S.hand.seats.find((s: Any) => s.id === S.me).bet - ui.x : 0
-      if (o && !no && room >= n) { ui.sure = false; ui.why = ''; return hold(plus(ui.bag, one(k))) }
-      if (o) {
-        rock(b)
-        // In round 1 the limit is whatever keeps everyone from going all in, so name the person it depends on.
-        const h = S.hand, left = (id: string) => S.players.find((p: Any) => p.id === id).chips
-        const low = h.seats.filter((s: Any) => !s.folded && left(s.id) > 0).sort((a: Any, b: Any) => a.bet + left(a.id) - b.bet - left(b.id))[0]
-        const tight = h.street === 1 && (h.high > 0 || low.bet + left(low.id) <= 4)
-        return soft('why', no ? T.noBlack : tight ? T.noAllin(low.id === S.me ? '' : esc(nm(S.players.find((p: Any) => p.id === low.id))), left(low.id)) : h.high === 0 && h.street < 3 ? T.cap : '', 2600)
-      }
+      const o = S.options, n = VAL[k], h = S.hand, no = k === 'k' && h?.street === 1
+      if (!h && k === 'w' && !isIn(S.me)) return go.ante()
+      if (!o) return back0(b) // not your turn, and the line above already says whose it is
+      if (!no && o.max && o.max - h.seats.find((s: Any) => s.id === S.me).bet - ui.x >= n) { ui.sure = false; return hold(plus(ui.bag, one(k))) }
+      back0(b)
+      const left = (id: string) => S.players.find((p: Any) => p.id === id).chips
+      const low = h.seats.filter((s: Any) => !s.folded && left(s.id) > 0).sort((a: Any, b: Any) => a.bet + left(a.id) - b.bet - left(b.id))[0], they = h.seats.filter((s: Any) => !s.folded && s.id !== S.me && left(s.id) > 0).sort((a: Any, b: Any) => b.bet + left(b.id) - a.bet - left(a.id))[0]
+      const tight = h.street === 1 && (h.high > 0 || low.bet + left(low.id) <= 4)
+      ui.why = no ? T.noBlack : tight ? T.noAllin(low.id === S.me ? '' : esc(who(low.id)), left(low.id)) : h.high === 0 && h.street < 3 ? T.cap : they ? T.left(esc(who(they.id)), left(they.id)) : ''
+      draw()
     },
     take(k: string) { learn('undo'); hold(plus(ui.bag, one(k), -1)) },
     // All in, or as much as anyone could match. It only picks the chips up: the button below is what bets them.
@@ -928,17 +921,14 @@ export function client() {
     const b = (e.target as HTMLElement).closest('[data-do]:not(form)') as HTMLButtonElement | null
     if (e.target === box) return box.close()
     if (b?.closest('.keys') && /^(deal|ante|stack|show|skip|choose|fold|check|call|away)$/.test(b.dataset.do!) && performance.now() - ui.fresh < 350) return
-    if (b && !b.disabled) go[b.dataset.do!](b.dataset.arg, b)
+    if (b && !b.disabled && ui.why) { ui.why = ''; if (b.dataset.do !== 'add') draw() }
+    if (b && !b.disabled && !(b.dataset.do === 'peek' && e.detail)) go[b.dataset.do!](b.dataset.arg, b)
   })
-  // Holding a card. Slide to the next one and you look at that instead.
-  const under = (e: PointerEvent) => (doc.elementFromPoint(e.clientX, e.clientY)?.closest('[data-do=peek]') ?? null) as HTMLElement | null
-  let finger = -1
-  doc.addEventListener('pointerdown', e => { const b = under(e); if (b && e.button === 0) { finger = e.pointerId; lift(+b.dataset.arg!) } })
-  doc.addEventListener('pointermove', e => { if (e.pointerId !== finger || !eye) return; const b = under(e); if (b && +b.dataset.arg! !== eye.c) lift(+b.dataset.arg!) })
-  for (const k of ['pointerup', 'pointercancel'] as const) doc.addEventListener(k, e => { if (e.pointerId === finger) { finger = -1; lower() } })
+  // Cards come up the moment you touch them, not when you let go. A keyboard sends only the click.
+  doc.addEventListener('pointerdown', e => { if (e.button === 0 && (e.target as HTMLElement).closest('[data-do=peek]')) peek() })
   // The ring round whatever has the focus is for people using a keyboard.
   addEventListener('keydown', () => doc.documentElement.classList.add('typing')); addEventListener('pointerdown', () => doc.documentElement.classList.remove('typing'))
-  doc.addEventListener('contextmenu', e => { if ((e.target as HTMLElement).closest('.sec')) e.preventDefault() })
+  doc.addEventListener('contextmenu', e => { if ((e.target as HTMLElement).closest('.kept')) e.preventDefault() })
   doc.addEventListener('input', e => { ui.draft = (e.target as HTMLInputElement).value })
   doc.addEventListener('submit', e => { e.preventDefault(); tell({ t: 'sit', name: ui.draft }); wake() })
   draw()
