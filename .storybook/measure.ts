@@ -3,6 +3,7 @@ import { expect } from 'storybook/test'
 
 /** The capital letters stand in the middle of the face, not the box the font puts round them. */
 export async function expectCentred(button: Element) {
+  await document.fonts.ready
   const text = document.createRange()
   text.selectNodeContents(button)
   const words = text.getBoundingClientRect()

@@ -5,6 +5,10 @@ import { CardFace } from '../draw/CardFace.tsx'
 import { ChipPicture } from '../draw/ChipPicture.tsx'
 import { isRed } from '../draw/rank.ts'
 import { spotOf } from '../layout/spot.ts'
+import { shown } from '../signs/end.ts'
+import { comingBack } from '../signs/landings.ts'
+import { carriesCard } from '../state/grip.ts'
+import type { TableState } from '../state/state.ts'
 import { at } from '../things/place.ts'
 import {
   DECK,
@@ -25,28 +29,48 @@ const isEverSeen = (t: Thing) =>
 /** Every chip and card there is, each drawn once, in one layer. When one of them changes its place it goes there by itself. */
 export function Things() {
   const things = useTable(s => s.things)
+  const table = useTable(s => s.table)
+  const back = useTable(useShallow(s => comingBack(s, s.over)))
+  const ends = table ? Object.values(shown(table)) : []
+  const lifted = new Set(ends.flatMap(hand => hand.lifted))
+  const shaded = new Set(ends.flatMap(hand => hand.shaded))
   return (
     <div className="things">
-      {things.filter(isEverSeen).map(t => (
-        <OneThing key={t.id} thing={t} />
-      ))}
+      {things.filter(isEverSeen).map(t => {
+        const face = t.is === 'card' ? t.face : null
+        return (
+          <OneThing
+            key={t.id}
+            thing={t}
+            raised={face === null ? back.includes(t.id) : lifted.has(face)}
+            shaded={face !== null && shaded.has(face)}
+          />
+        )
+      })}
     </div>
   )
 }
 
-const OneThing = memo(function OneThing({ thing }: { thing: Thing }) {
+interface OneThingProps {
+  thing: Thing
+  raised: boolean
+  shaded: boolean
+}
+const OneThing = memo(function OneThing(props: OneThingProps) {
+  const { thing, raised, shaded } = props
   const layout = useLayout()
   const trip = useTable(s => s.trips.get(thing.id))
   const spot = useTable(
-    useShallow(s => spotOf(layout, thing, aroundOf(s, thing)))
+    useShallow(s => spotOf(layout, thing, aroundOf(s, thing, raised)))
   )
+  const isHeld = useTable(s => holds(s.hand, thing))
   // Everything is drawn as large as it is in front of you, and scaled down where it lies further away.
   const full = thing.is === 'chip' ? layout.mine.stacks : layout.mine.open
   const style: React.CSSProperties = {
     width: full.size,
     transform: `translate(${spot.x}px, ${spot.y}px) scale(${spot.width / full.size})`,
     zIndex: trip ? spot.z + 1000 : spot.z,
-    transitionDuration: `${trip?.ms ?? 0}ms`,
+    transitionDuration: `${trip?.ms ?? (isHeld ? 0 : SHIFTS)}ms`,
     transitionDelay: `${trip?.delay ?? 0}ms`
   }
   return (
@@ -54,6 +78,7 @@ const OneThing = memo(function OneThing({ thing }: { thing: Thing }) {
       className="thing"
       data-id={thing.id}
       data-at={at(thing.place)}
+      data-shaded={shaded}
       style={style}
     >
       {thing.is === 'chip' ? (
@@ -64,6 +89,10 @@ const OneThing = memo(function OneThing({ thing }: { thing: Thing }) {
     </div>
   )
 })
+/** Being lifted a little, or making room, in milliseconds. */
+const SHIFTS = 120
+const holds = (hand: TableState['hand'], thing: Thing) =>
+  thing.place === 'fingers' || (!!hand && carriesCard(hand, thing.id))
 
 function ChipOnTable({ chip, flies }: { chip: Chip; flies: boolean }) {
   const piled = at(chip.place) === 'heap' || at(chip.place) === 'won'

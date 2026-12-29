@@ -56,3 +56,11 @@
 .card > .red {
   color: #b20f2a;
 }
+
+/* At the end: this card isn't part of that person's hand. */
+.card > * {
+  transition: filter 0.35s;
+}
+.thing[data-shaded='true'] .card > * {
+  filter: brightness(0.82) saturate(0.8);
+}

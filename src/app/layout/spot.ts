@@ -40,10 +40,17 @@ export interface Around {
   carried: Point | null
   /** Where a mouse parts one of your stacks: the chips from this level up stand a little apart. */
   parted: { kind: Kind; stack: number; from: number } | null
+  /** Whether this very thing is lifted a little. */
+  raised: boolean
 }
 
-export const spotOf = (l: Layout, t: Thing, around: Around): Spot =>
-  t.is === 'chip' ? chipSpot(l, t, around) : cardSpot(l, t, around)
+export function spotOf(l: Layout, t: Thing, around: Around): Spot {
+  const spot = t.is === 'chip' ? chipSpot(l, t, around) : cardSpot(l, t, around)
+  const up = around.raised ? spot.width * RAISED[t.is] : 0
+  return { ...spot, y: spot.y - up }
+}
+/** How high, for a thing 1 wide. */
+const RAISED = { chip: 0.3, card: 0.16 }
 
 type Lying = Pick<Chip, 'place' | 'kind' | 'spot'>
 export function chipSpot(l: Layout, chip: Lying, around: Around): Spot {

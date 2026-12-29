@@ -9,7 +9,7 @@
   height: 100%;
   min-width: 44px;
   min-height: 44px;
-  padding: 0.16em 8px 0; /* this font's capitals stand a little high in their line */
+  padding: 0.2em 8px 0; /* this font's capitals stand high in their line */
   border: 2px solid var(--edge);
   border-radius: 6px;
   box-shadow:

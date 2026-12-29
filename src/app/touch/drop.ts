@@ -25,6 +25,9 @@ const GOES_OVER = 240 // after a tap
 const GOES_BACK = 260
 const COMES_BACK = 420
 
+/** Nothing is in your hand any more. */
+const LET_GO = { hand: null, over: null }
+
 export function dropChips(hands: Hands, place = placeOf(hands)) {
   const { table, say } = hands
   const { things, table: said, hand } = table.store.getState()
@@ -35,28 +38,28 @@ export function dropChips(hands: Hands, place = placeOf(hands)) {
   const cloth = hand?.grip.is === 'cloth'
   switch (cloth && !mayClothDo(offer) ? 'home' : offer.does) {
     case 'lay out':
-      return table.move(layOut(things), settles, { hand: null })
+      return table.move(layOut(things), settles, { ...LET_GO })
     case 'home':
-      return table.move(letGo(things, me), GOES_BACK, { hand: null })
+      return table.move(letGo(things, me), GOES_BACK, { ...LET_GO })
     case 'nothing': {
       const why = offer.does === 'nothing' ? offer.why : null
-      return table.move(letGo(things, me), GOES_BACK, { hand: null, why })
+      return table.move(letGo(things, me), GOES_BACK, { ...LET_GO, why })
     }
   }
   if (offer.does === 'bet') {
-    table.move(bet(things, me), SETTLES, { hand: null, said: true })
+    table.move(bet(things, me), SETTLES, { ...LET_GO, said: true })
     say(act(said!, offer.move))
   }
   if (offer.does === 'exchange') {
     const given = handOver(things, offer.place)
-    table.move(given, SETTLES, { hand: null, said: true })
+    table.move(given, SETTLES, { ...LET_GO, said: true })
     const back = bringBack(given, offer.place, offer.gets, me)
     table.move(back, COMES_BACK)
     for (const k of offer.swaps) say({ t: 'swap', k, with: offer.with })
   }
   if (offer.does === 'lend') {
     const given = handOver(things, `stacks:${offer.to}`)
-    table.move(given, SETTLES, { hand: null, said: true })
+    table.move(given, SETTLES, { ...LET_GO, said: true })
     say({ t: 'lend', to: offer.to, c: offer.chips })
   }
 }
@@ -119,5 +122,5 @@ function putCard(
     spot === null
       ? moveCard(s.things, card.id, `hand:${s.table!.me!}`, ownPlace(s, card))
       : moveCard(s.things, card.id, 'spots', spot)
-  table.move(things, ms, { hand: null }, [card.id])
+  table.move(things, ms, { ...LET_GO }, [card.id])
 }

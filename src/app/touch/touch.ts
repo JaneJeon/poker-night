@@ -1,12 +1,13 @@
 // Your hand at the table: a finger or a mouse goes down, moves and comes up, and things are taken, carried and put down.
 import type { Layout } from '../layout/layout.ts'
 import type { Point } from '../layout/spot.ts'
+import { placeUnder } from '../layout/under.ts'
 import type { PlayedTable } from '../state/play.ts'
 import { act, type Say } from '../talk/talk.ts'
 import { letGo, stackFromTop, take, takeBack } from '../things/hand.ts'
 import { chipsIn, KINDS } from '../things/thing.ts'
 import { dropCard, dropChips, tapCard } from './drop.ts'
-import type { Hand } from '../state/grip.ts'
+import { heldAt, type Hand } from '../state/grip.ts'
 import { chipsPointedAt } from './pointed.ts'
 import { targetAt } from './target.ts'
 
@@ -81,7 +82,7 @@ export function createTouch({ table, layout, say }: Hands): Touch {
     if (!s.hand) return p.by === 'mouse' ? point(p) : undefined
     if (s.hand.pointer !== p.id) return
     const hand = { ...s.hand, at: { x: p.x, y: p.y } }
-    if (s.hand.moved) return store.setState({ hand })
+    if (s.hand.moved) return store.setState({ hand, over: over(hand) })
     const far = Math.hypot(p.x - hand.start.x, p.y - hand.start.y)
     const wobble =
       hand.by === 'mouse' ? MOUSE_WOBBLES : layout().mine.stacks.size / 4
@@ -90,6 +91,10 @@ export function createTouch({ table, layout, say }: Hands): Touch {
     store.setState({ hand: { ...hand, moved: true } })
     lift(hand)
   }
+  const over = (hand: Hand) =>
+    hand.grip.is === 'chips' || hand.grip.is === 'cloth'
+      ? placeUnder(layout(), heldAt(hand))
+      : null
   /** What a mouse takes, and what lies on the cloth, leaves its place when it's first moved. */
   function lift({ grip, by }: Hand) {
     const { things, table: said, pointed } = store.getState()
@@ -127,11 +132,13 @@ export function createTouch({ table, layout, say }: Hands): Touch {
     if (grip.is === 'hand') {
       const high = layout().mine.open.size
       if (hand.start.y - hand.at.y > high) say(act(said!, { k: 'fold' }))
-      return table.move(things, GOES_BACK, { hand: null }, grip.ids)
+      return table.move(things, GOES_BACK, { hand: null, over: null }, grip.ids)
     }
     if (grip.is === 'deck') {
       say({ t: 'deal' })
-      return table.move(things, GOES_BACK, { hand: null }, [grip.id])
+      return table.move(things, GOES_BACK, { hand: null, over: null }, [
+        grip.id
+      ])
     }
     if (hand.moved) return dropChips(here)
     tapChips(hand)
@@ -142,7 +149,8 @@ export function createTouch({ table, layout, say }: Hands): Touch {
     const me = said!.me!
     if (grip.is === 'cloth')
       return table.move(takeBack(things, me, grip.kind), GOES_BACK, {
-        hand: null
+        hand: null,
+        over: null
       })
     if (grip.is === 'chips' && by === 'mouse') {
       const stack = stackFromTop(things, me, grip.kind, grip.stack)
@@ -158,7 +166,12 @@ export function createTouch({ table, layout, say }: Hands): Touch {
     clearTimeout(gathering)
     const { grip } = hand
     const cards = grip.is === 'hand' ? grip.ids : 'id' in grip ? [grip.id] : []
-    table.move(letGo(things, said!.me!), GOES_BACK, { hand: null }, cards)
+    table.move(
+      letGo(things, said!.me!),
+      GOES_BACK,
+      { hand: null, over: null },
+      cards
+    )
   }
   return { down, move, up, cancel }
 }
