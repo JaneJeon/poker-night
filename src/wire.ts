@@ -12,8 +12,10 @@ export type AtTable =
   | { t: 'deal'; v: number }
   | ({ t: 'pick'; cards: number[] } & When)
   | ({ t: 'act'; move: Move } & When)
-  | { t: 'swap'; k: number; with: string }
-  | { t: 'lend'; to: string; c: Chips }
+  /** Collect the completed hand's won heap. A drag from it can collect and transfer together. */
+  | { t: 'stack'; no: number }
+  | { t: 'swap'; k: number; with: string; fromWon?: number }
+  | { t: 'lend'; to: string; c: Chips; fromWon?: number }
   | { t: 'reset' }
 /** What can only be said where other people are. */
 export type InRoom =

@@ -160,10 +160,17 @@ function take(table: E.Table, say: Say) {
       return E.pick(table, YOU, say.cards)
     case 'act':
       return E.act(table, YOU, say.move)
+    case 'stack':
+      if (say.no !== table.hand?.no) throw new E.Nope('late')
+      return E.stackWinnings(table, YOU)
     case 'swap':
-      return void E.swap(table, YOU, say.k, say.with)
+      if (say.fromWon !== undefined && say.fromWon !== table.hand?.no)
+        throw new E.Nope('late')
+      return void E.swap(table, YOU, say.k, say.with, say.fromWon !== undefined)
     case 'lend':
-      return E.lend(table, YOU, say.to, say.c)
+      if (say.fromWon !== undefined && say.fromWon !== table.hand?.no)
+        throw new E.Nope('late')
+      return E.lend(table, YOU, say.to, say.c, say.fromWon !== undefined)
   }
 }
 /** Here you can always start the next hand, so that nobody waits for a bot. */
