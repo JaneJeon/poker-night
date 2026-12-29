@@ -1,40 +1,39 @@
-# Everything here runs by itself on every push and every pull request, so nobody has to remember to. The host only puts a version
-# of main live once this has passed.
+# Everything here runs by itself on every push and every pull request, side by side, so nobody has to remember to. The host only puts
+# a version of master live once this has passed.
 name: check
 on: { push: { branches: [master] }, pull_request: {} }
 concurrency: { group: "check-${{ github.ref }}", cancel-in-progress: true }
 jobs:
   check:
+    name: ${{ matrix.what }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env: { PLAYWRIGHT: "${{ github.workspace }}/node_modules/" }
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { what: The rules }
+          - { what: "Nothing is cut off and nothing lies on something else", browsers: webkit, run: "bun test/moments.ts > moments.json && node test/fit.mjs dist/page.html moments.json" }
+          - { what: "Chips only move from where they are (WebKit)", browsers: webkit, run: "bad=0; for s in 1 2 3 4; do B=webkit SEED=$s PIC=things-$s.png node test/things.mjs || bad=1; done; exit $bad" }
+          - { what: "Chips only move from where they are (Firefox)", browsers: firefox, run: "bad=0; for s in 1 2 3 4; do B=firefox SEED=$s PIC=things-$s.png node test/things.mjs || bad=1; done; exit $bad" }
+          - { what: "Chips only move from where they are (a finger)", browsers: chromium, run: "bad=0; for s in 1 2 3 4; do B=chromium TOUCH=1 SEED=$s PIC=things-$s.png node test/things.mjs || bad=1; done; exit $bad" }
+          - { what: "Whole hands are played", browsers: "webkit firefox", run: "bad=0; for b in webkit firefox; do B=$b HANDS=2 node test/play.mjs || bad=1; done; exit $bad" }
+          - { what: "Chips dragged every which way", browsers: "webkit firefox", run: "bad=0; for b in webkit firefox; do B=$b URL=file://$PWD/part.html N=12 node test/drag.mjs || bad=1; done; exit $bad" }
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
         with: { bun-version: "1.4.5" }
       - run: bun install
-      - run: bunx tsc --noEmit --target esnext --lib esnext,dom,dom.iterable --module esnext --moduleResolution bundler --skipLibCheck --strict src/client.ts
-      - run: bun test
-      - run: bun build.ts
-      - run: bunx playwright install --with-deps webkit firefox
-      - name: Nothing is cut off and nothing lies on top of something else, in any moment on any screen
-        run: bun test/moments.ts > moments.json && node test/fit.mjs dist/page.html moments.json
-      - name: Every chip is in one place and moves only from where it is, with a mouse and with a finger
-        if: ${{ !cancelled() }}
+      - if: ${{ !matrix.run }}
+        run: bunx tsc --noEmit --target esnext --lib esnext,dom,dom.iterable --module esnext --moduleResolution bundler --skipLibCheck --strict src/client.ts && bun test
+      - if: ${{ matrix.run }}
         run: |
-          bun test/part.ts quick.html QUICK; bunx playwright install --with-deps chromium
-          bad=0; for b in webkit firefox; do for s in 1 2 3 4; do URL=file://$PWD/quick.html B=$b SEED=$s N=25 PIC=things-$b-$s.png node test/things.mjs || bad=1; done; done
-          for s in 1 2 3 4; do URL=file://$PWD/quick.html B=chromium TOUCH=1 SEED=$s N=25 PIC=things-touch-$s.png node test/things.mjs || bad=1; done; exit $bad
-      - name: Whole hands, in the browser every iPhone has and in Firefox
-        if: ${{ !cancelled() }}
-        run: |
-          TABLE_KEY=dev DATA_DIR=$RUNNER_TEMP/data PORT=3000 bun dist/index.tsx & sleep 2
-          for b in webkit firefox; do B=$b HANDS=2 node test/play.mjs; done
-      - name: Chips dragged every which way
-        if: ${{ !cancelled() }}
-        run: |
-          bun test/part.ts part.html
-          for b in webkit firefox; do B=$b URL=file://$PWD/part.html N=12 node test/drag.mjs; done
+          bun build.ts; bun test/part.ts part.html; bun test/part.ts quick.html QUICK
+          bunx playwright install --with-deps ${{ matrix.browsers }}
+          TABLE_KEY=dev DATA_DIR=$RUNNER_TEMP/data PORT=3000 bun dist/index.tsx > server.log 2>&1 & sleep 2
+          export URL=file://$PWD/quick.html N=25 LOUD=${{ runner.debug }}
+          ${{ matrix.run }}
       - uses: actions/upload-artifact@v4
         if: ${{ failure() }}
-        with: { name: pictures, path: "*.png", if-no-files-found: ignore }
+        with: { name: "pictures ${{ strategy.job-index }}", path: "*.png", if-no-files-found: ignore }
