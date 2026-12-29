@@ -3,13 +3,15 @@
 import { choose, decide, STYLES } from '../src/bot.ts'
 import * as E from '../src/engine.ts'
 
-type Message =
+type Act =
   | { t: 'hi' | 'hold' | 'look' | 'reset' | 'deal' }
   | { t: 'act'; move: E.Move }
   | { t: 'pick'; cards: number[] }
   | { t: 'swap'; k: number; with?: string; fromWon?: number }
   | { t: 'lend'; to: string; c: E.Chips; fromWon?: number }
   | { t: 'stack'; no: number }
+
+type Message = Act & { i?: string }
 
 const ME = 'me'
 const PEOPLE: { id: string; name: string; has: E.Chips }[] = [
@@ -86,10 +88,12 @@ function youDo(t: E.Table, m: Message): E.Table {
 export function sit(tell: (text: string) => void, quick = false) {
   let t = yourTurn()
   let timer: ReturnType<typeof setTimeout> | undefined
+  let got: string | null = null
 
   function show() {
     const more = {
       me: ME,
+      got,
       practice: true,
       was: null,
       skipIn: {},
@@ -122,6 +126,7 @@ export function sit(tell: (text: string) => void, quick = false) {
     }
     try {
       t = youDo(t, m)
+      if (m.i) got = m.i
     } catch (e) {
       tell(JSON.stringify({ no: (e as Error).message }))
     }
