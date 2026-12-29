@@ -1,5 +1,7 @@
 // "Next hand" is one press. What it does is what a table does then, in that order: tidy up, everybody's white, the cards.
 import { NONE, plus, type Chips } from '../../engine.ts'
+import { packed, type StackTake } from '../../stack-layout.ts'
+import { changedColumns, stackEpoch } from '../things/stack-places.ts'
 import type { Said } from '../things/said.ts'
 import { step, type Step } from './step.ts'
 
@@ -9,7 +11,8 @@ export function swapped(
   who: string,
   other: string,
   give: Chips,
-  get: Chips
+  get: Chips,
+  source?: StackTake
 ): Said {
   const at = (id: string, has: Chips) =>
     id === who
@@ -19,7 +22,15 @@ export function swapped(
         : has
   return {
     ...t,
-    players: t.players.map(p => ({ ...p, has: at(p.id, p.has) })),
+    players: t.players.map(p => ({
+      ...p,
+      has: at(p.id, p.has),
+      ...(p.id === who
+        ? changedColumns(t, who, give, get, source)
+        : p.id === other
+          ? changedColumns(t, other, get, give)
+          : {})
+    })),
     hand: t.hand && { ...t.hand, pot: at('pot', t.hand.pot) }
   }
 }
@@ -42,7 +53,12 @@ export function newHand(was: Said, now: Said): Step[] {
 }
 /** Those who are at the table now, with what they had before the antes. */
 const seated = (was: Said, now: Said) =>
-  now.players.map(p => was.players.find(q => q.id === p.id) ?? p)
+  now.players.map(p => {
+    const before = was.players.find(q => q.id === p.id) ?? p
+    return stackEpoch(was) === null
+      ? before
+      : { ...before, columns: packed(before.has) }
+  })
 
 export const noBets = <S extends { bet: number; put: Chips }>(seats: S[]) =>
   seats.map(s => ({ ...s, bet: 0, put: NONE }))

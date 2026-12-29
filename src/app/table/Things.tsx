@@ -68,6 +68,7 @@ const OneThing = memo(function OneThing(props: OneThingProps) {
   const { thing, raised, shaded } = props
   const layout = useLayout()
   const trip = useTable(s => s.trips.get(thing.id))
+  const snap = useTable(s => s.snap)
   const spot = useTable(
     useShallow(s => spotOf(layout, thing, aroundOf(s, thing, raised)))
   )
@@ -78,7 +79,7 @@ const OneThing = memo(function OneThing(props: OneThingProps) {
     width: full.size,
     transform: `translate(${spot.x}px, ${spot.y}px) scale(${spot.width / full.size})`,
     zIndex: trip ? spot.z + 1000 : spot.z,
-    transitionDuration: `${trip?.ms ?? (isHeld ? 0 : SHIFTS)}ms`,
+    transitionDuration: `${snap ? 0 : (trip?.ms ?? (isHeld ? 0 : SHIFTS))}ms`,
     transitionDelay: `${trip?.delay ?? 0}ms`
   }
   return (

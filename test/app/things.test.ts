@@ -1,5 +1,6 @@
 // Whole random evenings, followed thing by thing: where everything lies after every step.
 import { describe, expect, it } from 'vitest'
+import { paidHeapRoom } from '../heap-exchange-fixture.ts'
 import {
   act,
   deal,
@@ -21,7 +22,7 @@ import {
   type Moment
 } from '../../src/app/situations/evening.ts'
 import { happen, settle } from '../../src/app/things/settle.ts'
-import { chipsSaid, type Said } from '../../src/app/things/said.ts'
+import { betsOf, chipsSaid, type Said } from '../../src/app/things/said.ts'
 import {
   chipsIn,
   count,
@@ -163,3 +164,33 @@ describe.each([
     }
   })
 })
+
+for (const seed of [5529, 28824] as const) {
+  it(`exchange.from-real-chips: seed ${seed} keeps the paid chips through playback`, () => {
+    const { room, token, id } = paidHeapRoom(seed)
+    const before = structuredClone(saidTo('a', room.t))
+    const paid = [...betsOf(before)].filter(([place]) => place !== 'heap')
+    room.take(token, {
+      t: 'exchange',
+      from: id,
+      seq: 0,
+      with: 'pot',
+      c: [0, 0, 10],
+      back: [0, 1, 0],
+      no: room.t.hand!.no,
+      i: 'heap'
+    })
+    const after = structuredClone(saidTo('a', room.t))
+    const played = [...followed([() => before, () => after], 'a')]
+    const exchange = played.filter(step => step.act === 'exchange')
+    expect(exchange.length).toBeGreaterThan(0)
+    for (const step of exchange) {
+      for (const [place, mix] of paid)
+        expect(count(chipsIn(step.things, place))).toEqual(mix)
+      expect(step.faults).toEqual([])
+    }
+    expect(count(chipsIn(played.at(-1)!.things, 'heap'))).toEqual(
+      betsOf(after).get('heap')
+    )
+  })
+}

@@ -6,6 +6,7 @@ import { carry, choose, decide, STYLES } from './bot.ts'
 import { Hub, type Connection } from './hub.ts'
 import { randomBelow, Room } from './room.ts'
 import { Memory } from './store.ts'
+import { chooseStacks, sourceFor } from './stack-layout.ts'
 
 const ID = 'solo'
 const ME = 'me'
@@ -66,7 +67,7 @@ class Bots {
     if (hand.due) return this.dealNext(room.t.dealer!, hand)
     const bots = room.waitingFor().filter(isBot)
     if (hand.street === 0) return bots.forEach(bot => this.chooseTwo(bot, hand))
-    if (bots.length) this.bet(room.t, bots[0], hand)
+    if (bots.length) this.bet(room, bots[0], hand)
   }
 
   // If things have moved on by then, nothing happens.
@@ -107,7 +108,8 @@ class Bots {
     this.choosing.set(name, timer)
   }
 
-  private bet(t: E.Table, bot: string, hand: E.Hand) {
+  private bet(room: Room, bot: string, hand: E.Hand) {
+    const { t } = room
     const { change, move } = carry(t, bot, this.decisionOf(t, bot, hand))
     // Short of small chips? Then it changes one first, as a move of its own that everyone can see.
     if (change) {
@@ -123,9 +125,21 @@ class Bots {
       return
     }
     this.next = setTimeout(() => {
-      this.hub.pass(ID, bot, {
-        held: { id: bot, x: move.c, no: hand.no, n: hand.n }
-      })
+      const chips = move.c!
+      const layout = E.columnsOf(t, bot)
+      const source = chooseStacks(layout, chips)
+      if (source)
+        this.hub.pass(ID, bot, {
+          held: {
+            id: bot,
+            x: chips,
+            no: hand.no,
+            n: hand.n,
+            source,
+            from: sourceFor(layout, source).from,
+            generation: room.stackGeneration
+          }
+        })
       this.next = this.after(750, hand, act)
     }, wait)
   }

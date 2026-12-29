@@ -1,6 +1,7 @@
 // What goes over the connection between a browser and a server. Both sides are checked against this.
 import type { Chips, Move } from './engine.ts'
 import type { ExchangeIntent } from './exchange.ts'
+import type { StackSource, StackTake } from './stack-layout.ts'
 
 /** The hand and how many decisions it had seen when you said it, so that a late word can't count for something else. */
 export interface When {
@@ -19,8 +20,14 @@ export type AtTable =
   /** Collect the completed hand's won heap. A drag from it can collect and transfer together. */
   | { t: 'stack'; no: number }
   | QuotedExchange
-  | { t: 'swap'; k: number; with: string; fromWon?: number }
-  | { t: 'lend'; to: string; c: Chips; fromWon?: number }
+  | {
+      t: 'swap'
+      k: number
+      with: string
+      fromWon?: number
+      source?: StackSource
+    }
+  | { t: 'lend'; to: string; c: Chips; fromWon?: number; source?: StackSource }
   | { t: 'reset' }
 /** What can only be said where other people are. */
 export type InRoom =
@@ -34,7 +41,15 @@ export type InRoom =
 /** Why something that was said doesn't count. Null if it does. */
 export type Refusal = string | null
 /** What somebody does with their hands without saying anything: chips they hold, or hidden cards they lift. */
-export type Glimpse = ({ held: Chips } | { lifts: number[] }) &
+export type Glimpse = (
+  | {
+      held: Chips
+      source?: StackSource | StackTake
+      from?: StackTake
+      generation?: number
+    }
+  | { lifts: number[] }
+) &
   When & {
     /** A card can be dealt without incrementing n. Modern clients also send the table version. */
     v?: number

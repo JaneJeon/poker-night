@@ -2,6 +2,7 @@
 import { plus, worth, type Chips, type Move } from '../../engine.ts'
 import { gives } from '../../exchange.ts'
 import type { QuotedExchange } from '../../wire.ts'
+import type { StackSource } from '../../stack-layout.ts'
 import { exchangeFor } from './exchange.ts'
 import { limitFor, type Reason } from './limits.ts'
 import type { ChipPlace } from './place.ts'
@@ -21,6 +22,7 @@ export type Offer =
       no: number | null
       from: string
       seq: number
+      source?: StackSource
     }
   | { does: 'lend'; to: string; chips: Chips }
   | { does: 'nothing'; why: Reason | null }
@@ -38,6 +40,7 @@ export function exchangeRequest(
     c: offer.give,
     back: offer.gets,
     no: offer.no,
+    ...(offer.source ? { source: offer.source } : {}),
     ...(fromWon ? { fromWon: true } : {})
   }
 }

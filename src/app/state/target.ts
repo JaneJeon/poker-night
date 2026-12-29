@@ -4,6 +4,7 @@ import { offerAt, type Offer } from '../things/offers.ts'
 import type { ChipPlace } from '../things/place.ts'
 import { chipsIn } from '../things/thing.ts'
 import { fromWon } from './grip.ts'
+import { stackSource } from '../things/stack-places.ts'
 import type { DropTarget, TableState } from './state.ts'
 
 export type Carrying = Pick<TableState, 'table' | 'things' | 'hand' | 'target'>
@@ -26,6 +27,16 @@ function quote(
     (offer.does === 'exchange' || offer.does === 'lend')
   )
     return NOTHING
+  if (offer.does === 'exchange') {
+    const source = stackSource(
+      table,
+      chipsIn(things, 'fingers'),
+      offer.give,
+      won !== undefined
+    )
+    if (source === null) return NOTHING
+    return source ? { ...offer, source } : offer
+  }
   return offer
 }
 
@@ -74,6 +85,7 @@ function sameOffer(a: Offer, b: Offer): boolean {
       a.from === b.from &&
       a.seq === b.seq &&
       a.no === b.no &&
+      JSON.stringify(a.source) === JSON.stringify(b.source) &&
       equalChips(a.give, b.give) &&
       equalChips(a.gets, b.gets)
     )

@@ -13,6 +13,7 @@ import {
 import { cardsIn, chipsIn, count } from '../things/thing.ts'
 import { bet, exchangeRequest, type Offer } from '../things/offers.ts'
 import { callRemainder } from '../things/call.ts'
+import { stackSource } from '../things/stack-places.ts'
 import { offeredAt } from '../state/target.ts'
 
 export interface Button {
@@ -57,7 +58,29 @@ export function buttons(s: Now): Button[] {
     says: act(table, { k: 'fold' }),
     side: 'left'
   }
-  return [fold, main(s), allIn(s)].filter(b => b !== null)
+  return [fold, main(s), allIn(s)]
+    .filter(b => b !== null)
+    .flatMap(b => paymentSource(s, b) ?? [])
+}
+
+/** Keep laid choices in their columns and use the room's default for the rest of the exact payment. */
+function paymentSource(s: Now, button: Button): Button | null {
+  const say = button.says
+  const table = s.table!
+  if (say.t !== 'act' || (say.move.k !== 'call' && say.move.k !== 'raise'))
+    return button
+  const move = say.move
+  const chips = move.c ?? (move.k === 'call' ? table.pay?.c : undefined)
+  if (!chips) return button
+  const staged = chipsIn(s.things, 'cloth')
+  const selected = ['black', 'red', 'white'].flatMap((kind, i) =>
+    staged.filter(c => c.kind === kind).slice(0, chips[i])
+  )
+  const source = stackSource(table, selected, chips)
+  if (source === null) return null
+  return source
+    ? { ...button, says: { ...say, move: { ...move, c: chips, source } } }
+    : button
 }
 
 /** The button in the middle names what lies on your cloth. */

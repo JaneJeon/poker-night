@@ -3,6 +3,7 @@ import type { Hears, Say, Talk } from '../talk/talk.ts'
 import { lowerPeek } from './peek.ts'
 import { gestures } from './glimpses.ts'
 import { createTable, type PlayedTable } from './play.ts'
+import { quoteWithRecipient } from '../things/exchange-stacks.ts'
 
 export interface Seat {
   table: PlayedTable
@@ -56,6 +57,8 @@ export function takeSeat(join: (hears: Hears) => Talk): Seat {
     say(say) {
       if (!talk) return Promise.resolve()
       if (say.t === 'exchange') {
+        if (!store.getState().pendingExchange)
+          say = quoteWithRecipient(store.getState(), say)
         if (!table.sendExchange(say)) return Promise.resolve()
       } else if (store.getState().pendingExchange) return Promise.resolve()
       store.setState({ said: true, why: null })
