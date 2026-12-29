@@ -3,7 +3,7 @@
 This page is the model. Three pages hang on it:
 
 - `docs/EXPECTATIONS.md`: the model walked through a room from arriving to sealing, as named sentences a test can check.
-- `docs/GAPS.md`: where the app, or the current plan for it, breaks those sentences.
+- `docs/GAPS.md`: which of those sentences the app breaks today and no issue covers yet.
 - `RULES.md`: the game itself.
 
 ## The one idea
@@ -67,12 +67,12 @@ These are all the moves there are. Anything else is a fault.
 | Fingers to the outline of someone who is out of chips | Lending |
 | Stacks to heap | The ante, when the dealer says "Next hand" |
 | Bet spot to heap | When the next card is dealt, or the last bet is answered |
-| Bet spot to its owner's stacks | Chips nobody matched, before the hands are read |
+| Bet spot to its owner's stacks | Chips nobody matched, as soon as that round of betting is over |
 | Heap to won heap | At the end, after the hands can be read |
 | Won heap to its owner's stacks | The winner touches it, or the next deal |
 | Stacks to case | A place is freed, or the room is sealed |
 
-Never: taken from the middle of a stack. Moved by anyone but the owner. Left lying in the heap as this round's bet. Exchanged with a bet spot. A stack moving over because its neighbour emptied.
+Never: taken from the middle of a stack. Moved by anyone but the owner. Left lying in the heap as this round's bet. Exchanged with a bet spot while the heap or another person could make the change. A stack moving over because its neighbour emptied.
 
 ## Cards
 
@@ -120,7 +120,7 @@ Three things are always true in an open room.
 
 A person is **here** or **not here**. The browser's back, closing the page and a dead phone are the same: nothing at their place moves, they get no cards at the next deal and pay no ante, and if the table waits for them during a hand the others can go on without them, as `RULES.md` says. "Away" is a plain label by the name.
 
-"Fold and leave" in the corner is the one way of going that does something: it lays down your cards if you hold any. After it you are not here, like anyone else.
+"Fold and leave" in the corner is the one way of going that does something: it lays down your cards if you hold any, unless you are all in: then they stay and can still win. After it you are not here, like anyone else.
 
 ### What each act does
 
@@ -129,7 +129,7 @@ A person is **here** or **not here**. The browser's back, closing the page and a
 | Make a room | Yours | 300 from the case | Your line: took 300 |
 | Sit down, also late | A free one becomes yours. Cards from the next deal | 300 from the case | A new line: took 300 |
 | Go back, close the page, lose the connection | Stays yours | Stay | Nothing |
-| "Fold and leave" | Stays yours. Your cards are folded | Stay | Nothing |
+| "Fold and leave" | Stays yours. Your cards are folded, unless you are all in | Stay | Nothing |
 | Come back, on any device ("That's me") | Your own | As they lie | Nothing |
 | Lend, to someone with no chips | | From your stacks to their outline. Never handed back during play | Both lines: lent, borrowed |
 | Lose everything | Stays yours, with the outline of a stack | | Your line shows it |
@@ -141,7 +141,8 @@ A person is **here** or **not here**. The browser's back, closing the page and a
 
 Never: a second 300 in one room. Chips or a line passed on to another person. Anything carried from one room into another. A paper that does not add up. A sealed room that changes.
 
-- The practice table is not a room. It has no link, no paper, and nobody else can come to it.
+- Single player is not a room. It is the same table in your own browser, with three bots, no link, no paper, and nobody else can come to it.
+- A free place shows as the outline of the chips that will stand there, until the first hand is dealt.
 - Nobody owes anybody outside their line: a loan is part of up or down, and is settled when the room is sealed.
 
 ### Sealing
@@ -160,7 +161,7 @@ The link of a sealed room shows how it ended: the paper, as it was sealed. From 
 |---|---|---|
 | Title | "Make a room" | That room's table, at your place |
 | Title | A room listed there, because this device has a place in it | Your place at that table |
-| Title | The practice table | The practice table |
+| Title | Single player | The single player table |
 | A link, with no place there | | That room's door |
 | A link, with a place there | | Your place at that table |
 | A link to a sealed room | | How it ended |

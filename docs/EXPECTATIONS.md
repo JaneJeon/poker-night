@@ -7,7 +7,7 @@ Each line is one sentence that can be checked, with a name that stays the same. 
 **How to read a line**
 
 - **With**: `both`, or `mouse`, or `finger` where the two differ.
-- **D** in the last column: derived from the model, and nobody has confirmed it. Lines without it come from what the person this is for has said or decided, or from `RULES.md`.
+- **D** in the last column: derived from the model, and nobody has confirmed it. Lines without it were decided by the owner, or come from `RULES.md`.
 - "Your bet spot", "the cloth", "the heap", "a won heap" and the other places are defined in `MODEL.md`.
 
 Sections: [Always](#always) · [Arriving](#arriving) · [The corner](#the-tables-corner) · [Waiting](#waiting-before-a-hand) · [Dealt four](#dealt-four) · [A card is dealt](#a-card-is-dealt) · [Your turn](#your-turn) · [Taking chips](#taking-carrying-and-putting-down-chips) · [Somebody else's turn](#somebody-elses-turn) · [Owing](#owing) · [Exchanging](#exchanging) · [All in](#all-in) · [The end](#the-end) · [Out of chips](#out-of-chips) · [Leaving](#leaving) · [The paper and sealing](#the-paper-and-sealing) · [Coming back](#coming-back-after-looking-away) · [Lost connection](#a-lost-connection)
@@ -57,11 +57,11 @@ True at every moment, on every screen.
 
 ## Arriving
 
-The screens are the title, a room's door, a table (a room's, or the practice table) and the table's corner. `MODEL.md` lists every way between them.
+The screens are the title, a room's door, a table (a room's, or the single player one) and the table's corner. `MODEL.md` lists every way between them.
 
 | Name | Expectation | With | |
 |---|---|---|---|
-| `title.is-their-case` | The title shows the family's own open case, with "Make a room", the practice table, and each room this device still has a place in. | both | |
+| `title.is-their-case` | The title shows the family's own open case, with "Make a room", single player, and each room this device still has a place in. | both | |
 | `title.case-can-be-touched` | A chip lifted out of the case comes with the hand and drops back when let go. | both | |
 | `title.lists-your-rooms` | A room this device has a place in stands on the title with the names at it, and one tap brings you back to your place. | both | D |
 | `language.before-sitting` | The title and the door can be read in Korean or English before you have a name or a place, starting in the browser's language. | both | D |
@@ -77,6 +77,7 @@ The screens are the title, a room's door, a table (a room's, or the practice tab
 | `room.link-leads-to-your-place` | Opening a link where this device has a place puts you straight at your place, without asking anything. | both | D |
 | `room.four-places` | A room has four places and never seats a fifth person. | both | |
 | `room.full-says-so` | At the door of a full room you are told the table is full and who sits there, and you see nothing of the game. | both | D |
+| `place.free-is-an-outline` | Until the first hand is dealt, each free place shows the outline of the chips that will stand there. | both | |
 | `place.sit-brings-300` | Sitting down in a free place brings 4 black, 8 red and 20 white from the case to it, and you see them arrive. | both | |
 | `place.sit-mid-hand-waits` | Someone who sits down during a hand gets cards from the next deal, and the running hand is not changed. | both | D |
 | `place.no-second-helping` | Nobody gets a second 300 from the case in one room. | both | |
@@ -84,7 +85,7 @@ The screens are the title, a room's door, a table (a room's, or the practice tab
 | `door.two-ways-in` | The door tells "That's me" at a named place apart from sitting down as a new person. | both | D |
 | `place.newest-device-wins` | When a place is taken back, the device that held it before shows the door. | both | D |
 | `place.one-person-one-place` | The same person on two tabs or devices is one place seen twice. | both | D |
-| `practice.not-a-room` | The practice table has no link and no people list, nobody can join it, and it can be started afresh from its corner. | both | |
+| `solo.not-a-room` | Single player has no link and no paper, nobody can join it, and it can be started afresh from its corner. | both | |
 | `reload.stays` | Reloading shows the same screen, with your place and everything said as it was. | both | |
 
 ## The table's corner
@@ -92,7 +93,7 @@ The screens are the title, a room's door, a table (a room's, or the practice tab
 | Name | Expectation | With | |
 |---|---|---|---|
 | `corner.what-it-holds` | A room's corner holds the paper, "Send the link", the order of hands, the language, and, set apart, "Fold and leave". | both | |
-| `corner.practice` | The practice table's corner holds the order of hands, the language, "Start afresh" and "Fold and leave". | both | D |
+| `corner.solo` | The single player table's corner holds the order of hands, the language, "Start afresh" and "Fold and leave". | both | D |
 | `corner.nothing-else` | Nothing that acts on a chip, a card or one person's place is in the corner. | both | |
 | `corner.never-covers-you` | The open corner covers neither your own place nor your buttons, and what is said on the table goes on showing. | both | D |
 | `corner.no-finish-for-all` | Nothing in the corner ends the room for everyone. | both | |
@@ -246,7 +247,7 @@ The screens are the title, a room's door, a table (a room's, or the practice tab
 | `pile.on-turn-is-a-bet` | On your turn, chips put on the heap or on your bet spot are a bet. | both | |
 | `pile.off-turn-is-an-exchange` | When it is not your turn, chips put on the heap are an exchange with it. | both | |
 | `pile.outline-says-which` | While you carry chips over the heap, what shows there tells which it will be: your bet's outline on your bet spot, or the chips that would come back lifting off the heap. | both | D |
-| `exchange.never-with-bet-spot` | An exchange never takes chips from a bet spot or puts chips on one. | both | D |
+| `exchange.bet-spot-only-as-last-resort` | An exchange takes chips from a bet spot only when neither the heap nor any other person can make the change, and the bet stays worth what it was. | both | |
 | `exchange.from-stacks-only` | An exchange starts from your stacks, not from your cloth. | both | D |
 | `exchange.worth-unchanged` | After an exchange both holders are worth what they were before. | both | |
 | `exchange.button-picks` | The exchange on the main button picks by itself the chip you need broken and a holder who can do it. | both | |
@@ -263,7 +264,7 @@ The screens are the title, a room's door, a table (a room's, or the practice tab
 | `allin.by-laying-out` | Laying every chip you have on the cloth makes the main button say "All in". | both | D |
 | `allin.cards-open` | When everyone is all in, or only one person still has chips, every card is turned face up at once. | both | |
 | `allin.dealer-still-deals` | After that the dealer still deals each remaining round with one press. | both | |
-| `allin.unmatched-comes-back` | Chips nobody matched go from the bet spot back to their owner's stacks before the hands are read, with no "Won" on them. | both | D |
+| `allin.unmatched-comes-back` | Chips nobody matched go from the bet spot straight back to their owner's stacks as soon as that round of betting is over, never by way of the heap, and with no "Won" on them. | both | |
 
 ## The end
 
@@ -301,7 +302,7 @@ The screens are the title, a room's door, a table (a room's, or the practice tab
 | Name | Expectation | With | |
 |---|---|---|---|
 | `leave.goes-to-title` | "Fold and leave", and the browser's back from a table, show the title. | both | |
-| `leave.fold-and-leave-folds` | "Fold and leave" lays down your cards if you hold any, and moves nothing else. | both | |
+| `leave.fold-and-leave-folds` | "Fold and leave" lays down your cards if you hold any and are not all in, and moves nothing else. | both | |
 | `leave.moves-nothing` | The browser's back, closing the page and losing the connection fold nothing, move no chip and no card, and keep your place under your name. | both | |
 | `leave.others-see-away` | The others see "Away" by your name, and nothing of yours is dimmed or moved. | both | D |
 | `leave.back-is-dealt-in` | Coming back puts you in your place, and you get cards from the next deal. | both | |
