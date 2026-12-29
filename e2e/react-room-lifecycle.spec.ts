@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
+import { pressNewRoom, test } from './room-creation.ts'
 
 const button = (page: Page, name: string) =>
   page.getByRole('button', { name, exact: true })
@@ -45,7 +46,7 @@ test('free.at-their-place, free.line-stays, free.back-with-what-they-had, free.n
   )
   try {
     await page.goto('/new')
-    await button(page, 'New room').click()
+    await pressNewRoom(page, button(page, 'New room'))
     await sit(page, 'Ari')
     const link = page.url()
     for (const [person, name] of [
@@ -160,7 +161,7 @@ for (const role of ['winner', 'loser'] as const) {
     const pages = [page, other]
     try {
       await page.goto('/new')
-      await button(page, 'New room').click()
+      await pressNewRoom(page, button(page, 'New room'))
       await sit(page, 'Ari')
       const old = page.url()
       await other.goto(old)
@@ -238,7 +239,7 @@ test('free.back-with-what-they-had: a loan stays on the paper after freeing and 
   const [other, cleo, dane] = await Promise.all(contexts.map(c => c.newPage()))
   try {
     await page.goto('/new')
-    await button(page, 'New room').click()
+    await pressNewRoom(page, button(page, 'New room'))
     await sit(page, 'Ari')
     const link = page.url()
     await other.goto(link)

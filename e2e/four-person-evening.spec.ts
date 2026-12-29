@@ -1,4 +1,5 @@
-import { chromium, expect, test, type Page } from '@playwright/test'
+import { chromium, expect, type Page } from '@playwright/test'
+import { pressNewRoom, test } from './room-creation.ts'
 import {
   watch,
   fact,
@@ -99,7 +100,7 @@ test('four independent seats in an ordinary mixed evening @phone', async ({
   try {
     await host.page.goto('/new?lang=en')
     await host.page.screenshot({ path: info.outputPath('00-title.png') })
-    await button(host, w(host).make).click()
+    await pressNewRoom(host.page, button(host, w(host).make))
     await host.page.waitForURL(/\/new\/t\//)
     await sit(host)
     const path = new URL(host.page.url()).pathname.replace('/new/', '/')

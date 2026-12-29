@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
+import { pressNewRoom, test } from './room-creation.ts'
 
 const button = (page: Page, name: string) =>
   page.getByRole('button', { name, exact: true })
@@ -70,7 +71,7 @@ test('the built React preview can make a room, play a hand in two browsers and r
   for (const p of [page, laptop]) p.on('pageerror', e => errors.push(e.message))
   try {
     await page.goto('/new')
-    await button(page, 'New room').click()
+    await pressNewRoom(page, button(page, 'New room'))
     await page.waitForURL(/\/new\/t\//)
     await sit(page, 'Player One')
     await expect(button(page, 'Send the link')).toBeVisible()
@@ -147,7 +148,7 @@ test('arrow keys lay out and return one white while it is yours to bet @laptop',
     })
   try {
     await page.goto('/new')
-    await button(page, 'New room').click()
+    await pressNewRoom(page, button(page, 'New room'))
     await page.waitForURL(/\/new\/t\//)
     await sit(page, 'First')
     await other.goto(page.url())

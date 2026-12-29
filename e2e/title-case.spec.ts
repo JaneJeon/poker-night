@@ -1,5 +1,5 @@
-import { expect, test } from '@playwright/test'
-import { randomBytes } from 'node:crypto'
+import { expect } from '@playwright/test'
+import { houseAddress, pressNewRoom, test } from './room-creation.ts'
 import { ROOMS_PER_HOUR } from '../src/store.ts'
 import { hand, middle } from './hand.ts'
 
@@ -99,24 +99,24 @@ test(
     await page.goBack()
     await page.waitForURL('**/new')
     await expect(page.locator('[data-case-item]')).toHaveCount(7)
-    await page.getByRole('button', { name: 'New room', exact: true }).click()
+    await pressNewRoom(
+      page,
+      page.getByRole('button', { name: 'New room', exact: true })
+    )
     await page.waitForURL('**/new/t/*')
     await expect(page.getByRole('textbox', { name: 'Your name' })).toBeVisible()
   }
 )
 
 test('the title explains a house’s room limit and a new room remains available to another house @laptop', async ({
-  page
+  page,
+  extraHTTPHeaders
 }) => {
-  const house = () => {
-    const bits = randomBytes(4).toString('hex')
-    return `2001:db8:${bits.slice(0, 4)}:${bits.slice(4)}::1`
-  }
-  const first = house()
-  await page.context().setExtraHTTPHeaders({ 'x-real-ip': first })
+  const first = extraHTTPHeaders?.['x-real-ip']
+  expect(first).toBeTruthy()
   for (let i = 0; i < ROOMS_PER_HOUR; i++) {
     const made = await page.request.post('/rooms', {
-      headers: { 'x-real-ip': first }
+      headers: { 'x-real-ip': first! }
     })
     expect(made.status()).toBe(201)
   }
@@ -136,11 +136,7 @@ test('the title explains a house’s room limit and a new room remains available
   await expect(newRoom).toBeEnabled()
   await expect(page).toHaveURL(/\/new$/)
 
-  await page.context().setExtraHTTPHeaders({ 'x-real-ip': house() })
-  const allowed = page.waitForResponse(
-    r => r.url().endsWith('/rooms') && r.request().method() === 'POST'
-  )
-  await newRoom.click()
-  expect((await allowed).status()).toBe(201)
+  await page.context().setExtraHTTPHeaders({ 'x-real-ip': houseAddress() })
+  await pressNewRoom(page, newRoom)
   await expect(page).toHaveURL(/\/new\/t\//)
 })
