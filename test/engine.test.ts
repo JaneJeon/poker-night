@@ -377,3 +377,20 @@ test('60,000 random hands: chips never appear or vanish, hands always end, hidde
   expect(suits).toBeGreaterThan(0)
   console.log({ hands, sides, suits })
 }, 120000)
+
+test('someone who was gone can tell what happened', () => {
+  const t = E.newTable(); for (const x of ['a', 'b', 'c']) E.sit(t, x, x)
+  const rng = (n: number) => Math.floor(Math.random() * n)
+  E.deal(t, ['a', 'b', 'c'], rng)
+  for (const s of t.hand!.seats) E.pick(t, s.id, s.down.slice(0, 2))
+  const who = t.hand!.seats[t.hand!.turn].id
+  E.skip(t, who)
+  expect(E.view(t, who, () => true).hand!.seats.find(s => s.id === who)!.gone).toBe(true)
+  let n = 0
+  while (!t.hand!.over && n++ < 60) { const id = t.hand!.seats[t.hand!.turn].id; E.act(t, id, E.options(t, id)!.check ? { k: 'check' } : { k: 'call' }); if (id === who && !t.hand!.over) expect(t.hand!.seats.find(s => s.id === who)!.gone).toBe(false) }
+  const v = E.view(t, 'a', () => true)
+  expect(v.prev!.who).toBe(t.dealer!)
+  expect(v.prev!.n).toBe(t.hand!.over!.gain[t.dealer!])
+  E.endNight(t, 'a')
+  expect(E.view(t, 'a', () => true).prev).toBe(null)
+})

@@ -69,19 +69,19 @@ h2{font-size:19px;font-weight:700;line-height:1.2;white-space:nowrap;display:fle
 .who{min-width:0;position:relative;z-index:1}.rival .cards{width:calc(var(--cw) + var(--us)*var(--st) + var(--bs)*var(--bk))}.rival .cards.open{--st:calc(var(--cw)*.27)}.rival .cards li{flex:0 0 var(--st)}.rival .cards .b{flex-basis:var(--bk)}.rival .cards li:last-child{flex-basis:var(--cw)}
 .rival .lane{--w:28px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;min-width:0}
 .put{display:flex;align-items:center;justify-content:center}.rival .put{flex-direction:column;gap:4px}
-.sum1{font-size:22px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}.word{font-size:20px}
+.sum1{font-size:22px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}.word{font-size:20px}.rival .two{white-space:normal;width:min-content;text-align:center;font-size:18px;line-height:1.08;margin-top:5px}
 .bet .one+.one{margin-left:calc(var(--w)*-.6)}.bet .one:nth-child(even){translate:0 calc(var(--w)*.13)}
 
 .pot{display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:12px;align-items:center;min-height:50px;padding-block:3px}
 .heap{--w:26px;height:44px;width:98px}.idle .heap{width:0;margin-right:-12px}
 .deck{display:block;width:34px;align-self:center}.deck svg{display:block;width:100%;height:auto;filter:drop-shadow(1px 2px 1.5px #0007)}
-.words{display:flex;align-items:baseline;gap:2px 12px;flex-wrap:wrap}.status{font-size:23px;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums;text-wrap:balance}.small{font-size:15px;line-height:1.25;color:var(--soft)}.small:empty{display:none}
+.words{display:flex;align-items:center;gap:2px 12px;min-width:0}.words .status{flex:none;max-width:100%}.words .small{min-width:0;text-wrap:balance}.status{font-size:23px;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums;text-wrap:balance}.small{font-size:15px;line-height:1.25;color:var(--soft)}.small:empty{display:none}
 .form a,.sheet p a{display:inline-block;padding:11px 0}.credit a{padding:0!important}.plain{min-height:48px;min-width:52px;padding:0 4px;text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1px}
 
 /* You: what you've bet, your cards, your name and your chips. */
 .me{display:grid;grid-template:42px minmax(0,1fr) auto/minmax(0,1fr) auto;column-gap:10px;container-type:size;padding-block:4px 9px}
 .me .lane{grid-area:1/1/2/3;display:flex;align-items:center;gap:14px;min-width:0;--w:28px}
-.say{flex:1;min-width:0;line-height:1.1;display:flex;align-items:baseline;flex-wrap:wrap;gap:0 9px}.say b{font-size:20px;color:var(--navy)}.say .did{color:var(--ink);font-weight:700}.say small{font-size:14.5px;color:var(--soft)}.me .put{gap:8px}.me .put:empty,.top:empty{display:none}
+.say{flex:1;min-width:0;line-height:1.1;display:flex;align-items:baseline;flex-wrap:wrap;gap:0 9px}.say b{font-size:20px;color:var(--navy)}.say .did{color:var(--ink);font-weight:700}.say small{font-size:14.5px;color:var(--soft)}.say .why{font-size:17px;color:var(--ink);text-wrap:balance}.me .put{gap:8px}.me .put:empty,.top:empty{display:none}
 /* open cards on the left, your secret ones on the right, face down until you touch them */
 .me .hand{--cw:min(100cqh*.714 - 97px,(100cqw - 2px - var(--both)*20px)/(1 + var(--both) + var(--g)*.31 + var(--m)*.41));--st:calc(var(--cw)*.31);--sm:calc(var(--cw)*.41)}.rival .hand{--cw:inherit;--st:inherit}
 .me .hand{grid-area:2/1/3/3;display:flex;align-items:flex-end;justify-content:space-between}
@@ -89,7 +89,10 @@ h2{font-size:19px;font-weight:700;line-height:1.2;white-space:nowrap;display:fle
 .me .all{--st:min(var(--cw)*.6,(100cqw - var(--cw))/max(1,var(--g)))}
 .old{position:absolute!important;inset:0;width:var(--cw)!important;pointer-events:none}.sec button.card{cursor:pointer}
 /* in your hand: off the cloth, with one soft shadow under it */
-.held{translate:0 -7px;scale:1.06;z-index:2}.held>.card{box-shadow:0 0 0 .5px #17181c42,0 15px 16px -5px #000000a6}.sec li{transition:translate .2s cubic-bezier(.3,.7,.3,1.2),scale .2s}
+/* just dealt and not looked at yet: it lies the way it landed, not squared up with the others */
+.fresh{rotate:7deg;translate:1px -9px;z-index:1}
+.rival li{transition:translate .25s}.rival .b:has(~.sent):not(.sent){translate:-9px}.sent{translate:0 5px}
+.held{translate:0 -7px;scale:1.06;z-index:2}.held>.card{box-shadow:0 0 0 .5px #17181c42,0 15px 16px -5px #000000a6}.sec li{transition:translate .2s cubic-bezier(.3,.7,.3,1.2),scale .2s,rotate .2s}
 .choosing .me .hand{--cw:min(100cqh*.714 - 97px,(100cqw - 24px)/4)}.choosing .me .sec{width:100%;justify-content:space-between}.choosing .me .sec li{flex:0 0 var(--cw)}
 .choosing .me .hand{align-items:flex-end;padding-bottom:7px}.sec li:has([aria-pressed=true]){translate:0 -18px}.sec li [aria-pressed=true]{box-shadow:0 0 0 .5px #17181c42,0 12px 14px -3px #0008}
 .me .who{grid-area:3/1;align-self:center;min-width:0}.me .who h2,.me .who h2 span{max-width:100%}.me h2{font-size:21px}.me .n{font-size:25px}.name{font-size:16.5px;line-height:1.2;color:var(--soft);min-height:1.2em}
@@ -159,7 +162,7 @@ dialog{margin:auto}}
 .n1 .rival .hand,.n3 .rival:nth-child(2) .hand{grid-area:1/2;width:auto}.n1 .rival .lane,.n3 .rival:nth-child(2) .lane{grid-area:2/2}.n1 .rival .who,.n3 .rival:nth-child(2) .who{display:block;width:max-content}
 .live{background:none}.live::before{content:"";position:absolute;inset:-8% -5%;z-index:0;pointer-events:none;background:var(--cotton,var(--cloth)) 0 0/256px;-webkit-mask:radial-gradient(closest-side,#000 58%,#0000);mask:radial-gradient(closest-side,#000 58%,#0000)}.live>*{position:relative;z-index:1}.me.live::before{inset:-8% 8% -30%}
 h2{font-size:24px}.n{font-size:26px}.stock{--w:clamp(32px,2.9vw,44px);gap:2px}.rival .stock{height:auto;min-height:54px}.who h2{max-width:none}.who h2 span{max-width:9em}.sum1{font-size:30px}.word{font-size:27px}
-.pot{grid-area:2/2/3/3;display:flex;flex-direction:column;justify-content:center;gap:2px;text-align:center;padding:0}.deck{width:50px;position:absolute;right:calc(50% + 108px);top:50%;translate:0 -56%}.rival .pend{--w:44px;padding:0}.heap,.idle .heap{--w:42px;width:240px;height:86px;margin:0}.idle .heap{height:0}.idle .deck{position:static;translate:none;margin-top:8px}.words{justify-content:center}.status{font-size:30px}.small{font-size:18px}.n2 .pot{grid-area:1/2/3/3}
+.pot{grid-area:2/2/3/3;display:flex;flex-direction:column;justify-content:center;gap:2px;text-align:center;padding:0}.deck{width:50px;position:absolute;right:calc(50% + 108px);top:50%;translate:0 -56%}.rival .pend{--w:44px;padding:0}.heap,.idle .heap{--w:42px;width:240px;height:86px;margin:0}.idle .heap{height:0}.idle .deck{position:static;translate:none;margin-top:8px}.words{justify-content:center;flex-wrap:wrap}.status{font-size:30px}.small{font-size:18px}.n2 .pot{grid-area:1/2/3/3}
 .me{--side:clamp(190px,18cqw,280px);grid-area:3/1/4/4;grid-template:60px minmax(0,1fr)/minmax(var(--side),1fr) auto minmax(var(--side),1fr);column-gap:36px;padding-block:4px 16px}.me .lane{grid-area:1/1/2/4;justify-content:center;gap:26px;--w:44px}.say{flex:none}.say b{font-size:26px}.say small{font-size:18px}
 .me .hand,.choosing .me .hand{grid-area:2/2;gap:34px;padding:0;--in:calc(100cqw - 2*var(--side) - 72px);--cw:min((100cqh - 100px)*.71,(var(--in) - 60px)/(1 + var(--both) + var(--g)*.5 + var(--m)*.5),142px);--st:min(var(--cw) + 7px,(var(--in) - 60px - (1 + var(--both))*var(--cw))/max(1,var(--g) + var(--m)));--sm:max(var(--cw)*.5,min(var(--cw) + 16px,(var(--in) - 60px - (1 + var(--both))*var(--cw))/max(1,var(--g) + var(--m))))}.me .all{--st:min(var(--cw) + 7px,(var(--in) - var(--cw))/max(1,var(--g)))}
 .choosing .me .sec{width:calc(var(--cw) + var(--m)*var(--sm))}.choosing .me .sec li{flex-basis:var(--sm)}
