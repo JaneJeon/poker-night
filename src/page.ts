@@ -137,7 +137,7 @@ h2{font-weight:600}.n{font-size:var(--f);font-weight:500;color:var(--soft)}.purs
 /* While you choose, four cards are in your hand: low, at the edge nearest you, facing you, their backs to the others. On the cloth
    are two gaps for the ones you lay down. What you hold over them is still in your hand until you say so. */
 .gap{border-radius:calc(var(--cw)*.055)}.me .pub .gap,.me .pub .sel{flex:0 0 calc(var(--cw) + 10px)!important}.gap::before{content:"";display:block;width:var(--cw);aspect-ratio:5/7;border-radius:calc(var(--cw)*.07);border:2px dashed #17181ca6;background:#17181c12}
-.choosing .me{z-index:6}.choosing .pub{width:calc(2*var(--cw) + 20px)}.choosing .me .hand{justify-content:center}
+.hole{pointer-events:none}.me .cards li.drag{z-index:12;rotate:0deg;transition:none;translate:0 0}.drag>.card{box-shadow:0 0 0 .5px #17181c55,0 22px 26px -8px #000a}.gap.here::before{background:#25347c2e;border-color:var(--navy)}.sel.here>.card{outline:3px solid var(--navy);outline-offset:2px}.choosing .me{z-index:6}.choosing .pub{width:calc(2*var(--cw) + 20px)}.choosing .me .hand{justify-content:center}
 .fan{--fw:min(calc(var(--cw)*1.06),calc((100vw - 18px)/4.46));position:absolute!important;left:50%;bottom:var(--low,-150px);translate:-50% 0;z-index:8}.me .fan li,.me .fan li:last-child{flex:0 0 calc(var(--fw)*.92);rotate:calc(var(--f)*4.5deg);transform-origin:50% 170%}.fan li>.card{width:var(--fw)}
 :is(.fan,.pub) li:has(>[data-do=mark]){z-index:1}li:has(>[data-do=mark])>.back{position:absolute;inset:0;opacity:0}button.card{cursor:pointer;touch-action:none;box-shadow:0 0 0 .5px #17181c55,0 14px 20px -6px #000a,0 2px 5px #0005}
 .sel{translate:0 -7px}@media (hover:hover){.fan li:hover{translate:0 -12px}}.fan li{transition:translate .2s,rotate .3s}.me .pub .ready{translate:0 -10px}
@@ -154,7 +154,7 @@ h2{font-weight:600}.n{font-size:var(--f);font-weight:500;color:var(--soft)}.purs
 /* only pointed at, not taken yet */
 .maybe .c:not(.up1) .dim{opacity:.26}.maybe .tag{background:#fff;color:var(--navy);box-shadow:inset 0 0 0 2px var(--navy)}
 /* put forward, not in the pile yet */
-.fore{display:flex;align-items:flex-end;gap:3px;--w:var(--w1)}.one{display:flex;align-items:flex-end;height:calc(var(--w)*(.69 + (var(--n0) - 1)*.084))}.fore button{position:relative;cursor:grab;touch-action:none}.fore .stack{pointer-events:none}.fore .cost{align-self:center}
+.fore{display:flex;align-items:flex-end;gap:3px;--w:var(--w1)}.one{display:flex;align-items:flex-end;height:calc(var(--w)*(.69 + (var(--n0) - 1)*.084))}.fore button{position:relative;cursor:grab;touch-action:none}.fore .stack,.slot .stack,button.card>svg{pointer-events:none}.fore .cost{align-self:center}
 .tag small{font-size:14px;font-weight:500;margin-left:6px}
 /* While you carry chips: where they could go they already lie, as a silhouette, with what would happen beside them. */
 .hold{position:absolute;left:0;top:0;--w:1em}.hold>span{position:absolute;top:-.35em}.hold .stack{--w:1em}#air .hold .stack{position:static}.hold .tag{bottom:auto;top:calc(-.9em - 38px);translate:-50% 0}.hold.low .tag{top:calc(.4em + 12px)}#air .stack,.soon{pointer-events:none}
