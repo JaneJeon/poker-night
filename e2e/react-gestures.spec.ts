@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page, type TestInfo } from '@playwright/test'
 
 const button = (page: Page, name: string) =>
   page.getByRole('button', { name, exact: true })
@@ -50,7 +50,82 @@ async function reds(page: Page, own: boolean) {
   )
 }
 
-test('unsaid.others-see-lifted: a real waiting player holds a red, then puts it back @phone', async ({
+/** A physical edge, on the actual mobile table. Neither the owner nor the other
+ * seat should see a whole revealed card while the edge is being bent. */
+async function peek(owner: Page, other: Page, info: TestInfo) {
+  const own = owner.locator(
+    '.thing[data-at="hidden"] [data-private-peek="true"]'
+  )
+  const peer = other.locator(
+    '.thing[data-at="hidden"] [data-private-peek="false"]'
+  )
+  await expect(own).toHaveCount(2)
+  await expect(peer).toHaveCount(2)
+  await expect(own.locator('.card[data-side="back"]')).toHaveCount(2)
+  await expect(own.first().locator('.face')).toHaveCSS('visibility', 'hidden')
+  await expect(peer.locator('.face')).toHaveCount(0)
+  const at = await own.evaluateAll(cards => {
+    const front = [...cards].sort(
+      (a, b) =>
+        +getComputedStyle(b.parentElement!).zIndex -
+        +getComputedStyle(a.parentElement!).zIndex
+    )[0]
+    const r = front.getBoundingClientRect()
+    return { x: r.x + r.width * 0.22, y: r.y + r.height * 0.9 }
+  })
+  const remoteHeight = await peer
+    .first()
+    .locator('.card')
+    .evaluate(e => e.getBoundingClientRect().height)
+  const amount = () =>
+    own
+      .first()
+      .evaluate(e => Number(getComputedStyle(e).getPropertyValue('--peel')))
+  await owner.screenshot({ path: info.outputPath('own-cards-flat.png') })
+
+  await owner.mouse.move(at.x, at.y)
+  await owner.mouse.down()
+  await owner.mouse.move(at.x, at.y - 80, { steps: 6 })
+  await expect.poll(amount).toBeGreaterThan(0.7)
+  await expect(
+    other.locator('.thing[data-at="hidden"] [data-other-peek="true"]')
+  ).toHaveCount(2)
+  await expect
+    .poll(async () =>
+      peer
+        .first()
+        .locator('.card')
+        .evaluate(e => e.getBoundingClientRect().height)
+    )
+    .toBeLessThan(remoteHeight * 0.94)
+  await expect(peer.locator('.face, .peeled-edge')).toHaveCount(0)
+  await expect(own.locator('.card[data-side="back"]')).toHaveCount(2)
+  await expect(own.first().locator('.face')).toHaveCSS('visibility', 'hidden')
+  await owner.screenshot({ path: info.outputPath('own-cards-pulled.png') })
+  await other.screenshot({ path: info.outputPath('other-cards-pulled.png') })
+  await owner.mouse.up()
+  await expect.poll(amount).toBe(0)
+  await expect(other.locator('[data-other-peek="true"]')).toHaveCount(0)
+
+  // A physical tap holds the corners up until another tap.
+  await owner.touchscreen.tap(at.x, at.y)
+  await expect.poll(amount).toBe(1)
+  await expect(other.locator('[data-other-peek="true"]')).toHaveCount(2)
+  await owner.screenshot({ path: info.outputPath('own-cards-peek.png') })
+  await other.screenshot({ path: info.outputPath('other-cards-peek.png') })
+  await owner.touchscreen.tap(at.x, at.y)
+  await expect.poll(amount).toBe(0)
+  await expect(other.locator('[data-other-peek="true"]')).toHaveCount(0)
+
+  await owner.keyboard.press('p')
+  await expect.poll(amount).toBe(1)
+  await expect(other.locator('[data-other-peek="true"]')).toHaveCount(2)
+  await owner.keyboard.press('p')
+  await expect.poll(amount).toBe(0)
+  await expect(other.locator('[data-other-peek="true"]')).toHaveCount(0)
+}
+
+test('peek.others-see-looking and unsaid.others-see-lifted in a room with two browsers @phone', async ({
   page,
   browser
 }, testInfo) => {
@@ -76,6 +151,7 @@ test('unsaid.others-see-lifted: a real waiting player holds a red, then puts it 
         return p
       })
     )
+    await peek(page, laptop, testInfo)
     const waiting = actor === page ? laptop : page
     const held = (await reds(waiting, true))[0]
     const before = await reds(actor, false)

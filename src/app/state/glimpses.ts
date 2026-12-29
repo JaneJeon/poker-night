@@ -2,8 +2,9 @@
 import type { StoreApi } from 'zustand/vanilla'
 import { NONE, worth, type Chips } from '../../engine.ts'
 import type { Glimpse } from '../../wire.ts'
-import { personOf, type Said } from '../things/said.ts'
-import { chipsIn, count, KINDS } from '../things/thing.ts'
+import { lowerPeek, peekCards } from './peek.ts'
+import { personOf, seatOf, type Said } from '../things/said.ts'
+import { cardsIn, chipsIn, count, KINDS } from '../things/thing.ts'
 import type { TableState } from './state.ts'
 import type { Talk } from '../talk/talk.ts'
 
@@ -51,7 +52,32 @@ export function liftedChips(s: TableState) {
   return ids
 }
 
-/** This only moves the pictures of other people's chips. The authoritative table stays untouched. */
+/** A look contains only where somebody bent their cards, never a face. */
+export function lookedAtCards(s: TableState) {
+  const ids: string[] = []
+  for (const p of s.table?.players ?? []) {
+    if (p.id === s.table?.me || !p.on) continue
+    const glimpse = s.glimpses.get(lookingKey(p.id))
+    if (!glimpse || !('lifts' in glimpse) || !isCurrent(s.table, glimpse))
+      continue
+    const seat = seatOf(s.table!, p.id)
+    if (
+      !seat?.ready ||
+      seat.folded ||
+      s.table?.hand?.over ||
+      s.table?.hand?.faceUp
+    )
+      continue
+    ids.push(
+      ...cardsIn(s.things, `hidden:${p.id}`)
+        .filter(card => !card.up && glimpse.lifts.includes(card.spot))
+        .map(card => card.id)
+    )
+  }
+  return ids
+}
+
+/** Gestures only move pictures. The authoritative table stays untouched. */
 export function gestures(store: StoreApi<TableState>) {
   let newest: Said | null = null
   const timers = new Map<string, ReturnType<typeof setTimeout>>()
@@ -94,6 +120,15 @@ export function gestures(store: StoreApi<TableState>) {
   function hear(said: Said) {
     const old = newest
     newest = said
+    const hasMovedOn =
+      old?.me !== said.me ||
+      old?.hand?.no !== said.hand?.no ||
+      old?.hand?.n !== said.hand?.n ||
+      old?.hand?.street !== said.hand?.street ||
+      !!said.hand?.over ||
+      !!said.hand?.faceUp ||
+      !!seatOf(said, said.me)?.folded
+    if (hasMovedOn) lowerPeek(store)
     // Pacing may still be showing the last decision. Its gestures are already over.
     if (!old || old.me !== said.me || old.v !== said.v) return clear()
     for (const p of old.players) {
@@ -107,24 +142,33 @@ export function gestures(store: StoreApi<TableState>) {
     }
   }
 
-  /** Publish actual unsaid chips, including those on the cloth, while they are still unsaid. */
+  /** Keep showing what the owner has actually lifted and not yet said. */
   function publish(talk: Talk) {
-    let previous: Glimpse | null = null
+    const previous = new Map<string, Glimpse>()
     function show(again = false) {
       const s = store.getState()
       const t = s.table
-      if (!t || !newest || t.v !== newest.v || document.hidden) return
+      if (!t?.me || !newest || t.v !== newest.v || document.hidden) return
       const held: Chips = s.said
         ? NONE
         : count([
             ...chipsIn(s.things, 'fingers'),
             ...chipsIn(s.things, 'cloth')
           ])
-      const glimpse = { ...moment(t), held }
-      const changed = JSON.stringify(previous) !== JSON.stringify(glimpse)
-      if ((changed && (worth(held) || !!previous)) || (again && worth(held))) {
-        previous = worth(held) ? glimpse : null
-        talk.show(glimpse)
+      const lifts = !s.said && s.peek > 0 ? peekCards(s).map(c => c.spot) : []
+      for (const glimpse of [
+        { ...moment(t), held },
+        { ...moment(t), lifts }
+      ]) {
+        const key = keyOf(t.me, glimpse)
+        const last = previous.get(key)
+        const changed = JSON.stringify(last) !== JSON.stringify(glimpse)
+        const empty = isEmpty(glimpse)
+        if ((changed && (!empty || !!last)) || (again && !empty)) {
+          if (empty) previous.delete(key)
+          else previous.set(key, glimpse)
+          talk.show(glimpse)
+        }
       }
     }
     const stop = store.subscribe(() => show())

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { layoutFor, type Layout, type Screen } from '../layout/layout.ts'
+import { lowerPeek } from '../state/peek.ts'
 import { takeSeat } from '../state/seat.ts'
 import type { Hears, Talk } from '../talk/talk.ts'
 import { createTouch, type Pointer } from '../touch/touch.ts'
@@ -30,6 +31,20 @@ export function PlayingTable({
     return createTouch({ table, layout, say: s => void say(s) })
   }, [table, say, screen])
 
+  useEffect(() => {
+    function putDown() {
+      const hand = table.store.getState().hand
+      if (hand) touch.cancel(hand.pointer)
+      lowerPeek(table.store)
+    }
+    function lookAway() {
+      if (document.hidden) putDown()
+    }
+    document.addEventListener('visibilitychange', lookAway)
+    if (lost) putDown()
+    return () => document.removeEventListener('visibilitychange', lookAway)
+  }, [table, touch, lost])
+
   return (
     <Table
       table={table}
@@ -49,6 +64,7 @@ export function PlayingTable({
         lost ? touch.cancel(e.pointerId) : touch.up(pointer(e))
       }
       onPointerCancel={e => touch.cancel(e.pointerId)}
+      onLostPointerCapture={e => touch.cancel(e.pointerId)}
       onContextMenu={e => e.preventDefault()}
     >
       {!lost && <Buttons say={say} />}

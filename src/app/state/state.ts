@@ -22,6 +22,8 @@ export interface TableState {
   /** What's still on its way. */
   trips: ReadonlyMap<string, Trip>
   hand: Hand | null
+  /** How far the near edges of your hidden cards are bent, from flat to a full peek. */
+  peek: number
   /** Brief, unsaid actions seen at somebody else’s place. */
   glimpses: ReadonlyMap<string, Glimpse>
   /** The place the chips you carry are over and the offer made when they arrived there. */
@@ -47,6 +49,7 @@ export const EMPTY: TableState = {
   things: unpacked(),
   trips: new Map(),
   hand: null,
+  peek: 0,
   glimpses: new Map(),
   target: null,
   pointed: null,

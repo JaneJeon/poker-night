@@ -2,6 +2,7 @@
 import type { Layout } from '../layout/layout.ts'
 import type { Point } from '../layout/spot.ts'
 import { thingUnder } from '../layout/under.ts'
+import { peekCards } from '../state/peek.ts'
 import { aroundOf } from '../state/around.ts'
 import type { TableState } from '../state/state.ts'
 import { stackOf } from '../things/hand.ts'
@@ -26,6 +27,8 @@ function ofChip(chip: Chip, table: Said): Grip | null {
 }
 function ofCard(card: Card, table: Said, s: TableState): Grip | null {
   const { me } = table
+  if (card.place === `hidden:${me}` && !card.up && peekCards(s).length)
+    return { is: 'peek', from: s.peek }
   if (s.quiet || s.trips.get(card.id)?.covered) return null
   if (card.place === 'spots' || card.place === `hand:${me}`)
     return seatOf(table, me)?.ready ? null : { is: 'card', id: card.id }

@@ -7,6 +7,7 @@ import { act, type Say } from '../talk/talk.ts'
 import { letGo, stackFromTop, take, takeBack } from '../things/hand.ts'
 import { chipsIn } from '../things/thing.ts'
 import { dropCard, dropChips, tapCard } from './drop.ts'
+import { lowerPeek } from '../state/peek.ts'
 import { heldAt, type Hand } from '../state/grip.ts'
 import { targetAtPlace } from '../state/target.ts'
 import { chipsPointedAt } from './pointed.ts'
@@ -56,7 +57,11 @@ export function createTouch({ table, layout, say }: Hands): Touch {
       at,
       moved: false
     }
-    store.setState({ hand })
+    store.setState(
+      grip.is === 'peek'
+        ? { hand, peek: grip.from || 0.08, pointed: null }
+        : { hand }
+    )
     path = [at]
     if (grip.is === 'chips' && p.by === 'finger') gather(1)
     return true
@@ -89,6 +94,16 @@ export function createTouch({ table, layout, say }: Hands): Touch {
     if (!s.hand) return p.by === 'mouse' ? point(p) : undefined
     if (s.hand.pointer !== p.id) return
     const hand = { ...s.hand, at: { x: p.x, y: p.y } }
+    if (hand.grip.is === 'peek') {
+      const up = hand.start.y - hand.at.y
+      if (!hand.moved && Math.abs(up) < 5) return
+      const tall = layout().mine.hidden.size * 2.8 * 0.435
+      store.setState({
+        hand: { ...hand, moved: true },
+        peek: Math.max(0, Math.min(1, hand.grip.from + up / tall))
+      })
+      return
+    }
     if (s.hand.moved)
       return store.setState({ hand, target: targetAtPlace(s, over(hand)) })
     if (hand.by === 'finger' && hand.grip.is === 'chips') {
@@ -142,6 +157,12 @@ export function createTouch({ table, layout, say }: Hands): Touch {
     const { hand, things, table: said } = store.getState()
     if (hand?.pointer !== p.id) return
     const { grip } = hand
+    if (grip.is === 'peek') {
+      const peek = hand.moved
+        ? !!grip.from && store.getState().peek > 0.65
+        : !grip.from
+      return store.setState({ hand: null, peek: peek ? 1 : 0 })
+    }
     if (grip.is === 'card') return hand.moved ? dropCard(here) : tapCard(here)
     if (grip.is === 'hand') {
       const high = layout().mine.open.size
@@ -186,6 +207,7 @@ export function createTouch({ table, layout, say }: Hands): Touch {
     const { hand, things, table: said } = store.getState()
     if (hand?.pointer !== id) return
     const { grip } = hand
+    if (grip.is === 'peek') return lowerPeek(store)
     const cards = grip.is === 'hand' ? grip.ids : 'id' in grip ? [grip.id] : []
     table.move(
       letGo(things, said!.me!),

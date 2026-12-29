@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import type { PlayedTable } from '../state/play.ts'
+import { togglePeek } from '../state/peek.ts'
 import { seatOf } from '../things/said.ts'
 import { isCard } from '../things/thing.ts'
 import { toggleCard } from '../touch/drop.ts'
@@ -33,6 +34,10 @@ export function useTableKeyboard(
       const state = table.store.getState()
       if (!state.table || state.quiet || state.said || state.hand) return
       const key = event.key.toLowerCase()
+      if (key === 'p') {
+        if (togglePeek(table)) event.preventDefault()
+        return
+      }
       const side =
         key === ' ' || key === 'enter'
           ? 'middle'

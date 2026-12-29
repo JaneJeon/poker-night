@@ -151,6 +151,7 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 | `round.word-in-strip` | The word for the round stands in the strip and reads as easily on a phone as on a laptop. | both | |
 | `round.no-counter` | No squares, dots or other counter show the round. | both | |
 | `card.last-is-hidden` | The last card lies face down, and only its owner sees it, by lifting the near edge. | both | |
+| `peek.near-edges-together` | All the near edges of the hidden cards you may see lift together and reveal their corners. The cards stay face down until shown. A tap leaves the edges raised until another tap or the next turn or deal; a pull lifts them until released. | both | |
 | `peek.others-see-looking` | When someone lifts the edge of their hidden cards, the others see that they look and not what they see. | both | |
 
 ## Your turn

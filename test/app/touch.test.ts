@@ -5,6 +5,7 @@ import { layoutFor } from '../../src/app/layout/layout.ts'
 import { chipSpot, spotOf, type Point } from '../../src/app/layout/spot.ts'
 import { moments, type MomentName } from '../../src/app/situations/moments.ts'
 import { aroundOf } from '../../src/app/state/around.ts'
+import { togglePeek } from '../../src/app/state/peek.ts'
 import { createTable } from '../../src/app/state/play.ts'
 import { seatedAround } from '../../src/app/table/Table.tsx'
 import type { Say } from '../../src/app/talk/talk.ts'
@@ -337,5 +338,61 @@ describe('choosing two', () => {
       t.touch.up(t.at(t.card(card.id)))
     }
     expect(cardsIn(t.state().things, 'spots').length).toBe(2)
+  })
+})
+
+describe('looking at the hidden cards', () => {
+  it('peek.near-edges-together: a pull leaves all hidden cards in their place, and flattens on release', () => {
+    const t = sitAt('your turn, nothing bet', 'finger')
+    const hidden = cardsIn(t.state().things, `hidden:${ME}`)
+    const original = hidden.map(c => [c.id, c.place, c.spot, c.up])
+    expect(hidden).toHaveLength(2)
+    const from = t.card(hidden[0].id)
+    expect(t.touch.down(t.at(from))).toBe(true)
+    expect(t.state().hand?.grip.is).toBe('peek')
+    t.touch.move(t.at({ x: from.x, y: from.y - 80 }))
+    expect(t.state().peek).toBeGreaterThan(0.5)
+    expect(
+      cardsIn(t.state().things, `hidden:${ME}`).map(c => [
+        c.id,
+        c.place,
+        c.spot,
+        c.up
+      ])
+    ).toEqual(original)
+    t.touch.up(t.at({ x: from.x, y: from.y - 80 }))
+    expect(t.state().peek).toBe(0)
+    expect(t.said).toEqual([])
+  })
+
+  it('a tap holds the corners up until the next tap or the same keyboard action', () => {
+    const t = sitAt('your turn, nothing bet', 'mouse')
+    const point = t.card(cardsIn(t.state().things, `hidden:${ME}`)[0].id)
+    t.touch.down(t.at(point))
+    t.touch.up(t.at(point))
+    expect(t.state().peek).toBe(1)
+    expect(togglePeek(t.table)).toBe(true)
+    expect(t.state().peek).toBe(0)
+    expect(togglePeek(t.table)).toBe(true)
+    t.touch.down(t.at(point))
+    t.touch.up(t.at(point))
+    expect(t.state().peek).toBe(0)
+  })
+
+  it('a browser that did not receive the hidden cards cannot turn up their edges', () => {
+    const t = sitAt('your turn, nothing bet', 'mouse')
+    t.table.store.setState({
+      things: t
+        .state()
+        .things.map(c =>
+          c.is === 'card' && c.place === `hidden:${ME}`
+            ? { ...c, face: null }
+            : c
+        )
+    })
+    expect(togglePeek(t.table)).toBe(false)
+    const point = t.card(cardsIn(t.state().things, `hidden:${ME}`)[0].id)
+    expect(t.touch.down(t.at(point))).toBe(false)
+    expect(t.state().peek).toBe(0)
   })
 })

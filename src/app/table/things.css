@@ -71,3 +71,80 @@
     0 0 0 0.5px #fafaf6,
     0 1px 0 #a8a69e;
 }
+
+/* Safari may flatten the two sides of a rotated card. After the turn,
+   explicitly hide the side turned away. Keep both until the halfway point. */
+.card[data-side='back'] > .face,
+.card[data-side='face'] > .back {
+  visibility: hidden;
+  transition:
+    visibility 0s 0.2s,
+    filter 0.35s;
+}
+
+@property --peel {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+.card-surface {
+  position: relative;
+  --peel-depth: 0.435;
+  --bend: -47deg;
+  --fold: calc(var(--peel) * var(--peel-depth));
+  transition: --peel 0.3s cubic-bezier(0.3, 0.75, 0.35, 1);
+}
+@media (min-aspect-ratio: 1) {
+  .card-surface {
+    --peel-depth: 0.36;
+    --bend: -38deg;
+  }
+}
+.card-surface[data-pulling='true'] {
+  transition: none;
+}
+/* The near edge curls back toward its owner. The back above the bend
+   stays put and the print on the small bent underside faces the owner. */
+.card-surface[data-private-peek='true'] .card > .back {
+  clip-path: inset(
+    -5px -5px calc(var(--fold) * 100% - 5px * max(0, 1 - var(--peel) * 25)) -5px
+  );
+}
+.peeled-edge {
+  position: absolute;
+  inset: 0;
+  color: #101114;
+  fill: currentColor;
+  opacity: calc(var(--peel) * 30);
+  transform-origin: 50% calc(var(--fold) * 100%);
+  transform: translateY(calc((1 - 2 * var(--fold)) * 100%)) perspective(400px)
+    rotateX(var(--bend));
+}
+.peeled-edge.red {
+  color: #b20f2a;
+}
+.peeled-edge > svg {
+  display: block;
+  width: 100%;
+  background: #fff;
+  clip-path: inset(0 0 calc((1 - var(--fold)) * 100%) round 5% 5% 0 0);
+}
+.peeled-edge::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(var(--fold) * 100%);
+  border-radius: 5% 5% 0 0;
+  background: linear-gradient(#0000 60%, #0000001c 82%, #00000052);
+  box-shadow: 0 -4px 9px #00000070;
+}
+/* Across the table you see the back of the raised edge, never its print. */
+.card-surface[data-other-peek='true'] .card[data-side='back'] {
+  transform-origin: 50% 100%;
+  transform: perspective(800px) rotateY(180deg) scaleY(0.84);
+}
+.card-surface[data-other-peek='true'] .card > .back {
+  box-shadow:
+    0 0 0 1px #fdfdfb,
+    0 -5px 8px -1px #000000a8;
+}

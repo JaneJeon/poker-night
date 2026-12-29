@@ -97,6 +97,8 @@ Never: taken from the middle of a stack. Moved by anyone but the owner. Left lyi
 
 Never: turned twice for one act. Reordered. Lifted during play for any reason but being held. Shown to others before it is said.
 
+The near edges of your hidden cards lift together. A tap leaves them up until another tap or the next turn or deal. If you pull the edges up with your finger, they lie flat when you let go. The others can see the bend, and only the owner can see what is printed.
+
 The deck lies with the dealer for the whole hand, then goes to the winner. It is one size and always wholly on the cloth.
 
 ## The room and its paper

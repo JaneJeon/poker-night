@@ -7,7 +7,8 @@ import { isRed } from '../draw/rank.ts'
 import { spotOf } from '../layout/spot.ts'
 import { shown } from '../signs/end.ts'
 import { comingBack } from '../signs/landings.ts'
-import { liftedChips } from '../state/glimpses.ts'
+import { peekCards } from '../state/peek.ts'
+import { liftedChips, lookedAtCards } from '../state/glimpses.ts'
 import { carriesCard } from '../state/grip.ts'
 import type { TableState } from '../state/state.ts'
 import { at } from '../things/place.ts'
@@ -22,6 +23,10 @@ export function Things() {
   const table = useTable(s => s.table)
   const back = useTable(useShallow(s => comingBack(s, s.target?.place ?? null)))
   const unsaid = useTable(useShallow(liftedChips))
+  const otherPeeks = useTable(useShallow(lookedAtCards))
+  const privateCards = useTable(useShallow(s => peekCards(s).map(c => c.id)))
+  const peek = useTable(s => s.peek)
+  const pulling = useTable(s => s.hand?.grip.is === 'peek' && s.hand.moved)
   const ends = table ? Object.values(shown(table)) : []
   const lifted = new Set(ends.flatMap(hand => hand.lifted))
   const shaded = new Set(ends.flatMap(hand => hand.shaded))
@@ -39,6 +44,10 @@ export function Things() {
                 : lifted.has(face)
             }
             shaded={face !== null && shaded.has(face)}
+            privatePeek={privateCards.includes(t.id)}
+            peek={privateCards.includes(t.id) ? peek : 0}
+            pulling={pulling && privateCards.includes(t.id)}
+            otherPeek={otherPeeks.includes(t.id)}
           />
         )
       })}
@@ -50,6 +59,10 @@ interface OneThingProps {
   thing: Thing
   raised: boolean
   shaded: boolean
+  privatePeek: boolean
+  peek: number
+  pulling: boolean
+  otherPeek: boolean
 }
 const OneThing = memo(function OneThing(props: OneThingProps) {
   const { thing, raised, shaded } = props
@@ -79,7 +92,14 @@ const OneThing = memo(function OneThing(props: OneThingProps) {
       {thing.is === 'chip' ? (
         <ChipOnTable chip={thing} flies={!!trip} />
       ) : (
-        <CardOnTable card={thing} covered={!!trip?.covered} />
+        <CardOnTable
+          card={thing}
+          covered={!!trip?.covered}
+          privatePeek={props.privatePeek}
+          peek={props.peek}
+          pulling={props.pulling}
+          otherPeek={props.otherPeek}
+        />
       )}
     </div>
   )
@@ -101,18 +121,49 @@ function ChipOnTable({ chip, flies }: { chip: Chip; flies: boolean }) {
   )
 }
 
-function CardOnTable({ card, covered }: { card: Card; covered: boolean }) {
+interface CardOnTableProps {
+  card: Card
+  covered: boolean
+  privatePeek: boolean
+  peek: number
+  pulling: boolean
+  otherPeek: boolean
+}
+
+function CardOnTable({
+  card,
+  covered,
+  privatePeek,
+  peek,
+  pulling,
+  otherPeek
+}: CardOnTableProps) {
   const { bigLetters } = useLayout()
   const me = useTable(s => s.table?.me)
   const facesYou = card.place === `hand:${me}` || card.place === 'spots'
   const showsFace = card.face !== null && !covered && (card.up || facesYou)
+  const edge = privatePeek && !covered && card.face !== null && !showsFace
+  const color = card.face !== null && isRed(card.face) ? 'red' : 'black'
   return (
-    <div className="card" data-side={showsFace ? 'face' : 'back'}>
-      <div className="back">
-        <CardBack />
+    <div
+      className="card-surface"
+      data-private-peek={edge}
+      data-other-peek={otherPeek && !covered && !showsFace}
+      data-pulling={pulling}
+      style={{ '--peel': edge ? peek : 0 } as React.CSSProperties}
+    >
+      <div className="card" data-side={showsFace ? 'face' : 'back'}>
+        <div className="back">
+          <CardBack />
+        </div>
+        {card.face !== null && (
+          <div className={`face ${color}`}>
+            <CardFace card={card.face} big={bigLetters} />
+          </div>
+        )}
       </div>
-      {card.face !== null && (
-        <div className={`face ${isRed(card.face) ? 'red' : 'black'}`}>
+      {edge && (
+        <div className={`peeled-edge ${color}`}>
           <CardFace card={card.face} big={bigLetters} />
         </div>
       )}
