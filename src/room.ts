@@ -68,6 +68,7 @@ export class Room {
     this.heard = stored.heard
   }
 
+  // Rooms in the store were first written with these names, so they stay.
   text() {
     return JSON.stringify({
       t: this.t,

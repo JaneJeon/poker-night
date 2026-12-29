@@ -1,6 +1,7 @@
 // The server: pages, new rooms and connections. It holds nothing that matters. Rooms are in Redis (REDIS_URL), so any number of these can
 // run side by side and any of them can stop at any moment. People need no account: a browser has a secret token, and the token owns a seat.
 import { Hub, type Connection } from './hub'
+import { idOf, keyAfter, newKey } from './links'
 import { openRedis } from './redis'
 import { newId, Room } from './room'
 import { Memory } from './store'
@@ -41,27 +42,14 @@ const HEADERS = {
 const NOT_FOUND = `<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width"><title>Poker night</title>
 <p style="font:500 20px sans-serif;text-align:center;margin-top:40vh"><a href="/" style="color:#17181c">포커 한판 · Poker night</a>`
 
-const randomBytes = () => crypto.getRandomValues(new Uint8Array(16))
-const newKey = () => Buffer.from(randomBytes()).toString('base64url')
-const newToken = () => Buffer.from(randomBytes()).toString('hex')
-// The store only knows a fingerprint of a room's link, so nobody can read links there.
-const roomId = (key: string) =>
-  new Bun.CryptoHasher('sha256').update(key).digest('hex').slice(0, 40)
-// Worked out from the room's own link. So every server leads people to the same next room, and its link is stored nowhere either.
-const keyAfter = (key: string) =>
-  new Bun.CryptoHasher('sha256')
-    .update(`after ${key}`)
-    .digest()
-    .subarray(0, 16)
-    .toString('base64url')
-
-const permanent = TABLE_KEY ? { [roomId(TABLE_KEY)]: () => new Room() } : {}
+const newToken = () => crypto.randomUUID().replaceAll('-', '')
+const permanent = TABLE_KEY ? { [idOf(TABLE_KEY)]: () => new Room() } : {}
 const store = Bun.env.REDIS_URL
   ? await openRedis(Bun.env.REDIS_URL, Object.keys(permanent))
   : new Memory()
 if (!Bun.env.REDIS_URL)
   console.log('no REDIS_URL: rooms are only in the memory of this process')
-const hub = new Hub(store, { permanent, links: { idOf: roomId, keyAfter } })
+const hub = new Hub(store, { permanent, links: { idOf, keyAfter } })
 
 // ---- answers
 
@@ -94,7 +82,7 @@ async function servePage(req: Request, status = 200) {
 async function health() {
   if (!TABLE_KEY) return replyText('TABLE_KEY is not set', 500)
   if (!Bun.env.REDIS_URL) return replyText('REDIS_URL is not set', 500) // rooms would be gone with every restart
-  await store.load(roomId(TABLE_KEY))
+  await store.load(idOf(TABLE_KEY))
   return replyText('ok', 200)
 }
 
@@ -131,7 +119,7 @@ function addressOf(req: Request, seen?: string) {
 
 async function makeRoom(address: string) {
   const key = newKey()
-  const refusal = await store.make(roomId(key), new Room().text(), address)
+  const refusal = await store.make(idOf(key), new Room().text(), address)
   return refusal ? replyJson({ no: refusal }, 429) : replyJson({ key }, 201)
 }
 
@@ -142,7 +130,7 @@ async function knownRooms(req: Request) {
   const keys: unknown = await req.json().catch(() => null)
   if (!Array.isArray(keys)) return replyText('no', 400)
   const rooms = await Promise.all(
-    keys.slice(0, MOST_KNOWN_ROOMS).map(key => hub.look(roomId(String(key))))
+    keys.slice(0, MOST_KNOWN_ROOMS).map(key => hub.look(idOf(String(key))))
   )
   return replyJson(
     rooms.map(room => (!room ? 'gone' : room.isOver() ? 'over' : 'open'))
@@ -155,7 +143,7 @@ function connect(
   key: string,
   token: string
 ) {
-  const room = roomId(key)
+  const room = idOf(key)
   if (!TOKEN.test(token)) return replyText('no', 400)
   if (hub.count(room) >= MOST_CONNECTIONS) return replyText('busy', 503)
   const data = { room, key, token, name: newId() }
@@ -189,7 +177,7 @@ async function answer(req: Request, server: Bun.Server<Partial<Connection>>) {
     })
   }
   if (first === 't' && second && !third)
-    return servePage(req, (await hub.look(roomId(second))) ? 200 : 404)
+    return servePage(req, (await hub.look(idOf(second))) ? 200 : 404)
   if (pathname === '/' || pathname === '/solo') return servePage(req)
   return notFound()
 }

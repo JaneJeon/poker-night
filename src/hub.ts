@@ -1,6 +1,7 @@
 // Joins the people who are connected to the rooms in the store. It remembers nothing that matters: every act looks at the room as it is
 // right now, changes it, and puts it back only if nobody else was quicker. So it doesn't matter how many servers there are, which one
 // somebody is connected to, or whether one of them stops in the middle of a hand.
+import { goToNextRoom, sealIfAbandoned, type Links } from './ending'
 import { Nope } from './engine'
 import { Room, type Message, type StoredRoom } from './room'
 import type { News, Store } from './store'
@@ -32,7 +33,7 @@ interface OpenRoom {
 interface Options {
   permanent?: Record<string, () => Room> // rooms that are made if they aren't there
   build?: (stored: StoredRoom) => Room
-  links?: { idOf(key: string): string; keyAfter(key: string): string } // a room's name in the store, and the link of the room after it
+  links?: Links // where rooms have links, people can play on in the next one
 }
 
 export class Hub {
@@ -40,7 +41,7 @@ export class Hub {
   private store: Store
   private permanent: Record<string, () => Room>
   private build: (stored: StoredRoom) => Room
-  private links: Options['links']
+  private links?: Links
   afterChange: (room: Room) => void = () => {} // in single player, the others can think now
 
   constructor(
@@ -64,6 +65,10 @@ export class Hub {
     if (!this.permanent[id]) return null
     await this.store.save(id, 0, this.permanent[id]().text())
     return this.build((await this.store.load(id))!)
+  }
+
+  async make(id: string) {
+    await this.store.save(id, 0, new Room().text())
   }
 
   // `edit` says whether it changed anything. If somebody else was quicker, it's done again with how things are now.
@@ -157,7 +162,7 @@ export class Hub {
     this.open.set(id, here)
     here.connections.add(connection)
     return this.inTurn(connection, async () => {
-      await this.sealIfAbandoned(id) // before the newcomer counts as being here
+      await sealIfAbandoned(this, id) // before the newcomer counts as being here
       const isHeard = (await this.look(id)) && (await this.hearFrom(connection))
       const room = isHeard && (await this.look(id))
       if (!room) {
@@ -182,7 +187,10 @@ export class Hub {
       if (message.t === 'hold' || message.t === 'look')
         return this.onGlance(connection, message)
       try {
-        if (message.t === 'again') return await this.playAgain(connection)
+        if (message.t === 'again' && this.links) {
+          const go = await goToNextRoom(this, this.links, connection)
+          return connection.send(JSON.stringify({ go }))
+        }
         await this.onAct(connection, message)
       } catch (e) {
         if (!(e instanceof Nope)) throw e
@@ -224,38 +232,6 @@ export class Hub {
     if (!room) return connection.close(NO_SUCH_ROOM, 'no such room')
     if (!changed) this.tell(connection, room) // it was heard twice, and still wants an answer
     this.afterChange(room)
-  }
-
-  // ---- the end of a room, and the next one
-
-  private async sealIfAbandoned(id: string) {
-    const room = await this.look(id)
-    if (!room?.isAbandoned()) return
-    await this.change(id, room => {
-      if (!room.isAbandoned()) return false
-      room.seal()
-      return true
-    })
-  }
-
-  // Everybody who says "play again" in a room gets the same next one. If that is over too by now, it's the one after it. Whoever had a
-  // place here gets one there.
-  private async playAgain(connection: Connection) {
-    const start = await this.look(connection.room)
-    if (!this.links || !connection.key || !start?.sealed) throw new Nope('wait')
-    let { key, room: id } = connection
-    let room: Room | null = start
-    while (room?.isOver()) {
-      await this.sealIfAbandoned(id)
-      key = this.links.keyAfter(key)
-      id = this.links.idOf(key)
-      room = await this.look(id)
-    }
-    if (!room) await this.store.save(id, 0, new Room().text())
-    const name = start.nameOf(connection.token)
-    if (name)
-      await this.change(id, room => room.welcome(connection.token, name))
-    connection.send(JSON.stringify({ go: key }))
   }
 
   // ---- going
