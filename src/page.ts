@@ -9,7 +9,7 @@
 import { readFileSync } from 'node:fs'
 import { client } from './client'
 
-const TAPE = readFileSync(new URL('../art/tape.mp3', import.meta.url)).toString('base64'), CUTS = readFileSync(new URL('../art/cuts.json', import.meta.url), 'utf8')
+const TAPE = readFileSync(new URL('../art/tape.mp3', import.meta.url)).toString('base64'), INTERACT = readFileSync(new URL('../lib/interact.min.js', import.meta.url), 'utf8').replace(/\n?\/\/# sourceMappingURL.*\n?$/, ''), CUTS = readFileSync(new URL('../art/cuts.json', import.meta.url), 'utf8')
 
 export const CSS = `
 :root{--ink:#17181c;--soft:#33363c;--navy:#25347c;--red:#b3202a;--pip:#b20f2a;--ivory:#ebe8dc;--velvet:#101114;--cloth:#e2e2df;
@@ -57,12 +57,12 @@ ul,ol{list-style:none}a{color:inherit;text-underline-offset:4px}
 h2{font-weight:600}.n{font-size:var(--f);font-weight:500;color:var(--soft)}.purse .n{color:var(--ink)}.own{display:flex;align-items:flex-end;gap:7px}
 .id{display:flex;align-items:center;gap:7px;height:22px}.who h2{font-size:16px;line-height:21px;max-width:30vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:3px}
 /* how far the hand has come: the three cards that come one by one, two open and one face down */
-.round{display:flex;align-items:center;gap:7px;font-size:15px;font-weight:500;line-height:1.25;white-space:nowrap;margin-top:3px}.round span{display:flex;gap:3px}.round i{width:.72em;height:1em;border-radius:1.5px;overflow:hidden;background:#17181c;box-shadow:0 0 0 1px #17181c}.round .yet{background:none;box-shadow:0 0 0 1px #17181c5c}.round svg{display:block;width:100%;height:100%}
+.round{display:flex;align-items:center;gap:7px;font-size:15px;font-weight:500;line-height:1.25;white-space:nowrap;margin-top:3px}
 /* who started, and the cards that made them */
-.puck{font-style:normal;display:block;flex:none;width:var(--pk,31px)}.puck svg{display:block;width:100%;height:auto;overflow:visible;filter:drop-shadow(1px 2px 1.5px #0007)}.by{display:flex;align-items:center;gap:8px}.by:empty{display:none}.pot>.puck{position:absolute;left:14px;top:50%;translate:0 -50%}.me>.puck{position:absolute;right:62px;bottom:16px}.cards li{transition:translate .35s cubic-bezier(.3,.7,.3,1)}
+.lead{flex:none;align-self:center;font-style:normal;font-size:14px;font-weight:700;line-height:1;padding:3px 6px 2px;border-radius:4px;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink);white-space:nowrap}.by{display:flex;align-items:center;gap:8px}.by:empty{display:none}.cards li{transition:translate .35s cubic-bezier(.3,.7,.3,1)}
 .did{font-size:15.5px;line-height:20px;font-weight:500;font-style:normal;color:var(--soft);white-space:nowrap}.hand>.did{align-self:center;padding-right:6px}
 /* whoever we're waiting for */
-.say>b{line-height:1.24}.rival h2,.say>b{padding:.09em .34em 0;margin-left:-.34em;border-radius:.2em;transition:background-color .25s,color .25s}.on h2,.me .say:not(.calm)>b{background:var(--navy);color:#fff;justify-self:start}
+.say .by>b{line-height:1.24}.rival h2,.say .by>b{padding:.09em .34em 0;margin-left:-.34em;border-radius:.2em;transition:background-color .25s,color .25s}.on h2,.me .say:not(.calm) .by>b{background:var(--navy);color:#fff;justify-self:start}
 
 .card{position:relative;display:block;width:100%;aspect-ratio:5/7;border-radius:calc(var(--cw)*.055);overflow:hidden;background:#fff;color:var(--ink);box-shadow:0 0 0 .5px #17181c42,0 1px 3px #0000003d}
 .card.k{color:#101114}.card.r{color:var(--pip)}
@@ -70,7 +70,7 @@ h2{font-weight:600}.n{font-size:var(--f);font-weight:500;color:var(--soft)}.purs
 .back{box-shadow:0 0 0 1px #fdfdfb,-2px 1px 4px #000000a6}
 /* once hands are compared: the cards that won move up, all the others lie in the shade, and none of them changes places */
 .cards{display:flex}.cards li{position:relative;flex:0 1 var(--cw);min-width:0}.cards li>.card{width:var(--cw)}.cards li:last-child{flex-shrink:0}
-.told .card{transition:filter .35s,box-shadow .35s}.told .spare .card{filter:brightness(.82) saturate(.8)}.told .key{translate:0 calc(var(--cw)*-.2)}.told .key .card{box-shadow:0 0 0 .5px #17181c42,0 7px 12px -3px #000a}
+.told .card{transition:filter .35s,box-shadow .35s}.told .spare .card{filter:brightness(.82) saturate(.8)}.told .key{translate:0 calc(var(--cw)*-.2)}.rival .told .key{translate:0 calc(var(--cw)*-.04)}.rival .told .spare{translate:0 calc(var(--cw)*.14)}.told .key .card{box-shadow:0 0 0 .5px #17181c42,0 7px 12px -3px #000a}
 .gone .cards,.cards.gone{filter:grayscale(.55) opacity(.42)}.gone p{visibility:hidden}
 
 /* somebody else's place: who they are and what they have, what they did this round, and their cards */
@@ -100,9 +100,9 @@ h2{font-weight:600}.n{font-size:var(--f);font-weight:500;color:var(--soft)}.purs
 /* You: whose turn it is, what you're betting, your cards and your chips. */
 .me{display:grid;grid-template:48px minmax(0,1fr) auto/minmax(0,1fr);container-type:size;padding-block:4px 9px;--cw:min(100cqh*.714 - 102px,(100cqw - 14px)/4.08);--st:calc(var(--cw)*.44);--sm:calc(var(--cw)*.38);--gap:0px}
 .me>*{--cw:min(100cqh*.714 - 102px,(100cqw - 14px)/4.08)}
-.lane{min-width:0}.me .lane{grid-area:1/1;display:flex;align-items:center;gap:10px;--w:var(--wb)}
-.say{flex:1;min-width:0;line-height:1.1;align-self:flex-start;padding-top:2px;display:grid;gap:2px}.say b{font-size:var(--say);color:var(--navy);white-space:nowrap}.calm b{color:var(--soft);font-weight:500;font-size:calc(var(--say)*.87);white-space:normal;text-wrap:balance}.say small{font-size:15px;color:var(--ink)}
-.spot{display:flex;align-items:center;gap:6px;border-radius:8px;flex:none}.spot .put{gap:8px}.spot .put:empty,.top:empty{display:none}.need0{display:flex;align-items:flex-end;--w:var(--wb);position:relative}button.need0::after{content:"";position:absolute;inset:-9px -7px}.put:has(.bet)+.top:not(:empty){margin-left:calc(var(--wb)*-.35)}.spot .top0{--wr:var(--wb)}
+.lane{min-width:0}.me .lane{grid-area:1/1;display:flex;align-items:center;gap:10px;--w:var(--wb)}.me .say b{margin-left:0}
+.done .me .say{width:auto}.done .me .say:empty{display:none}.say{flex:none;width:43%;min-width:0;line-height:1.1;align-self:flex-start;padding-top:2px;display:grid;gap:2px}.say b{font-size:var(--say);color:var(--navy);white-space:nowrap}.calm b{color:var(--soft);font-weight:500;font-size:calc(var(--say)*.87);white-space:normal;text-wrap:balance}.say small{font-size:15px;color:var(--ink)}
+.spot{display:flex;align-items:flex-end;gap:6px;flex:1;min-width:0}.spot .put{gap:8px}.spot .put:empty,.top:empty{display:none}.need0{display:flex;align-items:flex-end;--w:var(--wb);position:relative}button.need0::after{content:"";position:absolute;inset:-9px -7px}.put:has(.bet)+.top:not(:empty){margin-left:calc(var(--wb)*-.35)}.spot .top0{--wr:var(--wb)}
 /* chips that are still expected, and how much that is */
 .cost{align-self:center;font-size:var(--f);font-weight:700;margin-left:5px!important;white-space:nowrap}.word .suit{width:.85em;height:.85em;margin-left:.2em;vertical-align:-.08em}
 
@@ -151,11 +151,11 @@ h2{font-weight:600}.n{font-size:var(--f);font-weight:500;color:var(--soft)}.purs
 /* only pointed at, not taken yet */
 .maybe .c:not(.up1) .dim{opacity:.26}.maybe .tag{background:#fff;color:var(--navy);box-shadow:inset 0 0 0 2px var(--navy)}.maybe .tag .u{border-color:var(--navy)}
 /* put forward, not in the pile yet */
-.fore{display:flex;align-items:flex-end;gap:3px;--w:var(--w1)}.need0>.one{display:flex;align-items:flex-end;height:calc(var(--w)*(.69 + (var(--n0) - 1)*.084))}.fore button{position:relative;cursor:grab;touch-action:none}.fore .stack{pointer-events:none}.fore .cost{align-self:center}
-.tag small{font-size:14px;font-weight:500;margin-left:6px}html[data-drag=chip] .me .spot{min-width:calc(var(--w1)*3.4);min-height:calc(var(--w1)*1.1);justify-content:center;position:relative;padding:0 14px}
+.fore{display:flex;align-items:flex-end;gap:3px;--w:var(--w1)}.one{display:flex;align-items:flex-end;height:calc(var(--w)*(.69 + (var(--n0) - 1)*.084))}.fore button{position:relative;cursor:grab;touch-action:none}.fore .stack{pointer-events:none}.fore .cost{align-self:center}
+.tag small{font-size:14px;font-weight:500;margin-left:6px}
 /* While you carry chips: where they could go they already lie, as a silhouette, with what would happen beside them. */
 .hold{position:absolute;left:0;top:0;--w:1em}.hold>span{position:absolute;top:-.35em}.hold .stack{--w:1em}#air .hold .stack{position:static}.hold .tag{bottom:auto;top:calc(-.9em - 38px);translate:-50% 0}.hold.low .tag{top:calc(.4em + 12px)}#air .stack,.soon{pointer-events:none}
-.own,.heap,.spot{position:relative}.here .ghost{opacity:.8}.soon{align-self:flex-end}.tag i{font-style:normal;font-weight:500;margin:0 2px}.tag .stack{--w:1.25em;margin-top:-.1em}.aim{display:flex;gap:4px;--w:var(--w1)}
+.own,.heap,.spot{position:relative}.here .ghost{opacity:.8}.soon{align-self:flex-end}.tag i{font-style:normal;font-weight:500;margin:0 2px}.tag .stack{--w:1.25em;margin-top:-.1em}.lot{display:flex;align-items:flex-end;min-width:var(--w)}.lot>.one+.one{margin-left:calc(var(--w)*-.62)}.hold .tag{transition:opacity .1s}.hold.quiet .tag{opacity:0}
 html[data-drag],html[data-drag] *{cursor:grabbing!important}html[data-drag=fold] .keys [data-do=fold]{background:#fff;color:#101114}#air .held2{position:absolute;translate:-50% -50%}.say small .why{color:var(--ink);font-size:inherit;white-space:normal}
 .kept:has(>.touch){z-index:3}
 
@@ -194,6 +194,7 @@ table{width:100%;border-collapse:collapse;font-size:20px;font-variant-numeric:ta
 .credit{font-size:13px;color:var(--soft)}
 .eg{white-space:nowrap;font-weight:700}.eg>span{margin-left:.45em}.eg .r{color:var(--red)}
 
+@media (max-width:799px) and (max-aspect-ratio:1/1){.keys>[data-do=swap]:not(:has(~.push)){grid-column:2/-1}}
 @media (min-width:800px) and (min-aspect-ratio:1/1){
 .door{display:grid;grid-template-columns:minmax(0,min(56vw,88vh)) minmax(0,1fr);grid-template-rows:1fr auto auto auto 1fr;column-gap:2vw}
 .case{grid-area:1/1/6/2;align-self:start;padding:34px 40px 0}.case svg.open{width:calc(100% + 80px);margin:2vh -40px calc(min(56vw,88vh)*-.113)}
@@ -223,10 +224,10 @@ dialog{margin:auto}dialog.trade{position:fixed;inset:auto 20px 100px auto;margin
 .pot{grid-area:2/2/3/3;flex-direction:column;justify-content:center;gap:2px;text-align:center;padding:0}.n2 .pot{grid-area:1/2/3/3}.words{flex:none;display:flex;flex-direction:column;align-items:center}.round{justify-content:center;font-size:19px;margin-top:6px}.fan{--low:-188px}.heap{--w:42px;width:230px;height:84px}.status{font-size:32px}.small{font-size:19px}
 .menu{position:absolute;z-index:6;top:14px;right:16px;margin:0;min-width:48px}.menu svg{width:32px;height:32px}
 .me{container-type:normal;grid-area:3/1/4/4;grid-template:auto auto/minmax(var(--side),1fr) auto minmax(var(--side),1fr);column-gap:36px;padding:0 24px 16px}.me,.me>*{--cw:min(15.4vh,var(--free)/4.46,150px);--sm:calc(var(--cw)*.36);--st:min(var(--cw) + 7px,(var(--free) - 30px - var(--cw)*2.72)/3);--gap:0px}.sec,.sec li{--deep:.36;--bend:-38deg}
-.me .lane{grid-area:1/1/2/4;flex-direction:column;gap:7px;height:clamp(96px,13vh,124px);justify-content:flex-end;padding-bottom:22px}.say{flex:none;display:flex;align-self:center;padding:0;justify-content:center;align-items:baseline;gap:0 14px;min-height:1.2em;font-size:var(--say)}.say small{font-size:calc(var(--say)*.66)}.spot{min-height:calc(var(--wb)*.95);gap:10px}
+.me .lane{grid-area:1/2;height:clamp(96px,13vh,124px);width:0;min-width:100%;align-items:flex-end;padding-bottom:16px;gap:0}.say{width:auto;min-width:215px;align-self:flex-end;padding:0;justify-items:start;gap:5px;grid-template-rows:auto calc(var(--say)*.66*1.1);font-size:var(--say)}.choosing .me .lane{justify-content:center}:is(.choosing,.done) .me .say{min-width:0}.choosing .spot{display:none}.rival:has(.told) .lane{translate:0 8px}.say small{font-size:calc(var(--say)*.66)}.spot{min-height:calc(var(--wb)*.95);gap:10px}
 .me .hand{grid-area:2/2;gap:30px;width:calc(var(--cw)*2.72 + 3*var(--st) + 30px);min-height:calc(var(--cw)*1.4)}.me .all{--st:min(var(--cw)*.82,(100% - var(--cw))/6);width:100%;justify-content:center}.me .hand:has(.all){justify-content:center}
 .purse{grid-area:2/3;height:auto;gap:12px}.purse .n{font-size:30px}.purse .stock{gap:9px}.top .no{height:44px;font-size:20px;padding:0 20px}
-.me>.deck{position:static;grid-area:2/1;justify-self:end;align-self:end;width:calc(var(--cw)*.74)}.puck{--pk:44px}.me>.puck{position:static;grid-area:2/1;justify-self:end;align-self:start}.pot>.puck{left:calc(50% - 150px);top:30px}.me .old{width:420px}
+.me>.deck{position:static;grid-area:2/1;justify-self:end;align-self:end;width:calc(var(--cw)*.74)}.me .old{width:420px}
 .bar{grid-column:1/4;padding:6px 24px 20px}.keys{height:62px;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:14px}.keys>*{grid-column:2}.keys>[data-do=fold]{grid-column:1;justify-self:end}.keys>[data-do=push]{grid-column:3;justify-self:start}.keys>.no:only-child{justify-self:center}.go,.no{flex:none;font-size:25px}.go{min-width:300px;padding:3px 34px}.no{min-width:160px;padding:3px 24px}}
 @media (min-width:900px) and (min-height:560px) and (max-height:760px) and (min-aspect-ratio:1/1){.rival{grid-template-rows:auto auto 44px;row-gap:5px;--cw:min((100cqh - 150px)*.71,25cqw)}.rival .lane{height:42px}.id{height:26px}.who h2{line-height:25px}:is(.n1 .rival,.n3 .rival:nth-child(2)){grid-template-rows:auto 40px;row-gap:4px;padding-top:7px;--cw:min((100cqh - 52px)*.71,8.4vw,126px)}:is(.n1 .rival,.n3 .rival:nth-child(2)) .lane{height:40px}
 .heap{--w:32px;height:60px}.status{font-size:26px}.me .lane{height:88px;padding-bottom:9px;gap:3px}.me{padding-bottom:10px}.keys{height:52px}.bar{padding-block:5px 14px}}
@@ -279,7 +280,7 @@ export const ART = `<svg width="0" height="0" style="position:absolute" aria-hid
 <radialGradient id="shade"><stop stop-opacity=".5"/><stop offset=".7" stop-opacity=".36"/><stop offset="1" stop-opacity="0"/></radialGradient>
 <linearGradient id="chrome" x2="0" y2="1"><stop stop-color="#fdfefe"/><stop offset=".2" stop-color="#c6cbd0"/><stop offset=".42" stop-color="#f1f3f4"/><stop offset=".58" stop-color="#a3aab0"/><stop offset=".8" stop-color="#dde0e3"/><stop offset="1" stop-color="#868d94"/></linearGradient>
 <radialGradient id="rivet" cx=".38" cy=".32" r=".75"><stop stop-color="#fff"/><stop offset=".45" stop-color="#b4bac0"/><stop offset="1" stop-color="#5f656c"/></radialGradient>
-<linearGradient id="brass" x1=".2" x2=".8" y2="1"><stop stop-color="#e3cd96"/><stop offset=".55" stop-color="#cdb274"/><stop offset="1" stop-color="#b89a58"/></linearGradient><linearGradient id="brim"><stop stop-color="#7d6330"/><stop offset=".3" stop-color="#c2a566"/><stop offset=".6" stop-color="#a5884a"/><stop offset="1" stop-color="#6b5327"/></linearGradient><linearGradient id="alu" x2="0" y2="1"><stop stop-color="#f7f8f9"/><stop offset=".14" stop-color="#bfc3c7"/><stop offset=".22" stop-color="#eceef0"/><stop offset=".3" stop-color="#b9bdc2"/><stop offset=".36" stop-color="#d9dcdf"/><stop offset=".74" stop-color="#cdd1d4"/><stop offset=".8" stop-color="#a5aab0"/><stop offset=".88" stop-color="#eef0f1"/><stop offset="1" stop-color="#8b9096"/></linearGradient>
+<linearGradient id="alu" x2="0" y2="1"><stop stop-color="#f7f8f9"/><stop offset=".14" stop-color="#bfc3c7"/><stop offset=".22" stop-color="#eceef0"/><stop offset=".3" stop-color="#b9bdc2"/><stop offset=".36" stop-color="#d9dcdf"/><stop offset=".74" stop-color="#cdd1d4"/><stop offset=".8" stop-color="#a5aab0"/><stop offset=".88" stop-color="#eef0f1"/><stop offset="1" stop-color="#8b9096"/></linearGradient>
 <pattern id="engrave" width="3.8" height="5.32" patternUnits="userSpaceOnUse" x="50" y="50"><path d="M0 0 3.8 5.32M3.8 0 0 5.32" stroke="#fff" stroke-width=".6"/></pattern>
 <pattern id="weave" width="6.25" height="8.75" x="1.4" y="2.6" patternUnits="userSpaceOnUse"><path fill="#13316f" d="M0 0h6.25v8.75H0z"/><path fill="#fff" d="${rope()}"/></pattern><clipPath id="down"><path d="M70 0Q35 55 0 101V140H100V0z"/></clipPath><filter id="haze" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="1.7"/></filter><symbol id="ace" viewBox="0 0 100 140"><clipPath id="acep"><path d="M50 39C58.5 51 74 63 74 79C74 87 68.5 91 63 91C58.5 91 55 88.5 53 85C53 91 55.5 96.5 59.5 101H40.5C44.5 96.5 47 91 47 85C45 88.5 41.5 91 37 91C31.5 91 26 87 26 79C26 63 41.5 51 50 39z"/></clipPath><g stroke="currentColor" stroke-miterlimit="9"><path stroke-width="6.4" d="M50 39C58.5 51 74 63 74 79C74 87 68.5 91 63 91C58.5 91 55 88.5 53 85C53 91 55.5 96.5 59.5 101H40.5C44.5 96.5 47 91 47 85C45 88.5 41.5 91 37 91C31.5 91 26 87 26 79C26 63 41.5 51 50 39z"/><path stroke="#fff" stroke-width="3.4" d="M50 39C58.5 51 74 63 74 79C74 87 68.5 91 63 91C58.5 91 55 88.5 53 85C53 91 55.5 96.5 59.5 101H40.5C44.5 96.5 47 91 47 85C45 88.5 41.5 91 37 91C31.5 91 26 87 26 79C26 63 41.5 51 50 39z"/><path stroke-width="1" d="M50 39C58.5 51 74 63 74 79C74 87 68.5 91 63 91C58.5 91 55 88.5 53 85C53 91 55.5 96.5 59.5 101H40.5C44.5 96.5 47 91 47 85C45 88.5 41.5 91 37 91C31.5 91 26 87 26 79C26 63 41.5 51 50 39z"/><g clip-path="url(#acep)"><path fill="url(#engrave)" stroke="#fff" stroke-width="12.6" d="M50 39C58.5 51 74 63 74 79C74 87 68.5 91 63 91C58.5 91 55 88.5 53 85C53 91 55.5 96.5 59.5 101H40.5C44.5 96.5 47 91 47 85C45 88.5 41.5 91 37 91C31.5 91 26 87 26 79C26 63 41.5 51 50 39z"/><path fill="none" stroke-width="11.2" d="M50 39C58.5 51 74 63 74 79C74 87 68.5 91 63 91C58.5 91 55 88.5 53 85C53 91 55.5 96.5 59.5 101H40.5C44.5 96.5 47 91 47 85C45 88.5 41.5 91 37 91C31.5 91 26 87 26 79C26 63 41.5 51 50 39z"/></g></g></symbol>
 <symbol id="back" viewBox="0 0 100 140"><path fill="url(#weave)" d="M0 0h100v140H0z"/></symbol>
@@ -289,4 +290,4 @@ export const PAGE = `<!doctype html><html lang="ko"><head><meta charset="utf-8">
 <title>포커 한판</title><meta name="description" content="Poker night"><meta name="theme-color" content="#e4e3df"><meta property="og:image" content="https://OGHOST/art/DOOR.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:title" content="포커 한판 (Poker night)"><meta property="og:description" content="여기를 눌러 들어오세요. Tap to take your seat.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-50 -50 100 100'%3E%3Ccircle r='49' fill='%23b3202a'/%3E%3Ccircle r='39' fill='none' stroke='%23eeece2' stroke-width='19' stroke-dasharray='17 23.84'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@400;500;700&display=swap"><link rel="preload" as="image" href="/art/ART.webp"><style>${CSS}</style></head>
-<body>${ART}<div id="air" aria-hidden="true"></div><div id="app"></div><div id="edge" aria-hidden="true"></div><dialog id="box"></dialog><script type="text/plain" id="tape" data-cuts='${CUTS}'>${TAPE}</script><script>(${client})()</script></body></html>`
+<body>${ART}<div id="air" aria-hidden="true"></div><div id="app"></div><div id="edge" aria-hidden="true"></div><dialog id="box"></dialog><script type="text/plain" id="tape" data-cuts='${CUTS}'>${TAPE}</script><script>${INTERACT}</script><script>(${client})()</script></body></html>`
