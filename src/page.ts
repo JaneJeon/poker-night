@@ -233,16 +233,16 @@ html[data-drag],html[data-drag] *{cursor:grabbing!important}html[data-drag=deck]
   z-index:-1;
   border-radius:inherit;
   background:var(--face);
-  box-shadow:var(--outline,none);
 }
 .go{
   --face:linear-gradient(90deg,var(--navy) 7px,var(--ivory) 0 calc(100% - 7px),var(--navy) 0);
-  --edge:linear-gradient(90deg,#16204d 7px,#aaa693 0 calc(100% - 7px),#16204d 0);
+  --edge:linear-gradient(90deg,#16204d 7px,#b3ad96 0 calc(100% - 7px),#16204d 0);
   flex-grow:2;
   color:var(--ink);
 }
 .no{--face:#34363e;--edge:#1d1e23;color:#fff}
-.no.push{--face:#fff;--edge:#16204d;--outline:inset 0 0 0 2px var(--navy);color:var(--navy)}
+.no.push{--face:#fff;--edge:#16204d;color:var(--navy)}
+.no.push::before{border:2px solid var(--navy);background-clip:padding-box}
 /* pressed: the face lies on the cloth and there's no edge left to see */
 :is(.go,.no):is(:active,.pressed,:disabled){transform:translateY(3px);background:none;box-shadow:none}
 :is(.go,.no):disabled{filter:brightness(.72)}
