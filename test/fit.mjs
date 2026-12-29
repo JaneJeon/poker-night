@@ -15,7 +15,10 @@ const elsewhere = async route => {
 }
 const b = await webkit.launch(), jobs = sizes.split(',').flatMap(s => ['en', 'ko'].flatMap(lang => [0, 1].map(half => ({ s, lang, half }))))
 const measure = () => {
-  const W = innerWidth, H = innerHeight, out = [], q = s => [...document.querySelectorAll(s)], vis = e => { const r = e.getBoundingClientRect(); return r.width > 1 && r.height > 1 && +getComputedStyle(e).opacity > .05 && !e.closest('.next0,#air,.edge,.back') }
+  const W = innerWidth, H = innerHeight, out = []
+  // What lies under the open menu isn't there to be read.
+  const sheet = document.querySelector('dialog[open]')
+  const q = s => [...(sheet ?? document).querySelectorAll(s)], vis = e => { const r = e.getBoundingClientRect(); return r.width > 1 && r.height > 1 && +getComputedStyle(e).opacity > .05 && !e.closest('.next0,#air,.edge,.back') }
   const name = e => (e.innerText || e.getAttribute?.('aria-label') || '').replace(/\s+/g, ' ').trim().slice(0, 26) || e.className?.baseVal || e.className || e.tagName
   const range = e => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect() }
   const things = [...q('.cards li>.card:not(.back,.edge),.cards li>.back').filter(e => !(e.matches('.back') && e.nextElementSibling)).map(e => ['card', e, e.getBoundingClientRect()]), ...q('.stock .stack,.bets .stack,.heap .stack').filter(vis).map(e => ['chips', e, e.getBoundingClientRect()])]
