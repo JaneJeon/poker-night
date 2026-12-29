@@ -11,7 +11,7 @@
     "dev": "bun build.ts && TABLE_KEY=dev PORT=3000 bun dist/index.tsx"
   },
   "devDependencies": {
-    "playwright": "^1.63.0",
+    "playwright": "1.63.0",
     "typescript": "^5.9.0"
   }
 }
