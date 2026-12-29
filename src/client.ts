@@ -402,7 +402,7 @@ export function client() {
   const wonBy = (id: string): Mix => { const o = S.hand?.over, p = S.players.find((p: Any) => p.id === id); return o && !o.still && p ? least(o.got?.[id] ?? NONE, p.has) : NONE }
   function won(id: string) {
     const n = S.hand?.over?.gain[id], c = wonBy(id)
-    return n ? `<span class="won ${n > 600 ? 'big' : ''}" data-k="won"><b class="word top1" data-k="b2">${T.won(String(n))}</b><span class="heap" data-k="wh" data-won="${id}">${worth(c) ? heap(c, NONE, 0.5) : ''}</span></span>` : ''
+    return n ? `<span class="won ${n > 600 ? 'big' : ''}" data-k="won"><b class="word top1 ${letters(T.won(String(n))) > 9 ? 'long' : ''}" data-k="b2">${T.won(String(n))}</b><span class="heap" data-k="wh" data-won="${id}">${worth(c) ? heap(c, NONE, 0.5) : ''}</span></span>` : ''
   }
   const spots = (c: Mix, n: number) => missing(c) + (n > 1 ? `<b class="cost">${n}</b>` : '')
   function said(s: Any, h: Any, chips: number) {
@@ -629,12 +629,12 @@ export function client() {
   // The title screen. What you most likely want comes first: the room you were in last.
   function title() {
     // As many of the older rooms as there's room for, so that nothing lies below the edge.
-    const high = innerHeight - (innerWidth >= 800 && innerWidth > innerHeight ? 100 : 196 + innerWidth * 0.37) - (ui.err ? 34 : 0)
+    const high = innerHeight - (innerWidth >= 800 && innerWidth > innerHeight ? 100 : 196 + innerWidth * 0.37) - (ui.err ? 62 : 0)
     const known = rooms(), most = Math.max(1, Math.min(4, Math.floor(high / 62) - 2)), name = (r: Any) => (r.who.length ? T.backTo(r.who.map(esc)) : T.backAlone)
     const back = known.filter(r => !r.over).slice(0, most).map(r => ['room', name(r), r.key]), all = [...back, ['fresh', T.fresh, ''], ['solo', T.solo, '']]
     // One that's over isn't a place to go back to. You can still look at how it ended.
     const past = known.filter(r => r.over && r.who.length).slice(0, Math.max(0, Math.min(2, most - back.length)))
-    return `<main class="cloth door" style="--k:${all.length + past.length * 0.8 + (ui.err ? 0.5 : 0)}"><section class="case"><h1>${T.title}</h1><p class="langs">${tongues()}</p>${box0()}</section>
+    return `<main class="cloth door" style="--k:${all.length + past.length * 0.8 + (ui.err ? 1 : 0)}"><section class="case"><h1>${T.title}</h1><p class="langs">${tongues()}</p>${box0()}</section>
       <section class="patch form"><p class="err" role="alert">${T[({ gone: 'noRoom', many: 'many', full: 'noMore', net: 'noNet' } as Any)[ui.err]] ?? ''}</p><div class="ways">${all.map(([act, label, arg], i) => btn(act, label, i ? 'no' : 'go', arg)).join('')}${past.map(r => btn('room', `${r.who.map(esc).join(', ')} · ${T.over}`, 'send', r.key)).join('')}</div></section></main>`
   }
   // A room that's over. How it ended, as plain text on the cloth, and one thing to press.

@@ -43,7 +43,6 @@ jobs:
       - run: npm install --global bun@1.4.5
       - run: bun install && bun build.ts
       - name: Nothing is cut off and nothing lies on top of something else, in any moment
-        env: { KNOWN: 45 } # how many are still being repaired; lower it with every repair, until it can go
         run: bun test/moments.ts > moments.json && node test/fit.mjs dist/page.html moments.json ${{ matrix.size }}
   hands:
     if: ${{ !github.event.pull_request.draft }}

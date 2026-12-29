@@ -165,7 +165,9 @@ h2{font-weight:600}.n{font-size:var(--num);font-weight:600;color:var(--soft)}.pu
 .rival .put{flex:1;min-width:0}
 .rival .hand{grid-area:1/3/3/4;align-self:center;justify-self:end}
 /* a very big heap is no wider than its place either */
-.won.big .heap{--w:calc(var(--wr)*.6)}
+.rival .won .heap{--w:calc(var(--wr)*.75)}
+.rival .won.big .heap{--w:calc(var(--wr)*.55)}
+.rival .won .long{font-size:calc(var(--f)*.8)}
 /* seven open cards are wider than any hand in play, and nobody bets any more then: they take a little of the bet's place */
 .rival:has(.told) :is(.line,.lane){padding-right:calc(var(--cw)*.06)}
 }
@@ -543,7 +545,7 @@ dialog[open]{display:flex}
 @media (min-width:900px) and (min-height:560px) and (min-aspect-ratio:1/1){
 .cloth{--num:var(--f);--lh:clamp(96px,13vh,124px);--rw:clamp(30px,2.6vw,42px);--w1:clamp(46px,3.9vw,62px);--wr:clamp(34px,2.9vw,46px);--wb:clamp(44px,3.7vw,58px);--f:clamp(19px,1.5vw,24px);--say:clamp(26px,2.2vw,36px);--side:calc(4*var(--w1) + 96px);--free:calc(100vw - 2*var(--side) - 132px)}
 .cloth:not(.door){grid-template:minmax(0,1.06fr) minmax(0,.94fr) auto auto/minmax(0,1fr) minmax(0,1.2fr) minmax(0,1fr)}
-.rival .id{display:flex;position:relative;width:max-content;margin-inline:auto}.nm{display:contents}.who{grid-area:1/1}.rival .by{position:absolute;left:calc(100% + 10px)}.rivals{display:contents}.patch{padding:12px 24px}.id{height:32px;gap:10px}.who h2{font-size:calc(var(--f)*1.02);line-height:31px;max-width:12em}.did{font-size:var(--f)}.word,.cnt.sum1{line-height:1.2}
+.rival .id{display:flex;position:relative;width:max-content;margin-inline:auto}.nm{display:contents}.who{grid-area:1/1}.rival .by{position:absolute;left:calc(100% + 10px);white-space:nowrap}:is(.n2 .rival:nth-child(2),.n3 .rival:nth-child(3)) .by:has(.send){left:auto;right:calc(100% + 10px)}.seat>.rival{height:100px}.rivals{display:contents}.patch{padding:12px 24px}.id{height:32px;gap:10px}.who h2{font-size:calc(var(--f)*1.02);line-height:31px;max-width:12em}.did{font-size:var(--f)}.word,.cnt.sum1{line-height:1.2}
 .rival{grid-area:1/1/3/2;grid-template:auto auto 62px/auto;row-gap:10px;align-content:end;justify-content:center;justify-items:center;padding-bottom:4px;--cw:min((100cqh - 196px)*.71,25cqw,7.6vw,126px);--bk:calc(var(--cw)*.13);--gap:0px}.id{justify-content:center}.who .deck{position:absolute;right:calc(100% + 18px);bottom:0;width:calc(var(--cw)*.62)}:is(.n2,.n3) .rival:nth-child(1) .deck{right:auto;left:calc(100% + 18px)}
 .n2 .rival:nth-child(2),.n3 .rival:nth-child(3){grid-area:1/3/3/4}.own{gap:9px;width:calc(var(--rw)*5.7);margin-top:4px}.own>*{flex:none}.rival .n{font-weight:500}
 .rival .hand{grid-area:2/1;min-height:calc(var(--cw)*1.4)}.rival .hand .cards{--st:min(var(--cw)*.55,(100cqw - var(--cw)*1.45)/3)}.rival .hand .open{--st:min(var(--cw)*.55,(100cqw - var(--cw))/6)}
