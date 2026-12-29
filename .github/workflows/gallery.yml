@@ -6,7 +6,7 @@ on:
   push:
     branches: [react]
   pull_request:
-    branches: [react]
+    branches: [react, gallery]
 
 concurrency:
   group: gallery-${{ github.ref }}
