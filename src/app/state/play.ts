@@ -121,7 +121,7 @@ export function createTable(): PlayedTable {
         : {}),
       ...soundState,
       table: step.table,
-      quiet: step.quiet || later.length > 0,
+      quiet: step.quiet || later.length > 0 || waiting[0]?.act === 'deck',
       snap,
       ...(now.act === 'home' && now.moved.some(m => m.from === 'fingers')
         ? { hand: null, target: null, pointed: null }
@@ -214,7 +214,7 @@ export function createTable(): PlayedTable {
         return
       }
       const back = settle(things, table, 'refused')
-      contacts.send(back.things, trips(back.moved, 'refused'), { said: false })
+      contacts.send(back.things, trips(back, 'refused'), { said: false })
     },
     move
   }

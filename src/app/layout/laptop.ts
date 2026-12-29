@@ -156,6 +156,8 @@ const STEP = 20
 function side(x: number, betX: number, top: number, s: number): Seat {
   const floor = top + 76 * s
   const words = floor + 1 * s
+  // The right seat's deck sits above its count, within the right edge of the cloth.
+  const right = betX < x
   const cards = (steps: number): CardGround => {
     return {
       is: 'cards',
@@ -179,8 +181,8 @@ function side(x: number, betX: number, top: number, s: number): Seat {
     deck: {
       is: 'cards',
       size: CARD * s,
-      x: x + 166 * s,
-      y: floor - 64 * s,
+      x: x + (right ? 136 : 166) * s,
+      y: floor - (right ? 96 : 64) * s,
       step: 0
     },
     hand: cards(3),

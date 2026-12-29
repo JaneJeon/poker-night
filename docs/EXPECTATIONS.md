@@ -298,8 +298,8 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 | `end.split-is-several-heaps` | When more than one person takes part of the pile, each gets their own heap with their own "Won". | both | D |
 | `end.folded-stays` | Folded cards and the word by them stay until the next deal. | both | |
 | `end.everyone-folded` | When everyone else has folded, no cards are shown and the pile goes to the one left. | both | |
-| `end.deck-goes-to-winner` | The deck moves to the winner, seen moving, after the pile. | both | |
-| `end.one-press-next` | One press of "Next hand" by the winner clears the cards, stacks the winnings, takes the antes and deals. | both | |
+| `end.deck-goes-to-winner` | The deck moves to the winner, seen moving, after the pile. If the winner is away or out of chips, it goes clockwise to the next person who can deal. | both | |
+| `end.one-press-next` | One press of "Next hand" by the person holding the deck clears the cards, stacks the winnings, takes the antes and deals. | both | |
 | `end.something-to-do` | At the end everyone can tell whether they have to do something, and the one who has to has a button. | both | |
 
 ## Out of chips

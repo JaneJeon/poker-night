@@ -107,7 +107,7 @@ Never: turned twice for one act. Reordered. Lifted during play for any reason bu
 
 The near edges of your hidden cards lift together. A tap leaves them up until another tap or the next turn or deal. If you pull the edges up with your finger, they lie flat when you let go. The others can see the bend, and only the owner can see what is printed.
 
-The deck lies with the dealer for the whole hand, then goes to the winner. It is one size and always wholly on the cloth.
+The deck lies with the dealer for the whole hand, then goes to the winner. When the winner is away or out of chips, it goes clockwise to the next person who can deal. It is one size and always wholly on the cloth.
 
 On an upright phone, the full card rows of the other people, your deck spot and the outer betting buttons share one right margin. The deck spot is the right edge of your card and deck group. Empty card and colour spots keep their places.
 

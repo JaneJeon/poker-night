@@ -52,7 +52,7 @@ export function contactsFor(
     forStep(step: Step, settled: Settled, instant: boolean) {
       const muted = instant || mutedSteps.has(step)
       const going = trips(
-        settled.moved,
+        settled,
         instant ? 'look' : settled.act,
         step.explicitExchange
       )
