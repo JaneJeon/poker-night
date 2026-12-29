@@ -14,17 +14,17 @@ It tries to be the kitchen table and nothing else: chips, cards and a deck that 
 
 ## How it is put together
 
-| Part                                           | What it is                                                                                     |
-| ---------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `src/engine.ts`                                | The rules. No screen, no network, no clock.                                                    |
-| `src/room.ts`                                  | One room: who sits where, who is there, what each may see and do.                              |
-| `src/store.ts`, `src/redis.ts`                 | Where rooms are kept: in memory or in Redis.                                                   |
-| `src/hub.ts`                                   | Joins the people who are connected to the rooms in the store.                                  |
-| `src/server.ts`                                | The server: the page, new rooms, connections. It keeps nothing itself.                         |
-| `src/solo.ts`, `src/bot.ts`                    | Single player and its bots, all in the page.                                                   |
-| `src/client.ts`                                | Everything in the browser: words, drawing, movement, sound.                                    |
-| `index.html`, `src/style.css`, `src/sprite.ts` | The page itself: layout for each screen size, the chip face, the card back.                    |
-| `art/`                                         | Court cards, the picture shown when the link is shared, and the recordings of chips and cards. |
+| Part | What it is |
+|---|---|
+| `src/engine.ts` | The rules. No screen, no network, no clock. |
+| `src/room.ts` | One room: who sits where, who is there, what each may see and do. |
+| `src/store.ts`, `src/redis.ts` | Where rooms are kept: in memory or in Redis. |
+| `src/hub.ts` | Joins the people who are connected to the rooms in the store. |
+| `src/server.ts` | The server: the page, new rooms, connections. It keeps nothing itself. |
+| `src/solo.ts`, `src/bot.ts` | Single player and its bots, all in the page. |
+| `src/client.ts` | Everything in the browser: words, drawing, movement, sound. |
+| `index.html`, `src/style.css`, `src/sprite.ts` | The page itself: layout for each screen size, the chip face, the card back. |
+| `art/` | Court cards, the picture shown when the link is shared, and the recordings of chips and cards. |
 
 ## Running it
 
@@ -42,24 +42,24 @@ Node's version is in `.nvmrc`. A commit is formatted, linted and searched for se
 
 Everything the server needs to be told is in the environment:
 
-| Variable    |                                                                                                                                                                 |
-| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Variable | |
+|---|---|
 | `TABLE_KEY` | The secret part of the family's own link, `/t/…`. That room never expires. `npm run dev` uses `dev`. Never write the real one down anywhere in this repository. |
-| `REDIS_URL` | Where rooms are kept. Without it they are gone when the server stops, so `/health` says no.                                                                     |
-| `PORT`      | 3000 if it isn't set.                                                                                                                                           |
+| `REDIS_URL` | Where rooms are kept. Without it they are gone when the server stops, so `/health` says no. |
+| `PORT` | 3000 if it isn't set. |
 
 ## Testing it
 
 Cheapest first.
 
-| Run                            | What it checks                                                                                                                                                                                                                                                                                                                             |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `npm test`                     | The rules. The words and buttons of every moment of a hand (`test/words/`). Rooms, with several servers on one real Redis: two people acting at once, a server that is killed in the middle of a hand, limits, leaving and coming back. It starts a `redis-server` if there is one, or uses `TEST_REDIS_URL` and deletes every room in it. |
-| `npm run dev`, then `/part`    | One part of the table (the chips, on your turn) to try by hand. The quickest way to judge how something feels. It isn't in a build.                                                                                                                                                                                                        |
-| `npx playwright test moments`  | Makes a still of every moment, as a phone and as a laptop, in both languages, and measures it on many screens: nothing cut off, nothing on top of something else. Look at the stills before anything else when judging a change.                                                                                                           |
-| `npx playwright test drag`     | Drags chips every which way, in Firefox and WebKit. After each drag: nothing hangs in the air, nothing appeared or went, no outline is left behind.                                                                                                                                                                                        |
-| `npx playwright test play`     | Plays whole hands of single player with mouse and space bar and says what went wrong.                                                                                                                                                                                                                                                      |
-| `npx playwright test together` | Two people in two browsers: a room, its link, a hand while the server is replaced, leaving in the middle of one, coming back, another browser, a chat app's browser.                                                                                                                                                                       |
+| Run | What it checks |
+|---|---|
+| `npm test` | The rules. The words and buttons of every moment of a hand (`test/words/`). Rooms, with several servers on one real Redis: two people acting at once, a server that is killed in the middle of a hand, limits, leaving and coming back. It starts a `redis-server` if there is one, or uses `TEST_REDIS_URL` and deletes every room in it. |
+| `npm run dev`, then `/part` | One part of the table (the chips, on your turn) to try by hand. The quickest way to judge how something feels. It isn't in a build. |
+| `npx playwright test moments` | Makes a still of every moment, as a phone and as a laptop, in both languages, and measures it on many screens: nothing cut off, nothing on top of something else. Look at the stills before anything else when judging a change. |
+| `npx playwright test drag` | Drags chips every which way, in Firefox and WebKit. After each drag: nothing hangs in the air, nothing appeared or went, no outline is left behind. |
+| `npx playwright test play` | Plays whole hands of single player with mouse and space bar and says what went wrong. |
+| `npx playwright test together` | Two people in two browsers: a room, its link, a hand while the server is replaced, leaving in the middle of one, coming back, another browser, a chat app's browser. |
 
 `npx playwright` tests what `npm run build` made last. `npx playwright show-report` shows the stills and what went wrong.
 
