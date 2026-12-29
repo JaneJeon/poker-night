@@ -664,12 +664,12 @@ export function client() {
       return `<li data-k="${esc(l.name)}" class="${gone ? 'gone1' : ''}"><span>${esc(nm(l))}${note ? `<small>${esc(note)}</small>` : ''}${wrong}</span>${even ? '' : `<b>${signed(l.net)}</b>`}</li>`
     }
     const hands = `<ol data-k="list">${T.list.map((n: string, i: number) => `<li><span>${n}</span><span class="eg">${mini(eg[i])}</span></li>`).join('')}<li class="low">${T.low}</li><li class="low">${T.suits}<span class="eg">${[3, 2, 1, 0].map(suit).join(' &gt; ')}</span></li><li class="credit" lang="en"><p>Card faces: <a href="https://code.google.com/archive/p/vectorized-playing-cards/" target="_blank" rel="noreferrer">Vectorized Playing Cards 1.3</a>, copyright 2011 Chris Aguilar, used under the <a href="https://www.gnu.org/licenses/lgpl-3.0.html" target="_blank" rel="noreferrer">LGPL 3</a>.</p></li></ol>`
-    return `<div class="sheet">
-      ${even ? '' : `<p class="count">${T.soFar}</p>`}<ul class="people">${paper.map(row).join('')}</ul>${btn('sheet', T.close, 'send')}
+    return `<div class="sheet"><div class="body">
+      ${even ? '' : `<p class="count">${T.soFar}</p>`}<ul class="people">${paper.map(row).join('')}</ul>
       ${S.loans.map((l: Any) => `<p class="loan">${esc(T.loan(l.from, l.to, l.n))}</p>`).join('')}
       <div class="acts">${solo ? btn('reset', T.reset) : seated ? btn('invite', ui.copied ? T.copied : T.invite) : ''}
         <button data-k="hands" data-do="hands" aria-expanded="${!!ui.hands}">${T.ranks}</button>${ui.hands ? hands : ''}
-        ${solo || seated ? `<p class="langs">${tongues()}</p>` : ''}</div>
+        ${solo || seated ? `<p class="langs">${tongues()}</p>` : ''}</div></div>${btn('sheet', T.close, 'send')}
       <div class="out1">${ui.go ? `<p>${T.chipsStay}</p>` + btn('leave', T.foldLeave, '', '1') + btn('stay', T.stay) : btn('leave', T.leave)}</div></div>`
   }
 
@@ -1184,7 +1184,7 @@ export function client() {
   const mine = () => S.players.find((p: Any) => p.id === S.me).has as Mix, black = () => S.hand?.street !== 1
   // The chips still missing for the call: the outlines in front of you.
   const lacks = (n = Math.max(0, (S.options?.call ?? 0) - ui.x), left = plus(mine(), ui.bag, -1)) => { return exact(left, n, black()) ?? exact([99, 99, 99], n, black())! }
-  const open = (page: string) => { ui.hands = ui.go = false; ui.page = page; box.innerHTML = sheet(); box.className = 'book'; box.style.maxHeight = `${root.querySelector('.me')!.getBoundingClientRect().top - 12}px`; if (!box.open) box.show(); box.scrollTop = 0; doc.activeElement?.closest('#box') && (doc.activeElement as HTMLElement).blur() }
+  const open = (page: string) => { ui.hands = ui.go = false; ui.page = page; box.innerHTML = sheet(); box.className = 'book'; box.style.maxHeight = `${root.querySelector('.me')!.getBoundingClientRect().top - 8}px`; if (!box.open) box.show(); doc.activeElement?.closest('#box') && (doc.activeElement as HTMLElement).blur() }
   // A peek. Your hidden cards stay where they are, face down, and their near edges come up together. Do it again
   // and they drop. The others see that you're looking, as they would.
   const faces = () => (S.hand?.seats.find((s: Any) => s.id === S.me)?.down ?? []) as number[], looking = (on: boolean) => shout({ t: 'look', i: on ? faces().map((_, i) => i) : [] })
@@ -1247,7 +1247,7 @@ export function client() {
     },
     notme() { box.close(); tell({ t: 'notme' }) },
     leave(sure: string) {
-      if (S?.needed && !solo && !sure) { ui.go = true; draw(); box.querySelector('[data-do=stay]')?.scrollIntoView({ block: 'nearest' }); return }
+      if (S?.needed && !solo && !sure) { ui.go = true; return draw() }
       // The table hears it first. If it can't, it finds out by itself that you've gone.
       const w = ws; ws = null
       if (w?.readyState !== 1) return goHome()

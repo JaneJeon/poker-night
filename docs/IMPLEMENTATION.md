@@ -20,7 +20,7 @@ Why this way: there is one source of truth, a late or lost message cannot leave 
 - **After a save the room's name and version are published.** Every server that has somebody in that room loads it and sends each person their view.
 - **Published news may get lost, so nothing depends on it.** Every phone says hello every four seconds. The answer to that compares the version and who is there with what this phone was told last, and sends the table if either is different.
 - **Who is there** is in Redis too: when each connection was last heard. Silent for ten seconds means gone. Nothing is counted down anywhere. "Gone long enough to be passed over" and "nobody has been here for six hours" are worked out from times in the state, when somebody asks.
-- **Every act has a name of its own** (`i`), and the room remembers the last one of each browser (`got`). If the line breaks before the answer, the browser says it again on the next line, and it still counts once.
+- **Every act has a name of its own** (`i`), and the room remembers the last one of each browser (`lastRequestOf`). If the line breaks before the answer, the browser says it again on the next line, and it still counts once.
 - **A sealed room refuses every act** in one place, `take` in `src/room.ts`. The only thing that is still written into it is the key of the next room (`next`), once, by the first "Play again". Old links find the room where people play now by following `next`.
 - **When a server stops** it closes its lines with 1012 and doesn't mark anybody as gone. Browsers come straight back. Only a gap of more than two seconds is mentioned to anyone.
 - **Single player** is this same code in the page (`src/solo.ts`), with the browser's own storage in the place of Redis.

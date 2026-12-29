@@ -116,6 +116,8 @@ firstRound(['me', 'mom', 'dad', 'sis'])
 until('me')
 keep('The room is open while it’s your turn', 'Look, and still be able to call.')
 press('.menu')
+keep('Leaving while you hold cards', 'Fold and leave, or stay.', { needed: true })
+out.at(-1)!.doing = [['tap', '.menu'], ['tap', '#box [data-do=leave]']]
 
 fresh(['me', 'mom', 'dad', 'sis'])
 keep('Dad is away from a full table, and somebody touches his name', 'Free his place.', { dealer: 'me', players: without('dad') })
