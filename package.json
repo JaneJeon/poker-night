@@ -7,10 +7,11 @@
     "build": "bun build.ts",
     "drag": "bun test/part.ts /tmp/part.html && for b in firefox webkit; do B=$b URL=file:///tmp/part.html N=20 node test/drag.mjs; done",
     "play": "node test/play.mjs",
+    "together": "bun build.ts && node test/together.mjs",
     "dev": "bun build.ts && TABLE_KEY=dev PORT=3000 bun dist/index.tsx"
   },
   "devDependencies": {
-    "playwright": "^1.63.0",
+    "playwright": "1.63.0",
     "typescript": "^5.9.0"
   }
 }

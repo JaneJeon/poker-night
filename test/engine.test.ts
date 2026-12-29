@@ -748,3 +748,36 @@ describe('tables saved by earlier versions', () => {
     }
   })
 })
+
+describe('getting up in the middle of a hand', () => {
+  test('your cards go down out of turn, the money stays, and whose turn it is doesn’t change', () => {
+    const t = table([100, 100, 100]); chooseAll(t); const h = t.hand!, now = turn(t), goes = h.seats.find(s => s.id !== now)!.id, pot = E.worth(h.pot), n = h.n
+    expect(E.needed(t, goes)).toBe(true); E.quit(t, goes)
+    expect(h.seats.find(s => s.id === goes)!.folded).toBe(true); expect(turn(t)).toBe(now); expect(E.worth(h.pot)).toBe(pot); expect(h.n).toBe(n)
+    expect(E.needed(t, goes)).toBe(false); E.quit(t, goes); expect(h.n).toBe(n)
+  })
+  test('the last one left has won, also while cards are being chosen', () => {
+    const t = table([100, 100]); E.quit(t, 'p0'); expect(t.hand!.over!.win).toBe('p1'); expect(t.hand!.over!.showdown).toBe(false)
+    const u = table([100, 100, 100]); pick(u, 'p0', u.hand!.seats[0].down.slice(0, 2)); E.pick(u, 'p1', u.hand!.seats.find(s => s.id === 'p1')!.down.slice(0, 2)); E.quit(u, 'p2'); expect(u.hand!.due).toBe(true)
+  })
+  test('somebody who is all in isn’t needed any more, so their cards stay and can still win', () => {
+    const t = table([100, 20, 100]); chooseAll(t); to(t, 2)
+    while (t.hand!.street === 2 && !t.hand!.over) { const id = turn(t), o = E.options(t, id)!; act(t, id, id === 'p1' && E.player(t, 'p1').chips && o.max ? { k: 'raise', to: o.max } : { k: o.check ? 'check' : 'call' }) }
+    if (E.player(t, 'p1').chips === 0 && !t.hand!.over) { expect(E.needed(t, 'p1')).toBe(false); E.quit(t, 'p1'); expect(t.hand!.seats.find(s => s.id === 'p1')!.folded).toBe(false) }
+  })
+  test('a thousand hands with people getting up at any moment: always an end, and no chip made or lost', () => {
+    const rng = seeded(77)
+    for (let k = 0; k < 1000; k++) {
+      const t = E.newTable(), n = 2 + rng(3); for (let i = 0; i < n; i++) E.sit(t, 'p' + i, 'P' + i)
+      E.deal(t, rng); const all = String(E.total(t))
+      for (let i = 0; E.playing(t); i++) {
+        expect(i).toBeLessThan(400); const h = t.hand!
+        if (!rng(12)) { E.quit(t, 'p' + rng(n)); expect(E.worth(E.total(t))).toBe(300 * n); continue }
+        if (h.due) E.nextCard(t)
+        else if (!h.street) { const s = h.seats.find(s => !s.folded && !s.pick)!; E.pick(t, s.id, s.down.slice(0, 2)) }
+        else { const id = turn(t), o = E.options(t, id)!, c = o.max && !rng(4) ? E.exact(E.player(t, id).has, Math.min(o.max, o.min + rng(60)) - h.seats[h.turn].bet, h.street > 1) : null; try { E.act(t, id, c ? { k: 'raise', to: h.seats[h.turn].bet + E.worth(c), c } : o.check ? { k: 'check' } : { k: 'call' }) } catch { E.act(t, id, { k: o.check ? 'check' : 'fold' }) } }
+      }
+      expect(String(E.total(t))).toBe(all)
+    }
+  })
+})
