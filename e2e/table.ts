@@ -1,7 +1,9 @@
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import type { Moment, Step } from './moments.ts'
 
 const NO_SUCH_ROOM = 4404
+type Point = [x: number, y: number]
+type Box = NonNullable<Awaited<ReturnType<Locator['boundingBox']>>>
 
 // Opens the page at one moment. There's no server behind it: all the page ever hears is this one view.
 export async function open(page: Page, moment: Moment, lang: string) {
@@ -25,18 +27,29 @@ export async function open(page: Page, moment: Moment, lang: string) {
   if (moment.doing) await act(page, moment.doing)
 }
 
+const MOVES: Record<
+  Step[0],
+  (page: Page, thing: Locator, box: Box) => Promise<void>
+> = {
+  tap: (_, thing) => thing.click(),
+  async press(page, thing) {
+    await thing.hover()
+    await page.mouse.down()
+  },
+  carry: (page, _, { x, y, width, height }) =>
+    drag(page, [x + width / 2, y + height / 4], [-20, -60]),
+  lift: (page, _, { x, y, width, height }) =>
+    drag(page, [x + width / 2, y + height - 8], [0, -60])
+}
+async function drag(page: Page, [x, y]: Point, [right, down]: Point) {
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x + right, y + down, { steps: 5 })
+}
 async function act(page: Page, steps: Step[]) {
   for (const [what, selector, which = 0] of steps) {
     const thing = page.locator(selector).nth(which)
-    if (what === 'tap') await thing.click()
-    else {
-      const box = (await thing.boundingBox())!
-      const x = box.x + box.width / 2
-      const y = box.y + box.height / 4
-      await page.mouse.move(x, y)
-      await page.mouse.down()
-      await page.mouse.move(x - 20, y - 60, { steps: 5 })
-    }
+    await MOVES[what](page, thing, (await thing.boundingBox())!)
     await settle(page)
   }
 }
