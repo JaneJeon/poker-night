@@ -17,5 +17,5 @@
     "forceConsistentCasingInFileNames": true,
     "skipLibCheck": true
   },
-  "include": ["src", "test", "e2e", "*.config.ts", "*.config.js"]
+  "include": [".railway", "src", "test", "e2e", "*.config.ts", "*.config.js"]
 }
