@@ -2,6 +2,8 @@
 
 Seven card poker the way one family plays it at home. `src/engine.ts` is the truth; this page says the same in words. If the two ever differ, the engine is right and this page needs fixing.
 
+One exception while the rooms are being built: the rows on leaving, freeing a place, the scores and a new evening say what was decided on 29 December, and the engine is being brought to them. `docs/GAPS.md` lists what is still missing.
+
 ## The house rules
 
 | Rule | How it goes |
@@ -47,12 +49,14 @@ Seven card poker the way one family plays it at home. `src/engine.ts` is the tru
 | Splitting a pile, or giving chips back | The amount is counted out of the pile. If the chips there cannot make it, one is exchanged for the receiver first. |
 | Who deals after a side pot? | Whoever had the best hand, even if someone else took more chips. |
 | Lending | Only to someone who has no chips at all. Not by or to someone who is still in a hand. You cannot lend everything you have. The scores remember who lent what. |
-| Sitting down later | A new person gets 300 from the case. If the table has run short of small chips, the same 300 comes with fewer blacks in it. |
-| Leaving | Your place and your chips stay, and the link brings you back. In the middle of a hand you fold first, whoever's turn it is. What you put in stays in the pile. If you are all in, your cards stay in the hand. |
-| Giving up a place | Somebody frees the place of a person who is not there. That person's chips go too. Their small chips are first exchanged for big ones with the others, because the table needs the small ones. |
+| Sitting down later | A new person gets 300 from the case, once an evening. If the table has run short of small chips, the same 300 comes with fewer blacks in it. |
+| Leaving | Nothing moves. Your place and your chips stay yours, you get no cards from the next deal, and you are back in when you come back. Saying "Leave", closing the page and a dead phone are the same. |
 | Looking at your hidden cards | Lift the near edge. The others see that you are looking, not what you see. |
 | Someone's phone has dropped off | After a few seconds the others can go on without them, with two taps. That is a check if checking is free, and a fold if not. While choosing two, it is a fold. |
 | A hand nobody came back to | Everyone takes back what they put in. |
-| A new evening | Six hours after the last hand was dealt, the scores are written down and everyone starts at 300 again. The same happens when someone picks "Finish for everyone" in the menu. |
+| A place is needed and its person is not there | Anyone at the table can free it, as long as that person holds no cards. Their small chips are first exchanged for big ones with the others, because the table needs the small ones. Then their chips are counted, written down and put in the case. If they come back the same evening they get exactly that back, not a new 300. |
+| Someone else sits in a place another person had | They are a new person: their own name, 300 from the case. They never get the other person's chips or score. |
+| The scores | One line each per evening: took 300, lent or borrowed, has now or got up with. Up or down is what you have, plus what you lent, less 300. Nobody writes it. |
+| A new evening | Six hours after the last hand was dealt, the evening closes by itself: the scores are written down, every chip goes back to the case, whoever is there starts at 300 again, and the places of people who are not there are freed. "Start over" does the same at once, and is only offered while one person has every chip. Nothing else ends an evening. |
 | How many people | Two to four. |
 | Single player | The same rules, against three bots. |

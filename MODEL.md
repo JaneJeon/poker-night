@@ -12,7 +12,7 @@ This page is the model. Three pages hang on it:
 
 The family has played this at a kitchen table for years. They already know what a chip, a card and a deck will do. Everything on screen makes a promise by how it looks. The app is right when what happens is what they expected, and nobody had to be told anything.
 
-## The eight rules
+## The nine rules
 
 Everything else on this page follows from these. For a case nobody listed, use them in this order.
 
@@ -24,6 +24,7 @@ Everything else on this page follows from these. For a case nobody listed, use t
 6. **What is awaited is the thing itself, missing.** An outline of exactly that thing, in exactly the place it will lie.
 7. **Words are what someone would say aloud at the table.** "Call." "Raise to 12." "Pair of nines." Never how the app works. The app does not think for the players: during a hand it names no hand and marks no card. An act is named whole: an exchange is an exchange.
 8. **A finger and a mouse are the same hand.** Same places, same moves, same results. They differ only in how you choose how many. A held thing stays visible the whole time. The place that answers is the place the held thing is over, not the place the fingertip or the arrow is.
+9. **What is dragged is the thing itself.** It leaves its place when you take it and is in your hand the whole way. Never a copy, a ghost, or a mere signal to "move this from here to there". This holds for chips, cards, the top card of the deck when you deal, cards thrown in to fold, and the things in the case on the title.
 
 ## The signs
 
@@ -88,12 +89,12 @@ Never: taken from the middle of a stack. Moved by anyone but the owner. Left lyi
 
 | Move | When, and whose hand |
 |---|---|
-| Deck to hand | The deal: four each, by the dealer's press. Faces show only after landing |
+| Deck to hand | The deal: four each, by the dealer's press, or by pulling the top card off the deck. Faces show only after landing |
 | Hand to spot, spot to its own place in the hand | The owner, in their own time |
 | The two in the spots become open, the other two become hidden | "Show these two". The two stay where they lie. The other two turn once |
 | Deck to open, deck to hidden | One card each per round, by the dealer's press |
 | Hidden to open | Everyone at once at the end, or when nobody can bet any more |
-| Anything of yours to folded | You say "Fold" |
+| Anything of yours to folded | You say "Fold", or throw your cards in |
 | Everything to the deck | The next deal |
 
 Never: turned twice for one act. Reordered. Lifted during play for any reason but being held. Shown to others before it is said.

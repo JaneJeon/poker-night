@@ -23,6 +23,9 @@ True at every moment, on every screen.
 | `chip.moves-from-where-it-is` | A chip that moves starts where it lay and ends where it will lie, on one path, and is at no moment shown twice or not at all. | both | |
 | `chip.only-listed-moves` | Every move of a chip is one of the moves listed in `MODEL.md`. | both | D |
 | `heap.number-is-the-heap` | The number by the heap counts the heap alone, on every device, and no total of the pile is shown during a round. | both | |
+| `drag.is-the-thing` | A thing being dragged is the thing itself: it is gone from its place from the moment it is taken, it is the only picture of itself on the screen, and it is under the hand until let go. | both | |
+| `drag.never-a-signal` | Nothing jumps or flies from its old place to a new one after a drag ends where it was dropped; it is already there. | both | |
+| `drag.what-can-be-dragged` | Chips, cards, the top card of the deck, cards thrown in to fold, and the things in the case on the title are all dragged this way. | both | |
 | `number.counts-its-place` | Every number equals the chips of the one place it stands by on that screen, and changes when chips arrive or leave, not before. | both | |
 | `number.one-per-group` | Each group of chips has at most one number. | both | |
 | `stack.keeps-its-spot` | A stack that grows, shrinks or empties never makes another stack move. | both | |
@@ -134,6 +137,7 @@ The screens are the title, a room's door, a table (a room's, or the practice tab
 | Name | Expectation | With | |
 |---|---|---|---|
 | `deal.dealer-presses` | Each round of cards comes with one press of "Deal" by the dealer, one card to each person still in, each from the deck to its place. | both | |
+| `deal.by-pulling` | The dealer pulling the top card off the deck deals that round, the same as "Deal". | both | D |
 | `deal.waits-for-dealer` | When the betting is done, the dealer's name is lit and the deck is loose, so everyone sees why it has stopped. | both | |
 | `bet.joins-heap-at-deal` | When the next card is dealt, the chips on every bet spot go into the heap by themselves, and the heap's number grows by exactly that. | both | |
 | `first.label-by-name` | A flat "1st" stands by the name of whoever starts the betting, from the card landing until the next deal. | both | |
@@ -160,6 +164,7 @@ The screens are the title, a room's door, a table (a room's, or the practice tab
 | `bet.cap` | Chips beyond what the richest other player still in could match go back. | both | |
 | `check.two-raps` | Two raps with the mouse on the bare cloth in front of you say "Check", only while Check is there; taps of a finger never do. | mouse | |
 | `fold.cards-stay-folded` | When someone folds, their cards lie face down and squared at their place, with "Folded" by them, until the next deal. | both | D |
+| `fold.by-throwing-in` | Dragging your cards away from your place toward the middle says "Fold", and they lie folded where the model says. | both | D |
 | `fold.beside-check` | Fold is offered also when you could check. | both | |
 | `turn.passes-at-once` | When you have said it, your line stops being lit and the next person's name lights when the chips have landed. | both | |
 

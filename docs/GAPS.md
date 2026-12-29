@@ -8,6 +8,8 @@ The model is `MODEL.md`. Each break names the line of `docs/EXPECTATIONS.md` it 
 
 **Do first: 1 to 6.**
 
+Not checked in any still: whether a dragged chip or card is the thing itself the whole way, or a copy while the real one waits and then jumps (`drag.is-the-thing`, `drag.never-a-signal`). It needs two frames in the middle of a drag: the place it left, and the hand.
+
 ---
 
 ## 1. One person has every chip and the evening stops (app)
@@ -143,7 +145,6 @@ Judged from `src/room.ts` and `src/engine.ts` on the branch `arriving`, read on 
 - More than one past sheet.
 - A test that carries `paper.adds-up-to-zero` and `chips.table-equals-case` after every act of a played evening. Cheap, and it would have caught 1 and 2.
 - `stacks` on a player is always 1 once 2 is in; it can go.
-- `RULES.md` still says leaving takes your chips at once and has "Finish for everyone".
 
 **Only the person this is for can say** (each a word):
 
@@ -164,4 +165,4 @@ Not ranked against the list above. Each is a hole in the plan of 29 December for
 - **Alone in a new room there is nothing to do.** `room.alone-shows-send`.
 - **The corner can hide your turn.** `corner.never-covers-you`.
 - **"Start over" while someone not here still has chips.** `evening.start-over-not-otherwise`.
-- **Today's app** still has "Finish for everyone" and leaving that takes your chips at once (`RULES.md` says so too). `corner.no-finish-for-all`, `leave.moves-nothing`. `RULES.md` needs the same change when the engine has it.
+- **Today's app** still has "Finish for everyone" and leaving that takes your chips at once (`RULES.md` says so too). `corner.no-finish-for-all`, `leave.moves-nothing`. `RULES.md` now says the new way; the engine does not yet.
