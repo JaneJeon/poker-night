@@ -1,5 +1,13 @@
 // What you could say right now. A button is there only while what it says can be said.
-import { exact, plus, worth, type Chips, type Move } from '../../engine.ts'
+import {
+  exact,
+  plus,
+  worth,
+  type Change,
+  type Chips,
+  type Move
+} from '../../engine.ts'
+import { nextQuotedChange } from '../../exchange.ts'
 import { fromWon } from '../state/grip.ts'
 import type { TableState } from '../state/state.ts'
 import { act, type Say } from '../talk/talk.ts'
@@ -11,7 +19,12 @@ import {
   type Said
 } from '../things/said.ts'
 import { cardsIn, chipsIn, count } from '../things/thing.ts'
-import { bet, exchangeRequest, type Offer } from '../things/offers.ts'
+import {
+  bet,
+  exchangeActor,
+  exchangeRequest,
+  type Offer
+} from '../things/offers.ts'
 import { callRemainder } from '../things/call.ts'
 import { offeredAt } from '../state/target.ts'
 
@@ -67,32 +80,53 @@ function main(s: Now): Button | null {
   const laid = count(chipsIn(s.things, 'cloth'))
   const n = worth(laid)
   const side = 'middle'
-  if (n && n < o.call) return restOfCall(table, laid)
+  if (n && n < o.call) return restOfCall(table, laid) ?? changeButton(s)
   if (n) {
     const offer = bet(table, laid)
     if (offer.does !== 'bet') return null
     return betButton(table, offer)
   }
   if (o.check) return { is: 'check', says: act(table, { k: 'check' }), side }
-  const { pay } = table
-  if (pay?.change) {
-    const { who, give, get, fromBets, canQuote } = pay.change
-    if (canQuote === false) return null
-    const says: Say = {
-      t: 'exchange',
-      from: table.me!,
-      seq: table.exchangeSeq ?? 0,
-      with: who,
-      c: give,
-      back: get,
-      no: table.hand?.no ?? null,
-      ...(fromBets ? { fromBets } : {})
-    }
-    return exchangeButton(says)
+  const own = personOf(table, table.me!)!.has
+  if (!exact(own, o.call, table.hand!.street > 1)) {
+    const change = changeButton(s)
+    if (change) return change
+    // Keep the existing legal payment with change when no safe quoted change exists.
+    if (!table.pay?.c) return null
   }
   const everything = o.call === personOf(table, table.me!)!.chips
   const says = act(table, { k: 'call' })
   return { is: everything ? 'all in' : 'call', n: o.call, says, side }
+}
+
+/** Choose one safe exchange from the table's offers. Laid and carried chips are still yours, but aren't in the stacks. */
+function changeButton(s: Now): Button | null {
+  const table = s.table!
+  const actor = exchangeActor(table)
+  if (!actor) return null
+  const unsaid = count([
+    ...chipsIn(s.things, 'cloth'),
+    ...chipsIn(s.things, 'fingers')
+  ])
+  const has = plus(personOf(table, actor.from)!.has, unsaid, -1)
+  const fromStacks = (change: Change | null | undefined) =>
+    change && change.give.every((n, i) => n <= has[i]) ? change : null
+  const choice = nextQuotedChange(
+    has,
+    fromStacks(table.pay?.change),
+    table.changes.map(fromStacks)
+  )
+  if (!choice) return null
+  const { who, give, get, fromBets } = choice
+  return exchangeButton({
+    t: 'exchange',
+    ...actor,
+    with: who,
+    c: give,
+    back: get,
+    no: table.hand?.no ?? null,
+    ...(fromBets ? { fromBets } : {})
+  })
 }
 
 /** The same word for the actual wager, whether it's on the cloth or on its way to the bet spot. */

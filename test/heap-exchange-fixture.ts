@@ -1,5 +1,7 @@
+import assert from 'node:assert/strict'
 import * as E from '../src/engine.ts'
 import { Room } from '../src/room.ts'
+import { roomWith } from './exchange-fixture.ts'
 
 // The real deals and decisions observed in the two release-review counterexamples.
 function seeded(seed: number): E.Rng {
@@ -44,4 +46,45 @@ export function paidHeapRoom(seed: 5529 | 28824) {
   act('b', { k: 'raise', to: 292 })
   room.take('d', { t: 'sit', name: 'd' })
   return { room, token: 'd', id: room.playerOf.d }
+}
+
+// Round 1, hand 3970 of the 20,000-hand seed. p775 has just changed a black.
+// The old legacy last-resort swap leaves two paid amounts without a complete
+// decomposition, so the apparent remaining 18 whites cannot form a loose quote.
+export function capturedRoundOne(afterBlack = true) {
+  const room = roomWith([4, 8, 20], [4, 8, 20], [4, 8, 20])
+  const t = room.t
+  E.deal(t, () => 0, 0, '0', ['0', '1', '2'])
+  const h = t.hand!
+  for (const s of h.seats) E.pick(t, s.id, s.down.slice(0, 2))
+  E.nextCard(t)
+  assert.deepEqual(
+    h.seats.map(s => s.id),
+    ['0', '1', '2']
+  )
+  const holdings: E.Chips[] = [
+    [1, 0, 3],
+    [3, 1, 7],
+    afterBlack ? [2, 7, 0] : [3, 2, 0]
+  ]
+  const puts: E.Chips[] = [
+    [0, 15, 32],
+    [0, 17, 13],
+    [0, 14, 2]
+  ]
+  const amounts = [182, 183, 142]
+  for (const [i, s] of h.seats.entries()) {
+    Object.assign(E.player(t, s.id), {
+      has: holdings[i],
+      chips: E.worth(holdings[i])
+    })
+    Object.assign(s, { bet: amounts[i], paid: amounts[i] + 1, put: puts[i] })
+  }
+  Object.assign(h, {
+    turn: 2,
+    high: 183,
+    pot: afterBlack ? [6, 16, 50] : [5, 21, 50]
+  })
+  assert.deepEqual(E.total(t), [12, 24, 60])
+  return room
 }
