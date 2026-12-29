@@ -5,12 +5,21 @@ import { once } from 'node:events'
 import {
   expect,
   firefox,
-  test as base,
   type Browser,
   type BrowserContextOptions,
   type Page
 } from '@playwright/test'
 import { middle } from './hand.ts'
+import { replacementPort, replacementRedisPort } from '../test/ports.ts'
+import {
+  watchReplacement,
+  beginReplacement,
+  replaced,
+  replacementState,
+  replacementTiming,
+  checkReplacements
+} from './replacement.ts'
+import { pressNewRoom, test as base } from './room-creation.ts'
 
 const PHONE: BrowserContextOptions = {
   viewport: { width: 402, height: 681 },
@@ -59,7 +68,7 @@ async function sitDown(page: Page, name: string) {
 async function makeRoom(page: Page, home = '/') {
   await page.goto(home)
   await expect(page.locator('.ways button')).toHaveCount(2) // it knows no room yet
-  await page.locator('[data-do=fresh]').click()
+  await pressNewRoom(page, page.locator('[data-do=fresh]'))
   await sitDown(page, '엄마')
   expect(page.url()).toMatch(/\/t\/[\w-]{22}$/)
   return page.url()
@@ -199,7 +208,7 @@ test.describe('two people', { tag: '@phone' }, () => {
     await bothSit(page, laptop)
     await page.goBack()
     await expect(table(laptop)).toContainText('Away')
-    await page.locator('[data-do=fresh]').click()
+    await pressNewRoom(page, page.locator('[data-do=fresh]'))
     await expect(mySeat(page)).toBeVisible() // the name is known by now
     await page.goBack()
     await expect(table(page)).toContainText('만들어 둔 방')
@@ -353,12 +362,13 @@ test.describe('two people', { tag: '@phone' }, () => {
     await expect.poll(() => own(loser)).toBe(loan - 1)
   })
 
-  test('nobody notices that the server is replaced in the middle of a hand', async ({
+  test('the hand survives a server replacement and a short outage goes unnoticed', async ({
     page,
     laptop
   }) => {
-    const port = 3300 + test.info().parallelIndex
-    const redisPort = port + 100
+    const worker = test.info().parallelIndex
+    const port = replacementPort(worker)
+    const redisPort = replacementRedisPort(worker)
     const home = `http://localhost:${port}`
     const redis = process.env.TEST_REDIS_URL
       ? null
@@ -381,27 +391,14 @@ test.describe('two people', { tag: '@phone' }, () => {
     let server: ChildProcess | undefined
     try {
       server = await serve()
+      const people = [page, laptop]
+      await Promise.all(people.map(watchReplacement))
       await bothSit(page, laptop, home)
       const inRound1 = async () =>
         /Round 1/.test(await table(laptop).innerText())
       await playUntil([page, laptop], inRound1)
 
-      const noticed: string[] = []
-      const watch = (page: Page) =>
-        page.exposeFunction('noticed', (text: string) => noticed.push(text))
-      await Promise.all([watch(page), watch(laptop)])
-      for (const p of [page, laptop])
-        await p.evaluate(() => {
-          const app = document.getElementById('app')!
-          const lost = /연결이 끊겼어요|자리에 없어요|Connection lost|Away/
-          new MutationObserver(() => {
-            const said = lost.exec(app.innerText)
-            if (said)
-              (window as unknown as { noticed(s: string): void }).noticed(
-                said[0]
-              )
-          }).observe(app, { childList: true, subtree: true })
-        })
+      await Promise.all(people.map(beginReplacement))
       const started = Date.now()
       const attempts: Record<string, number[]> = { phone: [], laptop: [] }
       page.on('websocket', () => attempts.phone.push(Date.now() - started))
@@ -411,13 +408,26 @@ test.describe('two people', { tag: '@phone' }, () => {
       const stopped = Date.now() - started
       server = await serve()
       const ready = Date.now() - started
-      const over = async () => /Won/.test(await table(laptop).innerText())
-      await playUntil([page, laptop], over)
-      await test.info().attach('replacement timing', {
-        body: JSON.stringify({ stopped, ready, attempts }),
-        contentType: 'application/json'
-      })
-      expect(noticed).toEqual([])
+      let states: Awaited<ReturnType<typeof replacementState>>[] = []
+      try {
+        await Promise.all(people.map(replaced))
+        for (const p of people)
+          await expect(table(p)).not.toContainText(
+            /연결이 끊겼어요|자리에 없어요|Connection lost|Away/
+          )
+        const over = async () => /Won/.test(await table(laptop).innerText())
+        await playUntil(people, over)
+      } finally {
+        states = await Promise.all(people.map(replacementState))
+        const timing = states.map(replacementTiming)
+        const body = JSON.stringify({ stopped, ready, attempts, timing })
+        console.log('Replacement: ' + body)
+        await test.info().attach('replacement timing', {
+          body,
+          contentType: 'application/json'
+        })
+      }
+      checkReplacements(states)
     } finally {
       server?.kill('SIGKILL')
       redis?.kill()

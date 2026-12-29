@@ -2,17 +2,21 @@
 
 The model is `MODEL.md`. Each break names the line of `docs/EXPECTATIONS.md` it breaks.
 
-This page holds only breaks that were read off the code on `master` and that no issue covers. A fault with an issue is tracked there, under the same name. When a break here gets an issue, it leaves this page.
+This page names observed breaks in the live app and the status of candidate corrections. Issues use the same names from the expectations.
 
 ## Read off the code
 
 1. **A wrong name can't be put right after the first hand.** "Not me" in the menu gives the place up (`giveBack` in `src/room.ts`). Somebody who has played keeps the name they typed. Breaks `name.can-be-put-right`.
 
-2. **The exchange can return different chips from the ones shown.** A black offered to a holder with four reds and twenty whites shows four reds and ten whites coming back. The two swaps sent return three reds and twenty whites. Breaks `exchange.both-halves-before` and `exchange.from-real-chips`. The candidate fixes this and checks the main exchange button and the heap's round 1 restriction. Live verification remains open.
+2. **The exchange can return different chips from the ones shown.** A black offered to a holder with four reds and twenty whites shows four reds and ten whites coming back. The two swaps sent return three reds and twenty whites. Breaks `exchange.both-halves-before` and `exchange.from-real-chips`. The current client sends separate swaps. Quoted exchange and its recovery are separate server and client work; this branch still sends the earlier swaps.
 
-3. **A stack count can still show what was left behind after the chips have returned.** The chip flights finish on the animation clock, but the number waits on a separate timer. Breaks `number.counts-its-place`. The same counter code serves other players and the heap. The candidate updates the count when each animation finishes. The delayed-timer test passes with flights and reduced motion in both laptop browsers. Live verification remains open.
+3. **A stack count can still show what was left behind after the chips have returned.** The chip flights finish on the animation clock, but the number waits on a separate timer. Breaks `number.counts-its-place`. The same counter code serves other players and the heap. The candidate updates the count when each animation finishes. The delayed-timer test passed with flights and reduced motion in both laptop browsers. Released through #85 after the hosted checks passed; no family-room test was performed.
 
-4. **A drag can reveal chips that are still on their way to another person.** When the outline of an exchange is drawn anew, the arriving chips can appear in the stacks as well as in the air. With reduced motion, the new drawing can end their fade before they arrive. Breaks `chip.one-place`, `chip.moves-from-where-it-is` and `number.counts-its-place`. The candidate keeps each animation on its chip through preview and table redraws. The three-client test covers both motion modes, partial arrivals, interruption, and release. Live verification remains open.
+4. **A drag can reveal chips that are still on their way to another person.** When the outline of an exchange is drawn anew, the arriving chips can appear in the stacks as well as in the air. With reduced motion, the new drawing can end their fade before they arrive. Breaks `chip.one-place`, `chip.moves-from-where-it-is` and `number.counts-its-place`. The candidate keeps each animation on its chip through preview and table redraws. The three-client test covered both motion modes, partial arrivals, interruption and release. Released through #85 after the hosted checks passed; no family-room test was performed.
+
+5. **Chips left in another stack move when you pay with chips from this one.** The old browser counted out every colour anew after a payment. The candidate keeps your own observed stack places when the table accepts the chosen chips. It also keeps the return places for one accepted exchange. Other seats and a page that comes back still lack the saved stack places. The temporary arrangement ends when the browser loses track of a change or comes back to the room. Chips held from an uncertain stack go back, without a new payment. Breaks `drag.is-the-thing` and `chip.moves-from-where-it-is`. Live verification remains open.
+
+6. **Two cards can disappear while their owner turns them face down.** If another person chooses at the same time, the new drawing removes the visible side while the other side is still hidden. Breaks `pick.show-moves-nothing` and `card.turns-once`. The candidate keeps the visible side until the turn reaches its halfway point. The three-seat test follows the cards through the other person's actual choice in both laptop browsers. Live verification remains open.
 
 ## Not looked at on `master`
 
