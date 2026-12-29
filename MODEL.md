@@ -58,7 +58,7 @@ These are all the moves there are. Anything else is a fault.
 
 | Move | When, and whose hand |
 |---|---|
-| Case to stacks | Someone sits down: 300, once an evening |
+| Case to stacks | Someone sits down: 300, once an evening. Or someone whose place was freed comes back: what they got up with |
 | Stacks to fingers | The owner touches their own stack, any time |
 | Fingers to the stack they came from | Let go where nothing takes them, or over your own stacks |
 | Fingers to cloth, cloth to fingers | Only on your turn, only chips that may be bet now |
@@ -71,7 +71,7 @@ These are all the moves there are. Anything else is a fault.
 | Bet spot to its owner's stacks | Chips nobody matched, before the hands are read |
 | Heap to won heap | At the end, after the hands can be read |
 | Won heap to its owner's stacks | The winner touches it, or the next deal |
-| Stacks to case | A gone person's place is freed, or a new evening starts |
+| Stacks to case | A place is freed, or the evening closes |
 
 Never: taken from the middle of a stack. Moved by anyone but the owner. Left lying in the heap as this round's bet. Exchanged with a bet spot. A stack moving over because its neighbour emptied.
 
@@ -100,23 +100,48 @@ Never: turned twice for one act. Reordered. Lifted during play for any reason bu
 
 The deck lies with the dealer for the whole hand, then goes to the winner. It is one size and always wholly on the cloth.
 
-## People, places and the room
+## The room, the evening and the paper
 
-| Thing | What it is |
-|---|---|
-| **Room** | One table. Its link is the room: whoever has the link can come to its door |
-| **Place** | One side of the table: a name, stacks, cards. A room has four. A place is free, or it is somebody's |
-| **Person** | Whoever a place belongs to. **Here**: the table can reach them. **Away**: it cannot (the page closed, the connection dropped). **Gone**: they said "Leave" |
-| **Evening** | From the first hand until six quiet hours have passed, or "Start over" |
+At home there is a case, a table and a piece of paper. The app has the same three, and does the dull parts by itself: counting, writing, and putting chips away.
 
-Being away or gone changes nothing that lies at a place. For play the two are the same: no cards at the next deal, no ante, and if the table waits for them during a hand the others can go on without them, as `RULES.md` says. The one difference: a gone person's place can be freed. Freeing is the only step that moves anything: their chips go to the case and the place is free. It is done at that place, by someone who is here.
+| Thing | What it is | How long it lasts |
+|---|---|---|
+| **Room** | The link, four places and the paper | It lasts. A room is never over |
+| **Evening** | The time chips are out of the case. One sheet of the paper | Until every chip is back in the case: after six quiet hours, or "Start over". Midnight means nothing |
+| **Paper** | One line per person per evening: took 300, lent or borrowed, has now, or "got up with 420" if their chips were put back. Up or down is has, plus lent, less 300 | Tonight's sheet, and last time's under it |
+| **Person** | A name on the room's paper. A device only remembers which name is you | As long as the room |
+| **Place** | One of four sides of the table. It holds one person's chips and cards | Theirs until it is freed or the evening closes |
 
-- Sitting down in a free place brings 300 from the case, once an evening. Coming back is not sitting down: you get your place and what lies there, and cards from the next deal.
-- A place whose person is not here can be taken back at the door under its name, from any device. That is how someone returns whose phone forgot them.
-- "Away" and the word for gone are plain labels by the name.
-- The practice table is not a room. It has no link and nobody else can come to it.
+Three things are always true.
 
-**An action belongs to the thing it acts on.** What acts on a chip, a card or a place is done there. The table's corner holds only what belongs to the table as a whole: its people and how each stands this evening, "Send the link", the order of hands, the language, and, set apart, "Leave". There is no sitting out and no ending the evening for everyone.
+- The chips on the table are 300 for each line opened this evening, less what was put back in the case for people whose place was freed.
+- Between hands, the lines of a sheet add up to zero.
+- A person has one line an evening and one place, and takes 300 from the case once.
+
+A person is **here** or **not here**. Saying "Leave", closing the page and a dead phone are the same: nothing at their place moves, they get no cards at the next deal and pay no ante, and if the table waits for them during a hand the others can go on without them, as `RULES.md` says. "Away" is a plain label by the name.
+
+| Act | Place | Chips | Paper |
+|---|---|---|---|
+| Make a room | Yours | 300 from the case | Your line: took 300 |
+| Sit down, also late | A free one becomes yours. Cards from the next deal | 300 from the case | A new line: took 300 |
+| Leave, close the page, lose the connection | Stays yours | Stay | Nothing |
+| Come back, on any device ("That's me") | Your own | As they lie | Nothing |
+| Lend, to someone with no chips | | From your stacks to their outline | Both lines: lent, borrowed |
+| Lose everything | Stays yours, with the outline of a stack | | Your line shows it |
+| Free the place of someone not here (anyone at the table, while that person holds no cards) | Free | Small ones exchanged first, then all to the case | Their line: got up with 420 |
+| Come back after your place was freed, the same evening | A free one | 420 from the case | The same line goes on |
+| Someone else sits where a person sat before | Theirs | 300 from the case | A new line. Never the old one |
+| The last person leaves | All stay | Stay | Nothing |
+| The evening closes | People here keep theirs. The others' are freed | An unfinished hand is given back first. Then all to the case, and 300 to each person here | The sheet becomes "last time". A new one starts |
+| "Start over" (only while one person has every chip, anyone here, one press) | As at a close | As at a close | As at a close |
+| Come back next week | A free one | 300 from the case | A new line on a new sheet |
+
+Never: a second 300 in one evening. Chips or a line passed on to another person. A sheet that does not add up. An evening closed by a button while two people still have chips.
+
+- The practice table is not a room. It has no link, no paper, and nobody else can come to it.
+- Nobody owes anybody outside their line: a loan is part of up or down.
+
+**An action belongs to the thing it acts on.** What acts on a chip, a card or a place is done there. The table's corner holds only what belongs to the table as a whole: the paper, "Send the link", the order of hands, the language, and, set apart, "Leave". There is no sitting out and no ending the evening for everyone.
 
 The screens, and every way between them:
 
@@ -129,9 +154,9 @@ The screens, and every way between them:
 | A link, with a place there | | Your place at that table |
 | Door | Sitting down, or taking back your place | The table |
 | Door | Back | Title |
-| Table | "Leave", or back | Title. You are gone, softly |
+| Table | "Leave", or back | Title. You are not here; nothing at your place moves |
 | Table | Reload | The same table |
-| Table | Closing the page | Nothing on screen. You are away |
+| Table | Closing the page | Nothing on screen. You are not here |
 | Table | Opening or closing the corner | The same table, with or without the corner over part of it |
 
 ## Not things, and how each shows
@@ -153,7 +178,7 @@ The screens, and every way between them:
 | Bet 4, Raised to 12, Called, All in 295 | The chips on that person's bet spot |
 | Checked | Nothing: no chip moved. It stands by the name until the next bet or card |
 | Folded | The folded cards |
-| 1st, Away, the word for gone | The name |
+| 1st, Away | The name |
 | Round 1, Round 2, Last round | The heap |
 | Your turn | Your place: it is your lit name |
 | Pick two, Show these two | The two spots and the cards in them |
@@ -184,4 +209,4 @@ When something looks wrong, find its sentence in `docs/EXPECTATIONS.md`.
 
 ## Why this page grew
 
-It was shorter. It grew by the two lists of moves, the section on people and rooms and the table of screens, because "which moves exist", "what does away mean" and "where does Leave take you" were being decided in code. The walk through an evening moved out to `docs/EXPECTATIONS.md`.
+It was shorter. It grew by the two lists of moves, the section on the room, the evening and the paper, and the table of screens, because "which moves exist", "what does away mean" and "where does Leave take you" were being decided in code. The walk through an evening moved out to `docs/EXPECTATIONS.md`.

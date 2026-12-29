@@ -93,7 +93,7 @@ The model is `MODEL.md`. Each break names the line of `docs/EXPECTATIONS.md` it 
 
 ## 15. Where chips go when they leave the table (plan)
 
-- **Breaks:** `chip.only-listed-moves`, `chip.count-is-constant`, `place.no-second-helping`, `gone.back-with-what-they-left-with`
+- **Breaks:** `chip.only-listed-moves`, `chip.count-is-constant`, `place.no-second-helping`, `free.back-with-what-they-had`
 - **Where:** the plan says a chip leaves the case only when somebody sits down. It does not say chips go back when somebody leaves or a new evening starts, nor that coming back is not sitting down.
 
 ## 16. Small things
@@ -125,15 +125,43 @@ Each needs two frames, before and after one act.
 - While carrying, is the sign on the place itself? (`chip.outline-where-it-can-go`)
 - Does a card dragged to a spot leave the others still? (`pick.others-hold-still`)
 
+## The room, the evening and the paper, against what is built
+
+Judged from `src/room.ts` and `src/engine.ts` on the branch `arriving`, read on 29 December. Smallest change first.
+
+1. **A freed person vanishes from the paper.** `leave` in the engine, which `remove` calls, deletes the player. Their result is gone from the night's rows, the sheet no longer adds up, and sitting down again gives a fresh 300. Keep their line on the table (name, what they got up with, lent) and count it in the night's rows. Breaks `free.line-stays`, `paper.adds-up-to-zero`, `chips.table-equals-case`.
+2. **Sitting down again is a second helping.** `sit` always gives 300. With a kept line of that name it gives back what they got up with. Breaks `free.back-with-what-they-had`, `place.no-second-helping`.
+3. **A close hands 300 to everyone seated**, also to people who have not been there for a week, and their places stay taken. `endNight` needs to know who is here: 300 and a new line for them, the others freed. Breaks `evening.close-seats-who-is-here`.
+4. **"night" can be sent at any moment between hands.** Allow it only while one person has every chip. Breaks `evening.no-other-close`, `evening.start-over-not-otherwise`.
+5. **Sitting out is still a message** (`away`). Remove it. Breaks `corner.no-sit-out`.
+6. **Leaving lays down your cards** when the table is waiting for you. An accidental back then costs the hand; the others can already go on without someone not here. Take the fold out of leaving. Breaks `leave.moves-nothing`.
+7. **The view has no paper.** The corner needs, per line: here or not, has now or got up with, lent, up or down; and last time's rows with their day. Only the kept lines of 1 are new data. Breaks `paper.line-says`, `paper.live-in-corner`.
+
+**Can wait**
+
+- Putting a name right at your own place (`name.can-be-put-right`). Today a wrong name means stepping out.
+- More than one past sheet.
+- A test that carries `paper.adds-up-to-zero` and `chips.table-equals-case` after every act of a played evening. Cheap, and it would have caught 1 and 2.
+- `stacks` on a player is always 1 once 2 is in; it can go.
+- `RULES.md` still says leaving takes your chips at once and has "Finish for everyone".
+
+**Only the person this is for can say** (each a word):
+
+1. When someone goes to bed early at home, do their chips stay on the table, or are they counted and put away? (stay / away)
+2. When a borrower wins, do they hand the chips back at the table, or is it only settled on the paper? (hand back / paper)
+3. Is each evening forgotten once it is over, or is there a running score over the weeks? (forgotten / running)
+
+Until 1 is answered the app does both: chips stay, and are put away only when the place is needed.
+
 ## The room side, against the plan for it
 
 Not ranked against the list above. Each is a hole in the plan of 29 December for rooms, with the line that fills it.
 
-- **Back as Leave cannot be final.** A swipe from the edge is an accident, and from a chat app "back" often just closes the view. `leave.is-soft`, `close.is-away`.
+- **Back as Leave cannot be final.** A swipe from the edge is an accident, and from a chat app "back" often just closes the view. `leave.moves-nothing`.
 - **Coming back on "another device" is the usual case on a phone**, because chat apps open links in a browser of their own. `place.take-back-when-not-here`, `name.one-of-each`.
 - **The title has to list your rooms**, or an accidental Leave cannot be undone. `title.lists-your-rooms`.
 - **Language is needed before the corner exists.** `language.before-sitting`.
 - **Alone in a new room there is nothing to do.** `room.alone-shows-send`.
 - **The corner can hide your turn.** `corner.never-covers-you`.
-- **"Start over" while a gone person still has chips.** `evening.start-over-not-otherwise`.
-- **Today's app** still has "Finish for everyone" and leaving that takes your chips at once (`RULES.md` says so too). `corner.no-finish-for-all`, `leave.is-soft`. `RULES.md` needs the same change when the engine has it.
+- **"Start over" while someone not here still has chips.** `evening.start-over-not-otherwise`.
+- **Today's app** still has "Finish for everyone" and leaving that takes your chips at once (`RULES.md` says so too). `corner.no-finish-for-all`, `leave.moves-nothing`. `RULES.md` needs the same change when the engine has it.

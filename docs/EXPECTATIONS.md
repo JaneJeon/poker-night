@@ -10,7 +10,7 @@ Each line is one sentence that can be checked, with a name that stays the same. 
 - **D** in the last column: derived from the model, and nobody has confirmed it. Lines without it come from what the person this is for has said or decided, or from `RULES.md`.
 - "Your bet spot", "the cloth", "the heap", "a won heap" and the other places are defined in `MODEL.md`.
 
-Sections: [Always](#always) · [Arriving](#arriving) · [The corner](#the-tables-corner) · [Waiting](#waiting-before-a-hand) · [Dealt four](#dealt-four) · [A card is dealt](#a-card-is-dealt) · [Your turn](#your-turn) · [Taking chips](#taking-carrying-and-putting-down-chips) · [Somebody else's turn](#somebody-elses-turn) · [Owing](#owing) · [Exchanging](#exchanging) · [All in](#all-in) · [The end](#the-end) · [Out of chips](#out-of-chips) · [Leaving](#leaving) · [End of an evening](#the-end-of-an-evening) · [Coming back](#coming-back-after-looking-away) · [Lost connection](#a-lost-connection)
+Sections: [Always](#always) · [Arriving](#arriving) · [The corner](#the-tables-corner) · [Waiting](#waiting-before-a-hand) · [Dealt four](#dealt-four) · [A card is dealt](#a-card-is-dealt) · [Your turn](#your-turn) · [Taking chips](#taking-carrying-and-putting-down-chips) · [Somebody else's turn](#somebody-elses-turn) · [Owing](#owing) · [Exchanging](#exchanging) · [All in](#all-in) · [The end](#the-end) · [Out of chips](#out-of-chips) · [Leaving](#leaving) · [The evening and the paper](#the-evening-and-the-paper) · [Coming back](#coming-back-after-looking-away) · [Lost connection](#a-lost-connection)
 
 ## Always
 
@@ -77,7 +77,8 @@ The screens are the title, a room's door, a table (a room's, or the practice tab
 | `place.sit-brings-300` | Sitting down in a free place brings 4 black, 8 red and 20 white from the case to it, and you see them arrive. | both | |
 | `place.sit-mid-hand-waits` | Someone who sits down during a hand gets cards from the next deal, and the running hand is not changed. | both | D |
 | `place.no-second-helping` | Nobody gets a second 300 from the case in one evening. | both | |
-| `place.take-back-when-not-here` | At the door, a place whose person is not here can be sat in under its name, with everything that lies there. | both | D |
+| `place.take-back-when-not-here` | At the door, a place whose person is not here can be sat in under its name ("That's me"), with everything that lies there. | both | |
+| `door.two-ways-in` | The door tells "That's me" at a named place apart from sitting down as a new person. | both | D |
 | `place.newest-device-wins` | When a place is taken back, the device that held it before shows the door. | both | D |
 | `place.one-person-one-place` | The same person on two tabs or devices is one place seen twice. | both | D |
 | `practice.not-a-room` | The practice table has no link and no people list, nobody can join it, and it can be started afresh from its corner. | both | |
@@ -87,11 +88,10 @@ The screens are the title, a room's door, a table (a room's, or the practice tab
 
 | Name | Expectation | With | |
 |---|---|---|---|
-| `corner.what-it-holds` | A room's corner holds its people with how each stands this evening, "Send the link", the order of hands, the language, and, set apart, "Leave". | both | |
+| `corner.what-it-holds` | A room's corner holds the paper, "Send the link", the order of hands, the language, and, set apart, "Leave". | both | |
 | `corner.practice` | The practice table's corner holds the order of hands, the language, "Start afresh" and "Leave". | both | D |
 | `corner.nothing-else` | Nothing that acts on a chip, a card or one person's place is in the corner. | both | |
 | `corner.never-covers-you` | The open corner covers neither your own place nor your buttons, and what is said on the table goes on showing. | both | D |
-| `corner.people-include-gone` | The people list also shows those who are away, gone, or whose place was freed this evening. | both | D |
 | `corner.no-finish-for-all` | Nothing in the corner ends the evening for everyone. | both | |
 | `corner.no-sit-out` | Nothing offers to sit out. | both | |
 
@@ -296,29 +296,47 @@ The screens are the title, a room's door, a table (a room's, or the practice tab
 | Name | Expectation | With | |
 |---|---|---|---|
 | `leave.goes-to-title` | "Leave", and the browser's back from a table, show the title. | both | |
-| `leave.is-soft` | Leaving folds nothing, moves no chip or card, and keeps your place under your name. | both | D |
-| `leave.others-see-gone` | The others see a plain label by your name saying you have left, and nothing of yours is dimmed or moved. | both | D |
+| `leave.moves-nothing` | Leaving, closing the page and losing the connection move no chip and no card, and keep your place under your name. | both | |
+| `leave.others-see-away` | The others see "Away" by your name, and nothing of yours is dimmed or moved. | both | D |
 | `leave.back-is-dealt-in` | Coming back puts you in your place, and you get cards from the next deal. | both | |
-| `gone.not-dealt-in` | Someone who is not here when a hand is dealt gets no cards and puts in no ante. | both | D |
-| `gone.mid-hand` | When the table waits for someone who has left, the others can go on without them exactly as for someone away. | both | D |
-| `gone.deck-moves-on` | If the person not here has the deck, between hands it lies with the next person clockwise, and during a hand anyone still in can deal. | both | |
-| `gone.free-at-their-place` | Freeing a place is offered at the place of someone who has left, to anyone here, only while that person holds no cards. | both | D |
-| `gone.away-cannot-be-freed` | The place of someone who is only away cannot be freed. | both | D |
-| `gone.freeing-takes-chips-to-case` | Freeing exchanges that person's small chips for big ones with the others, both halves seen, and then their stacks go to the case. | both | |
-| `gone.back-with-what-they-left-with` | Someone whose place was freed and who sits down again the same evening gets what they left with, not 300. | both | D |
+| `leave.last-one-changes-nothing` | When the last person leaves, every place and every chip stays as it is. | both | D |
+| `away.not-dealt-in` | Someone who is not here when a hand is dealt gets no cards and puts in no ante. | both | D |
+| `away.mid-hand` | When the table waits for someone not here, the others can go on without them with two taps. | both | |
+| `away.deck-moves-on` | If the person not here has the deck, between hands it lies with the next person clockwise, and during a hand anyone still in can deal. | both | |
+| `free.at-their-place` | Freeing a place is offered at the place of someone who is not here, to anyone at the table, only while that person holds no cards. | both | D |
+| `free.chips-to-case` | Freeing exchanges that person's small chips for big ones with the others, both halves seen, and then their stacks go to the case. | both | |
+| `free.line-stays` | After a place is freed, that person's line is still on the paper, with what they got up with. | both | D |
+| `free.back-with-what-they-had` | Someone whose place was freed and who sits down again the same evening gets what they got up with, and their line goes on. | both | D |
+| `free.newcomer-is-new` | Someone who sits where another person sat gets their own name, their own line and 300, and nothing of the other's. | both | D |
+| `door.updates-by-itself` | Someone waiting at the door of a full room sees a place become free without reloading. | both | D |
 | `back.from-door-is-title` | The browser's back from a door shows the title. | both | D |
-| `close.is-away` | Closing the page or the chat app's browser makes you away, never gone. | both | D |
-| `room.outlives-leaving` | The link keeps working whoever has left. | both | D |
+| `room.outlives-leaving` | The link keeps working whoever has left, and after an evening has closed. | both | D |
 
-## The end of an evening
+## The evening and the paper
 
 | Name | Expectation | With | |
 |---|---|---|---|
-| `evening.ends-after-six-quiet-hours` | Six hours after the last hand was dealt the evening is over: the scores are written, every chip goes to the case, places of people who left are freed, and everyone still seated has 300. | both | |
+| `chips.table-equals-case` | The chips on the table are 300 for each line opened this evening, less what went back to the case for freed places. | both | |
+| `paper.adds-up-to-zero` | Between hands, the ups and downs on tonight's sheet add up to zero. | both | D |
+| `paper.one-line-each` | Each person who sat down this evening has exactly one line, also if they left, were freed, or changed device. | both | D |
+| `paper.line-says` | A line says the name, whether they are here, what they have now or got up with, what they lent or borrowed, and how far they are up or down. | both | D |
+| `paper.writes-itself` | Nobody types, counts or confirms anything for the paper. | both | |
+| `paper.live-in-corner` | Tonight's sheet stands in the corner all evening and is right at every moment. | both | D |
+| `paper.last-time-under-it` | Last time's sheet stands under tonight's, with the day it was. | both | D |
+| `paper.nobody-owes` | Nothing on the paper says one person owes another; a loan shows on both lines and in up or down. | both | D |
+| `paper.same-for-everyone` | Everyone in the room reads the same paper. | both | D |
+| `evening.closes-after-six-quiet-hours` | Six hours after the last hand was dealt the evening closes by itself. | both | |
+| `evening.midnight-means-nothing` | An evening that runs past midnight is one evening and one sheet. | both | D |
+| `evening.unfinished-hand-given-back` | A hand still running when the evening closes is given back first: everyone takes back what they put in. | both | |
+| `evening.close-puts-chips-away` | At a close every chip goes to the case and the sheet becomes "last time". | both | |
+| `evening.close-seats-who-is-here` | At a close people who are here keep their place and get 300 and a new line, and the places of people not here are freed. | both | D |
 | `evening.start-over-when-one-has-all` | While one person has every chip on the table, everyone here has "Start over" beside the outlines for lending. | both | |
-| `evening.start-over-is-new-evening` | "Start over" does exactly what the end of an evening does, with one press. | both | D |
-| `evening.start-over-not-otherwise` | "Start over" is not there while a second person has a chip, also one who has left. | both | D |
-| `evening.result-stays-readable` | After a new evening began, the corner still shows how the last one ended. | both | D |
+| `evening.start-over-is-a-close` | "Start over" does exactly what a close does, with one press. | both | |
+| `evening.start-over-not-otherwise` | "Start over" is not there while a second person has a chip, also one who is not here. | both | D |
+| `evening.no-other-close` | Nothing else closes an evening: no button, no leaving, no midnight. | both | |
+| `evening.next-week-is-new` | Someone who comes back after a close sits down with 300 and a new line, under the same name. | both | D |
+| `name.can-be-put-right` | A wrong name can be put right at your own place, and your line keeps going. | both | D |
+| `place.wrong-person-steps-out` | Someone who took a place that is not theirs can step out again, and the place waits for its person as it was. | both | D |
 
 ## Coming back after looking away
 
