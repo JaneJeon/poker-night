@@ -295,13 +295,15 @@ async function winEverythingAndLend(mom, dad) {
   if (!(await playUntil(people, isOver, '.keys [data-do=push]')))
     throw new Error('nobody ever wins every chip')
   const [winner, loser] = (await hasEverything(mom)) ? [mom, dad] : [dad, mom]
+  // The heap is drawn before the chips have arrived. A hand can only take it once they have landed.
+  await winner.locator('.bar:not(.wait) [data-do=reset]').waitFor()
   await photograph(winner, 'has-everything')
   must(!(await count(loser, '.purse .slot')), 'the loser still has chips')
 
   await carry(winner, winnersHeap, '.rival .own')
   must(await appears(loser, '.purse .slot'), 'a chip pulled off the heap isn’t lent')
   must(await appears(winner, '.purse .slot'), 'the rest of the heap isn’t in the stacks')
-  must(await appears(winner, '.keys .go'), 'nobody can go on after lending')
+  must(await appears(winner, '.keys [data-do=deal]'), 'nobody can go on after lending')
   await photograph(winner, 'has-lent')
   must(
     await playUntil(people, () => count(loser, '.choosing .fan')),
