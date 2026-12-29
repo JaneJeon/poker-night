@@ -15,6 +15,7 @@ test(
       const probe = {
         attempts: [] as number[],
         closed: [] as number[],
+        warnings: [] as number[],
         connections: 0,
         refusals: 0,
         current: null as TestSocket | null
@@ -61,19 +62,30 @@ test(
     }, moment.view)
     await page.goto('/t/dev?lang=en')
     await expect(page.locator('.me .purse')).toBeVisible()
+    await page.evaluate(() => {
+      const app = document.getElementById('app')!
+      const { retryProbe } = window as unknown as {
+        retryProbe: { warnings: number[] }
+      }
+      new MutationObserver(() => {
+        if (app.innerText.includes('Connection lost'))
+          retryProbe.warnings.push(performance.now())
+      }).observe(app, { childList: true, characterData: true, subtree: true })
+    })
     await page.clock.pauseAt(await page.evaluate(() => Date.now() + 500))
     const state = () =>
       page.evaluate(() => {
-        const { attempts, closed, connections } = (
+        const { attempts, closed, connections, warnings } = (
           window as unknown as {
             retryProbe: {
               attempts: number[]
               closed: number[]
               connections: number
+              warnings: number[]
             }
           }
         ).retryProbe
-        return { attempts, closed, connections }
+        return { attempts, closed, connections, warnings }
       })
     const disconnect = (refusals: number) =>
       page.evaluate(count => {
@@ -108,19 +120,26 @@ test(
     expect(delays[0]).toBeGreaterThanOrEqual(0)
     expect(delays[0]).toBeLessThanOrEqual(120.001)
     for (const delay of delays.slice(1)) expect(delay).toBeCloseTo(250, 3)
-    const timing = JSON.stringify({ refused: shortRefusals, browserDelaysMs: delays })
+    const timing = JSON.stringify({
+      refused: shortRefusals,
+      browserDelaysMs: delays
+    })
     console.log('Controlled retry: ' + timing)
     await info.attach('short outage attempts', {
       body: timing,
       contentType: 'application/json'
     })
     await page.clock.runFor(650)
+    expect((await state()).warnings).toEqual([])
     await expect(page.locator('#app')).not.toContainText('Connection lost')
     await expect(page.locator('.me .purse')).toBeVisible()
 
     await disconnect(Number.POSITIVE_INFINITY)
     await page.clock.runFor(3300)
     await expect(page.locator('#app')).toContainText('Connection lost')
+    await expect
+      .poll(async () => (await state()).warnings.length)
+      .toBeGreaterThan(0)
     await page.evaluate(() => {
       ;(
         window as unknown as { retryProbe: { refusals: number } }
