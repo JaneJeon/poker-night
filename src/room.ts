@@ -347,6 +347,17 @@ export class Room {
         if (m.fromWon !== undefined)
           this.mustBeCurrent(m, 'fromWon', t.hand?.no)
         return void E.swap(t, me, m.k, m.with, m.fromWon !== undefined)
+      case 'exchange':
+        if (typeof m.i !== 'string' || !m.i.length || m.i.length > 40)
+          throw new E.Nope('bad')
+        return E.exchange(t, me, {
+          with: m.with,
+          c: m.c,
+          back: m.back,
+          no: m.no,
+          fromWon: m.fromWon,
+          fromBets: m.fromBets
+        })
       case 'lend':
         if (m.fromWon !== undefined)
           this.mustBeCurrent(m, 'fromWon', t.hand?.no)

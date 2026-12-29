@@ -5,6 +5,15 @@ export interface ExchangePlan {
   by: number[]
 }
 
+export interface ExchangeQuote {
+  with: string
+  c: Chips
+  back: Chips
+  no: number | null
+  fromWon?: true
+  fromBets?: true
+}
+
 // The same exchange rules run in the engine and both browser clients.
 export function exchangeRules() {
   const SWAPS: [Chips, Chips][] = [
@@ -41,14 +50,17 @@ export function exchangeRules() {
   }
 
   // own includes the carried chips; has is the other holder's available chips.
-  // Replay the same single swaps the room will take, using the chips left after each swap.
-  function planExchange(c: Chips, has: Chips, own: Chips): ExchangePlan | null {
-    if (c.filter(n => n).length !== 1 || !hasChips(own, c)) return null
+  // Enumerate the legal exchanges before preferring the one that fills the shortest stack.
+  function exchangeChoices(c: Chips, has: Chips, own: Chips): ExchangePlan[] {
+    if (c.filter(n => n).length !== 1 || !hasChips(own, c)) return []
     const [k, r, w] = c
     const left = plus(own, c, -1)
     const choices: ExchangePlan[] = []
-    const times = (k: number, n: number) => Array(n).fill(k) as number[]
+    // A carried stack is at most ten chips. Bound even a malformed request before allocating.
+    const times = (k: number, n: number) =>
+      n <= 10 ? (Array(n).fill(k) as number[]) : []
     const tryPlan = (by: number[]) => {
+      if (!by.length) return
       let sender = own
       let holder = has
       for (const step of by) {
@@ -71,12 +83,18 @@ export function exchangeRules() {
       if (r % 5 === 0) tryPlan(times(3, r / 5))
     }
     if (w && w % 10 === 0) tryPlan(times(2, w / 10))
+    return choices
+  }
+
+  function planExchange(c: Chips, has: Chips, own: Chips): ExchangePlan | null {
+    const choices = exchangeChoices(c, has, own)
+    const left = plus(own, c, -1)
     const short = (get: Chips) =>
       Math.min(...get.map((n, i) => (n ? left[i] / [4, 8, 20][i] : 9)))
     return choices.sort((a, b) => short(a.get) - short(b.get))[0] ?? null
   }
 
-  return { SWAPS, gives, planExchange }
+  return { SWAPS, gives, exchangeChoices, planExchange }
 }
 
-export const { SWAPS, gives, planExchange } = exchangeRules()
+export const { SWAPS, gives, exchangeChoices, planExchange } = exchangeRules()
