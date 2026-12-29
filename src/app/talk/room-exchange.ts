@@ -7,34 +7,8 @@ import type {
 } from '../../wire.ts'
 import type { Said } from '../things/said.ts'
 import { exchangeActor } from '../things/offers.ts'
-import { stackEpoch } from '../things/stack-places.ts'
 import type { Hears } from './talk.ts'
-
-interface Delivery {
-  quote: QuotedExchange
-  id: string
-  deliveries: number
-  attempts: number
-  uncertain: boolean
-  inFlight: boolean
-  waiting: boolean
-  viewAfterSend: boolean
-}
-
-function eligibility(delivery: Delivery, view: Said) {
-  const { quote } = delivery
-  const actor = exchangeActor(view)
-  if (!actor) return 'unknown'
-  if (actor.from !== quote.from) return 'obsolete'
-  // The receipt check happens before any source or hand validation.
-  if (delivery.deliveries && actor.seq === quote.seq + 1) return 'eligible'
-  if (actor.seq !== quote.seq || (view.hand?.no ?? null) !== quote.no)
-    return 'obsolete'
-  if (quote.source && stackEpoch(view) === null) return 'unknown'
-  if (quote.source && quote.source.generation !== stackEpoch(view))
-    return 'obsolete'
-  return 'eligible'
-}
+import { eligibility, type Delivery } from './room-exchange-delivery.ts'
 
 const ATTEMPTS = 6
 const ANSWER_TIMEOUT = 5000
@@ -204,6 +178,7 @@ export function roomExchanges(
       const actor = exchangeActor(now)
       if (!actor) {
         for (const delivery of exchanges.values()) {
+          delivery.receiptOnly = true
           if (delivery.deliveries) delivery.uncertain = true
           else if (!delivery.inFlight) retire(delivery)
         }
@@ -239,6 +214,7 @@ export function roomExchanges(
         deliveries: 0,
         attempts: 0,
         uncertain: false,
+        receiptOnly: false,
         inFlight: false,
         waiting: false,
         viewAfterSend: false

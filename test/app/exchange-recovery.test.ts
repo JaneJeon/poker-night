@@ -283,8 +283,12 @@ test('a first refused delivery resolves even when its current view resets stack 
   await f.say(old)
   expect(f.refusals).toEqual(['late'])
   expect(f.deliveries).toHaveLength(1)
-  await wait(() => expect(f.state().pendingExchange).toBeNull())
-  expect(f.state().unconfirmedExchanges.size).toBe(0)
+  // The redraw can retire the held receipt before the definite reply arrives.
+  // Wait for the client to process both, not just the relay's refusal.
+  await wait(() => {
+    expect(f.state().pendingExchange).toBeNull()
+    expect(f.state().unconfirmedExchanges.size).toBe(0)
+  })
   f.totals()
   const next = f.held()
   expect(next.source?.generation).toBe(f.room.stackGeneration)
