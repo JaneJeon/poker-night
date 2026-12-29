@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import {
   buttons,
   dropButton,
@@ -21,12 +22,13 @@ export function Buttons({ say }: { say: (say: Say) => Promise<void> }) {
   const { buttons: box } = useLayout()
   const words = useWords()
   const now = useTable(s => s)
+  const pressed = useRef<Say | null>(null)
   const name = (id: string) =>
     displayName(words, now.table?.players.find(p => p.id === id)?.name ?? '')
   const { x, y, width, height } = box
   const preview = dropButton(now)
   const displayed = now.pendingExchange
-    ? [exchangeButton({ t: 'exchange', ...now.pendingExchange.quote })]
+    ? [exchangeButton(now.pendingExchange.quote)]
     : now.hand?.moved
       ? preview
         ? [preview]
@@ -43,7 +45,14 @@ export function Buttons({ say }: { say: (say: Say) => Promise<void> }) {
           <Button
             look={LOOKS[b.side]}
             isDisabled={!!now.hand || !!now.pendingExchange}
-            onPress={() => say(b.says)}
+            onPressStart={() => {
+              pressed.current = b.says.t === 'exchange' ? b.says : null
+            }}
+            onPress={() => {
+              const action = pressed.current ?? b.says
+              pressed.current = null
+              return say(action)
+            }}
           >
             {b.exchange ? (
               <ExchangeWords button={b} label={onButton(words, b, name)} />

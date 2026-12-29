@@ -10,6 +10,7 @@ import { chipsIn, count, worthOf } from '../../src/app/things/thing.ts'
 import { settle } from '../../src/app/things/settle.ts'
 import { buttons } from '../../src/app/signs/buttons.ts'
 import { roomWith } from '../exchange-fixture.ts'
+import { localExchange } from '../../src/app/talk/local-exchange.ts'
 
 for (const intervenes of ['holder', 'ranking', 'impossible'] as const) {
   test(`drag.offer-stays-the-same: ${intervenes} changes while a black is held`, () => {
@@ -55,7 +56,7 @@ for (const intervenes of ['holder', 'ranking', 'impossible'] as const) {
       expect(count(chipsIn(state().things, 'stacks:1'))).toEqual(
         E.stacks(room.t, '1')
       )
-      E.exchange(room.t, '0', quote)
+      localExchange(room.t, '0', quote)
       table.hear(saidTo('0', room.t))
       expect(state().pendingExchange).not.toBeNull()
       table.confirmExchange()
@@ -94,7 +95,7 @@ test('exchange.not-possible-goes-back: a released stale quote keeps the actual c
     expect(state().things.find(t => t.id === black.id)?.place).toBe('fingers')
     expect(count(chipsIn(state().things, 'stacks:0'))).toEqual([1, 8, 0])
     expect(() =>
-      E.exchange(room.t, '0', exchangeRequest(offer, false))
+      localExchange(room.t, '0', exchangeRequest(offer, false))
     ).toThrow('none')
     table.hear(view())
     table.refuse(true)
@@ -140,6 +141,8 @@ test('exchange.bet-spot-only-as-last-resort: both views keep the paid bet values
     }).find(b => b.side === 'middle')
   expect(button(quote)?.says).toEqual({
     t: 'exchange',
+    from: me,
+    seq: 0,
     with: 'pot',
     c: quote.give,
     back: quote.get,
@@ -194,7 +197,7 @@ for (const mode of [
         const place = s.things.find(t => t.id === red.id)!.place
         if (visited.at(-1) !== place) visited.push(place)
       })
-      E.exchange(room.t, '0', quote)
+      localExchange(room.t, '0', quote)
       table.hear(view(), mode !== 'hidden acceptance')
       if (mode === 'discarded playback') {
         table.confirmExchange()

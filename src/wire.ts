@@ -7,6 +7,13 @@ export interface When {
   no: number
   n: number
 }
+/** The owner and accepted exchange count belong to the exact offered mix. */
+export type QuotedExchange = {
+  t: 'exchange'
+  from: string
+  seq: number
+} & ExchangeQuote
+
 /** What can be said at any table. */
 export type AtTable =
   /** `v` is the table's version you saw, so that pressing twice doesn't deal twice. */
@@ -15,7 +22,7 @@ export type AtTable =
   | ({ t: 'act'; move: Move } & When)
   /** Collect the completed hand's won heap. A drag from it can collect and transfer together. */
   | { t: 'stack'; no: number }
-  | ({ t: 'exchange' } & ExchangeQuote)
+  | QuotedExchange
   | { t: 'swap'; k: number; with: string; fromWon?: number }
   | { t: 'lend'; to: string; c: Chips; fromWon?: number }
   | { t: 'reset' }

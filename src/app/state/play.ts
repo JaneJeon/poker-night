@@ -3,24 +3,28 @@
 import { createStore, type StoreApi } from 'zustand/vanilla'
 import { steps, type Step } from '../pace/steps.ts'
 import { lands, trips, type Trip } from '../pace/trips.ts'
-import type { ExchangeQuote } from '../../exchange.ts'
-import { heldAt } from './grip.ts'
+import type { QuotedExchange } from '../../wire.ts'
+import {
+  exchangeStep,
+  matchingExchange,
+  releasedExchange,
+  resynced
+} from './exchange.ts'
 import { letGo } from '../things/hand.ts'
-import { chipsIn } from '../things/thing.ts'
 import type { Said } from '../things/said.ts'
 import { happen, movedBetween, settle, type Settled } from '../things/settle.ts'
 import type { Things } from '../things/thing.ts'
-import { EMPTY, type PendingExchange, type TableState } from './state.ts'
+import { EMPTY, type TableState } from './state.ts'
 
 export interface PlayedTable {
   store: StoreApi<TableState>
   /** The table says how it is now. While nobody looks at the page, nothing is played back. */
   hear: (said: Said, looking?: boolean) => void
   /** What you said doesn't count, so everything goes back to where the table says it lies. */
-  refuse: (exchange?: boolean) => void
-  releaseExchange: (quote: ExchangeQuote) => void
-  sendExchange: (quote: ExchangeQuote) => boolean
-  confirmExchange: () => void
+  refuse: (exchange?: boolean, why?: string, request?: QuotedExchange) => void
+  releaseExchange: (quote: QuotedExchange) => void
+  sendExchange: (quote: QuotedExchange) => boolean
+  confirmExchange: (quote?: QuotedExchange) => void
   /** Your hand moved things. They take so many milliseconds to get there, and so do those it lets go of without having moved them. */
   move: (
     things: Things,
@@ -75,25 +79,6 @@ export function createTable(): PlayedTable {
     store.setState({ trips: still })
   }
 
-  function matches(pending: PendingExchange, said: Said) {
-    const { news } = said
-    const { quote } = pending
-    return (
-      news?.k === 'swap' &&
-      news.n > pending.news &&
-      news.who === said.me &&
-      news.to === quote.with &&
-      news.c?.join() === quote.c.join() &&
-      news.back?.join() === quote.back.join() &&
-      (said.hand?.no ?? null) === quote.no
-    )
-  }
-  function exchangeStep(pending: PendingExchange, step: Step) {
-    return (
-      (step.act === 'exchange' || step.act === 'look') &&
-      matches(pending, step.table)
-    )
-  }
   function next() {
     const step = waiting[0]
     const { things, table, pendingExchange } = store.getState()
@@ -126,10 +111,7 @@ export function createTable(): PlayedTable {
       )
     } else if (pendingExchange?.answered && table) {
       // A reconnect can skip the exact news. The latest view owns the counts.
-      move(letGo(things, table.me!), 260, {
-        pendingExchange: null,
-        said: false
-      })
+      resync(newest ?? table)
     }
   }
   function begin(
@@ -159,12 +141,13 @@ export function createTable(): PlayedTable {
     stop,
     hear(said, looking = true) {
       const { pendingExchange } = store.getState()
+      if (newest && newest.me !== said.me) return resync(said)
       if (!looking) {
         // Keep the matching accepted view through a catch-up even if its animation has not started yet.
         const accepted =
           pendingExchange && waiting.find(s => exchangeStep(pendingExchange, s))
         stop()
-        if (accepted && !matches(pendingExchange, said))
+        if (accepted && !matchingExchange(pendingExchange, said))
           waiting.push({
             act: 'look',
             table: accepted.table,
@@ -186,17 +169,25 @@ export function createTable(): PlayedTable {
       store.setState({ pendingExchange: { ...pending, sent: true } })
       return true
     },
-    confirmExchange() {
+    confirmExchange(quote) {
       const { pendingExchange } = store.getState()
-      if (!pendingExchange) return
+      if (!pendingExchange || (quote && pendingExchange.quote !== quote)) return
       store.setState({
         pendingExchange: { ...pendingExchange, answered: true }
       })
       if (!playing) next()
     },
-    refuse(exchange = false) {
+    refuse(exchange = false, why = 'none', request) {
       const { things, table, pendingExchange } = store.getState()
       if (!table) return
+      if (
+        exchange &&
+        (!pendingExchange || (request && pendingExchange.quote !== request))
+      ) {
+        if (why !== 'none') store.setState({ why: { why: 'table changed' } })
+        return
+      }
+      if (exchange && why !== 'none' && newest) return resync(newest)
       if (pendingExchange) {
         if (!exchange) return
         const back = letGo(things, table.me!)
@@ -214,18 +205,30 @@ export function createTable(): PlayedTable {
     move
   }
 
-  function releaseExchange(quote: ExchangeQuote) {
-    const { things, hand, table, pendingExchange } = store.getState()
-    if (!table || pendingExchange) return
+  function resync(said: Said) {
+    const state = store.getState()
+    const pending = state.pendingExchange
+    const observed = pending && waiting.find(s => exchangeStep(pending, s))
+    stop()
+    newest = said
     store.setState({
-      pendingExchange: {
-        quote,
-        news: newest?.news?.n ?? 0,
-        at: hand ? heldAt(hand) : null,
-        ids: new Set(chipsIn(things, 'fingers').map(c => c.id)),
-        sent: false,
-        answered: false
-      },
+      table: said,
+      things: resynced(state, said, observed?.table),
+      quiet: false,
+      pendingExchange: null,
+      hand: null,
+      target: null,
+      pointed: null,
+      peek: 0,
+      said: false,
+      why: { why: 'table changed' }
+    })
+  }
+  function releaseExchange(quote: QuotedExchange) {
+    const state = store.getState()
+    if (!state.table || state.pendingExchange) return
+    store.setState({
+      pendingExchange: releasedExchange(state, quote, newest?.news?.n ?? 0),
       hand: null,
       target: null,
       pointed: null,

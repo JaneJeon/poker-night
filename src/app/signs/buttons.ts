@@ -80,6 +80,8 @@ function main(s: Now): Button | null {
     if (canQuote === false) return null
     const says: Say = {
       t: 'exchange',
+      from: table.me!,
+      seq: table.exchangeSeq ?? 0,
       with: who,
       c: give,
       back: get,

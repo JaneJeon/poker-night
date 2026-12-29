@@ -141,6 +141,7 @@ export const en: Words = {
     'ten whites make a red': () => '10 whites make a red',
     'one colour at a time': () => 'One colour at a time',
     'nobody can change it': () => 'No change',
+    'table changed': () => 'Check your chips',
     'keep some for yourself': () => 'Keep some for yourself'
   }
 }

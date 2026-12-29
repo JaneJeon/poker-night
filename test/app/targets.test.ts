@@ -11,7 +11,8 @@ import { comingBack } from '../../src/app/signs/landings.ts'
 import { seatedAround } from '../../src/app/table/Table.tsx'
 import { chipsIn } from '../../src/app/things/thing.ts'
 import type { Say } from '../../src/app/talk/talk.ts'
-import { act, exchange } from '../../src/engine.ts'
+import { act } from '../../src/engine.ts'
+import { localExchange } from '../../src/app/talk/local-exchange.ts'
 import { exchangeBeforeTurn, ME } from './betting.ts'
 
 for (const moved of [false, true]) {
@@ -65,6 +66,8 @@ for (const moved of [false, true]) {
         exchange: { get: [0, 0, 10] },
         says: {
           t: 'exchange',
+          from: ME,
+          seq: 0,
           c: [0, 1, 0],
           back: [0, 0, 10],
           with: 'pot',
@@ -76,6 +79,8 @@ for (const moved of [false, true]) {
       expect(asked).toEqual([
         {
           t: 'exchange',
+          from: ME,
+          seq: 0,
           c: [0, 1, 0],
           back: [0, 0, 10],
           with: 'pot',
@@ -85,7 +90,7 @@ for (const moved of [false, true]) {
       expect(chipsIn(state().things, 'fingers')).toHaveLength(1)
       const quote = asked[0]
       if (quote.t !== 'exchange') throw Error('missing exchange')
-      exchange(scenario.table, ME, quote)
+      localExchange(scenario.table, ME, quote)
       table.hear(scenario.view())
       table.confirmExchange()
       vi.runAllTimers()

@@ -15,7 +15,8 @@ function quote(
   promised?: Extract<Offer, { does: 'exchange' }>
 ): Offer {
   const { table, things, hand } = state
-  if (!table?.me || !chipsIn(things, 'fingers').length) return NOTHING
+  if (!table?.me || (!promised && !chipsIn(things, 'fingers').length))
+    return NOTHING
   const won = fromWon(hand)
   if (won !== undefined && (won !== table.hand?.no || !table.hand.over))
     return NOTHING
@@ -70,6 +71,8 @@ function sameOffer(a: Offer, b: Offer): boolean {
   if (a.does === 'exchange' && b.does === 'exchange')
     return (
       a.with === b.with &&
+      a.from === b.from &&
+      a.seq === b.seq &&
       a.no === b.no &&
       equalChips(a.give, b.give) &&
       equalChips(a.gets, b.gets)

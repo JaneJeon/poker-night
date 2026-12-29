@@ -1,7 +1,6 @@
 // Everything one table knows at one moment. All of what's on the screen follows from it.
-import type { ExchangeQuote } from '../../exchange.ts'
 import type { Point } from '../layout/spot.ts'
-import type { Glimpse } from '../../wire.ts'
+import type { Glimpse, QuotedExchange } from '../../wire.ts'
 import type { Trip } from '../pace/trips.ts'
 import type { Reason } from '../things/limits.ts'
 import type { ChipPlace } from '../things/place.ts'
@@ -17,7 +16,7 @@ export interface DropTarget {
 
 /** A released offer waits for the room's answer at the point where it was let go. */
 export interface PendingExchange {
-  quote: ExchangeQuote
+  quote: QuotedExchange
   news: number
   at: Point | null
   ids: ReadonlySet<string>

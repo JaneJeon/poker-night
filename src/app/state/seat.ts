@@ -26,11 +26,15 @@ export function takeSeat(join: (hears: Hears) => Talk): Seat {
           seen.hear(said)
           table.hear(said, !document.hidden)
         },
-        refused: (_why, say) => {
-          table.refuse(say?.t === 'exchange')
+        refused: (why, say) => {
+          table.refuse(
+            say?.t === 'exchange',
+            why,
+            say?.t === 'exchange' ? say : undefined
+          )
         },
         accepted: say => {
-          if (say.t === 'exchange') table.confirmExchange()
+          if (say.t === 'exchange') table.confirmExchange(say)
         },
         glimpse: seen.glimpse,
         forgetGlimpses: () => {

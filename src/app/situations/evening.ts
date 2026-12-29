@@ -28,6 +28,7 @@ export function saidTo(me: string, table: E.Table): Said {
     ...E.view(table, me, () => true),
     dealer,
     me,
+    exchangeSeq: table.exchanges?.[me]?.seq ?? 0,
     deal: waitsForDeal && me === dealer,
     skipIn: {}
   })

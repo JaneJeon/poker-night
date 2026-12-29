@@ -2,13 +2,14 @@
 // with every message to the page, and what it returns takes everything the page says.
 import { choose, decide, STYLES } from '../src/bot.ts'
 import * as E from '../src/engine.ts'
-import type { ExchangeQuote } from '../src/exchange.ts'
+import type { QuotedExchange } from '../src/wire.ts'
+import { localExchange } from '../src/app/talk/local-exchange.ts'
 
 type Message =
   | { t: 'hi' | 'hold' | 'look' | 'reset' | 'deal' }
   | { t: 'act'; move: E.Move }
   | { t: 'pick'; cards: number[] }
-  | ({ t: 'exchange' } & ExchangeQuote)
+  | (QuotedExchange & { i?: string })
   | { t: 'swap'; k: number; with?: string; fromWon?: number }
   | { t: 'lend'; to: string; c: E.Chips; fromWon?: number }
   | { t: 'stack'; no: number }
@@ -73,7 +74,7 @@ function youDo(t: E.Table, m: Message): E.Table {
     if (m.no !== t.hand?.no) throw new E.Nope('late')
     E.stackWinnings(t, ME)
   }
-  if (m.t === 'exchange') E.exchange(t, ME, m)
+  if (m.t === 'exchange') localExchange(t, ME, m, m.i)
   if (m.t === 'swap' || m.t === 'lend') {
     const fromWon = m.fromWon !== undefined
     if (fromWon && m.fromWon !== t.hand?.no) throw new E.Nope('late')
@@ -93,6 +94,7 @@ export function sit(tell: (text: string) => void, quick = false) {
   function show() {
     const more = {
       me: ME,
+      exchangeSeq: t.exchanges?.[ME]?.seq ?? 0,
       practice: true,
       was: null,
       skipIn: {},

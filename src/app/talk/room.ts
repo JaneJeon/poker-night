@@ -50,7 +50,15 @@ export function enterRoom(
   })
   let said: Said | null = null
   let atTable: Hears | null = null
+  let stale: { why: string; say: Extract<Say, { t: 'exchange' }> } | null = null
   let patience: ReturnType<typeof setTimeout> | undefined
+
+  const showStale = () => {
+    if (!stale || !atTable || !said) return
+    const { why, say } = stale
+    stale = null
+    atTable.refused(why, say)
+  }
 
   const wait = () => {
     patience ??= setTimeout(hears.lost, PATIENCE, true)
@@ -84,6 +92,7 @@ export function enterRoom(
   socket.on('said', now => {
     said = now
     atTable?.said(now)
+    showStale()
   })
   socket.on('glimpse', (who, glimpse) => atTable?.glimpse(who, glimpse))
 
@@ -92,10 +101,23 @@ export function enterRoom(
     table(hears) {
       atTable = hears
       if (said) hears.said(said)
+      showStale()
       return {
         say(something) {
+          // Never send a new quote to a server that has not supplied the sequence contract.
+          if (something.t === 'exchange' && said?.exchangeSeq === undefined) {
+            hears.refused('bad', something)
+            return
+          }
           void say(something).then(refused => {
-            if (refused) hears.refused(refused, something)
+            if (
+              refused &&
+              something.t === 'exchange' &&
+              (atTable !== hears || !said)
+            ) {
+              stale = { why: refused, say: something }
+              showStale()
+            } else if (refused) hears.refused(refused, something)
             else hears.accepted?.(something)
           })
         },

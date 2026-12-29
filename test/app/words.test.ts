@@ -145,6 +145,7 @@ describe('why something can’t be done', () => {
       { why: 'ten whites make a red' },
       { why: 'one colour at a time' },
       { why: 'nobody can change it' },
+      { why: 'table changed' },
       { why: 'keep some for yourself' }
     ]
     for (const reason of reasons) {

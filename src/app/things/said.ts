@@ -20,6 +20,8 @@ interface Seat extends Omit<HandSeen['seats'][number], 'down'> {
 export interface Said extends Omit<View, 'hand'> {
   hand: (Omit<HandSeen, 'seats'> & { seats: Seat[] }) | null
   me: string | null
+  /** The current occupant’s own accepted quoted exchange count. */
+  exchangeSeq?: number
   /** Whether you may deal now. */
   deal: boolean
   /** Who the others may go on without, and in how many milliseconds. */
