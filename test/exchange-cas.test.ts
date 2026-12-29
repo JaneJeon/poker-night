@@ -3,6 +3,7 @@ import * as E from '../src/engine.ts'
 import { Hub } from '../src/hub.ts'
 import { openRedis as openStore } from '../src/redis.ts'
 import { Room } from '../src/room.ts'
+import { paidHeapRoom } from './heap-exchange-fixture.ts'
 import { closeEverything, openRedis, type Redis } from './table.ts'
 
 let redis: Redis
@@ -152,6 +153,73 @@ test.each([true, false])(
       })
       expect(accepted.take('0', competing)).toBe(false)
       expect(accepted.text()).toBe(saved.text)
+    } finally {
+      store.close()
+    }
+  }
+)
+
+test.each([1, 2])(
+  'exchange: the paid allocation is reserved only by the accepted loose quote after %i competing swaps',
+  async count => {
+    const store = await openStore(redisUrl)
+    try {
+      const key = `paid-heap-cas-${count}`
+      const { room, id, token } = paidHeapRoom(5529)
+      const h = room.t.hand!
+      const before = E.splitBets(h)
+      expect(await store.save(key, 0, room.text())).toBe(true)
+      let attempts = 0
+      let intervening = ''
+      const hub = new Hub({
+        ...store,
+        async save(k, version, text) {
+          attempts++
+          if (attempts === 1) {
+            const other = new Room((await store.load(k))!)
+            for (let i = 0; i < count; i++)
+              other.take('a', { t: 'swap', with: 'b', k: 1, i: 'other-' + i })
+            intervening = other.text()
+            expect(await store.save(k, version, intervening)).toBe(true)
+          }
+          return store.save(k, version, text)
+        }
+      })
+      const quote = {
+        t: 'exchange',
+        from: id,
+        seq: 0,
+        with: 'pot',
+        c: [0, 0, 10],
+        back: [0, 1, 0],
+        no: h.no,
+        i: 'heap'
+      }
+      const exchange = () =>
+        hub.change(key, current => current.take(token, quote))
+      if (count === 1) {
+        const accepted = (await exchange())!
+        expect(accepted.v).toBe(3)
+        expect(E.splitBets(accepted.t.hand!)).toEqual({
+          left: [0, 0, 12],
+          side: before.side,
+          complete: true
+        })
+        expect(accepted.t.exchanges?.[id]).toEqual({ seq: 1, id: 'heap' })
+        expect(accepted.t.news).toMatchObject({
+          n: room.t.news!.n + 2,
+          c: quote.c,
+          back: quote.back
+        })
+        const saved = await store.load(key)
+        await exchange()
+        expect(attempts).toBe(2)
+        expect(await store.load(key)).toEqual(saved)
+      } else {
+        await expect(exchange()).rejects.toThrow('none')
+        expect(attempts).toBe(1)
+        expect(await store.load(key)).toMatchObject({ v: 2, text: intervening })
+      }
     } finally {
       store.close()
     }

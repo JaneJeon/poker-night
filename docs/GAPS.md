@@ -24,6 +24,8 @@ This page holds only breaks that were read off the code on `master` and that no 
 - `title.case-can-be-touched`: the candidate fixes the title case's missing drag. The built preview was checked with a phone-sized finger gesture and a laptop mouse. Live verification remains open.
 - `word.never-overlaps`, `stack.none-covered`, `deck.lies-with-dealer`: the four-seat phone candidate gives the four starting stocks room in two rows and separates the deck from the hidden cards. The right edge of the largest won heap still lies under the deck. Richer rooms with freed and replaced places and larger paid bets need further checks. Live verification remains open.
 
+3. **An exchange with the loose heap can change a paid bet.** A red exchanged for ten whites can leave the loose heap looking the same while another player's paid bet loses a red and gains ten whites. Breaks `exchange.bet-spot-only-as-last-resort` and `exchange.from-real-chips`. The local correction preserves each actual paid mix before exchanging with the loose heap. Both the old swap and new quote left every paid spot intact in the two reproduced games, including after a reload. Live verification remains open.
+
 ## Not looked at on `master`
 
 The expectations were written from stills of 29 December and from the model. Since then the table got fixed places and rooms. Nobody has compared the lines below with `master`:
