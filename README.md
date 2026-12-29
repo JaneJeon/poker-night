@@ -48,7 +48,7 @@ Cheapest first.
 
 | Run | What it checks |
 |---|---|
-| `bun test` | The rules. Then rooms, with the built server running several times on one real Redis: two people acting at once, a server that is killed in the middle of a hand, limits, leaving and coming back. It starts a `redis-server` if there is one, or uses `TEST_REDIS_URL` and deletes everything in it. |
+| `bun test` | The rules. Then rooms, with the built server running several times on one real Redis: two people acting at once, a server that is killed in the middle of a hand, limits, leaving and coming back, and the end of a room. It starts a `redis-server` if there is one, or uses `TEST_REDIS_URL` and deletes everything in it. |
 | `test/part.ts` | Makes one page with a single part of the table (the chips, on your turn) to try by hand. The quickest way to judge how something feels. |
 | `test/drag.mjs` | Drags chips every which way on that page, in Firefox and WebKit. After each drag: nothing hangs in the air, nothing appeared or went, no outline is left behind. |
 | `test/moments.ts` then `test/moments.mjs` | Makes a still of every moment of a hand, laptop and phone. Look at these before anything else when judging a change. |
