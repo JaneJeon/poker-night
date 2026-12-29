@@ -12,6 +12,7 @@ import { layoutFor } from '../../src/app/layout/layout.ts'
 import type { Say } from '../../src/app/talk/talk.ts'
 import { roomWith } from '../exchange-fixture.ts'
 import { paidHeapRoom } from '../heap-exchange-fixture.ts'
+import { packed } from '../../src/stack-layout.ts'
 
 function lateSeatAfterUnsafeSwap() {
   const room = roomWith([4, 8, 20], [4, 8, 20], [4, 8, 20])
@@ -28,7 +29,16 @@ function lateSeatAfterUnsafeSwap() {
   const c = turn()
   E.swap(t, a, 2, c)
   E.swap(t, b, 2, c)
-  expect(E.swap(t, c, 1, 'pot').fromBets).toBe(true)
+  // The earlier writer accepted this red-for-ten-whites trade from the paid heap.
+  // The current writer must refuse it, yet still render that saved state safely.
+  expect(() => E.swap(t, c, 1, 'pot')).toThrow('none')
+  const before = E.total(t)
+  const owner = E.player(t, c)
+  owner.has = E.plus(E.plus(owner.has, [0, 1, 0], -1), [0, 0, 10])
+  owner.chips = E.worth(owner.has)
+  owner.columns = packed(owner.has)
+  h.pot = E.plus(E.plus(h.pot, [0, 1, 0]), [0, 0, 10], -1)
+  expect(E.total(t)).toEqual(before)
   room.take('d', { t: 'sit', name: 'D' })
   return { room, me: room.playerOf.d, other: a }
 }
@@ -170,7 +180,7 @@ test('drag.offer-stays-the-same: the exact red was taken from the loose heap whi
       room.take('b', {
         t: 'exchange',
         from: 'b',
-        seq: 0,
+        seq: room.t.exchanges?.b?.seq ?? 0,
         with: 'pot',
         c: [0, 0, 10],
         back: [0, 1, 0],

@@ -3,6 +3,7 @@ import * as E from '../../src/engine.ts'
 import { layOut, stackFromTop, take } from '../../src/app/things/hand.ts'
 import { chipsIn } from '../../src/app/things/thing.ts'
 import { fixture, wait } from './exchange-recovery-fixture.ts'
+import { returnRequest } from '../return-proof.ts'
 
 test('a held exchange and a pressed button expire on connection loss; choosing the exact source again works', async () => {
   const f = await fixture()
@@ -73,7 +74,10 @@ test('a replacement occupant is never charged the former occupant’s interrupte
   f.withoutAnswer()
   const sent = f.say(quote)
   await wait(() => expect(f.deliveries).toHaveLength(1))
-  f.room.take('0', { t: 'notme', i: 'leave-old' })
+  f.room.take('0', {
+    ...returnRequest(f.room, '0', 'notme', '0'),
+    i: 'leave-old'
+  })
   f.room.take('0', { t: 'sit', name: 'New person', i: 'sit-new' })
   const replacement = f.room.playerOf['0']
   await wait(() => expect(f.state().table?.me).toBe(replacement))
