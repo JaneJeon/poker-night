@@ -3,6 +3,7 @@
 // somebody is connected to, or whether one of them stops in the middle of a hand.
 import { goToNextRoom, sealIfAbandoned, type Links } from './ending.ts'
 import { Nope } from './engine.ts'
+import { exchangeAccepted } from './exchange-receipt.ts'
 import { roomNow } from './room-now.ts'
 import { Room, type Message, type StoredRoom } from './room.ts'
 import type { News, Store } from './store.ts'
@@ -28,6 +29,7 @@ interface Line {
 
 export interface Connection extends Line {
   send(text: string): void
+  pendingExchange?: { message: Message; answered: boolean }
 }
 
 export interface EventConnection extends Line {
@@ -106,12 +108,27 @@ export class Hub {
 
   // ---- telling people
 
-  private tell(connection: Connected, room: Room) {
+  private tell(connection: Connected, room: Room, acknowledged?: string) {
     if ((connection.version ?? 0) > room.v) return
     connection.told = `${room.v} ${room.presence()}`
     connection.version = room.v
     if ('send' in connection) {
-      connection.send(JSON.stringify(room.view(connection.token)))
+      const pending = connection.pendingExchange
+      if (
+        pending &&
+        exchangeAccepted(
+          room.t,
+          room.playerOf[connection.token],
+          pending.message
+        )
+      )
+        acknowledged ??= pending.message.i
+      if (pending && acknowledged && acknowledged === pending.message.i)
+        pending.answered = true
+      const view = room.view(connection.token)
+      connection.send(
+        JSON.stringify(acknowledged ? { ...view, got: acknowledged } : view)
+      )
       return
     }
     const now = roomNow(room, connection.token)
@@ -344,14 +361,39 @@ export class Hub {
   }
 
   private async onAct(connection: Connected, message: Message) {
-    let changed = false
-    const room = await this.change(connection.room, room => {
-      changed = room.take(connection.token, message)
-      return changed
-    })
-    if (!room) return connection.close(NO_SUCH_ROOM, 'no such room')
-    if (!changed) this.tell(connection, room) // it was heard twice, and still wants an answer
-    this.afterChange(room)
+    // Keep the legacy acknowledgement in storage separate from the new quoted exchange. Only the raw sender needs its receipt in `got`.
+    const legacy =
+      'send' in connection && message.t === 'exchange' ? connection : null
+    const pending = legacy ? { message, answered: false } : null
+    try {
+      let changed = false
+      const room = await this.change(connection.room, room => {
+        changed = room.take(connection.token, message)
+        if (changed && legacy && pending) legacy.pendingExchange = pending
+        return changed
+      })
+      if (!room) return connection.close(NO_SUCH_ROOM, 'no such room')
+      if (!changed || (pending && !pending.answered)) {
+        // Another connection may already have sent a newer table. Echo the acknowledged request, never old chips.
+        const latest = this.open.get(connection.room)?.latest
+        this.tell(
+          connection,
+          latest && latest.v > room.v ? latest : room,
+          message.i
+        )
+      }
+      if (changed) this.afterChange(room)
+    } catch (error) {
+      // If the competing save already acknowledged this exact exchange, a later stale retry cannot undo that answer.
+      if (
+        !pending?.answered ||
+        !(error instanceof Nope) ||
+        error.message !== 'late'
+      )
+        throw error
+    } finally {
+      if (legacy) delete legacy.pendingExchange
+    }
   }
 
   // ---- going

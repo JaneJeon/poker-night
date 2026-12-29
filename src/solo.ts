@@ -27,8 +27,8 @@ class SoloRoom extends Room {
   }
 
   startOver() {
-    const { v } = this.t
-    this.t = { ...E.newTable(), v: v + 1 }
+    const { v, exchanges } = this.t
+    this.t = { ...E.newTable(), v: v + 1, exchanges }
     this.playerOf = { [ME]: ME }
     E.sit(this.t, ME, '~me')
     STYLES.forEach((_, i) => E.sit(this.t, `~${i}`, `~${i + 1}`))

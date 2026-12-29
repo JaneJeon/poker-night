@@ -159,6 +159,8 @@ test('exchange.both-halves-before: the React owner sees the exact return while o
   const own = E.player(t, id).has
   room.take(id, {
     t: 'exchange',
+    from: id,
+    seq: 0,
     with: quote.with,
     c: quote.give,
     back: quote.gets,
@@ -255,6 +257,8 @@ test('exchange.not-possible-goes-back: the heap does not offer a black exchange 
   expect(() =>
     room.take('0', {
       t: 'exchange',
+      from: '0',
+      seq: 0,
       with: 'pot',
       c: [1, 0, 0],
       back: [0, 5, 0],
@@ -275,6 +279,8 @@ test.each(cases)(
     expect(
       room.take('0', {
         t: 'exchange',
+        from: '0',
+        seq: 0,
         with: '1',
         c,
         back: plan.get,
