@@ -1,6 +1,7 @@
 // One room at one moment. It is made from what the store holds, changed, and put back.
 // It knows nothing of networks, stores or timers, so the server and single player run the same code.
 import * as E from './engine.ts'
+import { checkedSource } from './stack-layout.ts'
 
 const SEALED_AFTER = 6 * 3600_000
 const SKIPPED_AFTER = 4_000
@@ -71,7 +72,13 @@ export class Room {
   // Rooms in the store were first written with these names, so they stay.
   text() {
     return JSON.stringify({
-      t: this.t,
+      t: {
+        ...this.t,
+        players: this.t.players.map(p => ({
+          ...p,
+          columns: E.columnsOf(this.t, p.id)
+        }))
+      },
       owners: this.playerOf,
       before: this.formerPlayerOf,
       got: this.lastRequestOf,
@@ -253,9 +260,13 @@ export class Room {
       const mayBet = !!E.options(this.t, me)?.max
       if (!mayBet || !isChips(x)) return null
       const has = E.player(this.t, me).has
-      return x.every((count, i) => count <= has[i])
-        ? { held: { id: me, x, no, n } }
-        : null
+      if (!x.every((count, i) => count <= has[i])) return null
+      const source =
+        message.source === undefined
+          ? undefined
+          : checkedSource(E.columnsOf(this.t, me), x, message.source)
+      if (source === null) return null
+      return { held: { id: me, x, no, n, ...(source ? { source } : {}) } }
     }
     const inHand =
       E.playing(this.t) && hand.seats.some(s => s.id === me && !s.folded)
@@ -335,11 +346,18 @@ export class Room {
       case 'swap':
         if (m.fromWon !== undefined)
           this.mustBeCurrent(m, 'fromWon', t.hand?.no)
-        return void E.swap(t, me, m.k, m.with, m.fromWon !== undefined)
+        return void E.swap(
+          t,
+          me,
+          m.k,
+          m.with,
+          m.fromWon !== undefined,
+          m.source
+        )
       case 'lend':
         if (m.fromWon !== undefined)
           this.mustBeCurrent(m, 'fromWon', t.hand?.no)
-        return E.lend(t, me, m.to, m.c, m.fromWon !== undefined)
+        return E.lend(t, me, m.to, m.c, m.fromWon !== undefined, m.source)
       case 'reset':
         return this.startOver()
       case 'leave':

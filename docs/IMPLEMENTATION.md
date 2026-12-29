@@ -79,6 +79,8 @@ That is why:
 
 The client follows the same rule on screen. It never draws a number that the chips beside it do not add up to, and a number changes when the chips arrive, not before.
 
+The three denomination totals in `player.has` determine what somebody can pay. `player.columns` records the number of chips in each of their actual stack places (a zero is an empty place), apart from a won heap. When somebody chooses chips, the client sends the number taken from each chosen column and how many lay there at the time. The engine validates those counts before paying and holds the accepted allocation through the action's visible steps. A payment without a chosen source takes from the last stacks first. Incoming chips fill existing stack places before opening more. Only a deal or collecting winnings levels the stacks. An old room whose column counts are missing or disagree with the totals starts from the known denomination totals for those colours. A view advertises `stackSources` when its server supports this contract, and identifies any colour whose old allocation could not be recovered. A browser starts from the recovered places there instead of animating a journey it could not have seen. The chip identities that animate flights still belong to the browser; nobody sends a chip ID or a pixel position to the server.
+
 ## Pacing: one thing at a time
 
 At a table one thing happens, everyone sees it, and then the next. Messages from the server can arrive faster than that.
