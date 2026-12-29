@@ -128,6 +128,9 @@ jobs:
           - name: React gestures and winnings
             tests: react-gestures react-winnings
             minutes: 4
+          - name: Four people at a mixed table
+            tests: four-person-evening
+            minutes: 6
     services:
       redis: *redis
     env:
