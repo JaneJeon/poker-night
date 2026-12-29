@@ -45,6 +45,6 @@ export default defineConfig({
   webServer: {
     command: 'npm start',
     url: `http://localhost:${port}/health`,
-    env: { TABLE_KEY: 'dev', DATA_DIR: 'test-results/data', PORT: String(port) }
+    env: { TABLE_KEY: 'dev', PORT: String(port) }
   }
 })

@@ -1,5 +1,6 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "ignoreExportsUsedInFile": true,
-  "ignoreDependencies": ["@fontsource/gothic-a1"]
+  "ignoreDependencies": ["@fontsource/gothic-a1"],
+  "ignoreBinaries": ["redis-server"]
 }

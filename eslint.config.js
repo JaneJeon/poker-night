@@ -14,23 +14,37 @@ export default defineConfig(
         'error',
         { max: 400, skipBlankLines: true, skipComments: true }
       ],
+      // Playwright's fixtures need it.
+      'no-empty-pattern': ['error', { allowObjectPatternsAsParameters: true }],
       'no-sequences': 'error',
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { argsIgnorePattern: '^_' }
+      ],
       'one-var': ['error', 'never']
     }
   },
   {
     // Longer than one file should be.
-    files: ['src/engine.ts', 'src/server.ts', 'test/engine.test.ts'],
+    files: ['src/engine.ts', 'test/engine.test.ts', 'test/rooms.test.ts'],
     rules: { 'max-lines': 'off' }
   },
   {
-    // What a phone says has no type yet.
-    files: ['src/server.ts'],
+    // What a phone says has no type yet. The rules look at it before they use it.
+    files: ['src/room.ts', 'test/rooms.test.ts'],
     rules: {
       '@typescript-eslint/no-explicit-any': 'off',
       '@typescript-eslint/no-unsafe-argument': 'off',
-      '@typescript-eslint/no-unsafe-member-access': 'off'
+      '@typescript-eslint/no-unsafe-assignment': 'off',
+      '@typescript-eslint/no-unsafe-call': 'off',
+      '@typescript-eslint/no-unsafe-member-access': 'off',
+      '@typescript-eslint/no-unsafe-return': 'off'
     }
+  },
+  {
+    // The same interface as Redis, without anything to wait for.
+    files: ['src/store.ts'],
+    rules: { '@typescript-eslint/require-await': 'off' }
   },
   {
     // One function of 1,400 lines, until it's split (#16).

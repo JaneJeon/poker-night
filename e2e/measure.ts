@@ -36,19 +36,19 @@ export function measure() {
       .map(e => ({ kind: 'chips', e, r: e.getBoundingClientRect() }))
   ]
   const words = all(
-    'h2,.cnt,.word,.cost,.say b,.say small,.sum,.round,.did,.lead,.keys button,.menu span'
+    'h1,h2,.cnt,.word,.cost,.say b,.say small,.sum,.round,.did,.lead,.keys button,.send,.small,.seat :is(p,label,input,button),.door :is(p.err,button)'
   )
     .filter(seen)
     .map(e => ({
       kind: 'word',
       e,
-      r: e.matches('button') ? e.getBoundingClientRect() : text(e)
+      r: e.matches('button,input') ? e.getBoundingClientRect() : text(e)
     }))
 
   for (const { kind, e, r } of [...things, ...words])
     if (Math.max(-r.left, r.right - W, -r.top, r.bottom - H) > 1.5)
       out.push(`${kind} "${name(e)}" sticks out`)
-  for (const e of all('.keys button')) {
+  for (const e of all('.keys button,.seat button,.ways button')) {
     const r = text(e)
     const o = e.getBoundingClientRect()
     if (Math.max(o.left - r.left, r.right - o.right) > 1)
@@ -65,6 +65,10 @@ export function measure() {
   if (all('.purse .stack').some(e => e.getBoundingClientRect().width < 34))
     out.push('your chips are too small to touch')
 
+  // Whoever types their name can see it.
+  const field = all('#name').find(e => e.offsetWidth < Math.min(W * 0.5, 220))
+  if (field) out.push(`the name field is only ${field.offsetWidth} wide`)
+
   const over = (a: Box, b: Box) =>
     Math.min(
       Math.min(a.right, b.right) - Math.max(a.left, b.left),
@@ -72,10 +76,15 @@ export function measure() {
     )
   words.forEach(({ e, r }, i) => {
     for (const { e: f, r: s } of words.slice(i + 1))
-      if (!e.contains(f) && !f.contains(e) && over(r, s) > 2.5)
+      if (
+        !e.contains(f) &&
+        !f.contains(e) &&
+        !f.closest('.langs') &&
+        over(r, s) > 2.5
+      )
         out.push(`"${name(e)}" and "${name(f)}" lie on each other`)
     if (
-      e.matches('button') ||
+      e.matches('button,h1') ||
       (document.querySelector('.fan') && e.matches('.cnt'))
     )
       return

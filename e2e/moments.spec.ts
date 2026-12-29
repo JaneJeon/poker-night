@@ -1,12 +1,11 @@
-// Every moment of a hand (moments.ts), as a phone and as a laptop, in both languages. Makes a still of each, and measures on every
-// size of screen that nothing is cut off and nothing lies on something else.
-// Look at the stills in the report (npx playwright show-report), or in shots/.
-// What's wrong today is in known.json. Something new fails. After a repair: KNOWN=write npx playwright test moments
+// A still of every moment (moments.ts), and a measurement of it on every screen: nothing is cut off and nothing lies on something else.
+// The stills are in the report (npx playwright show-report) and in shots/.
+// known.txt lists today's faults, and only a new one fails. After a repair: npm run test:known
 import fs from 'node:fs'
 import { expect, test } from '@playwright/test'
 import { measure } from './measure.ts'
 import { moments } from './moments.ts'
-import { seat, settle } from './table.ts'
+import { open, settle } from './table.ts'
 
 const SCREENS = {
   phone: [
@@ -20,29 +19,24 @@ const SCREENS = {
     '440x763',
     '360x640'
   ],
-  laptop: ['1040x728', '1440x780']
+  laptop: ['1040x728', '1440x780', '1280x720', '768x1024']
 }
-const known = JSON.parse(
-  fs.readFileSync(new URL('known.json', import.meta.url), 'utf8')
-) as Record<string, string[]>
+const LIST = 'e2e/known.txt'
+const known = new Set(fs.readFileSync(LIST, 'utf8').split('\n'))
 
 for (const [device, sizes] of Object.entries(SCREENS))
   for (const lang of ['en', 'ko'])
     test.describe(`${device} ${lang}`, { tag: `@${device}` }, () => {
       test.use({ locale: lang })
 
-      for (const [i, { name, view }] of moments.entries())
-        test(`${i + 1}. ${name}`, async ({ page }, info) => {
+      for (const [i, moment] of moments.entries())
+        test(`${i + 1}. ${moment.name}`, async ({ page }, info) => {
           const errors: string[] = []
           page.on('pageerror', e => errors.push(e.message))
-          page.on('console', m => m.type() === 'error' && errors.push(m.text()))
-          const again = await seat(page, view)
-          await page.clock.install()
-          await page.goto(`/t/dev?lang=${lang}`)
-          await settle(page)
+          const again = await open(page, moment, lang)
           const path = `shots/${device}-${lang}/${String(i + 1).padStart(2, '0')}.png`
           await page.screenshot({ path })
-          await info.attach(name, { path, contentType: 'image/png' })
+          await info.attach(moment.name, { path, contentType: 'image/png' })
 
           const wrong: string[] = []
           for (const size of sizes) {
@@ -51,16 +45,14 @@ for (const [device, sizes] of Object.entries(SCREENS))
             again() // some things are fitted to the screen when they're drawn
             await settle(page)
             for (const fault of await page.evaluate(measure))
-              wrong.push(`${size}: ${fault}`)
+              wrong.push(
+                `${i + 1}. ${moment.name} | ${device} ${lang} ${size} | ${fault}`
+              )
           }
           expect(errors).toEqual([])
 
-          const key = `${i + 1}. ${name} (${lang}, ${device})`
           if (process.env.KNOWN === 'write')
-            fs.appendFileSync(
-              'test-results/known.txt',
-              JSON.stringify([key, wrong]) + '\n'
-            )
-          else expect(wrong.filter(w => !known[key]?.includes(w))).toEqual([])
+            fs.appendFileSync(LIST, wrong.map(w => w + '\n').join(''))
+          else expect(wrong.filter(w => !known.has(w))).toEqual([])
         })
     })

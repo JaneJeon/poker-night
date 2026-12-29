@@ -4,7 +4,11 @@
 // If the words change on purpose: npx vitest run page -u, and then read what changed in test/words/.
 import { readFileSync } from 'node:fs'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { moments } from '../e2e/moments.ts'
+import { moments, type Moment } from '../e2e/moments.ts'
+
+const NO_SUCH_ROOM = 4404
+// A person's place, the pot, the buttons, and the drawer on the title screen.
+const PARTS = '#app .patch, #app .pot, #app .bar, #app .case'
 
 const shell = readFileSync('index.html', 'utf8').match(
   /<body>(.*)<\/body>/s
@@ -30,15 +34,22 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-async function open(view: unknown, lang: string) {
-  history.replaceState(null, '', `/t/dev?lang=${lang}`)
+async function open(moment: Moment, lang: string) {
+  const { view, path = '/t/dev', keep = {}, gone } = moment
+  history.replaceState(null, '', `${path}?lang=${lang}`)
+  localStorage.clear()
+  for (const k in keep) localStorage.setItem(k, keep[k])
   vi.stubGlobal(
     'WebSocket',
     class {
       readyState = 1
       onmessage?: (e: { data: string }) => void
+      onclose?: (e: { code: number }) => void
       constructor() {
-        setTimeout(() => this.onmessage?.({ data: JSON.stringify(view) }))
+        setTimeout(() => {
+          if (gone) this.onclose?.({ code: NO_SUCH_ROOM })
+          else this.onmessage?.({ data: JSON.stringify(view) })
+        })
       }
       send() {}
       close() {}
@@ -71,20 +82,17 @@ function read(e: Element): string[] {
 for (const lang of ['en', 'ko'])
   test(`every moment in words: ${lang}`, async () => {
     const pages: string[] = []
-    for (const [i, { name, view }] of moments.entries()) {
+    for (const [i, moment] of moments.entries()) {
       document.body.innerHTML = shell
       vi.resetModules()
-      await open(view, lang)
+      await open(moment, lang)
       vi.clearAllTimers() // the page of the moment before must not go on
-      expect(errors, name).toEqual([])
-      const parts = [
-        ...document.querySelectorAll('#app .patch, #app .pot, #app .bar')
-      ]
+      expect(errors, moment.name).toEqual([])
+      const parts = [...document.querySelectorAll(PARTS)]
+        .map(p => read(p).join(' · '))
+        .filter(Boolean)
       pages.push(
-        [
-          `${i + 1}. ${name}`,
-          ...parts.map(p => '   ' + read(p).join(' · '))
-        ].join('\n')
+        [`${i + 1}. ${moment.name}`, ...parts.map(p => '   ' + p)].join('\n')
       )
     }
     await expect(pages.join('\n\n') + '\n').toMatchFileSnapshot(

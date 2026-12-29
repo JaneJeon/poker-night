@@ -1,11 +1,19 @@
-// Plays one hand by the rules and keeps what one person would be sent at every moment that matters. The stills (moments.spec.ts) and the measuring (fit.spec.ts) are made from these.
+// Plays one hand by the rules and keeps what one person would be sent at every moment that matters. The stills (moments.spec.ts) and the words (test/page.test.ts) are made from these.
 // The pictures of all of them together are the quickest way to see whether the table says what it should.
 import * as E from '../src/engine.ts'
 const rng = (seed: number) => (n: number) => {
   seed = (seed * 48271) % 2147483647
   return seed % n
 }
-const out: { name: string; ask: string; view: unknown }[] = []
+export interface Moment {
+  name: string
+  ask: string
+  view: unknown
+  path?: string // where it is, if not in a room
+  keep?: Record<string, string> // what the browser has written down
+  gone?: boolean // a room that isn't there
+}
+const out: Moment[] = []
 const names: Record<string, string> = {
   me: 'Me',
   mom: 'Mom',
@@ -27,7 +35,6 @@ const keep = (
     view: {
       ...v,
       me: 'me',
-      practice: false,
       was: null,
       skipIn: {},
       deal:
@@ -230,9 +237,7 @@ show()
 E.nextCard(t)
 if (turn() === 'mom') act({ k: 'raise', to: 3 })
 until('me')
-keep('Long names, and one of them is rich', 'Call or raise.', {
-  practice: true
-})
+keep('Long names, and one of them is rich', 'Call or raise.')
 act({ k: 'call' })
 while (E.playing(t)) {
   if (t.hand!.due) E.nextCard(t)
@@ -247,7 +252,7 @@ while (E.playing(t)) {
     )
   }
 }
-keep('The end, with long names', 'Who won what?', { practice: true })
+keep('The end, with long names', 'Who won what?')
 fresh()
 run(s1)
 show()
@@ -263,4 +268,101 @@ for (let i = 0; i < 3; i++) {
     )
 }
 keep('The last round, 28 to call', 'Look at the new card, then decide.')
+// arriving: a room before the first hand, from the inside and before you have a place, and the title screen
+const outside = (
+  name: string,
+  ask: string,
+  extra: Record<string, unknown> = {}
+) => {
+  const v = structuredClone(E.view(t, null, on))
+  out.push({
+    name,
+    ask,
+    view: { ...v, me: null, was: null, skipIn: {}, deal: false, ...extra }
+  })
+}
+const title = (
+  name: string,
+  ask: string,
+  rooms: { key: string; who: string[] }[]
+) =>
+  out.push({
+    name,
+    ask,
+    path: '/',
+    keep: {
+      rooms: JSON.stringify(rooms.map((r, i) => ({ ...r, at: 1e12 - i })))
+    },
+    view: null
+  })
+fresh(['me'])
+t.dealer = null
+keep('Alone in a new room', 'Send the link.', { deal: false, dealer: 'me' })
+fresh(['me', 'mom'])
+keep(
+  'Two of four there, you have the deck',
+  'Deal, or send the link to more people.',
+  { dealer: 'me', deal: true }
+)
+fresh(['mom', 'me', 'dad'])
+keep('Three of four there, Mom has the deck', 'Wait, or send the link.', {
+  dealer: 'mom'
+})
+fresh([])
+outside('A new room before you sit down', 'Type your name.', { dealer: null })
+fresh(['mom', 'dad'])
+outside('A link before you sit down', 'Type your name.', { dealer: 'mom' })
+fresh(['mom', 'dad'])
+outside(
+  'The same link, and Dad was here before but isn’t now',
+  'Are you Dad?',
+  {
+    dealer: 'mom',
+    players: t.players.map(p => ({ ...p, on: p.id !== 'dad', out: false }))
+  }
+)
+fresh(['me', 'mom', 'dad', 'sis'])
+t.players[0].name = 'Grandma Soonja'
+outside('A full room, seen from outside', 'It’s full.', { dealer: 'mom' })
+fresh(['me', 'mom', 'dad'])
+run(s1)
+show()
+E.nextCard(t)
+outside(
+  'A link in the middle of a hand',
+  'Type your name, play from the next hand on.'
+)
+fresh(['me', 'mom', 'dad'])
+run(s1)
+show()
+while (E.playing(t)) {
+  if (t.hand!.due) E.nextCard(t)
+  else act({ k: E.options(t, turn())!.check ? 'check' : 'call' })
+}
+keep(
+  'Between hands with a free place, and Dad has left',
+  'Next hand. The link is in the corner.',
+  {
+    players: t.players.map(p => ({
+      ...p,
+      on: p.id !== 'dad',
+      out: p.id === 'dad'
+    }))
+  }
+)
+title('The title screen, first time', 'New room.', [])
+title('The title screen, back again', 'Back to the same room.', [
+  { key: 'a', who: ['Mom', 'Dad'] }
+])
+title('The title screen, three rooms and long names', 'Back to one of them.', [
+  { key: 'a', who: ['할아버지할머니', 'Grandma Soonja', 'Maximiliana'] },
+  { key: 'b', who: ['엄마', '아빠'] },
+  { key: 'c', who: [] }
+])
+out.push({
+  name: 'A link to a room that isn’t there any more',
+  ask: 'Make a new one.',
+  gone: true,
+  view: null
+})
 export { out as moments }

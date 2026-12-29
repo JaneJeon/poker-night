@@ -9,8 +9,7 @@ test-results/
 shots/
 art/*.wav
 
-# A table of your own (npm run dev), and anything secret
-data/
+# Secrets
 .env
 .env.*
 .key
