@@ -4,6 +4,7 @@ import { placeUnder } from '../layout/under.ts'
 import { aroundOf } from '../state/around.ts'
 import { act } from '../talk/talk.ts'
 import type { TableState } from '../state/state.ts'
+import type { PlayedTable } from '../state/play.ts'
 import {
   bet,
   bringBack,
@@ -87,9 +88,34 @@ export function tapCard({ table }: Hands) {
   const s = table.store.getState()
   const card = heldCard(s)
   if (!card) return
+  toggleCard(table, card.id)
+}
+
+/** A card can be chosen or returned before it is said, whether selected by touch or by its key. */
+export function toggleCard(table: PlayedTable, id: string): boolean {
+  const s = table.store.getState()
+  const me = s.table?.me
+  const card = s.things.filter(isCard).find(c => c.id === id)
+  const seat = s.table && seatOf(s.table, me ?? null)
+  if (
+    !me ||
+    !card ||
+    !seat ||
+    seat.ready ||
+    seat.folded ||
+    s.quiet ||
+    s.trips.get(id)?.covered
+  )
+    return false
+  if (card.place !== 'spots' && card.place !== `hand:${me}`) return false
   const [spot] = freeSpots(s.things)
   const out = card.place !== 'spots' && spot !== undefined
+  if (card.place !== 'spots' && !out) {
+    table.move(s.things, 0, { ...LET_GO })
+    return false
+  }
   putCard({ table }, s, card, out ? spot : null, GOES_BACK)
+  return true
 }
 /** A card lands in the spot it's over, if that's free, and otherwise goes back to its own place. */
 export function dropCard({ table, layout }: Hands) {

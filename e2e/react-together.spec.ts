@@ -7,7 +7,7 @@ async function sit(page: Page, name: string) {
   await button(page, 'Sit down').click()
   await expect(page.locator('main.cloth')).toBeVisible()
 }
-async function choose(page: Page) {
+async function choose(page: Page, keyboard = false) {
   for (let i = 0; i < 2; i++) {
     await expect(
       page.locator('.lit').filter({ hasText: /^Pick two$/ })
@@ -20,6 +20,11 @@ async function choose(page: Page) {
     await expect
       .poll(async () => page.locator('.thing[data-at="spots"]').count())
       .toBe(i)
+    if (keyboard) {
+      await page.keyboard.press(String(i + 1))
+      await expect(page.locator('.thing[data-at="spots"]')).toHaveCount(i + 1)
+      continue
+    }
     const card = await page.evaluate(
       () =>
         [...document.querySelectorAll('.thing[data-at="hand"]')]
@@ -37,7 +42,8 @@ async function choose(page: Page) {
     await page.mouse.click(card.x, card.y)
     await expect(page.locator('.thing[data-at="spots"]')).toHaveCount(i + 1)
   }
-  await button(page, 'Show these two').click()
+  if (keyboard) await page.keyboard.press('Space')
+  else await button(page, 'Show these two').click()
 }
 async function checkNext(pages: Page[]) {
   const next = await Promise.any(
@@ -71,7 +77,8 @@ test('the built React preview can make a room, play a hand in two browsers and r
     await laptop.goto(page.url())
     await expect(laptop.getByText('Player One', { exact: true })).toBeVisible()
     await sit(laptop, 'Player Two')
-    await button(page, 'Deal').click()
+    await button(page, 'Deal').waitFor()
+    await page.keyboard.press('Space')
     await expect
       .poll(() => page.locator('.thing[data-at="hand"]').count())
       .toBe(8)
@@ -86,7 +93,7 @@ test('the built React preview can make a room, play a hand in two browsers and r
       laptop.locator('.lit').getByText('Pick two', { exact: true })
     ).toBeVisible()
     await choose(page)
-    await choose(laptop)
+    await choose(laptop, true)
     for (let round = 0; round < 3; round++) {
       await button(page, 'Deal').click()
       await checkNext([page, laptop])

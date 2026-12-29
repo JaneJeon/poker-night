@@ -4,6 +4,7 @@ import { takeSeat } from '../state/seat.ts'
 import type { Hears, Talk } from '../talk/talk.ts'
 import { createTouch, type Pointer } from '../touch/touch.ts'
 import { Buttons } from './Buttons.tsx'
+import { useTableKeyboard } from './keyboard.ts'
 import { seatedAround, Table } from './Table.tsx'
 
 interface PlayingTableProps {
@@ -22,6 +23,7 @@ export function PlayingTable({
 }: PlayingTableProps) {
   const [{ table, arrive, say }] = useState(() => takeSeat(join))
   useEffect(arrive, [arrive])
+  useTableKeyboard(table, lost)
   const touch = useMemo(() => {
     const layout = (): Layout =>
       layoutFor(screen, seatedAround(table.store.getState().table))
