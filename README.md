@@ -49,7 +49,7 @@ Stills answer most questions faster than playing does. Give them to someone who 
 
 ## Putting it live
 
-Nobody has to remember to. A push to `main` runs the checks (`.github/workflows/check.yml`) and, when they pass, the host builds the `Dockerfile` and swaps it in. Scores and an unfinished hand are on its disk and carry on; everyone's phone reconnects by itself within a few seconds. So work on a branch, open a pull request, and merge when it's right.
+Nobody has to remember to. A push to `master` runs the checks (`.github/workflows/check.yml`) and, when they pass, the host builds the `Dockerfile` and swaps it in. Scores and an unfinished hand are on its disk and carry on; everyone's phone reconnects by itself within a few seconds. So work on a branch, open a pull request, and merge when it's right.
 
 A change is done when it can be seen live, not before.
 

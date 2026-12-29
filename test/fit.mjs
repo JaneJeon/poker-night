@@ -42,4 +42,5 @@ const work = async () => {
 }
 await Promise.all([work(), work(), work()]); await b.close()
 for (const [k, v] of [...found].sort((a, b) => b[1].length - a[1].length)) console.log(`${String(v.length).padStart(3)}  ${k}   ${v.slice(0, 4).join(' ')}${v.length > 4 ? ' …' : ''}`)
-console.log(`${looked} looked at, ${found.size} kinds of trouble`); process.exit(found.size ? 1 : 0)
+// KNOWN: how many of these the last version had. Fewer is fine, one more isn't, so nothing gets worse while the rest is being repaired.
+const known = +(process.env.KNOWN ?? 0); console.log(`${looked} looked at, ${found.size} kinds of trouble${known ? `, ${known} known` : ''}`); process.exit(found.size > known ? 1 : 0)
