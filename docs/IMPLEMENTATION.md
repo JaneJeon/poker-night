@@ -37,6 +37,7 @@ Why this way: there is one source of truth, a late or lost message cannot leave 
 | `src/links.ts` | Links: a new one, the room it belongs to, and the one after it. |
 | `src/server.ts` | HTTP: the page, new rooms and their limits, headers, connections, stopping. |
 | `src/solo.ts`, `src/bot.ts` | Single player: the bots, and all of the above in the page. A bot is handed the same view a person gets, so it cannot see hidden cards. |
+| `src/grip.ts` | How many chips a finger grips, from the way it went. |
 | `src/client.ts` | One function, `client()`, that runs in the browser: words in both languages, drawing, movement, sound, pacing, taking hold of things. |
 | `src/page.ts` | The page shell and all styles. It puts the client function, the drag library and the sounds into one HTML file. |
 | `build.ts` | Makes `dist/index.tsx` (the whole server in one file) and `dist/page.html`. |
