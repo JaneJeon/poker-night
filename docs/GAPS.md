@@ -23,6 +23,7 @@ This page holds only breaks that were read off the code on `master` and that no 
 ## React preview
 
 - `drag.is-the-thing` and `exchange.both-halves-move`: if a reconnect misses the accepted exchange view entirely and receives a newer view after another move, the table can recover the holdings but lose the carried chip’s path. The request counts once. Its original chip may appear back in the owner’s stack. A received exchange view keeps the carried chip through skipped playback.
+- `sound.on-landing`, `sound.not-afterwards`: the React candidate uses the recorded table sounds on physical contacts and suppresses refused, interrupted and reconstructed moves. An optimistic drop that has already landed before the table confirms it stays silent locally. An accepted quoted exchange sounds when both halves land. The separate stack recovery changes still need to be checked with sound. Live verification remains open.
 
 - `free.chips-to-case`: the React table shows the exchanges before the chips return to the case when the remaining paid bets and won heaps keep their chips. If the server changes a paid bet or an uncollected won heap when freeing a place, that sequence still needs work.
 - `title.case-can-be-touched`: the candidate fixes the title case's missing drag. The built preview was checked with a phone-sized finger gesture and a laptop mouse. Live verification remains open.

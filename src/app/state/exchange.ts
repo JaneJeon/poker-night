@@ -72,6 +72,7 @@ export function resyncedState(
     trips: new Map(),
     things: resynced(state, said, observed),
     quiet: false,
+    soundAct: null,
     pendingExchange: null,
     hand: null,
     target: null,

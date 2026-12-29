@@ -1,7 +1,7 @@
 // The table and your hand both move things. Each table step begins after the previous one has landed.
 import { createStore, type StoreApi } from 'zustand/vanilla'
 import { steps, type Step } from '../pace/steps.ts'
-import { lands, trips, type Trip } from '../pace/trips.ts'
+import { trips } from '../pace/trips.ts'
 import type { QuotedExchange } from '../../wire.ts'
 import {
   exchangeStep,
@@ -11,11 +11,12 @@ import {
 } from './exchange.ts'
 import { letGo } from '../things/hand.ts'
 import type { Said } from '../things/said.ts'
-import { happen, movedBetween, settle, type Settled } from '../things/settle.ts'
+import { happen, settle, type Settled } from '../things/settle.ts'
 import { homePositions } from '../things/stack-places.ts'
 import { recoveredTable, stackRecovery } from './stack-recovery.ts'
 import type { Things } from '../things/thing.ts'
 import { EMPTY, type TableState } from './state.ts'
+import { contactsFor } from './contacts.ts'
 
 export interface PlayedTable {
   store: StoreApi<TableState>
@@ -31,10 +32,13 @@ export interface PlayedTable {
     things: Things,
     ms: number,
     more?: Partial<TableState>,
-    released?: string[]
+    released?: string[],
+    silent?: boolean
   ) => void
   /** Forgets everything that was still to come. */
   stop: () => void
+  /** Forget the sounds of steps already in progress or waiting to be shown. */
+  muteQueued: () => void
 }
 
 export function createTable(): PlayedTable {
@@ -44,6 +48,7 @@ export function createTable(): PlayedTable {
   let newest: Said | null = null
   let playing = false
   let unknownAfterRollback = false
+  const contacts = contactsFor(store, after)
 
   function after(ms: number, then: () => void) {
     const timer = setTimeout(() => {
@@ -57,28 +62,8 @@ export function createTable(): PlayedTable {
     timers.clear()
     waiting.length = 0
     playing = false
-    store.setState({ trips: new Map() })
-  }
-
-  /** Sets things off, and marks each as landed when it is. Says how long that takes altogether. */
-  function send(
-    things: Things,
-    going: ReadonlyMap<string, Trip>,
-    more: Partial<TableState>
-  ) {
-    const now = new Map([...store.getState().trips, ...going])
-    store.setState({ ...more, things, trips: now })
-    const times = [...new Set([...going.values()].map(lands))]
-    for (const time of times)
-      after(time, () => land([...going].filter(([, t]) => lands(t) === time)))
-    return Math.max(0, ...times)
-  }
-  function land(landed: [string, Trip][]) {
-    const still = new Map(store.getState().trips)
-    // A thing that was picked up again on the way is on another trip by now.
-    for (const [id, trip] of landed)
-      if (still.get(id) === trip) still.delete(id)
-    store.setState({ trips: still })
+    contacts.start(null)
+    store.setState(s => ({ trips: new Map(), soundEpoch: s.soundEpoch + 1 }))
   }
 
   function next() {
@@ -95,16 +80,17 @@ export function createTable(): PlayedTable {
       return
     }
     waiting.shift()
-    playing = !!step
-    if (step) {
-      const instant = step.act === 'look'
-      const play =
-        matching && instant ? { ...step, act: 'exchange' as const } : step
+    const instant = step?.act === 'look'
+    const play =
+      matching && instant ? { ...step, act: 'exchange' as const } : step
+    contacts.start(play ?? null, matching ? pendingExchange.quote : undefined)
+    playing = !!play
+    if (play) {
       begin(
         play,
         happen(
           things,
-          step.table,
+          play.table,
           play.act,
           matching ? pendingExchange.ids : undefined,
           table
@@ -112,8 +98,12 @@ export function createTable(): PlayedTable {
         matching,
         instant
       )
-    } else if (pendingExchange?.answered && table) {
-      // A reconnect can skip the exact news. The latest view owns the counts.
+    } else if (
+      pendingExchange?.answered &&
+      table &&
+      newest?.exchangeSeq !== pendingExchange.quote.seq
+    ) {
+      // A newer view can skip the exact accepted news. Until its sequence changes, the answer alone proves no destination.
       resync(newest ?? table)
     }
   }
@@ -123,21 +113,20 @@ export function createTable(): PlayedTable {
     accepted = false,
     instant = false
   ) {
-    const rest = send(
-      now.things,
-      trips(now.moved, instant ? 'look' : now.act, step.explicitExchange),
-      {
-        ...(accepted && now.act === step.act
-          ? { pendingExchange: null, said: false }
-          : {}),
-        table: step.table,
-        quiet: step.quiet || later.length > 0,
-        snap: instant || now.act === 'look',
-        ...(now.act === 'home' && now.moved.some(m => m.from === 'fingers')
-          ? { hand: null, target: null, pointed: null }
-          : {})
-      }
-    )
+    const snap = instant || now.act === 'look'
+    const { going, soundState } = contacts.forStep(step, now, snap)
+    const rest = contacts.send(now.things, going, {
+      ...(accepted && now.act === step.act
+        ? { pendingExchange: null, said: false }
+        : {}),
+      ...soundState,
+      table: step.table,
+      quiet: step.quiet || later.length > 0,
+      snap,
+      ...(now.act === 'home' && now.moved.some(m => m.from === 'fingers')
+        ? { hand: null, target: null, pointed: null }
+        : {})
+    })
     if (later.length) after(rest, () => begin(step, later, accepted, instant))
     else if (rest || step.read || waiting.length) after(rest + step.read, next)
     else next()
@@ -146,6 +135,7 @@ export function createTable(): PlayedTable {
   return {
     store,
     stop,
+    muteQueued: () => contacts.muteQueued(waiting),
     hear(said, looking = true) {
       const recovery = stackRecovery(newest, said, unknownAfterRollback)
       unknownAfterRollback = recovery.unknownAfterRollback
@@ -157,6 +147,8 @@ export function createTable(): PlayedTable {
       }
       const { pendingExchange } = store.getState()
       if (newest && newest.me !== said.me) return resync(said)
+      // A server without the receipt sequence cannot establish this quote's transfer.
+      if (pendingExchange && said.exchangeSeq === undefined) return resync(said)
       if (!looking) {
         // Keep the matching accepted view through a catch-up even if its animation has not started yet.
         const accepted =
@@ -207,16 +199,22 @@ export function createTable(): PlayedTable {
       if (pendingExchange) {
         if (!exchange) return
         const back = letGo(things, table.me!)
-        move(back, 260, {
-          pendingExchange: null,
-          said: false,
-          why: { why: 'nobody can change it' }
-        })
+        move(
+          back,
+          260,
+          {
+            pendingExchange: null,
+            said: false,
+            why: { why: 'nobody can change it' }
+          },
+          [],
+          true
+        )
         if (!playing) next()
         return
       }
       const back = settle(things, table, 'refused')
-      send(back.things, trips(back.moved, 'refused'), { said: false })
+      contacts.send(back.things, trips(back.moved, 'refused'), { said: false })
     },
     move
   }
@@ -238,13 +236,11 @@ export function createTable(): PlayedTable {
     things: Things,
     ms: number,
     more: Partial<TableState> = {},
-    released: string[] = []
+    released: string[] = [],
+    silent = false
   ) {
     const arranged = homePositions(things, store.getState().table)
-    const next = new Map(arranged.map(t => [t.id, t]))
-    const moved = movedBetween(store.getState().things, next).map(m => m.id)
-    const trip: Trip = { delay: 0, ms }
-    const going = new Map([...moved, ...released].map(id => [id, trip]))
-    send(arranged, going, { snap: false, ...more })
+    const going = contacts.forHand(arranged, ms, more, released, silent)
+    contacts.send(arranged, going, { snap: false, ...more })
   }
 }

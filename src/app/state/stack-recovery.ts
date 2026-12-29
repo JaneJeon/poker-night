@@ -53,6 +53,7 @@ export function recoveredTable(
     trips: new Map(),
     snap: true,
     quiet: false,
+    soundAct: null,
     hand: null,
     target: null,
     pointed: null,
