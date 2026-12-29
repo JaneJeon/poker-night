@@ -80,9 +80,10 @@ for (const { seed, side, left, after, refund } of cases) {
       })
       expect(restored.take(token, message)).toBe(false)
       expect(restored.text()).toBe(text)
-      expect(restored.t.exchanges?.[id]).toEqual(
-        kind === 'exchange' ? { id: 'heap', seq: 1 } : undefined
-      )
+      expect(restored.t.exchanges?.[id]).toEqual({
+        id: kind === 'exchange' ? 'heap' : '',
+        seq: 1
+      })
       // When everyone facing the raise folds, refund the correct unmatched amount.
       const end = restored.t.hand!
       while (E.playing(restored.t) && !end.due)
@@ -150,7 +151,8 @@ test('exchange.not-possible-goes-back: an incomplete old allocation cannot autho
   expect(E.splitBets(h).complete).toBe(false)
   expect(E.splitBets(h).left).toEqual([0, 1, 1])
   const saved = room.text()
-  expect(() => room.take(me, quote(me, h.no))).toThrow('none')
+  expect(room.view(me)).toMatchObject({ exchangeSeq: 1 })
+  expect(() => room.take(me, { ...quote(me, h.no), seq: 1 })).toThrow('none')
   expect(() =>
     room.take(me, { t: 'swap', with: 'pot', k: 2, i: 'old' })
   ).toThrow('none')

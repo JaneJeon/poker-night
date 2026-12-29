@@ -1,5 +1,5 @@
 // The identity of a quoted exchange survives reconnection and the legacy request acknowledgement.
-import { Nope, type Table } from './engine.ts'
+import { Nope, recordExchange, type Table } from './engine.ts'
 
 interface ExchangeIdentity {
   from: string
@@ -12,9 +12,9 @@ export function exchangeAccepted(
   player: string | undefined,
   message: Record<string, unknown>
 ) {
-  const last = player && table.exchanges?.[player]
+  const last = player ? table.exchanges?.[player] : undefined
   return (
-    !!last &&
+    !!last?.id &&
     player === message.from &&
     message.seq === last.seq - 1 &&
     message.i === last.id
@@ -50,8 +50,7 @@ export function exchangeIntent(
 }
 
 export function rememberExchange(table: Table, quote: ExchangeIdentity) {
-  table.exchanges ??= {}
-  table.exchanges[quote.from] = { seq: quote.seq + 1, id: quote.i }
+  recordExchange(table, quote.from, quote.i)
 }
 
 export function trimExchangeReceipts(

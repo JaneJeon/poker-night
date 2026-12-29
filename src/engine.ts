@@ -168,7 +168,7 @@ export interface Table {
   at: number // when the last hand was dealt
   putAway: PutAway[]
   loans: Loan[]
-  // The room's last accepted quoted exchange for each player. This is private receipt state, not a chip ledger.
+  // Each player’s accepted exchange count and latest quote ID (empty after a primitive swap).
   exchanges?: Record<string, { seq: number; id: string }>
 }
 export type Rng = (below: number) => number
@@ -559,6 +559,16 @@ export function changer(t: Table, id: string, k: number): Change | null {
   }
   return null
 }
+// Only a successful exchange chosen by this player advances their count.
+export function recordExchange(t: Table, id: string, request = '') {
+  t.exchanges ??= {}
+  const seq = t.exchanges[id]?.seq ?? 0
+  t.exchanges[id] = {
+    seq: Math.min(seq + 1, Number.MAX_SAFE_INTEGER),
+    id: request
+  }
+}
+
 export function swap(
   t: Table,
   id: string,
@@ -588,6 +598,7 @@ export function swap(
   if (paid) keepPaidBets(t.hand!, paid.side)
   trade(t, id, c!.who, c!.give, c!.get, take!)
   say(t, 'swap', id, { to: c!.who, c: c!.give, back: c!.get })
+  recordExchange(t, id)
   return c!
 }
 

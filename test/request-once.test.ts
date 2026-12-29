@@ -49,7 +49,7 @@ test('lost.said-once, place.one-person-one-place: another tab cannot repeat an o
 test('lost.said-once: the new quote and preceding old swap keep independent receipts', () => {
   const room = fresh()
   const z = { t: 'swap', k: 1, with: '2', i: 'old-z' }
-  const a = quote('0', '1', 0, 'quote-a')
+  const a = quote('0', '1', 1, 'quote-a')
   expect(room.take('0', z)).toBe(true)
   expect(room.take('0', a)).toBe(true)
   const saved = restored(room)
@@ -58,10 +58,87 @@ test('lost.said-once: the new quote and preceding old swap keep independent rece
   expect(saved.take('0', a)).toBe(false)
   expect(saved.text()).toBe(before)
   expect(saved.said('0')?.got).toBe(z.i)
-  expect(saved.t.exchanges?.['0']).toEqual({ seq: 1, id: a.i })
+  expect(saved.t.exchanges?.['0']).toEqual({ seq: 2, id: a.i })
   // A genuinely new, identical offer is allowed after the earlier one was accepted.
-  expect(saved.take('0', quote('0', '1', 1, 'quote-b'))).toBe(true)
-  expect(saved.t.exchanges?.['0']).toEqual({ seq: 2, id: 'quote-b' })
+  expect(saved.take('0', quote('0', '1', 2, 'quote-b'))).toBe(true)
+  expect(saved.t.exchanges?.['0']).toEqual({ seq: 3, id: 'quote-b' })
+})
+
+test('a same-player primitive swap ages a held quote but its retry does not', () => {
+  const room = fresh()
+  const held = quote('0', '1', 0, 'held-a')
+  const z = { t: 'swap', k: 0, with: '2', i: 'old-z' }
+  expect(room.take('0', z)).toBe(true)
+  const saved = restored(room)
+  const afterZ = saved.text()
+  expect(saved.view('0')).toMatchObject({ exchangeSeq: 1, got: z.i })
+  expect(saved.view('1')).toMatchObject({ exchangeSeq: 0 })
+  expect(saved.t.players.map(p => p.has)).toEqual([
+    [3, 13, 20],
+    [4, 8, 20],
+    [5, 3, 20]
+  ])
+  expect(() => saved.take('0', held)).toThrow('late')
+  expect(() => saved.take('0', { ...held, i: z.i })).toThrow('late')
+  expect(saved.take('0', z)).toBe(false)
+  expect(saved.text()).toBe(afterZ)
+  const next = quote('0', '1', 1, 'fresh-a')
+  expect(saved.take('0', next)).toBe(true)
+  const afterA = saved.text()
+  expect(saved.take('0', z)).toBe(false)
+  expect(saved.take('0', next)).toBe(false)
+  expect(saved.text()).toBe(afterA)
+})
+
+test('a refused swap or an exchange chosen by another player leaves a compatible offer current', () => {
+  const room = fresh()
+  const held = quote('0', '1', 0, 'held-a')
+  const before = room.text()
+  expect(() => room.take('0', { t: 'swap', k: 99, i: 'bad' })).toThrow('bad')
+  expect(() =>
+    room.take('0', { t: 'swap', k: 0, with: '0', i: 'self' })
+  ).toThrow('none')
+  expect(room.text()).toBe(before)
+  expect(room.take('0', { t: 'leave', i: 'ordinary' })).toBe(true)
+  expect(room.view('0')).toMatchObject({ exchangeSeq: 0 })
+  expect(room.take('2', { t: 'swap', k: 0, with: '0', i: 'other' })).toBe(true)
+  expect(room.view('0')).toMatchObject({ exchangeSeq: 0 })
+  expect(room.view('2')).toMatchObject({ exchangeSeq: 1 })
+  expect(room.take('0', held)).toBe(true)
+})
+
+test('a later primitive swap supersedes the latest quote receipt without accepting its replay', () => {
+  const room = fresh()
+  const a = quote('0', '1', 0, 'quote-a')
+  const z = { t: 'swap', k: 0, with: '2', i: 'old-z' }
+  expect(room.take('0', a)).toBe(true)
+  expect(room.take('0', z)).toBe(true)
+  const saved = restored(room)
+  const text = saved.text()
+  expect(saved.view('0')).toMatchObject({ exchangeSeq: 2, got: z.i })
+  expect(saved.t.exchanges?.['0']).toEqual({ seq: 2, id: '' })
+  expect(() => saved.take('0', a)).toThrow('late')
+  expect(() => saved.take('0', { ...a, seq: 1 })).toThrow('late')
+  expect(saved.take('0', z)).toBe(false)
+  expect(saved.text()).toBe(text)
+  expect(saved.take('0', quote('0', '1', 2, 'new-identical'))).toBe(true)
+})
+
+test('a new browser claiming the same player sees the same accepted exchange count', () => {
+  const room = fresh()
+  const z = { t: 'swap', k: 0, with: '2', i: 'old-z' }
+  expect(room.take('0', z)).toBe(true)
+  const saved = restored(room)
+  expect(saved.take('new-browser', { t: 'claim', id: '0', i: 'claim' })).toBe(
+    true
+  )
+  expect(saved.view('new-browser')).toMatchObject({ me: '0', exchangeSeq: 1 })
+  const afterClaim = saved.text()
+  expect(() => saved.take('new-browser', quote('0', '1', 0, 'held'))).toThrow(
+    'late'
+  )
+  expect(saved.text()).toBe(afterClaim)
+  expect(saved.take('new-browser', quote('0', '1', 1, 'fresh'))).toBe(true)
 })
 
 test('a replacement occupant cannot pay for a discarded player’s quoted exchange', () => {
@@ -111,7 +188,7 @@ test('a raw sender hears the accepted quote once while other tabs keep their leg
     return { connection, received }
   }
   const z = { t: 'swap', k: 1, with: '2', i: 'old-z' }
-  const a = quote('0', '1', 0, 'quote-a')
+  const a = quote('0', '1', 1, 'quote-a')
   const primary = await connect('sender', '0')
   const duplicate = await connect('other-tab', '0')
   const observer = await connect('observer', '1')
@@ -129,12 +206,12 @@ test('a raw sender hears the accepted quote once while other tabs keep their leg
     expect(atNews(primary.received)).toHaveLength(1)
     expect(atNews(primary.received)[0]).toMatchObject({
       got: a.i,
-      exchangeSeq: 1
+      exchangeSeq: 2
     })
     expect(atNews(duplicate.received)).toHaveLength(1)
     expect(atNews(duplicate.received)[0]).toMatchObject({
       got: z.i,
-      exchangeSeq: 1
+      exchangeSeq: 2
     })
     expect(atNews(observer.received)).toHaveLength(1)
     expect(atNews(observer.received)[0]).toMatchObject({

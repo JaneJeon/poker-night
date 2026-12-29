@@ -225,3 +225,59 @@ test.each([1, 2])(
     }
   }
 )
+
+test('exchange: a same-player primitive swap that wins the Redis save ages the pending quote', async () => {
+  const store = await openStore(redisUrl)
+  try {
+    const key = 'legacy-wins-cas'
+    const initial = new Room()
+    for (const id of ['0', '1', '2']) {
+      E.sit(initial.t, id, id)
+      initial.playerOf[id] = id
+    }
+    expect(await store.save(key, 0, initial.text())).toBe(true)
+    const z = { t: 'swap', k: 0, with: '2', i: 'old-z' }
+    const a = {
+      t: 'exchange',
+      from: '0',
+      seq: 0,
+      with: '1',
+      c: [0, 1, 0],
+      back: [0, 0, 10],
+      no: null,
+      i: 'held-a'
+    }
+    let attempts = 0
+    let intervening = ''
+    const hub = new Hub({
+      ...store,
+      async save(id, version, text) {
+        attempts++
+        if (attempts === 1) {
+          const other = new Room((await store.load(id))!)
+          expect(other.take('0', z)).toBe(true)
+          intervening = other.text()
+          expect(await store.save(id, version, intervening)).toBe(true)
+        }
+        return store.save(id, version, text)
+      }
+    })
+    await expect(hub.change(key, room => room.take('0', a))).rejects.toThrow(
+      'late'
+    )
+    expect(attempts).toBe(1)
+    const after = (await store.load(key))!
+    expect(after).toMatchObject({ v: 2, text: intervening })
+    const room = new Room(after)
+    expect(room.view('0')).toMatchObject({ exchangeSeq: 1, got: z.i })
+    expect(room.t.players.map(p => p.has)).toEqual([
+      [3, 13, 20],
+      [4, 8, 20],
+      [5, 3, 20]
+    ])
+    await hub.change(key, room => room.take('0', z))
+    expect(await store.load(key)).toEqual(after)
+  } finally {
+    store.close()
+  }
+})

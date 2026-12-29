@@ -238,6 +238,47 @@ test('a real selected source and visible recipient gesture share the same atomic
   ).toEqual(returned)
 })
 
+test('an identical exchange from an older tab does not take the chips held for a refused quote', () => {
+  const room = new Room()
+  for (const id of ['a', 'b', 'c']) {
+    E.sit(room.t, id, id)
+    room.playerOf[id] = id
+  }
+  const view = () => room.said('a')!
+  const table = createTable()
+  const state = table.store.getState
+  table.hear(view())
+  vi.runAllTimers()
+  const held = stackFromTop(state().things, 'a', 'white', 0)
+  const ids = held.map(c => c.id).sort()
+  table.move(take(state().things, held), 0)
+  const place = 'stacks:b' as const
+  table.store.setState({ target: targetAtPlace(state(), place) })
+  const offer = offeredAt(state(), place)
+  if (offer.does !== 'exchange') throw Error('missing quote')
+  const quote = exchangeRequest(offer, false)
+  expect(quote.source?.take).toEqual({ w0: 10 })
+  expect(table.sendExchange(quote)).toBe(true)
+
+  // The owner used the old page in another tab. It takes ten from the last stack.
+  expect(room.take('a', { t: 'swap', k: 2, with: 'b', i: 'old-swap' })).toBe(
+    true
+  )
+  expect(E.columnsOf(room.t, 'a')[2]).toEqual([10, 0])
+  expect(() => room.take('a', { ...quote, i: 'held-quote' })).toThrow('late')
+  table.hear(view())
+  table.refuse(true, 'late', quote)
+  vi.runAllTimers()
+
+  expect(chipsIn(state().things, 'fingers')).toHaveLength(0)
+  expect(
+    stackFromTop(state().things, 'a', 'white', 0)
+      .map(c => c.id)
+      .sort()
+  ).toEqual(ids)
+  expect(state().trips.size).toBe(0)
+})
+
 for (const missed of [false, true])
   test(`a delayed old hint cannot select a restored source (${missed ? 'missed' : 'seen'} intervening change)`, () => {
     const f = start(1, true)
