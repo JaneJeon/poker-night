@@ -107,10 +107,10 @@ At home there is a case, a table and a piece of paper. The app has the same thre
 
 | Thing | What it is | How long it lasts |
 |---|---|---|
-| **Room** | The link, four places and the paper | It lasts. A room is never over |
-| **Evening** | The time chips are out of the case. One sheet of the paper | Until every chip is back in the case: after six quiet hours, or "Start over". Midnight means nothing |
-| **Paper** | One line per person per evening: took 300, lent or borrowed, has now, or "got up with 420" if their chips were put back. Up or down is has, plus lent, less 300 | Tonight's sheet, and last time's under it |
-| **Person** | A name on the room's paper. A device only remembers which name is you | As long as the room |
+| **Room** | The link, four places and the paper. A room is one session: nothing is carried from one into the next, and no room touches another | Until it closes. Then the same link starts clean |
+| **Evening** | The room's one session: the time chips are out of the case | Until every chip is back in the case: after six quiet hours, or "Start over". Midnight means nothing |
+| **Paper** | One line per person per evening: took 300, lent or borrowed, has now, or "got up with 420" if their chips were put back. Up or down is has, plus lent, less 300 | This session only |
+| **Person** | A name on the room's paper. A device only remembers which name is you | As long as the session |
 | **Place** | One of four sides of the table. It holds one person's chips and cards | Theirs until it is freed or the evening closes |
 
 Three things are always true.
@@ -119,30 +119,31 @@ Three things are always true.
 - Between hands, the lines of a sheet add up to zero.
 - A person has one line an evening and one place, and takes 300 from the case once.
 
-A person is **here** or **not here**. Saying "Leave", closing the page and a dead phone are the same: nothing at their place moves, they get no cards at the next deal and pay no ante, and if the table waits for them during a hand the others can go on without them, as `RULES.md` says. "Away" is a plain label by the name.
+A person is **here** or **not here**. The browser's back, closing the page and a dead phone are the same: nothing at their place moves, they get no cards at the next deal and pay no ante, and if the table waits for them during a hand the others can go on without them, as `RULES.md` says. "Away" is a plain label by the name. "Fold and leave" in the corner is the one way of going that does something: it lays down your cards if you hold any, and then you are not here like anyone else.
 
 | Act | Place | Chips | Paper |
 |---|---|---|---|
 | Make a room | Yours | 300 from the case | Your line: took 300 |
 | Sit down, also late | A free one becomes yours. Cards from the next deal | 300 from the case | A new line: took 300 |
-| Leave, close the page, lose the connection | Stays yours | Stay | Nothing |
+| Go back, close the page, lose the connection | Stays yours | Stay | Nothing |
+| "Fold and leave" | Stays yours. Your cards are folded | Stay | Nothing |
 | Come back, on any device ("That's me") | Your own | As they lie | Nothing |
-| Lend, to someone with no chips | | From your stacks to their outline | Both lines: lent, borrowed |
+| Lend, to someone with no chips | | From your stacks to their outline. Never handed back during play | Both lines: lent, borrowed. Settled on the paper only |
 | Lose everything | Stays yours, with the outline of a stack | | Your line shows it |
 | Free the place of someone not here (anyone at the table, while that person holds no cards) | Free | Small ones exchanged first, then all to the case | Their line: got up with 420 |
 | Come back after your place was freed, the same evening | A free one | 420 from the case | The same line goes on |
 | Someone else sits where a person sat before | Theirs | 300 from the case | A new line. Never the old one |
 | The last person leaves | All stay | Stay | Nothing |
-| The evening closes | People here keep theirs. The others' are freed | An unfinished hand is given back first. Then all to the case, and 300 to each person here | The sheet becomes "last time". A new one starts |
+| The evening closes | People here keep theirs. The others' are freed | An unfinished hand is given back first. Then all to the case, and 300 to each person here | The paper starts empty. Nothing of the closed session is kept or shown |
 | "Start over" (only while one person has every chip, anyone here, one press) | As at a close | As at a close | As at a close |
-| Come back next week | A free one | 300 from the case | A new line on a new sheet |
+| Come back after the session closed | A free one | 300 from the case | A new line. Nothing from before |
 
-Never: a second 300 in one evening. Chips or a line passed on to another person. A sheet that does not add up. An evening closed by a button while two people still have chips.
+Never: a second 300 in one session. Anything carried from a closed session into the next, or from one room into another. Chips or a line passed on to another person. A sheet that does not add up. An evening closed by a button while two people still have chips.
 
 - The practice table is not a room. It has no link, no paper, and nobody else can come to it.
 - Nobody owes anybody outside their line: a loan is part of up or down.
 
-**An action belongs to the thing it acts on.** What acts on a chip, a card or a place is done there. The table's corner holds only what belongs to the table as a whole: the paper, "Send the link", the order of hands, the language, and, set apart, "Leave". There is no sitting out and no ending the evening for everyone.
+**An action belongs to the thing it acts on.** What acts on a chip, a card or a place is done there. The table's corner holds only what belongs to the table as a whole: the paper, "Send the link", the order of hands, the language, and, set apart, "Fold and leave". There is no sitting out and no ending the evening for everyone.
 
 The screens, and every way between them:
 
@@ -155,7 +156,8 @@ The screens, and every way between them:
 | A link, with a place there | | Your place at that table |
 | Door | Sitting down, or taking back your place | The table |
 | Door | Back | Title |
-| Table | "Leave", or back | Title. You are not here; nothing at your place moves |
+| Table | Back | Title. You are not here; nothing at your place moves |
+| Table | "Fold and leave" | Title. Your cards are folded; you are not here |
 | Table | Reload | The same table |
 | Table | Closing the page | Nothing on screen. You are not here |
 | Table | Opening or closing the corner | The same table, with or without the corner over part of it |

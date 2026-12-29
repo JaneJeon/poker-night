@@ -136,23 +136,16 @@ Judged from `src/room.ts` and `src/engine.ts` on the branch `arriving`, read on 
 3. **A close hands 300 to everyone seated**, also to people who have not been there for a week, and their places stay taken. `endNight` needs to know who is here: 300 and a new line for them, the others freed. Breaks `evening.close-seats-who-is-here`.
 4. **"night" can be sent at any moment between hands.** Allow it only while one person has every chip. Breaks `evening.no-other-close`, `evening.start-over-not-otherwise`.
 5. **Sitting out is still a message** (`away`). Remove it. Breaks `corner.no-sit-out`.
-6. **Leaving lays down your cards** when the table is waiting for you. An accidental back then costs the hand; the others can already go on without someone not here. Take the fold out of leaving. Breaks `leave.moves-nothing`.
-7. **The view has no paper.** The corner needs, per line: here or not, has now or got up with, lent, up or down; and last time's rows with their day. Only the kept lines of 1 are new data. Breaks `paper.line-says`, `paper.live-in-corner`.
+6. **Every way of going must not fold.** Only "Fold and leave" in the corner lays down your cards. The browser's back, closing the page and a lost connection must send nothing that folds. Check which message each of them sends. `leave.moves-nothing`, `leave.fold-and-leave-folds`.
+7. **The view has no paper.** The corner needs, per line: here or not, has now or got up with, lent, up or down. Only the kept lines of 1 are new data. The rows of a closed night (`last`) are no longer shown and can go. Breaks `paper.line-says`, `paper.live-in-corner`.
 
 **Can wait**
 
 - Putting a name right at your own place (`name.can-be-put-right`). Today a wrong name means stepping out.
-- More than one past sheet.
 - A test that carries `paper.adds-up-to-zero` and `chips.table-equals-case` after every act of a played evening. Cheap, and it would have caught 1 and 2.
 - `stacks` on a player is always 1 once 2 is in; it can go.
 
-**Only the person this is for can say** (each a word):
-
-1. When someone goes to bed early at home, do their chips stay on the table, or are they counted and put away? (stay / away)
-2. When a borrower wins, do they hand the chips back at the table, or is it only settled on the paper? (hand back / paper)
-3. Is each evening forgotten once it is over, or is there a running score over the weeks? (forgotten / running)
-
-Until 1 is answered the app does both: chips stay, and are put away only when the place is needed.
+**Settled on 29 December:** a room is one session and nothing carries over; a loan is settled on the paper only; chips of someone who went early stay until the place is needed.
 
 ## The room side, against the plan for it
 
@@ -165,4 +158,4 @@ Not ranked against the list above. Each is a hole in the plan of 29 December for
 - **Alone in a new room there is nothing to do.** `room.alone-shows-send`.
 - **The corner can hide your turn.** `corner.never-covers-you`.
 - **"Start over" while someone not here still has chips.** `evening.start-over-not-otherwise`.
-- **Today's app** still has "Finish for everyone" and leaving that takes your chips at once (`RULES.md` says so too). `corner.no-finish-for-all`, `leave.moves-nothing`. `RULES.md` now says the new way; the engine does not yet.
+- **Today's app** still has "Finish for everyone" and leaving that takes your chips at once (`RULES.md` says so too). `corner.no-finish-for-all`, `leave.moves-nothing`, `paper.this-session-only`. `RULES.md` now says the new way; the engine does not yet.

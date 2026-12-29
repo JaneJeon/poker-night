@@ -91,8 +91,8 @@ The screens are the title, a room's door, a table (a room's, or the practice tab
 
 | Name | Expectation | With | |
 |---|---|---|---|
-| `corner.what-it-holds` | A room's corner holds the paper, "Send the link", the order of hands, the language, and, set apart, "Leave". | both | |
-| `corner.practice` | The practice table's corner holds the order of hands, the language, "Start afresh" and "Leave". | both | D |
+| `corner.what-it-holds` | A room's corner holds the paper, "Send the link", the order of hands, the language, and, set apart, "Fold and leave". | both | |
+| `corner.practice` | The practice table's corner holds the order of hands, the language, "Start afresh" and "Fold and leave". | both | D |
 | `corner.nothing-else` | Nothing that acts on a chip, a card or one person's place is in the corner. | both | |
 | `corner.never-covers-you` | The open corner covers neither your own place nor your buttons, and what is said on the table goes on showing. | both | D |
 | `corner.no-finish-for-all` | Nothing in the corner ends the evening for everyone. | both | |
@@ -300,8 +300,9 @@ The screens are the title, a room's door, a table (a room's, or the practice tab
 
 | Name | Expectation | With | |
 |---|---|---|---|
-| `leave.goes-to-title` | "Leave", and the browser's back from a table, show the title. | both | |
-| `leave.moves-nothing` | Leaving, closing the page and losing the connection move no chip and no card, and keep your place under your name. | both | |
+| `leave.goes-to-title` | "Fold and leave", and the browser's back from a table, show the title. | both | |
+| `leave.fold-and-leave-folds` | "Fold and leave" lays down your cards if you hold any, and moves nothing else. | both | |
+| `leave.moves-nothing` | The browser's back, closing the page and losing the connection fold nothing, move no chip and no card, and keep your place under your name. | both | |
 | `leave.others-see-away` | The others see "Away" by your name, and nothing of yours is dimmed or moved. | both | D |
 | `leave.back-is-dealt-in` | Coming back puts you in your place, and you get cards from the next deal. | both | |
 | `leave.last-one-changes-nothing` | When the last person leaves, every place and every chip stays as it is. | both | D |
@@ -315,7 +316,7 @@ The screens are the title, a room's door, a table (a room's, or the practice tab
 | `free.newcomer-is-new` | Someone who sits where another person sat gets their own name, their own line and 300, and nothing of the other's. | both | D |
 | `door.updates-by-itself` | Someone waiting at the door of a full room sees a place become free without reloading. | both | D |
 | `back.from-door-is-title` | The browser's back from a door shows the title. | both | D |
-| `room.outlives-leaving` | The link keeps working whoever has left, and after an evening has closed. | both | D |
+| `room.outlives-leaving` | The link keeps working whoever has left, and after a session has closed. | both | D |
 
 ## The evening and the paper
 
@@ -327,19 +328,22 @@ The screens are the title, a room's door, a table (a room's, or the practice tab
 | `paper.line-says` | A line says the name, whether they are here, what they have now or got up with, what they lent or borrowed, and how far they are up or down. | both | D |
 | `paper.writes-itself` | Nobody types, counts or confirms anything for the paper. | both | |
 | `paper.live-in-corner` | Tonight's sheet stands in the corner all evening and is right at every moment. | both | D |
-| `paper.last-time-under-it` | Last time's sheet stands under tonight's, with the day it was. | both | D |
+| `paper.this-session-only` | The paper shows this session and nothing from an earlier one or from another room. | both | |
+| `lend.never-handed-back` | Nothing offers to hand borrowed chips back during play; a loan is settled on the paper only. | both | |
+| `early.chips-stay` | The chips of someone who went early stay at their place until somebody new needs it. | both | |
 | `paper.nobody-owes` | Nothing on the paper says one person owes another; a loan shows on both lines and in up or down. | both | D |
 | `paper.same-for-everyone` | Everyone in the room reads the same paper. | both | D |
 | `evening.closes-after-six-quiet-hours` | Six hours after the last hand was dealt the evening closes by itself. | both | |
 | `evening.midnight-means-nothing` | An evening that runs past midnight is one evening and one sheet. | both | D |
 | `evening.unfinished-hand-given-back` | A hand still running when the evening closes is given back first: everyone takes back what they put in. | both | |
-| `evening.close-puts-chips-away` | At a close every chip goes to the case and the sheet becomes "last time". | both | |
+| `evening.close-puts-chips-away` | At a close every chip goes to the case and the paper starts empty. | both | |
 | `evening.close-seats-who-is-here` | At a close people who are here keep their place and get 300 and a new line, and the places of people not here are freed. | both | D |
 | `evening.start-over-when-one-has-all` | While one person has every chip on the table, everyone here has "Start over" beside the outlines for lending. | both | |
 | `evening.start-over-is-a-close` | "Start over" does exactly what a close does, with one press. | both | |
 | `evening.start-over-not-otherwise` | "Start over" is not there while a second person has a chip, also one who is not here. | both | D |
 | `evening.no-other-close` | Nothing else closes an evening: no button, no leaving, no midnight. | both | |
-| `evening.next-week-is-new` | Someone who comes back after a close sits down with 300 and a new line, under the same name. | both | D |
+| `room.starts-clean-after-close` | The same link after a close is a clean session: whoever sits down gets 300 and a new line, and nothing from before is shown. | both | |
+| `room.rooms-are-separate` | Nothing done in one room shows in or changes another. | both | |
 | `name.can-be-put-right` | A wrong name can be put right at your own place, and your line keeps going. | both | D |
 | `place.wrong-person-steps-out` | Someone who took a place that is not theirs can step out again, and the place waits for its person as it was. | both | D |
 
