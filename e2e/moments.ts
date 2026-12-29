@@ -13,9 +13,14 @@ export interface Moment {
   keep?: Record<string, string> // what the browser has written down
   gone?: boolean // a room that isn't there
   doing?: Step[] // what your own hand is doing, which nobody else at the table knows of
+  situationHand?: string // the named hand action covered by a generated moment
 }
 // `which` counts from the left, and from the right if it's negative.
-export type Step = [what: 'tap' | 'carry', selector: string, which?: number]
+export type Step = [
+  what: 'tap' | 'carry' | 'press' | 'lift' | 'lay',
+  selector: string,
+  which?: number
+]
 const out: Moment[] = []
 const names: Record<string, string> = {
   me: 'Ann',
