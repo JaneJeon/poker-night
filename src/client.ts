@@ -365,7 +365,7 @@ export function client() {
   // change, other chips from the pile stand for it. (An upright phone has no room around the pile. There it's in each person's own row.)
   function sides(h: Any) {
     let heap: Mix = h?.pot ?? NONE; const side: Record<string, Mix> = {}
-    if (h && (!h.over || h.over.still)) for (const s of h.seats) if (s.bet > 0) {
+    if (h && !h.over) for (const s of h.seats) if (s.bet > 0) { // once hands are compared, all of it is one pile
       const p: Mix = s.put ?? NONE, own = p.every((n, i) => n >= 0 && n <= heap[i]) && worth(p) === s.bet ? p : exact(heap, s.bet)
       if (own) { side[s.id] = own; heap = plus(heap, own, -1) }
     }
@@ -461,7 +461,7 @@ export function client() {
   function table() {
     const h = S.hand, over = h?.over, idle = between(), at = S.players.findIndex((p: Any) => p.id === S.me), me = S.players[at], s = h?.seats.find((s: Any) => s.id === S.me)
     const around = S.players.map((_: Any, i: number) => (at + i) % S.players.length).slice(1), o = S.options, mine = s && !s.folded, now = performance.now(), picking = h && h.street === 0 && !h.due && !over
-    if (h && ui.no !== h.no) Object.assign(ui, { no: h.no, sel: [], bag: NONE, lift: {}, out: {}, fore: NONE, x: 0, up: false, unseen: null, street: h.street })
+    if (h && ui.no !== h.no) Object.assign(ui, { no: h.no, sel: [], bag: NONE, lift: {}, out: {}, fore: NONE, x: 0, up: false, unseen: null, thrown: '', street: h.street })
     // A new card comes: whatever you were holding up lies flat again.
     if (h && ui.street !== h.street) { ui.street = h.street; if (ui.up && !peel?.on) { ui.up = false; setTimeout(() => shout({ t: 'look', i: [] })) } }
     // The last card comes face down like the others, and nobody looks at it but you.
@@ -794,6 +794,7 @@ export function client() {
         landed = Math.max(landed, ms); if (flip) { hear(z.x); flick(ms * 0.55 + Math.random() * 90) }
       }
     }
+    const top = ui.top && !S.deal ? ui.top : null, firstAt = top ? Math.min(...([...root.querySelectorAll('.cards li[data-at]')] as Any[]).map(e => +e.dataset.at)) : -1
     let n = 0, last = 0
     for (const e of added.flatMap(n => (n.querySelectorAll ? [n, ...n.querySelectorAll('.cards li')] : []))) {
       if (!e.matches('.cards li:not(.gap,.hole)')) continue
@@ -801,7 +802,9 @@ export function client() {
       const id = e.closest('.rival')?.dataset.k ?? S.me, known = !dealing && !cleared && was.on[id]?.cards.has(e.dataset.k)
       const at = !known && e.dataset.at && +e.dataset.at + lag, c = e.firstElementChild, me = spot(e)!
       if (at) {
-        const mine4 = e.querySelector('button'), from = { transform: `translate(${deck.x - me.x}px,${deck.y - me.y}px) rotate(-50deg) scale(${Math.min(1, deck.w / me.w).toFixed(2)})`, opacity: 0 }
+        const held1 = top && +e.dataset.at === firstAt ? top.at : null, d = held1 ?? deck
+        const mine4 = e.querySelector('button'), from = { transform: `translate(${d.x - me.x}px,${d.y - me.y}px) ${held1 ? '' : 'rotate(-50deg) '}scale(${Math.min(1, d.w / me.w).toFixed(2)})`, opacity: held1 ? 1 : 0 }
+        if (held1) setTimeout(() => { top.e.remove(); if (ui.top === top) { ui.top = null; flag('') } }, at)
         if (mine4) {
           // Into your hand: only its back until it's there, and then you turn it towards you.
           const turn = (d: number) => `perspective(900px) rotateY(${d}deg)`
@@ -843,6 +846,7 @@ export function client() {
     morph(root, Object.assign(t, { id: 'app' }))
     if (over0) { const b = slotOf(over0.col); if (b) paint(b, over0.n = Math.min(over0.n ?? 1, count0(b))); else over0 = null }
     if (seated) for (const e of root.querySelectorAll('.lane') as Any) snug(e)
+    if (ui.thrown) for (const c of mineAll()) c.style.translate = ui.thrown
     if (seated) drawHand()
     const lies = seated ? lie() : null
     landed = 0
@@ -1326,8 +1330,8 @@ export function client() {
   function refresh(g: Any) { if (g.S === S && g.offers) return; g.S = S; g.all = S.options ? (ui.hand.front ? g.c : plus(ui.fore, g.c)) : null; g.offers = offers(g.c, g.all ?? g.c) }
   function carry(e: PointerEvent) {
     const g = grip, x = e.clientX, y = e.clientY - (e.pointerType === 'mouse' ? 0 : ABOVE)
-    if (g.kind === 'fold') { for (const c of mineAll()) c.style.translate = `${e.clientX - g.x}px ${e.clientY - g.y}px`; g.far = g.y - e.clientY > g.b.offsetHeight * 0.75; return flag(g.far ? 'fold' : 'cards') }
-    if (g.kind === 'deck') { g.air.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; return flag('deck') }
+    if (g.kind === 'fold') { ui.thrown = `${e.clientX - g.x}px ${e.clientY - g.y}px`; for (const c of mineAll()) c.style.translate = ui.thrown; g.far = g.y - e.clientY > g.b.offsetHeight * 0.75; return flag(g.far ? 'fold' : 'cards') }
+    if (g.kind === 'deck') { g.air.style.transform = `translate(${(g.x0 + e.clientX - g.x).toFixed(1)}px,${(g.y0 + e.clientY - g.y - (g.mouse ? 0 : ABOVE)).toFixed(1)}px)`; return flag('deck') }
     if (g.kind === 'card') return carryCard(e)
     ui.hand.x = x; ui.hand.y = y; drawHand()
     refresh(g)
@@ -1391,7 +1395,11 @@ export function client() {
         // On your turn everything the mouse holds comes along. Otherwise it's just what you took hold of here.
         if (g.mouse) { const col = g.col, lifted = S.options && lift1(g.b) > 0; over0 = null; pick0(g, lifted ? { ...ui.lift, [col]: g.n } : { [col]: g.n }, e.clientX, e.clientY) }
       } else if (g.kind === 'card') { const li = g.b.closest('li'); g.c = +g.k; li.classList.add('drag') }
-      else if (g.kind === 'deck') { air.insertAdjacentHTML('beforeend', `<span class="card back held2" style="width:${g.b.offsetWidth * 0.84}px">${back}</span>`); g.air = air.lastElementChild }
+      else if (g.kind === 'deck') {
+        // The loose card on top is what you take. It's off the deck now, and it's the first one that's dealt.
+        const r = g.b.getBoundingClientRect(); g.x0 = r.left + r.width / 2; g.y0 = r.top + r.height / 2
+        air.insertAdjacentHTML('beforeend', `<span class="card back held2" style="width:${g.b.offsetWidth * 0.84}px">${back}</span>`); g.air = air.lastElementChild
+      }
       if (g.kind === 'chip' || g.kind === 'fore') { refresh(g); announce(g) }
       flick(0)
     }
@@ -1433,15 +1441,22 @@ export function client() {
       grabbed(g.b, n)
       return
     }
+    if (g.kind === 'deck') {
+      // Let go anywhere but over the deck, and the cards go round, this one first. Back on the deck, nothing has happened.
+      const d = g.b.isConnected && g.b.getBoundingClientRect(), a = spot(g.air)!, back0 = off || (d && a.x > d.left - 12 && a.x < d.right + 12 && a.y > d.top - 12 && a.y < d.bottom + 12)
+      if (!back0) { ui.top = { e: g.air, at: a, no: S.hand?.no ?? 0, street: S.hand?.street }; setTimeout(() => { if (ui.top?.e === g.air) { g.air.remove(); ui.top = null; flag('') } }, 2500); return go.deal() }
+      g.air.animate([{ transform: g.air.style.transform }, { transform: `translate(${g.x0}px,${g.y0}px)` }], { duration: 200, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'forwards' }).onfinish = () => { g.air.remove(); flag('') }
+      return
+    }
     flag('')
-    if (g.kind === 'deck') { g.air.remove(); return void (off || go.deal()) }
     if (g.kind === 'card') {
       const to = off ? null : g.to ?? null, was = ui.sel.indexOf(g.c)
       if (off && was >= 0) { ui.card = null; ui.own = true; return draw() }
       ui.card = null; return go.put(g.c, to)
     }
     if (g.kind === 'fold') {
-      if (g.far && !off && S.options) { go.fold(); setTimeout(() => { for (const c of mineAll()) c.style.translate = '' }, 900); return }
+      if (g.far && !off && S.options) { go.fold(); setTimeout(() => { ui.thrown = ''; for (const c of mineAll()) c.style.translate = '' }, 900); return }
+      ui.thrown = ''
       for (const c of mineAll()) { const from = c.style.translate; c.style.translate = ''; c.animate([{ translate: from }, { translate: '0 0' }], { duration: 240, easing: 'cubic-bezier(.3,.7,.3,1)' }) }
       return
     }

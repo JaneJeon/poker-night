@@ -19,6 +19,11 @@ await p.evaluate(() => {
     { const s = sum(); if (s) say(`${W.note}|${s}`) }
     if (W.last && dt < 200) for (const [id, a] of W.last) { const z = now.get(id); if (!z) say(`${W.note}|a ${a.k} chip that was in: ${a.in} is gone`); else { const d = Math.hypot(a.x - z.x, a.y - z.y), most = 60 + dt * 5 + (a.in === 'hand' || z.in === 'hand' ? 400 : 0); if (d > most) say(`${W.note}|a ${a.k} chip jumped ${Math.round(d)} px in ${Math.round(dt)} ms, ${a.in} to ${z.in}`) } }
     if (W.last && dt < 200) for (const [id, z] of now) if (!W.last.has(id)) say(`${W.note}|a ${z.k} chip came from nowhere into: ${z.in}`)
+    // Cards as well: each lies in one place, doesn't jump, and yours are there all the time from when you get them until the hand is over.
+    const cards = new Map(), S = window.__table, me = S?.hand?.seats.find(s => s.id === S.me), whole = S?.hand && !S.hand.over && me && !me.folded ? S.hand.no : 0
+    for (const li of document.querySelectorAll('.cards li[data-k]:not(.gap,.hole)')) { const k = li.dataset.k, id = k[0] === 'c' ? k : li.closest('.rival,.me').dataset.k + k, l = [...li.children].filter(e => e.matches('.card') && !dim(e)); if (!l.length) continue; const r = li.firstElementChild.getBoundingClientRect(), at = { x: r.x + r.width / 2, y: r.y + r.height / 2, mine: !!li.closest('.me') }; if (cards.has(id)) say(`${W.note}|card ${id} is in two places`); cards.set(id, at) }
+    if (W.cards && dt < 200) for (const [id, a] of W.cards) { const z = cards.get(id); if (z) { const d = Math.hypot(a.x - z.x, a.y - z.y); if (d > 70 + dt * 5) say(`${W.note}|card ${id} jumped ${Math.round(d)} px in ${Math.round(dt)} ms`) } else if (a.mine && whole && whole === W.whole) say(`${W.note}|card ${id} of mine is gone`) }
+    W.cards = cards; W.whole = whole
     for (const [id, z] of now) { const w = W.way.get(id); if (!w) W.way.set(id, [z.in]); else if (w.at(-1) !== z.in) w.push(z.in) }
     W.last = now; W.t = t; W.frames++; requestAnimationFrame(look)
   }
@@ -47,7 +52,7 @@ for (let i = 0; i < 400 && done < N; i++) {
     continue
   }
   if (!s.turn && process.env.LOUD) console.log('   ', JSON.stringify(s), JSON.stringify(await p.evaluate(() => window.__w.bad)), (await p.locator('.cloth').innerText()).replace(/\s+/g, ' ').slice(0, 160))
-  if (!s.turn) { if (/Deal|Next/.test(s.go) && s.bar) { await note('deal'); await p.keyboard.press('Space') } await p.waitForTimeout(250); continue }
+  if (!s.turn) { if (/Deal|Next/.test(s.go) && s.bar) { const d = mid(await box('button.deck')); if (d && rnd(2)) { await note('the top card dragged off the deck'); await hand.down(...d); await hand.move(d[0] - 120, d[1] - 160); await hand.up(); await p.waitForTimeout(500) } else { await note('deal'); await p.keyboard.press('Space') } } await p.waitForTimeout(250); continue }
   const what = rnd(10), slot = mid(await box('.slot:not([style*="--n0:0"])')), front = mid(await box('.me .fore button'))
   if (what < 2 && front) { const go = rnd(2) ? 'pile' : 'home'; await note(`what's in front dragged to the ${go}`); const t = mid(await box(go === 'pile' ? '.pot .heap' : '.purse')); await hand.down(...front); await hand.move(t[0], t[1] + UP); await p.waitForTimeout(60); await hand.up(); await p.waitForTimeout(420); await route('front', go === 'pile' ? 'front>hand(>air)*(>(bet|heap))*(>air)*(>(bet|heap|theirs))*' : 'front>hand(>air)*>mine', go === 'pile' ? '(?!mine).*' : '(?!mine).*') }
   else if (what === 2 && front) { await note('one in front touched'); await hand.down(...front); await hand.up(); await p.waitForTimeout(420); await route('front', 'front>air>mine', '(?!mine).*') }
