@@ -284,7 +284,7 @@ dialog[open]{display:flex}dialog{position:fixed;z-index:9;inset:4px 8px auto aut
 .acts>button,.out1 button{display:block;width:100%;min-height:39px;text-align:left;font-size:17.5px;font-weight:700}.acts>*+*{border-top:1px solid #17181c22}.acts [data-do=invite],.acts [data-do=reset]{color:var(--navy)}.acts button:disabled{color:#5f6268}.acts{border-top:1px solid #17181c22}
 .two2{display:flex;align-items:center;justify-content:space-between}:is(.two2,.acts) .langs{gap:14px}:is(.two2,.acts) .langs button{min-height:39px;font-size:16px;font-weight:500}:is(.two2,.acts) .langs button[aria-pressed=true]{font-weight:700;text-decoration-thickness:2px;text-underline-offset:5px}
 /* the way out stands apart */
-.out1{margin:4px 16px;border-top:3px double #17181c55}.out1 p{font-size:16px;padding-top:6px}.out1 [data-arg="1"]{color:var(--red)}
+.out1{margin:4px 16px;border-top:3px double #17181c55}.out1 .two2 button{width:auto}.out1 small{font-size:15px;color:var(--soft)}.out1 [data-arg="1"]{color:var(--red)}
 .sheet ol{padding:6px 0 10px;font-size:16px}.sheet ol li{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:4px 0}.sheet .low{color:var(--soft);font-size:14.5px}
 /* the chip case: give something, get the same back */
 .swap{display:grid;grid-template-columns:1fr 1fr;gap:10px;min-height:92px;padding:10px 14px;background:#e7e7e4;border-radius:6px;font-size:19px;font-weight:700;text-align:left;box-shadow:0 3px 0 #bfc0bb}.swap span{display:flex;align-items:center;gap:12px}.swap i{--w:44px;flex:none;width:44px;padding-top:14px}.swap:disabled{color:#5f6268;font-weight:500;box-shadow:none}.swap:disabled i{opacity:.45}.swap:active{transform:translateY(3px);box-shadow:none}.need{font-size:20px;font-weight:700;color:var(--navy)}

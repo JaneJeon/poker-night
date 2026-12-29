@@ -646,6 +646,7 @@ export function client() {
 
   // The corner opens the room: who's in it and how each stands, its link, what beats what, and the way out, set apart from the rest.
   // What concerns one person or one thing on the table is done there and not here.
+  const aboveMe = () => `${root.querySelector('[data-k=me]')!.getBoundingClientRect().top - 8}px` // your turn can come while it's open
   function sheet() {
     const h = S.hand, seated = !solo && !!S.me
     const paper = [...S.paper].sort((a: Any, b: Any) => b.net - a.net), even = paper.every((l: Any) => !l.net)
@@ -670,7 +671,7 @@ export function client() {
       <div class="acts">${solo ? btn('reset', T.reset) : seated ? btn('invite', ui.copied ? T.copied : T.invite) : ''}
         <button data-k="hands" data-do="hands" aria-expanded="${!!ui.hands}">${T.ranks}</button>${ui.hands ? hands : ''}
         ${solo || seated ? `<p class="langs">${tongues()}</p>` : ''}</div></div>${btn('sheet', T.close, 'send')}
-      <div class="out1">${ui.go ? `<p>${T.chipsStay}</p>` + btn('leave', T.foldLeave, '', '1') + btn('stay', T.stay) : btn('leave', T.leave)}</div></div>`
+      <div class="out1">${ui.go ? `<div class="two2">${btn('leave', T.foldLeave, '', '1')}<small>${T.chipsStay}</small></div>` + btn('stay', T.stay) : btn('leave', T.leave)}</div></div>`
   }
 
   // ------------------------------------------------------------------ keeping the page in step
@@ -938,7 +939,8 @@ export function client() {
     ui.lie = lies
     if (peel) bend(peel.p)
     if (seated) settled()
-    if (box.open && S) { const d = doc.createElement('dialog'); d.id = 'box'; d.innerHTML = sheet(); morph(box, d) }
+    if (S?.sealed) box.close()
+    if (box.open && S) { const d = doc.createElement('dialog'); d.id = 'box'; d.style.maxHeight = aboveMe(); d.innerHTML = sheet(); morph(box, d) }
     const live = !!(seated && !S.hand?.just && waiting().includes(S.me))
     doc.title = live ? '● ' + task() : T.title
     // A button that has only just appeared takes no taps for a moment, so nobody presses it by accident.
@@ -1184,7 +1186,7 @@ export function client() {
   const mine = () => S.players.find((p: Any) => p.id === S.me).has as Mix, black = () => S.hand?.street !== 1
   // The chips still missing for the call: the outlines in front of you.
   const lacks = (n = Math.max(0, (S.options?.call ?? 0) - ui.x), left = plus(mine(), ui.bag, -1)) => { return exact(left, n, black()) ?? exact([99, 99, 99], n, black())! }
-  const open = (page: string) => { ui.hands = ui.go = false; ui.page = page; box.innerHTML = sheet(); box.className = 'book'; box.style.maxHeight = `${root.querySelector('.me')!.getBoundingClientRect().top - 8}px`; if (!box.open) box.show(); doc.activeElement?.closest('#box') && (doc.activeElement as HTMLElement).blur() }
+  const open = (page: string) => { ui.hands = ui.go = false; ui.page = page; box.innerHTML = sheet(); box.className = 'book'; box.style.maxHeight = aboveMe(); if (!box.open) box.show(); doc.activeElement?.closest('#box') && (doc.activeElement as HTMLElement).blur() }
   // A peek. Your hidden cards stay where they are, face down, and their near edges come up together. Do it again
   // and they drop. The others see that you're looking, as they would.
   const faces = () => (S.hand?.seats.find((s: Any) => s.id === S.me)?.down ?? []) as number[], looking = (on: boolean) => shout({ t: 'look', i: on ? faces().map((_, i) => i) : [] })
