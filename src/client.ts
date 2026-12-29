@@ -393,10 +393,22 @@ export function client() {
   }
   const staked = (s: Any, h: Any, chips: number) => bet(s, h, chips).join('')
   // What somebody just won lies beside their stacks as it lay in the middle, with what it is. At the next deal it's put away.
-  const wonBy = (id: string): Mix => { const o = S.hand?.over, p = S.players.find((p: Any) => p.id === id); return o && !o.still && p ? least(o.got?.[id] ?? NONE, p.has) : NONE }
+  // You can put yours into your stacks earlier with a touch: you may need them, to lend somebody some.
+  const stacked = (id: string) => id === S.me && ui.stacked === S.hand?.no
+  function wonBy(id: string): Mix {
+    const over = S.hand?.over
+    const player = S.players.find((p: Any) => p.id === id)
+    if (!over || over.still || !player || stacked(id)) return NONE
+    return least(over.got?.[id] ?? NONE, player.has)
+  }
   function won(id: string) {
-    const n = S.hand?.over?.gain[id], c = wonBy(id)
-    return n ? `<span class="won" data-k="won"><b class="word top1" data-k="b2">${T.won(String(n))}</b><span class="heap" data-k="wh" data-won="${id}">${worth(c) ? heap(c, NONE, 0.5) : ''}</span></span>` : ''
+    const gain = S.hand?.over?.gain[id]
+    if (!gain || stacked(id)) return ''
+    const chips = wonBy(id)
+    const [tag, act] = id === S.me && worth(chips) ? ['button', ' data-do="stack"'] : ['span', '']
+    const word = `<b class="word top1" data-k="b2">${T.won(String(gain))}</b>`
+    const pile = `<span class="heap" data-k="wh" data-won="${id}">${worth(chips) ? heap(chips, NONE, 0.5) : ''}</span>`
+    return `<${tag} class="won" data-k="won"${act}>${word}${pile}</${tag}>`
   }
   const spots = (c: Mix, n: number) => missing(c) + (n > 1 ? `<b class="cost">${n}</b>` : '')
   function said(s: Any, h: Any, chips: number) {
@@ -638,11 +650,22 @@ export function client() {
   // cloth, from the cloth to the pot and from the pot to the winner; cards out of the deck and back to it.
   const spot = (e: Any) => { const r = e?.getBoundingClientRect(); return r && { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width } }
   const cardsOf = (id: string, box: Any) => [...(id === S.me ? root.querySelectorAll('.me .cards li:not(.gap,.hole)') : box?.querySelectorAll('.cards li') ?? [])] as Any[]
+  // Where something lies on the page, however it's being moved there at the moment.
+  function restOf(element: HTMLElement) {
+    let x = 0
+    let y = 0
+    for (let part: HTMLElement | null = element; part; part = part.offsetParent as HTMLElement | null) {
+      x += part.offsetLeft
+      y += part.offsetTop
+    }
+    return { x, y }
+  }
+  const moving = (li: HTMLElement) => li.getAnimations({ subtree: true }).filter(a => (a.effect as KeyframeEffect).getKeyframes().some(k => 'transform' in k))
   function lie() {
     const h = S?.hand, on: Any = { heap: spot(root.querySelector('.pot .heap')), deck: spot(root.querySelector('.deck')) }
     for (const p of S.players) {
       const box = root.querySelector(`[data-k="${p.id === S.me ? 'me' : p.id}"]`)
-      on[p.id] = { box, side: new Map(cardsOf(p.id, box).map((l: Any) => [l.dataset.k, !l.firstElementChild.matches('.back') || !!l.querySelector('button')])), cards: new Map(cardsOf(p.id, box).map((l: Any) => [l.dataset.k, { ...spot(l.firstElementChild)!, w: l.firstElementChild.offsetWidth }])) }
+      on[p.id] = { box, rest: new Map(cardsOf(p.id, box).map((l: Any) => [l.dataset.k, restOf(l)])), side: new Map(cardsOf(p.id, box).map((l: Any) => [l.dataset.k, !l.firstElementChild.matches('.back') || !!l.querySelector('button')])), cards: new Map(cardsOf(p.id, box).map((l: Any) => [l.dataset.k, { ...spot(l.firstElementChild)!, w: l.firstElementChild.offsetWidth }])) }
     }
     return { no: h?.no ?? null, just: h?.just, paid: !!h?.over && !h.over.still, on, folded: Object.fromEntries((h?.seats ?? []).map((s: Any) => [s.id, s.folded])) }
   }
@@ -798,12 +821,21 @@ export function client() {
       if (!old || dealing || cleared || !now.on[id]?.box) continue
       const seat = S.hand?.seats.find((s: Any) => s.id === id), side = was.on[id].side
       for (const li of cardsOf(id, now.on[id].box)) {
-        const k = li.dataset.k, up = now.on[id].side.get(k), z = now.on[id].cards.get(k)
+        const k = li.dataset.k, up = now.on[id].side.get(k)
+        let z = now.on[id].cards.get(k)
         // Somebody else's card had no name while it lay face down. It's the one that was in this place.
         const c0 = +k.slice(1), i = k[0] === 'c' && !old.has(k) && seat ? (seat.down?.indexOf(c0) >= 0 ? seat.down.indexOf(c0) : seat.up.indexOf(c0) >= 0 && old.has('b3') ? 2 + seat.up.indexOf(c0) : -1) : -1
         const from = i >= 0 ? 'b' + i : k, a = old.get(from), before = side.get(from)
         if (from !== k && a) turned.add(li)
         if (!a || !z) continue
+        // Still on its way: it goes on if its place is the same, and otherwise sets off for the new one from where it is.
+        const trips = moving(li), rest0 = was.on[id].rest.get(from), rest1 = now.on[id].rest.get(k)
+        const stays = rest0 && Math.hypot(rest0.x - rest1.x, rest0.y - rest1.y) < 1.5
+        if (trips.length && stays && before === up) continue
+        if (trips.length) {
+          for (const trip of trips) trip.cancel()
+          z = { ...spot(li.firstElementChild)!, w: li.firstElementChild.offsetWidth }
+        }
         const far = Math.hypot(a.x - z.x, a.y - z.y) > 1.5, flip = before != null && before !== up
         if (!far && !flip) continue
         const at = (p: number, d: number) => `translate(${((a.x - z.x) * p).toFixed(1)}px,${((a.y - z.y) * p).toFixed(1)}px) scale(${(1 + (a.w / z.w - 1) * p).toFixed(3)}) perspective(800px) rotateY(${d}deg)`, ms = flip ? 560 : 420
@@ -1124,6 +1156,11 @@ export function client() {
     put(n: number, to: number | null) { const l = [ui.sel[0] ?? null, ui.sel[1] ?? null], from = l.indexOf(n); if (from >= 0) l[from] = null; if (to != null) { if (from >= 0) l[from] = l[to]; l[to] = n } ui.sel = l; ui.own = true; flick(0); draw() },
     choose() { tell({ t: 'pick', cards: ui.sel, ...at() }) },
     peek,
+    stack() {
+      ui.stacked = S.hand.no
+      ui.own = true
+      draw()
+    },
     fold: () => tell({ t: 'act', move: { k: 'fold' }, ...at() }),
     check: () => tell({ t: 'act', move: { k: 'check' }, ...at() }),
     // Chips you've already put forward count towards the call, and the rest is counted out of your stacks.
