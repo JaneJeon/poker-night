@@ -20,6 +20,8 @@ This page holds only breaks that were read off the code on `master` and that no 
 
 7. **Chips left in another stack move when you pay with chips from this one.** The old browser counted out every colour anew after a payment. The candidate keeps your own observed stack places when the table accepts the chosen chips. It also keeps the return places for one accepted exchange. Other seats and a page that comes back still lack the saved stack places. The temporary arrangement ends when the browser loses track of a change or comes back to the room. Chips held from an uncertain stack go back, without a new payment. Breaks `drag.is-the-thing` and `chip.moves-from-where-it-is`. Live verification remains open.
 
+8. **Two cards can disappear while their owner turns them face down.** If another person chooses at the same time, the new drawing removes the visible side while the other side is still hidden. Breaks `pick.show-moves-nothing` and `card.turns-once`. The candidate keeps the visible side until the turn reaches its halfway point. The three-seat test follows the cards through the other person's actual choice in both laptop browsers. Live verification remains open.
+
 ## Not looked at on `master`
 
 The expectations were written from stills of 29 December and from the model. Since then the table got fixed places and rooms. Nobody has compared the lines below with `master`:
