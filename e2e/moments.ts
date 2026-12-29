@@ -1,10 +1,10 @@
-// Plays one hand by the rules and keeps what one person would be sent at every moment that matters. The stills (moments.spec.ts) and the words (test/page.test.ts) are made from these.
+// Plays one hand by the rules and keeps what one person would be sent at every moment that matters. The words (test/page.test.ts) are
+// made from these, and the stills (moments.spec.ts) from these and every other situation that can come up (situations/index.ts).
 // The pictures of all of them together are the quickest way to see whether the table says what it should.
 import * as E from '../src/engine.ts'
-const rng = (seed: number) => (n: number) => {
-  seed = (seed * 48271) % 2147483647
-  return seed % n
-}
+import { dice } from './situations/evenings.ts'
+import { missing } from './situations/index.ts'
+
 export interface Moment {
   name: string
   ask: string
@@ -15,7 +15,11 @@ export interface Moment {
   doing?: Step[] // what your own hand is doing, which nobody else at the table knows of
 }
 // `which` counts from the left, and from the right if it's negative.
-export type Step = [what: 'tap' | 'carry', selector: string, which?: number]
+export type Step = [
+  what: 'tap' | 'carry' | 'press' | 'lift',
+  selector: string,
+  which?: number
+]
 const out: Moment[] = []
 const names: Record<string, string> = {
   me: 'Ann',
@@ -55,7 +59,7 @@ const run = (seed: number, dealer = 'dad') => {
   t.dealer = dealer
   E.deal(
     t,
-    rng(seed),
+    dice(seed),
     0,
     dealer,
     t.players.map(p => p.id)
@@ -226,7 +230,7 @@ while (turn()) act(E.options(t, turn())!.check ? { k: 'check' } : { k: 'fold' })
 // long names, a lot of money and the deck with somebody else: whatever fits here fits
 fresh()
 t.players[1].name = '할아버지할머니'
-t.players[2].name = 'Grandma Soonja'
+t.players[2].name = 'Grandma Sophia'
 t.players[3].name = 'Maximiliana'
 {
   const [p, q] = [E.player(t, 'dad'), E.player(t, 'mom')]
@@ -352,7 +356,7 @@ outside(
 )
 
 fresh(['me', 'mom', 'dad', 'sis'])
-t.players[0].name = 'Grandma Soonja'
+t.players[0].name = 'Grandma Sophia'
 outside('A full room, seen from outside', 'It’s full.', { dealer: 'mom' })
 
 firstRound(['me', 'mom', 'dad'])
@@ -374,7 +378,7 @@ title('The title screen, back again', 'Back to the same room.', [
   { key: 'a', who: ['Mom', 'Dad'] }
 ])
 title('The title screen, three rooms and long names', 'Back to one of them.', [
-  { key: 'a', who: ['할아버지할머니', 'Grandma Soonja', 'Maximiliana'] },
+  { key: 'a', who: ['할아버지할머니', 'Grandma Sophia', 'Maximiliana'] },
   { key: 'b', who: ['엄마', '아빠'] },
   { key: 'c', who: [] }
 ])
@@ -422,7 +426,7 @@ out.push({
 sealed('A room that is over', 'See how it ended, and play again.', {
   할아버지할머니: 912,
   Maximiliana: -12,
-  'Grandma Soonja': -300,
+  'Grandma Sophia': -300,
   엄마: -300,
   Kate: -300
 })
@@ -472,3 +476,4 @@ doing(
 )
 
 export { out as moments }
+export const everyMoment = [...out, ...missing(out)]
