@@ -59,7 +59,7 @@ export interface Table {
   no: number // counts every hand ever dealt, so two hands never share a number
   at: number // when the last hand was dealt
   last: Night | null // how the previous night ended
-  prev?: { who: string; n: number; best: Pick<Best, 'cat' | 'ranks' | 'run'> | null } | null // how the last hand ended, for whoever missed it
+  open?: boolean // the cards are gathered and the next hand is on: everyone may put in their white
 }
 export type Rng = (below: number) => number
 export type Move = { k: 'fold' } | { k: 'check' } | { k: 'call'; c?: Chips } | { k: 'raise'; to: number; c?: Chips }
@@ -161,7 +161,7 @@ export function endNight(t: Table, who: string) {
   if (t.hands) t.last = { at: t.at, rows: t.players.map(p => ({ name: p.name, net: p.chips - p.stacks * STACK })) }
   for (const p of t.players) { p.has = [...CASE]; p.chips = STACK; p.stacks = 1; p.away = false }
   t.hand = null
-  t.prev = null
+  t.open = false
   t.dealer = null
   t.hands = 0
   say(t, 'night', who)
@@ -187,10 +187,16 @@ export function swap(t: Table, id: string, k: number) {
   say(t, 'swap', id)
 }
 
-// Everyone puts in their own white, and that is how you join the next hand. Nothing starts without it.
+// Starting a hand and putting in your white are two things. First whoever has the deck gathers the cards, and with that the
+// last hand is over for everybody. Then everyone puts in their own white, and that is how you join. Then the dealer deals.
+export function start(t: Table) {
+  must(!playing(t) && !t.open, 'late')
+  t.hand = null
+  t.open = true
+}
 export function ante(t: Table, id: string) {
   const p = player(t, id)
-  must(!playing(t), 'busy')
+  must(!playing(t) && t.open, 'busy')
   must(!t.in.includes(id), 'late')
   must(p.has[2] >= ANTE, 'change')
   give(p, [0, 0, ANTE], -1)
@@ -223,6 +229,7 @@ export function deal(t: Table, rng: Rng, now = 0, by?: string) {
     })),
   }
   t.hand = h
+  t.open = false
   t.in = []
   for (let i = 0; i < 4; i++) for (const s of h.seats) s.down.push(deck.pop()!)
 }
@@ -431,8 +438,6 @@ function finish(t: Table, h: Hand, showdown: boolean) {
   const top = pots[0], same = (id: string) => found[id].score >> 2 === found[top.win].score >> 2
   const bySuit = showdown && top.who.some(id => id !== top.win && same(id))
   h.over = { pots, gain, got, back, best: found, shown: showdown ? live(h).map(s => s.id) : [], showdown, bySuit }
-  const b = found[top.win]
-  t.prev = { who: top.win, n: gain[top.win], best: b ? { cat: b.cat, ranks: b.ranks, run: b.run } : null }
   t.dealer = top.win // the best hand won, even if someone else took more from a side pot
 }
 
@@ -455,7 +460,7 @@ export function show(t: Table, id: string) {
 export function view(t: Table, me: string | null, online: (id: string) => boolean) {
   const h = t.hand
   return {
-    v: t.v, news: t.news, dealer: t.dealer, hands: t.hands, last: t.last, prev: t.prev ?? null, in: t.in,
+    v: t.v, news: t.news, dealer: t.dealer, hands: t.hands, last: t.last, in: t.in, open: !!t.open,
     players: t.players.map(p => ({ ...p, on: online(p.id) })),
     hand: h && {
       no: h.no, n: h.n, street: h.street, high: h.high, over: h.over, did: h.did ?? null, due: !!h.due, showing: (!h.over && h.showing) || null, by: h.by ?? null,

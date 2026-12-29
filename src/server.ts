@@ -69,6 +69,8 @@ class Room {
     const at = Math.max(0, t.players.findIndex(p => p.id === t.dealer)), around = [...t.players.slice(at), ...t.players.slice(0, at)]
     return (around.find(p => !p.away && this.online(p.id)) ?? around[0])?.id ?? null
   }
+  // They also say when the next hand starts. On the practice table the bots leave that to you.
+  mayStart(me: string | null) { return !!me && !E.playing(this.t) && !this.t.open && (this.practice || me === this.keeper()) }
   // They deal once at least two people have put their white in.
   mayDeal(me: string | null) {
     const { t } = this, h = t.hand
@@ -95,7 +97,7 @@ class Room {
       ...E.view(this.t, me, this.online), dealer: this.keeper(), me, practice: this.practice, was: me ? null : this.before[s.data.token] ?? null,
       // Milliseconds from now, so nobody's clock has to be right.
       skipIn: Object.fromEntries(this.waitingOn().filter(p => p !== me && !this.online(p)).map(p => [p, Math.max(0, GONE - this.goneFor(p))])),
-      deal: this.mayDeal(me),
+      deal: this.mayDeal(me), start: this.mayStart(me),
     }))
   }
   // Chips someone has picked up but not bet yet, and cards they've lifted to look at. Everyone sees both at a
@@ -126,11 +128,12 @@ class Room {
     if (!this.sockets.size) return
     const { t } = this, soon = (ms: number, f: () => void) => { this.timer = setTimeout(() => { f(); this.changed() }, ms) }
     if (!E.playing(t)) {
-      // Between hands they wait for you. Once your white is in, theirs follow, and if one of them won, it deals.
-      if (!t.players.some(p => !this.isBot(p.id) && t.in.includes(p.id))) return
-      const next = t.players.find(p => this.isBot(p.id) && !t.in.includes(p.id)), d = this.keeper()
-      if (next) soon(600 + rng(500), () => { if (next.chips < 1) E.restack(t, next.id); fit(t, next.id, E.ANTE); E.ante(t, next.id) })
-      else if (d && this.isBot(d)) soon(2200, () => E.deal(t, rng, Date.now(), d))
+      // Between hands they wait for you. Once you've started the next one they put their whites in, and if one of them won,
+      // it deals when yours is in too.
+      if (!t.open) return
+      const next = t.players.find(p => this.isBot(p.id) && !t.in.includes(p.id)), d = this.keeper(), all = t.players.every(p => p.away || t.in.includes(p.id))
+      if (next) soon(900 + rng(700), () => { if (next.chips < 1) E.restack(t, next.id); fit(t, next.id, E.ANTE); E.ante(t, next.id) })
+      else if (d && this.isBot(d) && all) soon(2200, () => E.deal(t, rng, Date.now(), d))
       return
     }
     // Long enough to see the last bet lie there before the next card comes.
@@ -185,8 +188,11 @@ function handle(room: Room, s: Socket, m: Msg) {
     if (!room.mayDeal(me)) throw new E.Nope('wait')
     if (E.playing(t)) E.nextCard(t)
     else E.deal(t, rng, Date.now(), me)
-  } else if (m.t === 'ante') {
+  } else if (m.t === 'start') {
+    if (!room.mayStart(me)) throw new E.Nope('wait')
     room.freshNight()
+    E.start(t)
+  } else if (m.t === 'ante') {
     E.ante(t, me)
   } else if (m.t === 'pick') {
     if (t.hand?.no !== m.no) throw new E.Nope('late')

@@ -12,7 +12,7 @@ const seeded = (n: number): E.Rng => below => {
   return ((x ^ (x >>> 14)) >>> 0) % below
 }
 // Everyone puts their white in, then the cards are dealt.
-const deal = (t: E.Table, ids: string[], rng: E.Rng) => { for (const id of ids) if (t.players.find(p => p.id === id)!.chips) { fit(t, id, 1); E.ante(t, id) } E.deal(t, rng) }
+const deal = (t: E.Table, ids: string[], rng: E.Rng) => { if (!t.open) E.start(t); for (const id of ids) if (t.players.find(p => p.id === id)!.chips) { fit(t, id, 1); E.ante(t, id) } E.deal(t, rng) }
 // These play on as if the dealer deals the next card the moment it's due.
 const on = (t: E.Table) => { while (t.hand && !t.hand.over && t.hand.due) E.nextCard(t); if (t.hand?.showing && !t.hand.over) for (const s of [...t.hand.seats]) if (!s.folded) E.show(t, s.id) }
 const act = (t: E.Table, id: string, m: E.Move) => { E.act(t, id, m); on(t) }
@@ -433,15 +433,18 @@ test('someone who was gone can tell what happened', () => {
   expect(E.view(t, who, () => true).hand!.seats.find(s => s.id === who)!.gone).toBe(true)
   let n = 0
   while (!t.hand!.over && n++ < 60) { const id = t.hand!.seats[t.hand!.turn].id; act(t, id, E.options(t, id)!.check ? { k: 'check' } : { k: 'call' }); if (id === who && !t.hand!.over) expect(t.hand!.seats.find(s => s.id === who)!.gone).toBe(false) }
-  const v = E.view(t, 'a', () => true)
-  expect(v.prev!.who).toBe(t.dealer!)
-  expect(v.prev!.n).toBe(t.hand!.over!.gain[t.dealer!])
-  E.endNight(t, 'a')
-  expect(E.view(t, 'a', () => true).prev).toBe(null)
+  // The result stays for everybody until whoever has the deck gathers the cards. Only then can anyone put a white in.
+  nope(() => E.ante(t, 'a'), 'busy')
+  expect(t.hand!.over).not.toBeNull()
+  E.start(t)
+  expect(t.hand).toBeNull()
+  nope(() => E.start(t), 'late')
+  E.ante(t, 'a')
+  expect(t.in).toEqual(['a'])
 })
 
 describe('chips are real', () => {
-  const two = () => { const t = E.newTable(); for (const x of ['a', 'b', 'c']) E.sit(t, x, x); return t }
+  const two = () => { const t = E.newTable(); for (const x of ['a', 'b', 'c']) E.sit(t, x, x); E.start(t); return t }
   test('everyone starts with the same case', () => expect(two().players.map(p => [p.has, p.chips])).toEqual(Array(3).fill([[4, 8, 20], 300])))
   test('you put your own white in, and only then are you in the next hand', () => {
     const t = two()
