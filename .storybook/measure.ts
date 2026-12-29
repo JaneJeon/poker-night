@@ -16,8 +16,9 @@ export async function expectCentred(button: Element) {
   const middle = baseline - letters.actualBoundingBoxAscent / 2
   const sideways = words.left + words.width / 2 - (face.left + face.width / 2)
   const down = middle - (face.top + face.height / 2)
-  await expect(sideways).toBeCloseTo(0, 0)
-  await expect(down).toBeCloseTo(0, 0)
+  // Letters lie on whole pixels, so 15 high in a face of 56 is half a pixel off at best.
+  await expect(Math.abs(sideways)).toBeLessThanOrEqual(0.5)
+  await expect(Math.abs(down)).toBeLessThanOrEqual(0.5)
 }
 
 /** A block with coloured ends has the same colour all the way round. */

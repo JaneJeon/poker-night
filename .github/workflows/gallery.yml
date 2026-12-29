@@ -1,0 +1,68 @@
+name: Gallery
+
+# Storybook measures each piece in a real browser. The comparison artifact shows the same nine table scenes before and after in two
+# versions, using one fixture and the same screen sizes. Someone looks at the paired pictures to judge the change.
+on:
+  push:
+    branches: [react]
+  pull_request:
+    branches: [react, gallery]
+
+concurrency:
+  group: gallery-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  pictures:
+    name: Measure every piece and take its picture
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    # The same version as @playwright/test in package.json.
+    container:
+      image: mcr.microsoft.com/playwright:v1.63.0-noble
+      options: --ipc=host
+    defaults:
+      run:
+        shell: bash
+    env:
+      HUSKY: '0'
+      # A pull request is looked at as merged, so the commit before is the branch it goes into.
+      BEFORE: ${{ github.event_name == 'push' && github.event.before || github.event.pull_request.base.sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --prefer-offline
+      - run: npm run gallery:build
+      - uses: actions/upload-artifact@v7
+        with:
+          name: gallery
+          path: dist-gallery
+      - run: npm run test:gallery
+      - id: compare
+        name: Render the same table states in both versions
+        if: ${{ !cancelled() }}
+        run: |
+          git config --global --add safe.directory "$PWD"
+          npm run gallery:compare -- "$BEFORE" HEAD "$PWD/changed"
+      - id: pictures
+        uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() && steps.compare.outcome == 'success' }}
+        with:
+          name: before-and-after
+          path: changed
+      - name: Link to the comparison
+        if: ${{ !cancelled() && steps.pictures.outcome == 'success' }}
+        env:
+          ARTIFACT_URL: ${{ steps.pictures.outputs.artifact-url }}
+        run: |
+          echo "## Table comparison" >> "$GITHUB_STEP_SUMMARY"
+          node --input-type=module -e 'import {readFileSync} from "node:fs"; const {scenes}=JSON.parse(readFileSync("changed/comparison.json","utf8")); console.log(`${scenes.filter(s=>s.changed).length} of ${scenes.length} paired pictures differ. Both versions received the same synthetic table states and screen sizes.`)' >> "$GITHUB_STEP_SUMMARY"
+          echo "[Download the paired pictures]($ARTIFACT_URL), unzip, and open index.html." >> "$GITHUB_STEP_SUMMARY"

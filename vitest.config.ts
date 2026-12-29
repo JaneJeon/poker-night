@@ -20,12 +20,12 @@ export default defineConfig({
         }
       },
       {
-        // Every story in the gallery, in a real browser, compared with its picture.
+        // Every story in the gallery, measured in a real browser. Its picture goes to shots/gallery.
         extends: './vite.config.ts',
         plugins: [storybookTest({ configDir: '.storybook' })],
         test: {
           name: 'gallery',
-          api: { allowWrite: true }, // new pictures
+          api: { allowWrite: true }, // the pictures
           browser: {
             enabled: true,
             headless: true,
@@ -34,7 +34,7 @@ export default defineConfig({
             expect: {
               toMatchScreenshot: {
                 resolveScreenshotPath: ({ arg, ext, root }) =>
-                  `${root}/test/pictures/${arg}${ext}`
+                  `${root}/shots/gallery/${arg}${ext}`
               }
             }
           }
