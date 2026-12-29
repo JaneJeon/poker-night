@@ -51,7 +51,7 @@ export function client() {
       anteChange: 'Need change for the ante', deal: 'Deal', next: (n: Any) => `${n} deals`, won: (k: Any) => `Won ${k}`, again0: 'Next hand',
       skip: (n: Any) => `Go on without ${n}`, away: 'Away', broke: 'Out of chips',
       name: 'Your name', noName: 'Type a name first.', sit: 'Sit down', back: 'I was here before', who: 'Who are you?', other: 'Sit down with another name', free: 'Free', full: 'All four places are taken.', notme: 'Not me', taken: 'Someone here already has that name.',
-      fresh: 'New room', solo: 'Single player', backTo: (l: string[]) => `Back to the room with ${l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' : ''}${l.at(-1)}`, backAlone: 'Back to your room', noRoom: 'That room isn’t there any more. Ask for the link again.', many: 'That’s a lot of new rooms. Try again in an hour.', noMore: 'No more rooms can be made right now.', noNet: 'No connection. Try again.', leave: 'Leave', foldLeave: 'Fold and leave', stay: 'Stay', needChips: 'Someone needs more chips first', invite: 'Send the link', invite1: 'Send the invite link', areYou: (n: Any) => `Are you ${n}?`, itsMe: 'Yes, that’s me', later: 'Next hand', copied: 'Link copied',
+      fresh: 'New room', solo: 'Single player', backTo: (l: string[]) => `Back to the room with ${l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' : ''}${l.at(-1)}`, backAlone: 'Back to your room', noRoom: 'That room isn’t there any more. Ask for the link again.', many: 'That’s a lot of new rooms. Try again in an hour.', noMore: 'No more rooms can be made right now.', noNet: 'No connection. Try again.', leave: 'Leave', foldLeave: 'Fold and leave', stay: 'Stay', returnWait: 'Finish this hand first. We may need these chips for change.', returnRefresh: 'Refresh the page, then choose again.', returnStale: 'The table changed. Choose again.', needChips: 'Someone needs more chips first', invite: 'Send the link', invite1: 'Send the invite link', areYou: (n: Any) => `Are you ${n}?`, itsMe: 'Yes, that’s me', later: 'Next hand', copied: 'Link copied',
       sheet: 'Menu', close: 'Close', replay: 'Play again', over: 'It’s over', up1: (n: Any) => `got up with ${n}`, loan: (from: Any, to: Any, n: Any) => `${to} borrowed ${n} from ${from}`, soFar: 'Won so far', inAll: 'Won', chipsStay: 'Your chips stay.', reset: 'Start over', ranks: 'Order of hands', suits: 'If two hands match, the suit decides', free1: 'Free this place',
       news: { sat: (n: Any) => `${n} sat down`, skip: (n: Any) => `Moved on without ${n}` },
       hand(b: Any) {
@@ -75,7 +75,7 @@ export function client() {
       anteChange: '흰 칩을 준비해야 시작할 수 있어요', deal: '카드 돌리기', next: (n: Any) => `카드 돌리는 건 ${n} 차례예요`, won: (k: Any) => `${k} 땄어요`, again0: '다음 판',
       skip: (n: Any) => `${n} 빼고 계속하기`, away: '자리에 없어요', broke: '칩 없음',
       name: '이름', noName: '이름을 적어 주세요.', sit: '들어가기', back: '전에 앉았던 자리', who: '누구세요?', other: '다른 이름으로 들어가기', free: '빈자리', full: '자리가 다 찼어요.', notme: '저 아니에요', taken: '이미 있는 이름이에요.',
-      fresh: '방 만들기', solo: '혼자 하기', backTo: (l: string[]) => l.join(', '), backAlone: '만들어 둔 방', noRoom: '없어진 방이에요. 링크를 다시 받아 주세요.', many: '방을 너무 많이 만들었어요. 한 시간쯤 있다가 다시 해 보세요.', noMore: '지금은 방을 더 만들 수 없어요.', noNet: '인터넷 연결이 안 돼요. 다시 해 보세요.', leave: '나가기', foldLeave: '다이하고 나가기', stay: '아니요, 더 할래요', needChips: '칩 떨어진 분이 칩을 더 받아야 시작해요', invite: '링크 보내기', invite1: '초대 링크 보내기', areYou: (n: Any) => `${n} 맞으세요?`, itsMe: '네, 맞아요', later: '다음 판부터', copied: '링크 복사했어요',
+      fresh: '방 만들기', solo: '혼자 하기', backTo: (l: string[]) => l.join(', '), backAlone: '만들어 둔 방', noRoom: '없어진 방이에요. 링크를 다시 받아 주세요.', many: '방을 너무 많이 만들었어요. 한 시간쯤 있다가 다시 해 보세요.', noMore: '지금은 방을 더 만들 수 없어요.', noNet: '인터넷 연결이 안 돼요. 다시 해 보세요.', leave: '나가기', foldLeave: '다이하고 나가기', stay: '아니요, 더 할래요', returnWait: '이번 판이 끝나면 다시 해 주세요. 지금은 이 칩으로 잔돈을 바꿔야 할 수 있어요.', returnRefresh: '새로고침한 뒤 다시 선택해 주세요.', returnStale: '테이블이 바뀌었어요. 다시 선택해 주세요.', needChips: '칩 떨어진 분이 칩을 더 받아야 시작해요', invite: '링크 보내기', invite1: '초대 링크 보내기', areYou: (n: Any) => `${n} 맞으세요?`, itsMe: '네, 맞아요', later: '다음 판부터', copied: '링크 복사했어요',
       sheet: '메뉴', close: '닫기', replay: '한 판 더', over: '끝났어요', up1: (n: Any) => `${n} 갖고 일어났어요`, loan: (from: Any, to: Any, n: Any) => `${to}: ${from}한테 ${n} 빌렸어요`, soFar: '지금까지 딴 칩', inAll: '딴 칩', chipsStay: '칩은 그대로 있어요.', reset: '처음부터 다시', ranks: '족보', suits: '패가 똑같으면 무늬로 따져요', free1: '자리 비우기',
       news: { sat: (n: Any) => `${n}님이 들어왔어요`, skip: (n: Any) => `${n}님 빼고 계속해요` },
       hand(b: Any) {
@@ -1348,14 +1348,23 @@ export function client() {
     location.assign(to + location.search)
     return far()
   }
+  const placeReturn = (m: Any) => m?.t === 'remove' || m?.t === 'notme'
   const tell = (m: Any) => {
     if (asking?.t === 'exchange' || (m.t === 'exchange' && (!exchangeActor() || !sameQuoteActor(m, S)))) return
     exchangeUncertain = exchangeRetry = exchangeAnswered = exchangeRefused = exchangeRetried = exchangeAcceptedOnOldLine = false
+    if (placeReturn(m)) {
+      const proof = { roomRevision: S?.roomRevision, from: S?.me, ...(m.t === 'remove' ? { awaySince: S?.returnAway?.[m.id], awayObservedAt: S?.returnObservedAt } : {}) }
+      if (!Number.isSafeInteger(proof.roomRevision) || !proof.from || (m.t === 'remove' && (!Number.isSafeInteger(proof.awaySince) || !Number.isSafeInteger(proof.awayObservedAt)))) {
+        ui.why = T.returnRefresh; draw(); return Promise.resolve()
+      }
+      m = { ...m, ...proof }
+    }
     const done = far()
     asking = { ...m, i: Math.random().toString(36).slice(2), at: performance.now() }
     if (m.t === 'exchange' && ui.hand?.done) ui.hand.request = asking.i
     ui.sent = true
     if (ws?.readyState === 1) ws.send(JSON.stringify(asking))
+    else if (placeReturn(m)) { asking = null; ui.sent = false; ui.err = 'net'; answered() }
     draw()
     check(2500) // an answer has to come back, or the line is dead and the table says so
     return done
@@ -1391,6 +1400,11 @@ export function client() {
         }
         if (!asking && exchangeAnswered) return
         ui.err = m.no
+        if (placeReturn(asking)) {
+          if (m.no === 'returnwait') ui.why = T.returnWait
+          else if (m.no === 'returnrefresh') ui.why = T.returnRefresh
+          else if (m.no === 'returnstale') ui.why = T.returnStale
+        }
         ui.sent = false
         asking = null
         ui.stacked = undefined
@@ -1427,6 +1441,7 @@ export function client() {
         if (again && asking?.t === 'stack' && t - asking.at > 15e3) ui.stacked = undefined
         if (asking && changedGeneration(newest,m) && (asking.source !== undefined || asking.move?.source !== undefined)) { asking=null; answered() }
         if (asking && (m.got === undefined || m.got === asking.i || (again && t - asking.at > 15e3))) asking = null
+        else if (asking && again && placeReturn(asking)) { asking = null; answered() }
         else if (asking && again) w.send(JSON.stringify(asking))
       }
       remember(m)
@@ -1434,6 +1449,7 @@ export function client() {
       else if (sitting && !m.players.length) { sitting = false; tell({ t: 'sit', name: ui.draft.trim() }) } else sitting = false
       for (const k in m.skipIn) m.skipIn[k] += t
       if (m.me) Object.assign(ui, { err: '', claim: '' })
+      if (m.hand?.over && ui.why === T.returnWait) ui.why = ''
       ui.sent = !!asking
       if (m.news && m.news.n !== seenNews) {
         const say = seenNews && m.news.who !== m.me && T.news[m.news.k]
