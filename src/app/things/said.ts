@@ -29,7 +29,7 @@ export interface Said extends Omit<View, 'hand' | 'players' | 'stackSources'> {
   stackGeneration?: number
   hand: (Omit<HandSeen, 'seats'> & { seats: Seat[] }) | null
   me: string | null
-  /** The current occupant’s own accepted quoted exchange count. */
+  /** The current occupant’s own accepted exchange count. */
   exchangeSeq?: number
   /** Whether you may deal now. */
   deal: boolean

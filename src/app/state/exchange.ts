@@ -8,6 +8,7 @@ import { heldAt } from './grip.ts'
 import type { PendingExchange, TableState } from './state.ts'
 
 export function matchingExchange(pending: PendingExchange, said: Said) {
+  if (pending.uncertain) return false
   const { news } = said
   const { quote } = pending
   return (
@@ -39,7 +40,8 @@ export function releasedExchange(
     at: state.hand ? heldAt(state.hand) : null,
     ids: new Set(chipsIn(state.things, 'fingers').map(c => c.id)),
     sent: false,
-    answered: false
+    answered: false,
+    uncertain: false
   }
 }
 /** A stale answer can follow an accepted trade. Reconcile to the current view without playing a return. */
@@ -64,7 +66,8 @@ export function resynced(state: TableState, said: Said, observed?: Said) {
 export function resyncedState(
   state: TableState,
   said: Said,
-  observed?: Said
+  observed?: Said,
+  pendingExchange: PendingExchange | null = null
 ): Partial<TableState> {
   return {
     table: said,
@@ -73,13 +76,16 @@ export function resyncedState(
     things: resynced(state, said, observed),
     quiet: false,
     soundAct: null,
-    pendingExchange: null,
+    pendingExchange,
     hand: null,
     target: null,
     pointed: null,
     peek: 0,
     said: false,
-    why: { why: 'table changed' }
+    why:
+      pendingExchange || state.pendingExchange?.answered
+        ? null
+        : { why: 'table changed' }
   }
 }
 
@@ -95,4 +101,12 @@ export function releasedState(
     pointed: null,
     said: true
   }
+}
+
+/** Recovery keeps a sent receipt, while the pictures come from the current view. */
+export function recoveredPending(state: TableState, said: Said) {
+  const pending = state.pendingExchange
+  return pending?.sent && !pending.answered && pending.quote.from === said.me
+    ? { ...pending, uncertain: true, at: null, ids: new Set<string>() }
+    : null
 }

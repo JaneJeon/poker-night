@@ -383,7 +383,7 @@ The person looked at a call, the kitchen or another app. The page was hidden or 
 
 | Name | Expectation | With | |
 |---|---|---|---|
-| `lost.yours-stay` | While your connection is lost, what you hold and what lies on your cloth or in your two spots does not move. | both | |
+| `lost.yours-stay` | While your connection is lost, an ordinary grip, the chips on your cloth and your chosen cards stay where their places are still valid. An exchange you have yet to say goes back; choose it again after coming back. | both | |
 | `lost.nothing-to-say` | While your connection is lost, no button is there. | both | D |
 | `lost.says-so-plainly` | Your screen says in a few plain words that the table cannot be reached, and stops saying it when it can. | both | D |
 | `lost.others-see-away` | After a few seconds the others see "Away" by your name, your lifted chips settle on your stacks, and nothing else of yours changes. | both | D |
@@ -391,4 +391,4 @@ The person looked at a call, the kitchen or another app. The page was hidden or 
 | `lost.anyone-can-deal` | If the dealer is away, anyone still in the hand can deal. | both | |
 | `lost.back-in-your-place` | When the connection returns you are in your place with the table as it now is, and if it is still your turn your cloth is as you left it. | both | |
 | `lost.went-on-means-turn-ended` | If the others went on without you, your cloth's chips go back to your stacks as at any end of turn. | both | D |
-| `lost.said-once` | Something said just as the connection dropped happens once or not at all, and the table shows which when you are back. | both | D |
+| `lost.said-once` | Something said just as the connection dropped happens once or not at all. The table shows the current chips and says when it cannot confirm an exchange. When a new offer is possible, the player can choose it deliberately. An earlier answer does not settle the new offer. | both | D |

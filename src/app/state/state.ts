@@ -15,7 +15,7 @@ export interface DropTarget {
   offer: Offer
 }
 
-/** A released offer waits for the room's answer at the point where it was let go. */
+/** A released offer waits where it was let go, until the answer or a direct redraw of the table. */
 export interface PendingExchange {
   quote: QuotedExchange
   news: number
@@ -23,6 +23,8 @@ export interface PendingExchange {
   ids: ReadonlySet<string>
   sent: boolean
   answered: boolean
+  /** The request may have counted. Its identity survives a direct redraw. */
+  uncertain: boolean
 }
 
 export interface TableState {
@@ -57,6 +59,12 @@ export interface TableState {
   /** You said something, and the table hasn't answered yet. */
   said: boolean
   pendingExchange: PendingExchange | null
+  /** An earlier receipt whose historical outcome could not be established. */
+  unconfirmedExchanges: ReadonlySet<QuotedExchange>
+  /** A fresh view must establish the exchange contract after a broken line. */
+  exchangeReady: boolean
+  /** Invalidates a button press begun before a connection or capability gap. */
+  exchangePress: number
 }
 export interface Pointed {
   kind: Kind
@@ -83,5 +91,8 @@ export const EMPTY: TableState = {
   pointed: null,
   why: null,
   said: false,
-  pendingExchange: null
+  pendingExchange: null,
+  unconfirmedExchanges: new Set(),
+  exchangeReady: true,
+  exchangePress: 0
 }

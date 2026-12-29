@@ -16,6 +16,10 @@ export interface Hears {
   refused: (why: string, say?: Say) => void
   /** The request counted, and its resulting view has already been sent. */
   accepted?: (say: Say) => void
+  /** A sent exchange may have counted, but no receipt has settled its outcome. */
+  uncertainExchange?: (say: Extract<Say, { t: 'exchange' }>) => void
+  /** A capable writer refused the exact retry. Its earlier outcome remains unknown. */
+  unconfirmedExchange?: (say: Extract<Say, { t: 'exchange' }>) => void
   /** What somebody else does with their hands. */
   glimpse: (who: string, glimpse: Glimpse) => void
   /** The connection was lost: nothing unsaid should linger. */

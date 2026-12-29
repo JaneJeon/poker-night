@@ -18,17 +18,22 @@ import './buttons.css'
 const LOOKS = { left: 'dark', middle: 'goes on', right: 'light' } as const
 
 /** What you could say right now, each always in the same place. */
-export function Buttons({ say }: { say: (say: Say) => Promise<void> }) {
+export function Buttons({
+  say
+}: {
+  say: (say: Say, exchangePress?: number) => Promise<void>
+}) {
   const { buttons: box } = useLayout()
   const words = useWords()
   const now = useTable(s => s)
-  const pressed = useRef<Say | null>(null)
+  const pressed = useRef<{ say: Say; exchangePress: number } | null>(null)
   const name = (id: string) =>
     displayName(words, now.table?.players.find(p => p.id === id)?.name ?? '')
   const { x, y, width, height } = box
   const preview = dropButton(now)
-  const displayed = now.pendingExchange
-    ? [exchangeButton(now.pendingExchange.quote)]
+  const waiting = now.pendingExchange?.uncertain ? null : now.pendingExchange
+  const displayed = waiting
+    ? [exchangeButton(waiting.quote)]
     : now.hand?.moved
       ? preview
         ? [preview]
@@ -41,17 +46,27 @@ export function Buttons({ say }: { say: (say: Say) => Promise<void> }) {
       style={{ left: x, top: y, width, height, fontSize: height * 0.36 }}
     >
       {displayed.map(b => (
-        <div key={`${b.is} ${b.n}`} data-side={b.side}>
+        <div
+          key={`${b.is} ${b.n} ${b.is === 'exchange' ? now.exchangePress : ''}`}
+          data-side={b.side}
+        >
           <Button
             look={LOOKS[b.side]}
-            isDisabled={!!now.hand || !!now.pendingExchange}
+            isDisabled={!!now.hand || !!waiting}
             onPressStart={() => {
-              pressed.current = b.says.t === 'exchange' ? b.says : null
+              pressed.current =
+                b.says.t === 'exchange'
+                  ? { say: b.says, exchangePress: now.exchangePress }
+                  : null
             }}
             onPress={() => {
-              const action = pressed.current ?? b.says
+              const action = b.says.t === 'exchange' ? pressed.current : null
               pressed.current = null
-              return say(action)
+              return say(
+                action?.say ?? b.says,
+                action?.exchangePress ??
+                  (b.says.t === 'exchange' ? now.exchangePress : undefined)
+              )
             }}
           >
             {b.exchange ? (

@@ -145,6 +145,8 @@ export const en: Words = {
     'one colour at a time': () => 'One colour at a time',
     'nobody can change it': () => 'No change',
     'table changed': () => 'Check your chips',
+    'exchange unknown': () =>
+      'Couldn’t confirm the exchange. Check your chips.',
     'keep some for yourself': () => 'Keep some for yourself'
   }
 }

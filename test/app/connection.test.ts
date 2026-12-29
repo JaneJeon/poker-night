@@ -1,6 +1,6 @@
 // The browser's side of the connection, against a real socket.io server that can be stopped and started again.
 import { setTimeout as sleep } from 'node:timers/promises'
-import { once } from 'node:events'
+import { createServer } from 'node:http'
 import { Server } from 'socket.io'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import {
@@ -37,14 +37,16 @@ const atTable = {
 
 /** `setUp` says what this server does. Later ones listen on the same port. */
 async function serve(setUp: (server: Table) => void) {
-  server = new Server({ transports: ['websocket'] })
+  const http = createServer()
+  server = new Server(http, { transports: ['websocket'] })
   setUp(server)
-  server.listen(port)
-  if (!server.httpServer.address()) await once(server.httpServer, 'listening')
-  port = (server.httpServer.address() as { port: number }).port
+  await new Promise<void>(resolve => http.listen(port, '127.0.0.1', resolve))
+  const address = http.address() as { address: string; port: number }
+  expect(address.address).toBe('127.0.0.1')
+  port = address.port
 }
 const enter = () => {
-  room = enterRoom(TICKET, heard, `http://localhost:${port}`)
+  room = enterRoom(TICKET, heard, `http://127.0.0.1:${port}`)
   return room
 }
 const table = (v: number) => ({ v }) as Said
@@ -127,16 +129,18 @@ test('a room that isn’t there is closed, and nobody keeps knocking', async () 
 
 test('what was said when the server stopped is said again to the next one, under the same name', async () => {
   const requests: string[] = []
+  let closing: Promise<unknown> | undefined
   await serve(s =>
     s.on('connection', socket =>
       socket.on('say', ({ i }) => {
         requests.push(i)
-        void server.close() // before it could answer
+        closing = server.close() // before it could answer
       })
     )
   )
   const answer = enter().say({ t: 'notme' })
   await vi.waitFor(() => expect(requests).toHaveLength(1))
+  await closing
   await serve(s =>
     s.on('connection', socket =>
       socket.on('say', ({ i }, answer) => {
@@ -155,7 +159,7 @@ test('only a gap of more than two seconds is mentioned', async () => {
   await serve(() => {})
   enter()
   await vi.waitFor(() => expect(heard.lost).toHaveBeenLastCalledWith(false))
-  void server.close()
+  await server.close()
   await sleep(1500)
   expect(heard.lost).not.toHaveBeenCalledWith(true)
   await vi.waitFor(() => expect(heard.lost).toHaveBeenLastCalledWith(true))
@@ -178,8 +182,8 @@ const QUOTE: QuotedExchange = {
 
 test('a late answer during a seat change follows the new table view', async () => {
   const door: RoomNow = { is: 'door', people: [], full: false, was: null }
-  const seen = { ...table(1), exchangeSeq: 0 }
-  const replaced = { ...table(2), exchangeSeq: 0 }
+  const seen = { ...table(1), me: '0', exchangeSeq: 0 }
+  const replaced = { ...table(2), me: 'new', exchangeSeq: 0 }
   let showDoor = () => {}
   let showNew = () => {}
   let refuse = () => {}

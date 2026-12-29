@@ -141,6 +141,7 @@ export const ko: Words = {
     'one colour at a time': () => '한 가지 색만 바꿀 수 있어요',
     'nobody can change it': () => '바꿔 줄 칩이 없어요',
     'table changed': () => '칩을 확인해 주세요',
+    'exchange unknown': () => '교환됐는지 알 수 없어요. 칩을 확인해 주세요.',
     'keep some for yourself': () => '다 빌려줄 수는 없어요'
   }
 }

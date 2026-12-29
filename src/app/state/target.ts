@@ -7,7 +7,11 @@ import { fromWon } from './grip.ts'
 import { stackSource } from '../things/stack-places.ts'
 import type { DropTarget, TableState } from './state.ts'
 
-export type Carrying = Pick<TableState, 'table' | 'things' | 'hand' | 'target'>
+export type Carrying = Pick<
+  TableState,
+  'table' | 'things' | 'hand' | 'target'
+> &
+  Partial<Pick<TableState, 'exchangeReady' | 'pendingExchange'>>
 const NOTHING: Offer = { does: 'nothing', why: null }
 
 function quote(
@@ -28,6 +32,11 @@ function quote(
   )
     return NOTHING
   if (offer.does === 'exchange') {
+    if (
+      state.exchangeReady === false ||
+      (state.pendingExchange && !state.pendingExchange.uncertain)
+    )
+      return NOTHING
     const source = stackSource(
       table,
       chipsIn(things, 'fingers'),
