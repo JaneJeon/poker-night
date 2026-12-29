@@ -1,6 +1,6 @@
 // The chips of one colour: places that have too many give to places that have too few, along the listed moves.
 import { CHIP_MOVES, listed, type Act } from './moves.ts'
-import { at, type ChipPlace } from './place.ts'
+import { at, groundOf, type ChipPlace } from './place.ts'
 import { free, type Chip } from './thing.ts'
 
 /** Yours and not said yet. The table counts these as lying in your stacks, because that's what the others know. */
@@ -12,8 +12,9 @@ export function flow(
   chips: Chip[],
   want: Map<ChipPlace, number>,
   act: Act,
-  mine: ChipPlace
+  me: string | null
 ): Chip[] {
+  const mine: ChipPlace = `stacks:${me}`
   const has = (p: ChipPlace) => chips.filter(c => c.place === p)
   const spare = new Map<ChipPlace, Chip[]>([['case', topFirst(has('case'))]])
   const short = new Map<ChipPlace, number>()
@@ -30,26 +31,31 @@ export function flow(
       over -= l.length
     }
   }
-  return pour(spare, short, chips, act)
+  return pour(spare, short, chips, act, me)
 }
 
 function pour(
   spare: Map<ChipPlace, Chip[]>,
   short: Map<ChipPlace, number>,
   chips: Chip[],
-  act: Act
+  act: Act,
+  me: string | null
 ) {
   const out: Chip[] = []
   const full = new Map<ChipPlace, Set<number>>()
-  for (const c of chips)
-    full.set(c.place, (full.get(c.place) ?? new Set()).add(c.spot))
+  const spotsOn = (place: ChipPlace) => {
+    const ground = groundOf(place, me)
+    const spots = full.get(ground) ?? new Set<number>()
+    full.set(ground, spots)
+    return spots
+  }
+  for (const c of chips) spotsOn(c.place).add(c.spot)
   const move = (from: ChipPlace, to: ChipPlace, most: number) => {
     const going = spare.get(from)!.splice(0, most)
     if (!going.length) return
-    for (const c of going) full.get(from)!.delete(c.spot)
-    const there = full.get(to) ?? new Set<number>()
+    for (const c of going) spotsOn(from).delete(c.spot)
+    const there = spotsOn(to)
     const spots = free(there, going.length)
-    full.set(to, there)
     short.set(to, (short.get(to) ?? 0) - going.length)
     // The top one goes on top again.
     going.reverse().forEach((c, i) => {

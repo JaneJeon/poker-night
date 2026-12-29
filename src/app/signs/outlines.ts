@@ -4,7 +4,7 @@ import { exact, worth, type Chips } from '../../engine.ts'
 import { youChoose } from './lit.ts'
 import type { Theirs } from '../things/place.ts'
 import type { Said } from '../things/said.ts'
-import { cardsIn, type Things } from '../things/thing.ts'
+import { cardsIn, chipsIn, count, type Things } from '../things/thing.ts'
 
 export type Outline =
   /** Chips somebody still owes, on their own bet spot, colour by colour. */
@@ -15,11 +15,12 @@ export type Outline =
   | { of: 'stack'; place: Theirs<'stacks'> }
 
 export function outlines(said: Said, things: Things): Outline[] {
-  return [...owed(said), ...spots(said, things), ...outOfChips(said)]
+  return [...owed(said, things), ...spots(said, things), ...outOfChips(said)]
 }
 
-/** Everybody who still has to answer a bet shows what it costs them. */
-function owed(said: Said): Outline[] {
+/** Everybody who still has to answer a bet shows what it costs them. What you've laid out fills it. */
+function owed(said: Said, things: Things): Outline[] {
+  const laid = count(chipsIn(things, 'cloth'))
   const hand = said.hand
   if (!hand || hand.over || hand.due || hand.street === 0) return []
   return hand.seats.flatMap((seat): Outline[] => {
@@ -27,10 +28,13 @@ function owed(said: Said): Outline[] {
     if (seat.folded || !person) return []
     const n = Math.min(hand.high - seat.bet, person.chips)
     if (n <= 0) return []
-    const chips = owedChips(said, seat.id, person.has, n)
+    const all = owedChips(said, seat.id, person.has, n)
+    const chips = seat.id === said.me ? without(all, laid) : all
     return [{ of: 'chips', place: `bet:${seat.id}`, chips }]
   })
 }
+const without = (chips: Chips, there: Chips) =>
+  chips.map((n, i) => Math.max(0, n - there[i])) as Chips
 /** The very chips "Call" would pay. For you the table says which. For the others it's what their stacks can make. Whoever can't
  * make it without change shows the amount in the fewest chips: those are what will stand there once the change is back. */
 function owedChips(said: Said, who: string, has: Chips, n: number): Chips {

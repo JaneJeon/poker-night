@@ -81,8 +81,7 @@ function settleChips(things: Things, table: Said, act: Act) {
   KINDS.forEach((kind, colour) => {
     const chips = things.filter(isChip).filter(c => c.kind === kind)
     const want = new Map([...said].map(([p, c]) => [p, c[colour]]))
-    for (const c of flow(chips, want, act, `stacks:${table.me}`))
-      next.set(c.id, c)
+    for (const c of flow(chips, want, act, table.me)) next.set(c.id, c)
     if (act === 'tidy') level(chips, next)
   })
   return next

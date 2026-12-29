@@ -20,7 +20,6 @@ export function landings({ table, things, hand }: Carrying): Landing[] {
   const places: ChipPlace[] = [
     `stacks:${me}`,
     'cloth',
-    `bet:${me}`,
     'heap',
     ...others.map((p): ChipPlace => `stacks:${p.id}`)
   ]

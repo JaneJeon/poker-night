@@ -87,13 +87,6 @@ export function laptop({ width, height }: Screen, people: string[]): Layout {
     hand: cards(centre(650) - card * 2.5, 0.5),
     open: cards(centre(230), 0.5),
     hidden: cards(centre(650) - card * 1.72, 0.36),
-    cloth: {
-      is: 'stacks',
-      size: 36 * s,
-      x: centre(690),
-      floor: clothFloor,
-      columns: BETS
-    },
     clothCount: {
       x: centre(690) + 152 * s,
       y: clothFloor - 26 * s,

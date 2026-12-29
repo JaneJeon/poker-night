@@ -26,9 +26,9 @@ export function offerAt(place: ChipPlace, table: Said, things: Things): Offer {
   if (place === `stacks:${me}`) return { does: 'home' }
   const held = count(chipsIn(things, 'fingers'))
   if (place === 'cloth') return layOut(table, held, onCloth(things))
-  if (place === 'heap' || place === `bet:${me}`) {
+  if (place === 'heap') {
     if (table.options) return bet(table, plus(held, onCloth(things)))
-    return place === 'heap' && table.hand && !table.hand.over
+    return table.hand && !table.hand.over
       ? exchange('heap', 'pot', things, held, me)
       : { does: 'nothing', why: null }
   }

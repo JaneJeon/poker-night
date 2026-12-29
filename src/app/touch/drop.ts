@@ -38,7 +38,7 @@ export function dropChips(hands: Hands, place = placeOf(hands)) {
   const cloth = hand?.grip.is === 'cloth'
   switch (cloth && !mayClothDo(offer) ? 'home' : offer.does) {
     case 'lay out':
-      return table.move(layOut(things), settles, { ...LET_GO })
+      return table.move(layOut(things, me), settles, { ...LET_GO })
     case 'home':
       return table.move(letGo(things, me), GOES_BACK, { ...LET_GO })
     case 'nothing': {

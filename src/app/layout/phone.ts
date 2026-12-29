@@ -59,13 +59,6 @@ export function phone({ width, height }: Screen, people: string[]): Layout {
     hand: cards(fromRight(14) - card * 2.5, 0.5),
     open: cards(14 * s, 0.5),
     hidden: cards(fromRight(14) - card * 1.72, 0.36),
-    cloth: {
-      is: 'stacks',
-      size: 30 * s,
-      x: clothX,
-      floor: laneFloor,
-      columns: BETS
-    },
     clothCount: { x: clothX, y: laneTop, width: 122 * s, height: 20 * s }
   } as const
   seats[me] = mine

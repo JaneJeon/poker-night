@@ -47,8 +47,7 @@ export function placeUnder(l: Layout, point: Point): ChipPlace | null {
   const others = Object.entries(l.seats).filter(([id]) => id !== me)
   const places: [ChipPlace, Box][] = [
     [`stacks:${me}`, groundBox(mine.stacks)],
-    ['cloth', groundBox(mine.cloth)],
-    [`bet:${me}`, groundBox(mine.bet)],
+    ['cloth', groundBox(mine.bet)],
     ['heap', heapBox(heap)],
     ...others.map(([id, seat]): [ChipPlace, Box] => [
       `stacks:${id}`,

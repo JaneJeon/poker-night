@@ -1,11 +1,11 @@
 import { useShallow } from 'zustand/react/shallow'
-import type { Chips } from '../../engine.ts'
+import { NONE, type Chips } from '../../engine.ts'
 import { ChipOutline } from '../draw/ChipOutline.tsx'
 import { cardSpot, chipSpot, type Around, type Spot } from '../layout/spot.ts'
 import { landings } from '../signs/landings.ts'
 import { outlines, type Outline } from '../signs/outlines.ts'
-import type { ChipPlace } from '../things/place.ts'
-import { chipsIn, free, HIGH, KINDS, type Kind } from '../things/thing.ts'
+import { groundOf, type ChipPlace } from '../things/place.ts'
+import { free, HIGH, isChip, KINDS, type Kind } from '../things/thing.ts'
 import { useLayout, useTable } from './context.ts'
 import './outlines.css'
 
@@ -30,22 +30,29 @@ export function Outlines() {
   if (!table) return null
   const awaited = quiet ? [] : outlines(table, things)
   const carried = landings({ table, things, hand })
-  // Where your bet would land the outline of what you hold says more than that of what you owe.
-  const covered = new Set(carried.map(l => l.place))
-  const stacks = [
-    ...awaited.flatMap(asChips).filter(l => !covered.has(l.place)),
-    ...carried
-  ]
+  const betting = !!table.options
+  // One outline for each ground: as much as is awaited there, or as you carry if that's more.
+  const stacks = new Map<ChipPlace, Chips>()
+  for (const { place, chips } of [...awaited.flatMap(asChips), ...carried]) {
+    const ground = groundOf(place, table.me)
+    stacks.set(ground, more(stacks.get(ground) ?? NONE, chips))
+  }
+  const isOver = (ground: ChipPlace) => {
+    if (!over) return false
+    // Chips let go over the heap on your turn are a bet, and lie on your bet spot.
+    const lands = over === 'heap' && betting ? 'cloth' : over
+    return groundOf(lands, table.me) === ground
+  }
   return (
     <>
-      {stacks.flatMap(({ place, chips }) =>
+      {[...stacks].flatMap(([place, chips]) =>
         KINDS.map((kind, i) => (
           <ChipsToCome
             key={`${place} ${kind}`}
             place={place}
             kind={kind}
             n={chips[i]}
-            isOver={over === place}
+            isOver={isOver(place)}
           />
         ))
       )}
@@ -60,6 +67,7 @@ export function Outlines() {
     </>
   )
 }
+const more = (a: Chips, b: Chips) => a.map((n, i) => Math.max(n, b[i])) as Chips
 function asChips(o: Outline): { place: ChipPlace; chips: Chips }[] {
   if (o.of === 'chips') return [{ place: o.place, chips: o.chips }]
   return o.of === 'stack' ? [{ place: o.place, chips: A_STACK }] : []
@@ -74,8 +82,14 @@ interface ChipsToComeProps {
 /** In the very spots the chips will lie in: one outline for each stack they make. */
 function ChipsToCome({ place, kind, n, isOver }: ChipsToComeProps) {
   const layout = useLayout()
+  const { me } = layout
   const taken = useTable(
-    useShallow(s => chipsIn(s.things, place, kind).map(c => c.spot))
+    useShallow(s =>
+      s.things
+        .filter(isChip)
+        .filter(c => c.kind === kind && groundOf(c.place, me) === place)
+        .map(c => c.spot)
+    )
   )
   const spots = free(taken, n)
   const stackOf = (spot: number) =>

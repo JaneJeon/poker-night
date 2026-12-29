@@ -1,6 +1,6 @@
 // What your own hand does with things. This and settle.ts are the only two that can move anything.
 import type { Chips } from '../../engine.ts'
-import type { CardPlace } from './place.ts'
+import { groundOf, type CardPlace } from './place.ts'
 import { homeward } from './home.ts'
 import {
   cardsIn,
@@ -9,6 +9,7 @@ import {
   free,
   HIGH,
   isCard,
+  isChip,
   KINDS,
   type Card,
   type Chip,
@@ -30,19 +31,25 @@ export const stackFromTop = (
     .filter(c => stackOf(c) === stack)
     .sort((a, b) => b.spot - a.spot)
 
-/** Puts these chips where the lowest spots of a place are free, in the order they lie in now. */
+/** Puts these chips where the lowest spots of a place are free, in the order they lie in now. Those that lie on that ground already stay
+ * where they are. */
 function put(
   things: Things,
   chips: readonly Chip[],
   place: Chip['place'],
-  from: (c: Chip) => number | null
+  from: (c: Chip) => number | null,
+  me: string | null = null
 ): Things {
   const next = new Map<string, Chip>()
-  for (const kind of new Set(chips.map(c => c.kind))) {
+  const isThere = (c: Chip) => groundOf(c.place, me) === groundOf(place, me)
+  for (const chip of chips.filter(isThere))
+    next.set(chip.id, { ...chip, place, from: from(chip) })
+  for (const kind of KINDS) {
+    const ofKind = things.filter(isChip).filter(c => c.kind === kind)
+    const taken = ofKind.filter(isThere).map(c => c.spot)
     const going = chips
-      .filter(c => c.kind === kind)
+      .filter(c => c.kind === kind && !isThere(c))
       .sort((a, b) => a.spot - b.spot)
-    const taken = chipsIn(things, place, kind).map(c => c.spot)
     const spots = free(taken, going.length)
     going.forEach((c, i) =>
       next.set(c.id, { ...c, place, spot: spots[i], from: from(c) })
@@ -54,8 +61,8 @@ function put(
 /** Up into your fingers. They remember where they came from, also when that was by way of the cloth. */
 export const take = (things: Things, chips: readonly Chip[]) =>
   put(things, chips, 'fingers', c => c.from ?? c.spot)
-export const layOut = (things: Things) =>
-  put(things, chipsIn(things, 'fingers'), 'cloth', c => c.from)
+export const layOut = (things: Things, me: string) =>
+  put(things, chipsIn(things, 'fingers'), 'cloth', c => c.from, me)
 export const letGo = (things: Things, me: string) =>
   homeward(things, chipsIn(things, 'fingers'), me)
 /** Everything you hold and everything you laid out is bet. */
@@ -64,7 +71,8 @@ export const bet = (things: Things, me: string) =>
     things,
     [...chipsIn(things, 'fingers'), ...chipsIn(things, 'cloth')],
     `bet:${me}`,
-    () => null
+    () => null,
+    me
   )
 /** What you hold goes to somebody, or on the heap. */
 export const handOver = (things: Things, to: 'heap' | `stacks:${string}`) =>

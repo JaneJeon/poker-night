@@ -72,7 +72,7 @@ function isParted({ kind, spot }: Lying, { parted }: Around) {
 }
 function chipGround(l: Layout, place: ChipPlace) {
   if (place === 'heap') return l.heap
-  if (place === 'cloth') return l.mine.cloth
+  if (place === 'cloth') return l.mine.bet
   const seat = l.seats[whose(place)]
   const kind = at(place)
   return kind === 'stacks' || kind === 'bet' || kind === 'won'
