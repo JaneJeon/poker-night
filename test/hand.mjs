@@ -27,6 +27,8 @@ export async function pickEveryTwo(page) {
     const box = card.getBoundingClientRect()
     return [card.dataset.arg, { left: box.left, top: box.top, right: box.right }]
   })))
+  const rest = () => page.waitForFunction(() => document.getAnimations().every(moving => moving.playState !== 'running'))
+  await rest()
   const start = await places()
   const cards = Object.keys(start)
   const width = page.viewportSize().width
@@ -45,7 +47,6 @@ export async function pickEveryTwo(page) {
     // A mouse that stays lifts the card it's on.
     await page.mouse.move(0, 0)
   }
-  const rest = () => page.waitForFunction(() => document.getAnimations().every(moving => moving.playState !== 'running'))
   // Picking both and putting them back in the same order leaves each of them out alone once.
   for (const [i, first] of cards.entries()) for (const second of cards.slice(i + 1)) {
     for (const card of [first, second, first, second]) {
