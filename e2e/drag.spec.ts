@@ -186,3 +186,110 @@ for (const SEED of SEEDS)
       expect(steps.length).toBeGreaterThan(0)
     }
   )
+
+// Chip arrival and the browser's timer callbacks run on different clocks.
+// A late timer must not leave the stacks' number behind after the chips land.
+for (const reducedMotion of ['no-preference', 'reduce'] as const)
+  test(
+    `number.counts-its-place: returning chips update the number when they land (${reducedMotion})`,
+    { tag: ['@laptop', '@firefox'] },
+    async ({ page, viewport }) => {
+      await page.emulateMedia({ reducedMotion })
+      const sent: string[] = []
+      await page.routeWebSocket(/\/ws\//, ws => {
+        const hear = sit(text => ws.send(text))
+        ws.onMessage(raw => {
+          const text = String(raw)
+          const { t } = JSON.parse(text) as { t: string }
+          sent.push(t)
+          hear(text)
+        })
+      })
+      await page.goto('/t/dev')
+      const number = page.locator('.purse .n')
+      await expect(number).toHaveText('290')
+      await page.locator('.bar:not(.wait) [data-do=fold]').waitFor()
+      const box = (await page.locator('.slot[data-col=k0]').boundingBox())!
+      const x = box.x + box.width / 2
+      const y = box.y + box.width * 0.26
+      await page.mouse.move(x, y)
+      await page.mouse.down()
+      await page.mouse.move(viewport!.width - 35, 35, { steps: 2 })
+      await expect(page.locator('.hold')).toHaveCount(1)
+      const carried = Number(await page.locator('.hold .tag').innerText())
+      expect(carried).toBeGreaterThan(0)
+      expect(Number(await number.innerText())).toBe(290 - carried)
+
+      // Hold flight animations at their start, and delay ordinary page timers.
+      // Finish the flights ourselves so the assertion never waits on a timer.
+      const target =
+        reducedMotion === 'reduce' ? '.purse .stock g.c' : '[data-fly]'
+      await page.evaluate(target => {
+        // eslint-disable-next-line @typescript-eslint/unbound-method
+        const animate = Element.prototype.animate
+        Element.prototype.animate = function (frames, options) {
+          const animation = animate.call(this, frames, options)
+          if (this.matches(target)) animation.pause()
+          return animation
+        }
+        const timeout = window.setTimeout.bind(window)
+        Object.defineProperty(window, 'setTimeout', {
+          value: (fn: TimerHandler, ms?: number, ...args: unknown[]) =>
+            timeout(
+              fn,
+              ms != null && ms >= 200 && ms <= 1000 ? ms + 10_000 : ms,
+              ...args
+            )
+        })
+      }, target)
+      await page.mouse.up()
+      await expect
+        .poll(() =>
+          page
+            .locator(target)
+            .evaluateAll(
+              elements =>
+                elements
+                  .flatMap(e => e.getAnimations())
+                  .filter(a => a.playState === 'paused').length
+            )
+        )
+        .toBeGreaterThan(0)
+      expect(Number(await number.innerText())).toBe(290 - carried)
+      const arrived = await page.evaluate(async target => {
+        const flights = [...document.querySelectorAll(target)]
+          .flatMap(e => e.getAnimations())
+          .filter(a => a.playState === 'paused')
+        const first = flights.shift()!
+        first.finish()
+        await first.finished.catch(() => {})
+        const afterFirst = Number(
+          document.querySelector('.purse .n')?.textContent
+        )
+        for (const flight of flights) flight.finish()
+        await Promise.all(
+          flights.map(flight => flight.finished.catch(() => {}))
+        )
+        return {
+          afterFirst,
+          flying: document.querySelectorAll('[data-fly]').length,
+          number: Number(document.querySelector('.purse .n')?.textContent),
+          worth: [
+            ...document.querySelectorAll<HTMLElement>('.purse .stock g.c')
+          ].reduce(
+            (sum, chip) => sum + ({ k: 50, r: 10, w: 1 }[chip.dataset.c!] ?? 0),
+            0
+          )
+        }
+      }, target)
+      expect(arrived).toEqual({
+        afterFirst: 290 - carried + 50,
+        flying: 0,
+        number: 290,
+        worth: 290
+      })
+      expect(sent.every(t => t === 'hold' || t === 'hi' || t === 'look')).toBe(
+        true
+      )
+    }
+  )
