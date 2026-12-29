@@ -1,7 +1,13 @@
-# Everything here runs by itself on every push to master and every pull request, so nobody has to remember to. The parts run side by
-# side: a pull request knows within a few minutes.
+# Everything here runs by itself, so nobody has to remember to. The parts run side by side. What needs a browser takes minutes on many
+# machines at once, so it runs for a pull request that's ready to be merged, and not for a draft, for documents, or once more on master.
 name: check
-on: { push: { branches: [master] }, pull_request: {} }
+on:
+  push:
+    branches: [master]
+    paths-ignore: ["**.md", "docs/**"]
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths-ignore: ["**.md", "docs/**"]
 concurrency: { group: "check-${{ github.ref }}", cancel-in-progress: true }
 env: { PLAYWRIGHT: "${{ github.workspace }}/node_modules/" }
 jobs:
@@ -20,6 +26,7 @@ jobs:
       - run: bun test
       - run: bun build.ts
   layout:
+    if: github.event_name == 'pull_request' && !github.event.pull_request.draft
     name: layout ${{ matrix.size }}
     runs-on: ubuntu-latest
     container: # the browsers and everything they need are in it, so no job depends on a download on its way
@@ -48,6 +55,7 @@ jobs:
         env: { KNOWN: "${{ matrix.known }}" }
         run: bun test/moments.ts > moments.json && node test/fit.mjs dist/page.html moments.json ${{ matrix.size }}
   hands:
+    if: github.event_name == 'pull_request' && !github.event.pull_request.draft
     name: hands ${{ matrix.browser }}
     runs-on: ubuntu-latest
     container: # the browsers and everything they need are in it, so no job depends on a download on its way
@@ -64,6 +72,7 @@ jobs:
           TABLE_KEY=dev PORT=3000 bun dist/index.tsx & sleep 2
           HANDS=2 node test/play.mjs
   together:
+    if: github.event_name == 'pull_request' && !github.event.pull_request.draft
     runs-on: ubuntu-latest
     container: # the browsers and everything they need are in it, so no job depends on a download on its way
       image: mcr.microsoft.com/playwright:v1.63.0-noble

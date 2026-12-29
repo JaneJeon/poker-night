@@ -1,0 +1,15 @@
+# This repository is public, and the table's link is the only key to it. So besides the usual secrets, no link and no address of the
+# live table either.
+[extend]
+useDefault = true
+
+[[rules]]
+id = "table-link"
+description = "The link to a table is the key to it"
+regex = '''/t/[\w-]{16,}'''
+entropy = 3.6 # a real one is random, and `/t/nothing-of-the-kind` isn't
+
+[[rules]]
+id = "live-address"
+description = "Where the table runs is not for everyone"
+regex = '''[\w-]+\.up\.railway\.app'''
