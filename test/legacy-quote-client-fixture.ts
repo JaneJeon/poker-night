@@ -101,6 +101,7 @@ beforeEach(() => {
       const rival = this.closest('.rival')?.getAttribute('data-id')
       if (rival === '1') return new DOMRect(350, 100, 100, 100)
       if (rival === '0') return new DOMRect(100, 100, 100, 100)
+      if (rival === '3') return new DOMRect(600, 100, 100, 100)
       if (this.closest('.pot')) return new DOMRect(350, 300, 100, 100)
       if (this.closest('.purse')) return new DOMRect(100, 600, 40, 40)
       return new DOMRect(100, 450, 40, 40)

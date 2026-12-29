@@ -5,7 +5,7 @@ import { caseIllustration } from './case.ts'
 import courts from '../art/courts.webp'
 import cuts from '../art/cuts.json'
 import recordings from '../art/tape.mp3'
-import { exact, NONE, plus, worth, splitBets, raiseCanBeCalled, type Chips as Mix } from './engine.ts'
+import { exact, NONE, plus, worth, splitBets, raiseCanBeCalled, canLendWithoutStranding, type Chips as Mix } from './engine.ts'
 import type { Glimpse } from './wire.ts'
 import { AGAIN, LEASE, holdingKey, lookingKey, keyOf, moment, isCurrent, isEmpty, newsMoment, atCurrentNews, missedNews } from './glimpse.ts'
 import { gives, planExchange, exchangeChoices, nextQuotedChange, type ExchangeIntent } from './exchange.ts'
@@ -47,7 +47,7 @@ export function client() {
       backs: (x: Any) => `You get ${x} back`, howBet: 'Take chips to bet', howRaise: 'Take chips to raise', allMine: 'You have every chip',
       wait: (n: Any) => `Waiting for ${n}`, choosing: (n: Any) => `Waiting for ${n}`, 
       fold: 'Fold', check: 'Check', call: 'Call', bet: 'Bet', raise: 'Raise', allin: 'All in', cap: '4 at most to open round 1',
-      raiseTo: (n: Any) => `Raise to ${n}`, betGo: (n: Any) => `Bet\u00a0${n}`, one: (n: Any) => `Take back ${n}`, peek: 'Look at your card', noBlack: 'No black in round 1', checkChips: 'Check your chips', noRaise: (n: number) => `We can’t make change for every call at ${n}`, noAllin: (n: Any, x: Any) => (n ? `${n} has ${x} left. ` : '') + 'No all-ins in round 1', chip: { k: 'Black', r: 'Red', w: 'White' },
+      raiseTo: (n: Any) => `Raise to ${n}`, betGo: (n: Any) => `Bet\u00a0${n}`, one: (n: Any) => `Take back ${n}`, peek: 'Look at your card', noBlack: 'No black in round 1', checkChips: 'Check your chips', noRaise: (n: number) => `We can’t make change for every call at ${n}`, loanChange: 'That would leave a call without change', noAllin: (n: Any, x: Any) => (n ? `${n} has ${x} left. ` : '') + 'No all-ins in round 1', chip: { k: 'Black', r: 'Red', w: 'White' },
       did: { fold: 'Folded', check: 'Checked', call: 'Called', bet: 'Bet', raise: 'Raised to' }, ready: 'Ready', 
       anteChange: 'Need change for the ante', deal: 'Deal', next: (n: Any) => `${n} deals`, won: (k: Any) => `Won ${k}`, again0: 'Next hand',
       skip: (n: Any) => `Go on without ${n}`, away: 'Away', broke: 'Out of chips',
@@ -71,7 +71,7 @@ export function client() {
       backs: (x: Any) => `${x} 거슬러 받아요`, howBet: '칩을 집으면 베팅', howRaise: '칩을 집으면 레이즈', allMine: '칩을 다 땄어요!',
       wait: (n: Any) => `${n}님이 돌아오면 다시 시작해요`, choosing: (n: Any) => `${n} 고르는 중이에요`, 
       fold: '다이', check: '체크', call: '콜', bet: '베팅', raise: '레이즈', allin: '올인', cap: '첫 베팅은 4개까지예요',
-      raiseTo: (n: Any, c: Any, x: Any) => `${c}\u00a0받고\u00a0${x}\u00a0더`, betGo: (n: Any) => `베팅 ${n}`, one: (n: Any) => `${n} 도로 가져오기`, peek: '내 카드 보기', noBlack: '첫 베팅 때는 검은 칩 못 써요', checkChips: '칩을 확인해 주세요', noRaise: (n: number) => `지금은 ${n}이면 모든 콜에 필요한 칩을 맞출 수 없어요`, noAllin: (n: Any, x: Any) => (n ? `${n} 칩이 ${x}밖에 안 남았어요. ` : '') + '첫 베팅 때는 올인 못 해요', chip: { k: '검은 칩', r: '빨간 칩', w: '흰 칩' },
+      raiseTo: (n: Any, c: Any, x: Any) => `${c}\u00a0받고\u00a0${x}\u00a0더`, betGo: (n: Any) => `베팅 ${n}`, one: (n: Any) => `${n} 도로 가져오기`, peek: '내 카드 보기', noBlack: '첫 베팅 때는 검은 칩 못 써요', checkChips: '칩을 확인해 주세요', noRaise: (n: number) => `지금은 ${n}이면 모든 콜에 필요한 칩을 맞출 수 없어요`, loanChange: '이대로 빌려주면 콜할 때 바꿀 칩이 부족해요', noAllin: (n: Any, x: Any) => (n ? `${n} 칩이 ${x}밖에 안 남았어요. ` : '') + '첫 베팅 때는 올인 못 해요', chip: { k: '검은 칩', r: '빨간 칩', w: '흰 칩' },
       did: { fold: '다이', check: '체크', call: '콜', bet: '베팅', raise: '레이즈' }, ready: '골랐어요', 
       anteChange: '흰 칩을 준비해야 시작할 수 있어요', deal: '카드 돌리기', next: (n: Any) => `카드 돌리는 건 ${n} 차례예요`, won: (k: Any) => `${k} 땄어요`, again0: '다음 판',
       skip: (n: Any) => `${n} 빼고 계속하기`, away: '자리에 없어요', broke: '칩 없음',
@@ -1486,6 +1486,7 @@ export function client() {
         }
         if (!asking && exchangeAnswered) return
         ui.err = m.no
+        if (m.no === 'loanchange' && asking?.t === 'lend') ui.why = T.loanChange
         if (placeReturn(asking)) {
           if (m.no === 'returnwait') ui.why = T.returnWait
           else if (m.no === 'returnrefresh') ui.why = T.returnRefresh
@@ -2031,7 +2032,7 @@ export function client() {
   doc.addEventListener('pointerleave', leave)
 
   // What these chips could do in a place, in the few words that stand there while you carry them.
-  type Offer = { at: string; ok: boolean; say: string; act?: () => void; why?: string; get?: Mix; quote?: ExchangeIntent }
+  type Offer = { at: string; ok: boolean; say: string; act?: () => void; why?: string; get?: Mix; quote?: ExchangeIntent; loan?: string }
   // Somebody else gets what you carry. The pile gets that and what you'd already taken.
   const exchangeOwn = () => plus(plus(mine(), wonBy(S.me), -1), ui.fore, -1)
   // The recipient's unsaid grip is a preference only while it is still visible and verified.
@@ -2063,6 +2064,7 @@ export function client() {
     const has = quote.with === 'pot' ? looseForExchange(h) : holder && plus(holder.has, wonBy(holder.id), -1)
     return !!has && exchangeChoices(quote.c, has, exchangeOwn()).some(p => p.get.every((n, i) => n === quote.back[i]))
   }
+  const loanRefusal = (to: string, c: Mix) => canLendWithoutStranding(S, S.me, to, c) ? '' : T.loanChange
   function offers(c: Mix, whole: Mix, fromWon?: number): Offer[] {
     const o = S.options, h = S.hand, sum = worth(c), s = h?.seats.find((s: Any) => s.id === S.me), me = S.players.find((p: Any) => p.id === S.me), pic = (c: Mix) => KINDS.map((k, i) => (c[i] ? `${c[i]} ${stack(k, 1, 4)}` : '')).filter(Boolean).join(' ')
     const swap = (at: string, has: Mix | null, by: string): Offer | null => {
@@ -2076,7 +2078,11 @@ export function client() {
     }
     const why = !exchangeActor() ? '' : c.filter(n => n).length > 1 ? T.oneKind : c[2] % 10 ? T.ten : T.noChange
     const out: Offer[] = S.players.filter((p: Any) => p.id !== S.me).map((p: Any) => {
-      if (p.chips < 1 && (between() || !h.seats.some((x: Any) => x.id === p.id && !x.folded))) return sum < me.chips ? { at: p.id, ok: true, say: T.lend(sum + U), act: () => tell({ t: 'lend', to: p.id, c, fromWon, source: currentSource(myColumns(),carried()) }) } : { at: p.id, ok: false, say: '' }
+      if (p.chips < 1 && (between() || !h.seats.some((x: Any) => x.id === p.id && !x.folded))) {
+        if (sum >= me.chips) return { at: p.id, ok: false, say: '' }
+        const refusal = loanRefusal(p.id, c)
+        return refusal ? { at: p.id, ok: false, say: refusal, why: refusal } : { at: p.id, ok: true, say: T.lend(sum + U), loan: p.id, act: () => tell({ t: 'lend', to: p.id, c, fromWon, source: currentSource(myColumns(),carried()) }) }
+      }
       return swap(p.id, plus(p.has, wonBy(p.id), -1), p.id) ?? { at: p.id, ok: false, say: '', why }
     })
     let pot: Offer | null = null
@@ -2146,7 +2152,7 @@ export function client() {
     const held0 = air.querySelector('.hold') as Any, t = held0?.querySelector('.tag')
     held0?.classList.toggle('quiet', on); held0?.classList.toggle('low', !!(over && to?.get))
     g.shown = over
-    if (t && over) { t.innerHTML = to?.say || `${worth(g.c)}`; aside0(t) }
+    if (t && over) { t.innerHTML = to?.say || g.not?.say || g.not?.why || `${worth(g.c)}`; aside0(t) }
     reconcileChips()
   }
   // What's in your fingers, drawn from what's known about it like everything else: `ui.hand`.
@@ -2220,7 +2226,7 @@ export function client() {
     if (g.kind === 'card') return carryCard(e)
     ui.hand.x = x; ui.hand.y = y; drawHand()
     refresh(g)
-    const had = g.to?.at
+    const had = g.to?.at, denied = g.not?.at
     g.to = g.not = null
     // Where the chips are decides, not where the fingertip is. Over your own chips it always means: back.
     const own = root.querySelector('.purse')!.getBoundingClientRect()
@@ -2234,7 +2240,7 @@ export function client() {
     if (g.locked && g.locked.at !== (g.to ?? g.not)?.at) { g.locked = null; g.S = null }
     if (g.to?.quote && !g.locked) g.locked = g.to
     if (g.to === tip && g.not?.at === 'pot') g.to = null // the pile has said why not, so that's the answer
-    if (g.to?.at !== had || !root.querySelector('[data-aim]')) announce(g) // also when the table was drawn anew meanwhile
+    if (g.to?.at !== had || g.not?.at !== denied || !root.querySelector('[data-aim]')) announce(g) // also when the table was drawn anew meanwhile
     flag('chip')
   }
   // A fingertip hides what it touches, so what it holds is above it.
@@ -2420,7 +2426,7 @@ export function client() {
     }
     announce(g, false)
     ui.why = (!off && !g.to && (g.not?.why || (g.not?.at === 'pot' && g.not.say))) || ''
-    const h = ui.hand, rejection = g.to?.at === 'pot' && !g.to.quote && g.all ? raiseRefusal(g.all) : '', to = off || rejection || g.no !== (S.hand?.no ?? null) || (g.to?.quote && (!exchangeActor() || !sameQuoteActor(g.to.quote, S))) ? null : g.to
+    const h = ui.hand, rejection = g.to?.loan ? loanRefusal(g.to.loan, g.c) : g.to?.at === 'pot' && !g.to.quote && g.all ? raiseRefusal(g.all) : '', to = off || rejection || g.no !== (S.hand?.no ?? null) || (g.to?.quote && (!exchangeActor() || !sameQuoteActor(g.to.quote, S))) ? null : g.to
     if (rejection && !off) ui.why = rejection
     if (!h) return
     // Given to somebody or put in the pile: they lie where you let go until everybody's table says so, and go on from there.
