@@ -644,8 +644,7 @@ test('change out of the pile never comes out of somebody’s bet while a person 
   expect(E.changer(t, me, 1)!.who).toBe('pot')
 })
 
-// A few thousand for every push, in seconds. After a merge it's 20,000 (.github/workflows/ci.yml), and then the rarest things have to
-// have happened as well.
+// A few thousand take seconds. The rarest things have to have happened as well when it's 20,000 (.github/workflows/ci.yml).
 const HANDS = Number(process.env.RANDOM_HANDS ?? 3000)
 test(`${HANDS} random hands: every colour adds up after every step, nobody is ever stuck, hidden cards never leak`, () => {
   const rng = seeded(98)
