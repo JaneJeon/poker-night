@@ -140,6 +140,7 @@ test('exchange.both-halves-before: the React owner sees the exact return while o
   const said: Said = structuredClone({
     ...E.view(t, id, () => true),
     me: id,
+    exchangeSeq: 0,
     deal: false,
     skipIn: {}
   })
@@ -183,6 +184,7 @@ test('exchange.not-possible-goes-back: the React heap does not promise black cha
   const said: Said = structuredClone({
     ...E.view(t, '0', () => true),
     me: '0',
+    exchangeSeq: 0,
     deal: false,
     skipIn: {}
   })

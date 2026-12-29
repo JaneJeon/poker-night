@@ -22,6 +22,8 @@ This page holds only breaks that were read off the code on `master` and that no 
 
 ## React preview
 
+- `exchange.from-real-chips` and `exchange.not-possible-goes-back`: React offered ordinary heap change from an incomplete paid allocation. The local correction uses the same completeness check as the server, so the returning chips, landing outline and release agree. The other holders remain available.
+
 - `drag.is-the-thing` and `exchange.both-halves-move`: if a reconnect misses the accepted exchange view entirely and receives a newer view after another move, the table can recover the holdings but lose the carried chip’s path. The request counts once. Its original chip may appear back in the owner’s stack. A received exchange view keeps the carried chip through skipped playback.
 
 - `free.chips-to-case`: the React table shows the exchanges before the chips return to the case when the remaining paid bets and won heaps keep their chips. If the server changes a paid bet or an uncollected won heap when freeing a place, that sequence still needs work.

@@ -53,7 +53,7 @@ Black is 50, red is 10, white is 1. A colour stands in stacks of ten at most, ea
 
 The other people see less of your unsaid chips than you do: for them, what is in your fingers or on your cloth shows as lifted on your own stacks. So your stacks' number and theirs for you can differ, and each is right for the screen it is on. Two people can lift chips at once, and the others can see both. When a person puts them down or is no longer there, their stacks lie flat again.
 
-A change with the loose heap leaves the chips on every paid bet spot where they are.
+A change with the loose heap leaves the chips on every paid bet spot where they are. If the paid chips cannot all be counted out, the rest cannot be offered as loose change.
 
 These are all the moves there are. Anything else is a fault.
 

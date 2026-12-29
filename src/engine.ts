@@ -418,7 +418,10 @@ const barred = (t: Table, id: string) =>
   t.hand!.street < 2 && t.players.some(q => q.id !== id && gives(q.has, 0))
 // What lies in the middle and isn't somebody's bet of this round. Bets stand on their owner's side until the next card, and nobody
 // takes change out of another person's bet.
-export function splitBets(h: Hand, pot = h.pot) {
+export function splitBets(
+  h: { pot: Chips; seats: readonly Pick<Seat, 'id' | 'bet' | 'put'>[] },
+  pot = h.pot
+) {
   let left = pot
   let complete = true
   const side: Record<string, Chips> = {}
