@@ -13,7 +13,8 @@ export const TROUBLE = 1013
 const GIVE_UP_AFTER = 100 // times that somebody else was quicker
 
 export interface Connection {
-  room: string
+  room: string // its name in the store
+  key?: string // its link
   token: string // whose browser
   name: string // which of its connections
   send(text: string): void
@@ -31,7 +32,7 @@ interface OpenRoom {
 interface Options {
   permanent?: Record<string, () => Room> // rooms that are made if they aren't there
   build?: (stored: StoredRoom) => Room
-  links?: { newKey(): string; idOf(key: string): string } // how a new room gets its link, and its name in the store
+  links?: { idOf(key: string): string; keyAfter(key: string): string } // a room's name in the store, and the link of the room after it
 }
 
 export class Hub {
@@ -237,17 +238,16 @@ export class Hub {
     })
   }
 
-  // The first one to say "play again" decides which room comes next, and everybody after them gets the same one. If that is over too by
-  // now, it's the one after it. Whoever had a place here gets one there.
+  // Everybody who says "play again" in a room gets the same next one. If that is over too by now, it's the one after it. Whoever had a
+  // place here gets one there.
   private async playAgain(connection: Connection) {
     const start = await this.look(connection.room)
-    if (!this.links || !start?.sealed) throw new Nope('wait')
-    let id = connection.room
-    let key = ''
+    if (!this.links || !connection.key || !start?.sealed) throw new Nope('wait')
+    let { key, room: id } = connection
     let room: Room | null = start
     while (room?.isOver()) {
       await this.sealIfAbandoned(id)
-      key = await this.keyAfter(id)
+      key = this.links.keyAfter(key)
       id = this.links.idOf(key)
       room = await this.look(id)
     }
@@ -256,16 +256,6 @@ export class Hub {
     if (name)
       await this.change(id, room => room.welcome(connection.token, name))
     connection.send(JSON.stringify({ go: key }))
-  }
-
-  private async keyAfter(id: string) {
-    const fresh = this.links!.newKey()
-    const room = await this.change(id, room => {
-      if (room.next) return false
-      room.next = fresh
-      return true
-    })
-    return room!.next
   }
 
   // ---- going

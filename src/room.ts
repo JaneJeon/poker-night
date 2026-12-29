@@ -46,7 +46,6 @@ export class Room {
   formerPlayerOf: Record<string, string> = {} // by token: they had this place until another browser claimed it
   lastRequestOf: Record<string, string> = {} // by token, so that a repeated request counts once
   sealed: { name: string; net: number }[] | null = null // how it ended for everybody
-  next = '' // the key of the room where people play on after this one
   v = 0
   heard: Heard = {}
   now: number
@@ -60,7 +59,6 @@ export class Room {
     this.formerPlayerOf = kept.before
     this.lastRequestOf = kept.got
     this.sealed = kept.sealed ?? null
-    this.next = kept.next ?? ''
     this.v = stored.v
     this.heard = stored.heard
   }
@@ -71,8 +69,7 @@ export class Room {
       owners: this.playerOf,
       before: this.formerPlayerOf,
       got: this.lastRequestOf,
-      sealed: this.sealed,
-      next: this.next
+      sealed: this.sealed
     })
   }
 
@@ -331,7 +328,7 @@ export class Room {
         delete this.lastRequestOf[token]
   }
 
-  // ---- the end. A room is one session with one paper. Once it is sealed nothing in it changes, except that it learns its next room once
+  // ---- the end. A room is one session with one paper. Once it is sealed nothing in it changes
 
   // Only while one person has every chip.
   startOver() {
@@ -369,8 +366,8 @@ export class Room {
   welcome(token: string, name: string) {
     const { players } = this.t
     const full = players.length === E.MAX_PLAYERS
-    if (this.playerOf[token] || full || players.some(p => p.name === name))
-      return false
+    const taken = players.some(p => p.name === name)
+    if (this.sealed || this.playerOf[token] || full || taken) return false
     this.sit(token, name)
     return true
   }

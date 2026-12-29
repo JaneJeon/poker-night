@@ -47,6 +47,13 @@ const newToken = () => Buffer.from(randomBytes()).toString('hex')
 // The store only knows a fingerprint of a room's link, so nobody can read links there.
 const roomId = (key: string) =>
   new Bun.CryptoHasher('sha256').update(key).digest('hex').slice(0, 40)
+// Worked out from the room's own link. So every server leads people to the same next room, and its link is stored nowhere either.
+const keyAfter = (key: string) =>
+  new Bun.CryptoHasher('sha256')
+    .update(`after ${key}`)
+    .digest()
+    .subarray(0, 16)
+    .toString('base64url')
 
 const permanent = TABLE_KEY ? { [roomId(TABLE_KEY)]: () => new Room() } : {}
 const store = Bun.env.REDIS_URL
@@ -54,7 +61,7 @@ const store = Bun.env.REDIS_URL
   : new Memory()
 if (!Bun.env.REDIS_URL)
   console.log('no REDIS_URL: rooms are only in the memory of this process')
-const hub = new Hub(store, { permanent, links: { newKey, idOf: roomId } })
+const hub = new Hub(store, { permanent, links: { idOf: roomId, keyAfter } })
 
 // ---- answers
 
@@ -151,7 +158,8 @@ function connect(
   const room = roomId(key)
   if (!TOKEN.test(token)) return replyText('no', 400)
   if (hub.count(room) >= MOST_CONNECTIONS) return replyText('busy', 503)
-  const upgraded = server.upgrade(req, { data: { room, token, name: newId() } })
+  const data = { room, key, token, name: newId() }
+  const upgraded = server.upgrade(req, { data })
   return upgraded ? undefined : replyText('no', 400)
 }
 
