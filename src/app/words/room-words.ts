@@ -7,6 +7,7 @@ export interface RoomWords {
   /** A room this device has a place in, named by who else sits there. */
   backTo: (names: string[]) => string
   backToYourRoom: string
+  roomResults: string
   roomIsGone: string
   roomIsBusy: string
   opening: string

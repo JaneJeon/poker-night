@@ -5,6 +5,8 @@ import { Nope } from '../src/engine.ts'
 import { Hub, type Connection } from '../src/hub.ts'
 import { randomBelow, Room } from '../src/room.ts'
 import { Memory } from '../src/store.ts'
+import { enterRoom } from '../src/app/talk/room.ts'
+import type { RoomNow } from '../src/wire.ts'
 import {
   closeEverything,
   newRoom,
@@ -155,6 +157,68 @@ describe('after a sealed room', () => {
     expect(next).toMatch(/^[\w-]{22}$/)
     expect(await textOf(key)).toBe(before)
     expect(before).not.toContain(next)
+  })
+
+  test('both routes read the same sealed paper and follow the same next room with the same token', async () => {
+    const { key, ann, ben } = await playedRoom()
+    await leaveAndLetHoursPass(key, ann, ben)
+    await ann.open(one)
+    await ben.open(two)
+    const before = await textOf(key)
+    const pages = await Promise.all(
+      ['/', '/solo', `/t/${key}`, '/new', '/new/solo', `/new/t/${key}`].map(
+        async path => {
+          const response = await fetch(one.http + path)
+          expect(response.status).toBe(200)
+          return response.text()
+        }
+      )
+    )
+    expect(pages.slice(0, 3)).toEqual([pages[0], pages[0], pages[0]])
+    expect(pages.slice(3)).toEqual([pages[3], pages[3], pages[3]])
+    expect(pages[0]).not.toBe(pages[3])
+    const oldPractice = await fetch(`${one.http}/t/${key}/practice?lang=ko`, {
+      redirect: 'manual'
+    })
+    expect(oldPractice.headers.get('location')).toBe('/solo?lang=ko')
+
+    const heard: RoomNow[] = []
+    const modern = enterRoom(
+      { room: key, me: ann.token },
+      {
+        now: state => heard.push(state),
+        lost: () => {},
+        closed: () => {}
+      },
+      two.http
+    )
+    try {
+      const sealed = await until(() =>
+        heard.find(state => state.is === 'sealed')
+      )
+      expect(sealed.lines.map(({ name, net }) => ({ name, net }))).toEqual(
+        ann.table.sealed
+      )
+      const [next, oldNext] = await Promise.all([
+        modern.playAgain(),
+        playAgain(ben)
+      ])
+      expect(next).toBe(oldNext)
+      expect(next).not.toBe(key)
+      expect(await textOf(key)).toBe(before)
+      expect(await stateOf(key, next)).toEqual(['over', 'open'])
+
+      const returned = await new Phone(next, ann.token).open(one)
+      expect(returned.player('Ann')).toMatchObject({
+        id: returned.me,
+        chips: 300
+      })
+      expect(
+        returned.table.paper.map((line: { name: string }) => line.name).sort()
+      ).toEqual(['Ann', 'Ben'])
+    } finally {
+      modern.leave()
+    }
   })
 
   test('whoever had a place has one in the next room, with 300; a stranger is asked who they are', async () => {

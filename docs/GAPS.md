@@ -26,6 +26,8 @@ This page records observed breaks in the live app, changes checked locally or re
 
 ## React preview
 
+- `title.lists-room-results`: the title discarded the saved end status and offered a sealed room as a room to return to. The candidate puts known results after the open rooms and records the end as soon as the sealed paper arrives. Both titles retain newer saved history when a delayed refresh arrives, and re-read the history if another tab writes it or the browser restores the title. Even a short legacy title offers the newest known result. Local tests cover both languages, a failed or delayed refresh, and the same sealed paper and next room through both clients. Live verification remains open.
+
 - `exchange.from-real-chips` and `exchange.not-possible-goes-back`: React offered ordinary heap change from an incomplete paid allocation. The local correction uses the same completeness check as the server, so the returning chips, landing outline and release agree. The other holders remain available.
 
 - `drag.is-the-thing` and `exchange.both-halves-move`: if a reconnect misses the accepted exchange view entirely and receives a newer view after another move, the table can recover the holdings but lose the carried chip’s path. The request counts once. Its original chip may appear back in the owner’s stack. A received exchange view keeps the carried chip through skipped playback.

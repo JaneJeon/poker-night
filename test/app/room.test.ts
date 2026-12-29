@@ -71,6 +71,29 @@ describe.each(BOTH)('the title, in %s', (_, words) => {
     expect(all.indexOf(words.backToYourRoom)).toBeGreaterThan(first)
     expect(all.indexOf(words.makeRoom)).toBeGreaterThan(first)
   })
+  it('title.lists-room-results: active rooms lead and sealed rooms offer results', () => {
+    const rooms = [
+      { key: 'k1', names: ['Ann'], over: true },
+      { key: 'k2', names: ['Ben'] },
+      { key: 'k3', names: [], over: true }
+    ]
+    const html = title({ rooms })
+    expect(buttons(html).slice(2)).toEqual([
+      words.backTo(['Ben']),
+      words.makeRoom,
+      words.singlePlayer,
+      `Ann · ${words.roomResults}`,
+      words.roomResults
+    ])
+    expect(
+      buttons(title({ rooms: rooms.filter(room => room.over) })).slice(2)
+    ).toEqual([
+      words.makeRoom,
+      words.singlePlayer,
+      `Ann · ${words.roomResults}`,
+      words.roomResults
+    ])
+  })
   it('language.before-sitting: both languages can be chosen before you have a name or a place', () => {
     expect(buttons(title())).toEqual(
       expect.arrayContaining(['한국어', 'English'])

@@ -78,6 +78,7 @@ export const en: Words = {
       return `Back to the room with ${before ? `${before} and ` : ''}${last}`
     },
     backToYourRoom: 'Back to your room',
+    roomResults: 'Room results',
     roomIsGone: 'That room isn’t there any more. Ask for the link again.',
     roomIsBusy: 'Too many people are looking at this room. Try again shortly.',
     opening: 'Opening the table',

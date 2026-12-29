@@ -9,6 +9,8 @@ export interface YourRoom {
   key: string
   /** Who else sits there. */
   names: string[]
+  /** The room has ended and its paper can still be read. */
+  over?: boolean
 }
 
 export interface TitleProps {
@@ -29,7 +31,8 @@ export interface TitleProps {
 /** Where you start: back to a room you have a place in, a new room, or single player. */
 export function Title(props: TitleProps) {
   const { words, rooms } = props
-  const [newest, ...older] = rooms
+  const [newest, ...older] = rooms.filter(room => !room.over)
+  const past = rooms.filter(room => room.over)
   return (
     <main className="entry-cloth title-screen">
       <section className="title-case">
@@ -79,6 +82,17 @@ export function Title(props: TitleProps) {
           <Way look="dark" onPress={props.onSinglePlayer}>
             {words.singlePlayer}
           </Way>
+          {past.map(room => (
+            <Way
+              key={room.key}
+              look="light"
+              onPress={() => props.onOpen(room.key)}
+            >
+              {room.names.length
+                ? `${room.names.join(', ')} · ${words.roomResults}`
+                : words.roomResults}
+            </Way>
+          ))}
         </div>
       </section>
     </main>
