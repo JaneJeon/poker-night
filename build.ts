@@ -7,10 +7,10 @@ const art = sha(await Bun.file('art/courts.webp').arrayBuffer())
 const door = sha(await Bun.file('art/door.jpg').arrayBuffer())
 const page = PAGE.replaceAll('/art/ART.webp', `/art/${art.slice(0, 16)}.webp`).replaceAll('/art/DOOR.jpg', `/art/${door.slice(0, 16)}.jpg`)
 let out = '// Family poker, the server. Built from src/ by build.ts: edit there, not here.\n'
-for (const p of ['engine', 'bot', 'server']) {
+for (const p of ['engine', 'room', 'store', 'redis', 'hub', 'server']) {
   let s = await Bun.file(`src/${p}.ts`).text()
-  s = s.replace(/^import .* from '\.\/.*'\n/gm, '').replace(/^export (?=(const|function|class|interface|type)\b)/gm, '')
-  if (p === 'server') s = s.replace(/\bE\.(?=[A-Za-z])/g, '')
+  s = s.replace(/^import .* from '\.\/.*'\n/gm, '').replace(/^export (?=(const|async|function|class|interface|type)\b)/gm, '')
+  s = s.replace(/\bE\.(?=[A-Za-z])/g, '')
   out += `\n// ================================ ${p}\n\n${s.trim()}\n`
 }
 // Joined files share one set of names. Two functions with the same name would quietly become one.
