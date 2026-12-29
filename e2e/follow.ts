@@ -42,7 +42,8 @@ export function follow() {
   const wrong = new Map<string, string>()
   const ways = new Map<string, Where[]>()
   let act = 'the start'
-  let last = 0
+  let lastWall: number | null = null
+  let lastAnimation: number | null = null
   let chips = new Map<string, Chip>()
   let cards = new Map<string, Card>()
   let myHand = 0
@@ -199,12 +200,18 @@ export function follow() {
   }
 
   function look() {
-    const time = performance.now()
-    const ms = time - last
+    const wall = performance.now()
     const nowChips = seeChips()
     const nowCards = seeCards()
     const hand = handImIn()
     count()
+    // Another frame callback can run late. The geometry can have advanced on
+    // the animation timeline or on the compositor's later wall clock.
+    const animation = Number(document.timeline.currentTime ?? wall)
+    const ms =
+      lastWall === null || lastAnimation === null
+        ? PAUSE
+        : Math.max(wall - lastWall, animation - lastAnimation)
     if (ms < PAUSE) {
       compareChips(nowChips, ms)
       compareCards(nowCards, ms, hand > 0 && hand === myHand)
@@ -213,7 +220,8 @@ export function follow() {
       const way = ways.get(id) ?? []
       if (way.at(-1) !== where) ways.set(id, [...way, where])
     }
-    last = time
+    lastWall = wall
+    lastAnimation = animation
     chips = nowChips
     cards = nowCards
     myHand = hand
@@ -230,5 +238,5 @@ export function follow() {
     },
     ways: () => [...ways.values()].filter(way => way.length > 1)
   }
-  look()
+  requestAnimationFrame(look)
 }
