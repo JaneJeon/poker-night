@@ -279,9 +279,9 @@ export function client() {
   // What someone did last stays in front of them until they act again or the round ends, whether or not it took chips.
   const spotted = (s: Any, h: Any, chips: number) => {
     const w = (t: string, two = '') => `<b class="sum1 ${two || 'word'}" data-k="b1">${t}</b>`, lie = s.bet && !h.over ? `<span class="bet" data-k="bet">${laid(s.bet, h.street > 1)}</span>` : ''
-    if (s.folded) return lie + w(T.did.fold)
+    if (s.folded) return lie + w(T.did.fold, 'word rest')
     if (h.over) return ''
-    return s.bet ? lie + (s.last?.allin ? w(T.allin.replace(' ', '\u00a0') + ' ' + s.bet, 'two') : `<b class="sum1" data-k="b1">${s.bet}</b>`) : s.last?.k === 'check' ? w(T.check) : chips < 1 ? w(T.allin) : ''
+    return s.bet ? lie + (s.last?.allin ? w(T.allin.replace(' ', '\u00a0') + ' ' + s.bet, 'two') : `<b class="sum1" data-k="b1">${s.bet}</b>`) : s.last?.k === 'check' ? w(T.did.check) : chips < 1 ? w(T.allin, 'word rest') : ''
   }
   // Chips someone has picked up and not bet yet float in front of them, for everyone to see.
   const lifting = (id: string) => { const h = S?.hand, x = ui.held; return id === S?.me ? ui.x : h && x?.id === id && x.no === h.no && x.n === h.n && h.turn === id ? x.x : 0 }
@@ -358,7 +358,7 @@ export function client() {
       small = T.rounds[h.street]
       if (o) {
         const all = me.chips + s.bet === h.high + ui.x
-        say = `<b>${ui.why || (ui.sure ? T.free : T.yourTurn)}</b>${o.max && !ui.x && !ui.why && !ui.sure && !keep.get('knows') ? `<small>${ui.unseen > -1 && !keep.get('looked') ? T.look : h.high ? T.howRaise : T.howBet}</small>` : ''}`
+        say = `<b>${ui.why || (ui.sure ? T.free : T.yourTurn)}</b>${o.max && !ui.x && !ui.why && !ui.sure && !keep.get('knows') ? `<small>${ui.unseen != null && ui.unseen >= 0 && !keep.get('looked') ? T.look : h.high ? T.howRaise : T.howBet}</small>` : ''}`
         keys = btn('fold', ui.sure ? T.sure : T.fold, 'no') + (ui.x ? btn('raise', all ? `${T.allin} ${o.call + ui.x}` : o.call ? T.plus(o.call, ui.x) : T.betGo(ui.x), 'go') : o.check ? btn('check', T.check, 'go') : btn('call', o.call === me.chips ? `${T.allin} ${o.call}` : `${T.call} ${o.call}`, 'go'))
         // Chips you've picked up but not bet yet float over the table. Tap one and it goes back.
         const lap = Math.min(0.62, 2.5 / Math.max(1, ui.bag.length - 1))

@@ -69,7 +69,7 @@ h2{font-size:19px;font-weight:700;line-height:1.2;white-space:nowrap;display:fle
 .who{min-width:0;position:relative;z-index:1}.rival .cards{width:calc(var(--cw) + var(--us)*var(--st) + var(--bs)*var(--bk))}.rival .cards.open{--st:calc(var(--cw)*.27)}.rival .cards li{flex:0 0 var(--st)}.rival .cards .b{flex-basis:var(--bk)}.rival .cards li:last-child{flex-basis:var(--cw)}
 .rival .lane{--w:28px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;min-width:0}
 .put{display:flex;align-items:center;justify-content:center}.rival .put{flex-direction:column;gap:4px}
-.sum1{font-size:22px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}.word{font-size:20px}.rival .two{white-space:normal;width:min-content;text-align:center;font-size:18px;line-height:1.08;margin-top:5px}
+.sum1{font-size:22px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}.word{font-size:20px}.rest{font-weight:500;color:var(--soft)}.rival .two{white-space:normal;width:min-content;text-align:center;font-size:18px;line-height:1.08;margin-top:5px}
 .bet .one+.one{margin-left:calc(var(--w)*-.6)}.bet .one:nth-child(even){translate:0 calc(var(--w)*.13)}
 
 .pot{display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:12px;align-items:center;min-height:50px;padding-block:3px}
@@ -91,7 +91,7 @@ h2{font-size:19px;font-weight:700;line-height:1.2;white-space:nowrap;display:fle
 /* in your hand: off the cloth, with one soft shadow under it */
 /* just dealt and not looked at yet: it lies the way it landed, not squared up with the others */
 .fresh{rotate:7deg;translate:1px -9px;z-index:1}
-.rival li{transition:translate .25s}.rival .b:has(~.sent):not(.sent){translate:-9px}.sent{translate:0 5px}
+.rival li{transition:translate .25s}.rival .b:has(~.sent):not(.sent){translate:-13px}.sent{translate:0 5px}
 .held{translate:0 -7px;scale:1.06;z-index:2}.held>.card{box-shadow:0 0 0 .5px #17181c42,0 15px 16px -5px #000000a6}.sec li{transition:translate .2s cubic-bezier(.3,.7,.3,1.2),scale .2s,rotate .2s}
 .choosing .me .hand{--cw:min(100cqh*.714 - 97px,(100cqw - 24px)/4)}.choosing .me .sec{width:100%;justify-content:space-between}.choosing .me .sec li{flex:0 0 var(--cw)}
 .choosing .me .hand{align-items:flex-end;padding-bottom:7px}.sec li:has([aria-pressed=true]){translate:0 -18px}.sec li [aria-pressed=true]{box-shadow:0 0 0 .5px #17181c42,0 12px 14px -3px #0008}
@@ -174,7 +174,7 @@ h2{font-size:24px}.n{font-size:26px}.stock{--w:clamp(32px,2.9vw,44px);gap:2px}.r
 /* a phone on its side: the others on the left, you on the right */
 @media (max-height:559px) and (min-aspect-ratio:1/1),(max-width:899px) and (min-aspect-ratio:1/1){
 .cloth:not(.door){grid-template:auto minmax(0,1fr) auto/minmax(0,1fr) minmax(0,1.2fr)}.rivals{grid-row:1/4;border-right:1px solid #17181c1f}
-.rival{--who:calc(98px + var(--more,0px));column-gap:4px;padding-inline:12px;--fit:18cqw}.rival .lane{--w:24px}.rival .stock{--w:25px}.sum1{font-size:19px}.word{font-size:17px}h2,.n,.me h2,.me .n{font-size:17px}.did{font-size:14px}
+.rival{--who:calc(98px + var(--more,0px));column-gap:4px;padding-inline:12px;--fit:18cqw}.rival .lane{--w:21px;translate:-3px}.rival .stock{--w:25px}.sum1{font-size:19px}.word{font-size:17px}h2,.n,.me h2,.me .n{font-size:17px}.did{font-size:14px}
 .pot{min-height:36px;padding-block:1px}.heap{--w:20px;width:80px;height:32px}.status{font-size:19px}.small{font-size:14px}
 .me{grid-template-rows:32px minmax(0,1fr) auto;padding-block:1px 4px}.me .lane{--w:23px;gap:10px}.say b{font-size:17px}.say small{font-size:13.5px}.me .hand,.choosing .me .hand{--cw:min(100cqh*.714 - 70px,(100cqw - 40px)/4.2)}.choosing .me .sec{justify-content:flex-start;gap:12px}.sec li:has([aria-pressed=true]){translate:0 -11px}
 .me .who{display:flex;align-items:baseline;gap:12px}.name{font-size:15px}.purse{height:44px}.purse .stock{--w:24px}.purse.free .stock{--w:40px;gap:7px}.slot::before{height:56px}.pend{--w:36px}.top .no{height:28px;font-size:15px;padding:0 12px}
