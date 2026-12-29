@@ -12,6 +12,12 @@ interface Chip extends Spot {
 interface Card extends Spot {
   mine: boolean
 }
+interface FrameSample {
+  wallMs: number
+  animationMs: number
+  ms: number
+  faults: string[]
+}
 interface Table {
   me: string
   players: { has: number[] }[]
@@ -29,6 +35,8 @@ declare global {
       wrong(): string[]
       begin(act: string): void
       ways(): Where[][] // where each chip has been since the act began, if it moved
+      nextFrame(): Promise<FrameSample>
+      movingCardSamples(): number
     }
   }
 }
@@ -44,8 +52,11 @@ export function follow() {
   let act = 'the start'
   let lastWall: number | null = null
   let lastAnimation: number | null = null
+  let nextFrame:
+    { resolve: (sample: FrameSample) => void; faults: string[] } | undefined
   let chips = new Map<string, Chip>()
   let cards = new Map<string, Card>()
+  let movingCardSamples = 0
   let myHand = 0
   type Pointer = Spot & { id: number }
   let pointer: Pointer | null = null
@@ -71,6 +82,7 @@ export function follow() {
     )
 
   const fault = (what: string) => {
+    nextFrame?.faults.push(what)
     if (!wrong.has(what)) wrong.set(what, act)
   }
   const all = (selector: string) => [
@@ -194,8 +206,11 @@ export function follow() {
     for (const [id, a] of cards) {
       const b = now.get(id)
       if (!b && a.mine && stillIn) fault(`my card ${id} is gone`)
-      if (b && distance(a, b) > 70 + ms * 9)
-        fault(`card ${id} jumped ${distance(a, b)} px`)
+      if (b) {
+        const px = distance(a, b)
+        if (px > 0) movingCardSamples++
+        if (px > 70 + ms * 9) fault(`card ${id} jumped ${px} px`)
+      }
     }
   }
 
@@ -208,10 +223,10 @@ export function follow() {
     // Another frame callback can run late. The geometry can have advanced on
     // the animation timeline or on the compositor's later wall clock.
     const animation = Number(document.timeline.currentTime ?? wall)
-    const ms =
-      lastWall === null || lastAnimation === null
-        ? PAUSE
-        : Math.max(wall - lastWall, animation - lastAnimation)
+    const wallMs = lastWall === null ? PAUSE : wall - lastWall
+    const animationMs =
+      lastAnimation === null ? PAUSE : animation - lastAnimation
+    const ms = Math.max(wallMs, animationMs)
     if (ms < PAUSE) {
       compareChips(nowChips, ms)
       compareCards(nowCards, ms, hand > 0 && hand === myHand)
@@ -226,6 +241,9 @@ export function follow() {
     cards = nowCards
     myHand = hand
     oldPointer = pointer
+    const sampled = nextFrame
+    nextFrame = undefined
+    sampled?.resolve({ wallMs, animationMs, ms, faults: sampled.faults })
     requestAnimationFrame(look)
   }
 
@@ -236,7 +254,12 @@ export function follow() {
       ways.clear()
       for (const [id, { where }] of chips) ways.set(id, [where])
     },
-    ways: () => [...ways.values()].filter(way => way.length > 1)
+    ways: () => [...ways.values()].filter(way => way.length > 1),
+    movingCardSamples: () => movingCardSamples,
+    nextFrame: () =>
+      new Promise(resolve => {
+        nextFrame = { resolve, faults: [] }
+      })
   }
   requestAnimationFrame(look)
 }
