@@ -83,6 +83,7 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 | `place.sit-mid-hand-waits` | Someone who sits down during a hand gets cards from the next deal, and the running hand is not changed. | both | D |
 | `place.no-second-helping` | Nobody gets a second 300 from the case in one room. | both | |
 | `place.take-back-when-not-here` | At the door, a place whose person is not here can be sat in under its name ("That's me"), with everything that lies there. | both | |
+| `place.cards-stay-hidden` | A place taken back in another browser during a hand shows the hidden cards it was dealt before face down until the hand is over. The browser they were dealt to still shows them. | both | |
 | `door.two-ways-in` | The door tells "That's me" at a named place apart from sitting down as a new person. | both | D |
 | `place.newest-device-wins` | When a place is taken back, the device that held it before shows the door. | both | D |
 | `place.one-person-one-place` | The same person on two tabs or devices is one place seen twice. | both | D |
@@ -201,7 +202,8 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 | `finger.only-deepest-counts` | Going back up gives no chip back: only the deepest point counts, and moving up is lifting. | finger | |
 | `finger.holding-still-changes-nothing` | However long the finger rests, the number of chips it holds stays the same. | finger | |
 | `finger.takes-from-one-stack` | A grip takes only from the stack touched, and below its bottom chip nothing more comes. | finger | |
-| `finger.let-go-lays-out` | Letting go on the stack, after a tap or a run down it, lays the chips on your cloth on your turn, and puts them back when it is not. | finger | |
+| `finger.tap-lays-out` | A tap on a stack lays its top chip on your cloth on your turn, and puts it back when it is not. | finger | |
+| `finger.let-go-on-stack-is-back` | Several chips gripped and let go on the stack are back in the stack. | finger | |
 | `finger.move-carries` | Moving the finger away from the stack carries the chips it holds. | finger | |
 | `finger.wobble-is-not-a-move` | A finger that shifts less than a quarter of a chip's width has not moved. | finger | D |
 | `finger.cloth-tap-gives-one-back` | A tap on a chip on your cloth sends that one chip back to the stack it came from. | finger | |

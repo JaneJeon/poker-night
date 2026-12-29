@@ -1,9 +1,9 @@
-// Plays one hand by the rules and keeps what one person would be sent at every moment that matters: bun test/moments.ts > file.json
+// What one person would be sent at every moment that matters: bun test/moments.ts > file.json
+// First the ones picked by hand: one hand, moment by moment, and arriving. Then every other situation that can happen (situations.ts).
 // The pictures of all of them together are the quickest way to see whether the table says what it should.
-import * as E from '../src/engine'
-const rng = (seed: number) => (n: number) => { seed = (seed * 48271) % 2147483647; return seed % n }
-type Step = [what: 'tap' | 'carry', selector: string, which?: number]
-const out: { name: string; ask: string; view: unknown; path?: string; keep?: Record<string, string>; ws?: string; doing?: Step[] }[] = [] // path: where it is, if not in a room. doing: what somebody's hand does (hand.mjs). keep: what the browser has written down. ws: 'gone' for a room that isn't there
+import * as E from '../src/engine.ts'
+import { dice as rng, missing, type Moment, type Step } from './situations.ts'
+const out: Moment[] = []
 const names: Record<string, string> = { me: 'Ann', mom: 'Mom', dad: 'Dad', sis: 'Sis' }
 const on = () => true
 let t: E.Table
@@ -46,7 +46,7 @@ fresh(); run(s1); show(); E.nextCard(t); while (turn()) act({ k: 'check' }); E.n
 if (turn() === 'me') act({ k: 'check' }); act({ k: 'raise', to: 6 }); until('me'); keep('6 to call and 3 whites', 'Exchange a red first, or go all in.')
 while (turn()) act(E.options(t, turn())!.check ? { k: 'check' } : { k: 'fold' })
 // long names, a lot of money and the deck with somebody else: whatever fits here fits
-fresh(); t.players[1].name = '할아버지할머니'; t.players[2].name = 'Grandma Soonja'; t.players[3].name = 'Maximiliana'; { const [p, q] = [E.player(t, 'dad'), E.player(t, 'mom')], w: E.Chips = [3, 7, 8]; p.has = E.plus(p.has, w); q.has = E.plus(q.has, w, -1); for (const x of [p, q]) x.chips = E.worth(x.has) }
+fresh(); t.players[1].name = '할아버지할머니'; t.players[2].name = 'Grandma Sophia'; t.players[3].name = 'Maximiliana'; { const [p, q] = [E.player(t, 'dad'), E.player(t, 'mom')], w: E.Chips = [3, 7, 8]; p.has = E.plus(p.has, w); q.has = E.plus(q.has, w, -1); for (const x of [p, q]) x.chips = E.worth(x.has) }
 run(s1); show(); E.nextCard(t); if (turn() === 'mom') act({ k: 'raise', to: 3 }); until('me'); keep('Long names, and one of them is rich', 'Call or raise.')
 act({ k: 'call' }); while (E.playing(t)) { if (t.hand!.due) E.nextCard(t); else { const o = E.options(t, turn())!; act(o.check && o.max && t.hand!.street === 3 ? { k: 'raise', to: Math.min(o.max, 30) } : o.check ? { k: 'check' } : { k: 'call' }) } } keep('The end, with long names', 'Who won what?')
 fresh(); run(s1); show(); for (let i = 0; i < 3; i++) { E.nextCard(t); while (turn() && (i < 2 || turn() !== 'me')) act(i === 2 && E.options(t, turn())!.check && t.hand!.high === 0 ? { k: 'raise', to: 28 } : E.options(t, turn())!.check ? { k: 'check' } : { k: 'call' }) } keep('The last round, 28 to call', 'Look at the new card, then decide.')
@@ -94,7 +94,7 @@ fresh(['mom', 'dad', 'sis'])
 outside('The same link, and two people aren’t here right now', 'Which one are you?', { dealer: 'mom', players: without('dad', 'sis') })
 
 fresh(['me', 'mom', 'dad', 'sis'])
-t.players[0].name = 'Grandma Soonja'
+t.players[0].name = 'Grandma Sophia'
 outside('A full room, seen from outside', 'It’s full.', { dealer: 'mom' })
 
 firstRound(['me', 'mom', 'dad'])
@@ -107,7 +107,7 @@ keep('Between hands with a free place, and Dad is away', 'Next hand. The link is
 title('The title screen, first time', 'New room.', [])
 title('The title screen, back again', 'Back to the same room.', [{ key: 'a', who: ['Mom', 'Dad'] }])
 title('The title screen, three rooms and long names', 'Back to one of them.', [
-  { key: 'a', who: ['할아버지할머니', 'Grandma Soonja', 'Maximiliana'] },
+  { key: 'a', who: ['할아버지할머니', 'Grandma Sophia', 'Maximiliana'] },
   { key: 'b', who: ['엄마', '아빠'] },
   { key: 'c', who: [] }
 ])
@@ -123,6 +123,26 @@ fresh(['me', 'mom', 'dad', 'sis'])
 keep('Dad is away from a full table, and somebody touches his name', 'Free his place.', { dealer: 'me', players: without('dad') })
 press('.rival h2 button')
 
+// Her phone died, and she takes her place back in another browser.
+const unseen = (known: number) => {
+  const { hand } = structuredClone(E.view(t, 'me', on))
+  const mine: { down: (number | null)[] } = hand!.seats.find(seat => seat.id === 'me')!
+  mine.down = mine.down.map((card, i) => (i < known ? null : card))
+  return { hand }
+}
+fresh()
+run(11)
+keep('Your four cards were dealt to another browser', 'Wait for the next hand.', unseen(4))
+fresh()
+run(s1)
+show()
+while (t.hand!.street < 3) {
+  if (t.hand!.due) E.nextCard(t)
+  else act({ k: 'check' })
+}
+until('me')
+keep('Two of your hidden cards were dealt to another browser', 'Check or bet, and look at the third.', unseen(2))
+
 fresh(['me', 'mom', 'dad', 'sis'])
 t.players[1].name = '엄마'
 Object.assign(E.player(t, 'dad'), { has: [0, 0, 0], chips: 0 })
@@ -132,7 +152,7 @@ keep('The room is open, and Dad has borrowed from Mom', 'See how everybody stand
 press('.menu')
 
 out.push({ name: 'A link to a room that isn’t there any more', ask: 'Make a new one.', ws: 'gone', view: null })
-sealed('A room that is over', 'See how it ended, and play again.', { '할아버지할머니': 912, Maximiliana: -12, 'Grandma Soonja': -300, 엄마: -300, Kate: -300 })
+sealed('A room that is over', 'See how it ended, and play again.', { '할아버지할머니': 912, Maximiliana: -12, 'Grandma Sophia': -300, 엄마: -300, Kate: -300 })
 title('The title screen, and one of the rooms is over', 'Back to the one that isn’t.', [
   { key: 'a', who: ['Mom', 'Dad'] },
   { key: 'b', who: ['아빠', 'Sis', 'Kate'], over: true }
@@ -147,4 +167,6 @@ doing('A card is in your fingers', 'Let go over an empty place.', 'Choose two to
 doing('Chips are in your fingers', 'Let go over the pile, or in front of you.', 'Your turn, 4 to call', [['carry', whites, -1]])
 doing('Chips are laid out in front of you', 'Raise, or take them back.', 'Your turn, 4 to call', [['tap', whites, -1]])
 
-console.log(JSON.stringify(out))
+export const byHand = [...out]
+export const moments = [...out, ...missing(out)]
+if (import.meta.main) console.log(JSON.stringify(moments))

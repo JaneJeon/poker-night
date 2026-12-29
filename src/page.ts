@@ -8,6 +8,7 @@
 // white stays in, red puts more in. Chips, cards and buttons are matte, because the real ones are.
 import { readFileSync } from 'node:fs'
 import { client } from './client'
+import { readGrip } from './grip'
 
 // Single player is a program of its own in the page: the rules, the bots and the room, joined into one script (solo.ts).
 const made = await Bun.build({ entrypoints: [new URL('./solo.ts', import.meta.url).pathname], target: 'browser', format: 'iife', minify: true })
@@ -23,7 +24,7 @@ export const CSS = `
 html{height:100%;background:var(--cloth);-webkit-text-size-adjust:100%}
 body{position:fixed;inset:0;overflow:clip!important;color:var(--ink);font:500 17px/1.3 "Gothic A1","Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;overflow:hidden;-webkit-tap-highlight-color:transparent;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 button,input{font:inherit;color:inherit;border:0;background:none;border-radius:0}
-button{cursor:pointer}button:disabled{cursor:default}
+button{cursor:pointer}[aria-disabled=true]{cursor:default}
 ul,ol{list-style:none}a{color:inherit;text-underline-offset:4px}
 :focus-visible{outline:none}.typing :focus-visible{outline:3px solid var(--navy);outline-offset:-4px;box-shadow:inset 0 0 0 6px #fff}
 #app{height:100dvh}
@@ -152,7 +153,7 @@ h2{font-weight:600}.n{font-size:var(--f);font-weight:500;color:var(--soft)}.purs
 .ways{display:grid;gap:10px;max-width:480px}.ways>*{text-wrap:balance;line-height:1.15}.ways .go,.ways .no{min-height:55px;padding-block:4px}
 
 /* it's over: how it ended is only written there */
-.cloth.sealed:not(.door){grid-template:1fr/minmax(0,380px);justify-content:center;align-items:center}.sealed .patch{display:grid;gap:14px}.over1{display:flex;justify-content:space-between;font-size:17px;color:var(--soft)}.sealed .people li{font-size:24px;min-height:44px;font-weight:600}.sealed .go{min-height:60px;font-size:22px;margin-top:10px}.ways .send{justify-self:start;font-weight:500;min-height:44px;text-align:left;color:var(--soft)}
+.ways .send{justify-self:start;font-weight:500;min-height:44px;text-align:left;color:var(--soft)}
 
 /* You: whose turn it is, what you're betting, your cards and your chips. */
 .me{display:grid;grid-template:var(--lh) minmax(0,1fr) auto/minmax(0,1fr);container-type:size;padding-block:4px 9px;--gap:0px}
@@ -212,7 +213,7 @@ h2{font-weight:600}.n{font-size:var(--f);font-weight:500;color:var(--soft)}.purs
 /* only pointed at, not taken yet */
 .maybe .c:not(.up1) .dim{opacity:.26}.maybe .tag{background:#fff;color:var(--navy);box-shadow:inset 0 0 0 2px var(--navy)}
 /* put forward, not in the pile yet */
-.fore{display:flex;align-items:flex-end;gap:3px;--w:var(--w1)}.one{display:flex;align-items:flex-end;height:calc(var(--w)*(.69 + (var(--n0) - 1)*.084))}.fore button{position:relative;cursor:grab;touch-action:none}.me .fore{position:relative;z-index:31}.me button.won{cursor:grab;touch-action:none;pointer-events:auto}.me button.won svg{pointer-events:none}.fore .stack,.slot .stack,button.card>svg{pointer-events:none}.fore .cost{align-self:center}
+.fore{display:flex;align-items:flex-end;gap:3px;--w:var(--w1)}.one{display:flex;align-items:flex-end;height:calc(var(--w)*(.69 + (var(--n0) - 1)*.084))}.me .fore{position:relative;z-index:31;touch-action:none}.fore button{position:relative;cursor:grab}.me button.won{cursor:grab;touch-action:none;pointer-events:auto}.me button.won svg{pointer-events:none}.fore .stack,.slot .stack,button.card>svg{pointer-events:none}.fore .cost{align-self:center}
 .tag small{font-size:14px;font-weight:500;margin-left:6px}
 /* While you carry chips: where they could go they already lie, as a silhouette, with what would happen beside them. */
 .hold{position:absolute;left:0;top:0;--w:1em}.hold>span{position:absolute;top:-.35em}.hold .stack{--w:1em}#air .hold .stack{position:static}.hold .tag{bottom:auto;top:calc(-.9em - 38px);translate:-50% 0}.hold.low .tag{top:calc(.4em + 12px)}#air .stack,.soon{pointer-events:none}
@@ -257,9 +258,16 @@ html[data-drag],html[data-drag] *{cursor:grabbing!important}html[data-drag=deck]
 .no{--face:#34363e;--edge:#1d1e23;color:#fff}
 .no.push{--face:#fff;--edge:#16204d;color:var(--navy)}
 .no.push::before{border:2px solid var(--navy);background-clip:padding-box}
-/* pressed: the face lies on the cloth and there's no edge left to see */
-:is(.go,.no):is(:active,.pressed,:disabled){transform:translateY(3px);background:none;box-shadow:none}
-:is(.go,.no):disabled{filter:brightness(.72)}
+/* Pressed, from the touch until what it does is there to see ("pressing" in client.ts). A word goes pale. */
+.pressed{opacity:.4}
+/* the outline of missing chips fills in */
+.need0.pressed{opacity:1}
+.need0.pressed .ghost{opacity:.8}
+/* a button's face lies on the cloth and there's no edge left to see */
+:is(.go,.no):is(.pressed,[aria-disabled=true]){opacity:1;transform:translateY(3px);background:none;box-shadow:none}
+:is(.go,.no)[aria-disabled=true]{filter:brightness(.72)}
+/* a whole line of the paper gets darker */
+:is(.choices,.way-out)>.pressed{opacity:1;background:#17181c1f}
 .ante{display:flex;align-items:center;justify-content:center;gap:4px 14px}.ante>span{display:flex;align-items:center;gap:7px;white-space:nowrap}.ante .stack{--w:32px;width:32px}.ante i{font-style:normal;font-weight:500}.mini{width:20px;height:28px;flex:none;border-radius:2px;overflow:hidden;box-shadow:0 0 0 1px #17181c55,2px 2px 0 #fff,2px 2px 0 1px #17181c55}.mini svg{display:block;width:100%;height:100%}
 
 .door{display:flex;flex-direction:column;overflow:auto}
@@ -275,19 +283,142 @@ input{background:#fff;color:var(--ink);padding:0 14px;height:58px;font-size:22px
 .err:empty{display:none}.err{color:var(--red);font-weight:700}
 .langs{display:flex;gap:18px}.case .langs{position:relative;z-index:2;box-shadow:0 20px 14px 4px #0c0d0f}.langs button{min-height:44px;font-size:18px}.langs button[aria-pressed=true]{font-weight:700;text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:7px}
 
-/* what the corner opens is a sheet of paper on the cloth, no bigger than it has to be. It lies over what opened it, and "Close" is in the
-   same spot. A touch beside it puts it away too */
-dialog[open]{display:flex}dialog{position:fixed;z-index:9;inset:4px 8px auto auto;margin:0;border:0;width:min(350px,100vw - 16px);background:#fbfaf5;color:var(--ink);box-shadow:0 0 0 .5px #17181c38,0 2px 3px #0003,0 12px 26px -6px #0007}
-/* its middle scrolls when there's a lot to say; "Close" and the way out stay */
-.sheet{flex:1;position:relative;display:flex;flex-direction:column}.body{padding:6px 16px 0;overflow:auto;overscroll-behavior:contain;display:grid;gap:2px}.sheet>.send{position:absolute;top:0;right:8px;background:#fbfaf5}.sheet button:active,.send:active{background:#17181c1f}
-.people li{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:27px;font-size:17px;font-variant-numeric:tabular-nums}.people span{display:flex;align-items:center;flex-wrap:wrap;gap:0 10px}.people small{font-size:15px;color:var(--soft)}.people .send{min-height:27px;padding:0;font-size:15px;font-weight:500;color:var(--soft)}.gone1 span,.gone1 b{color:#74777d}.sheet :is(.people,.count){padding-right:64px}.count{text-align:right;font-size:15px;line-height:24px;color:var(--soft)}.loan{font-size:16px;line-height:24px}
-.acts>button,.out1 button{display:block;width:100%;min-height:39px;text-align:left;font-size:17.5px;font-weight:700}.acts>*+*{border-top:1px solid #17181c22}.acts [data-do=invite],.acts [data-do=reset]{color:var(--navy)}.acts button:disabled{color:#5f6268}.acts{border-top:1px solid #17181c22}
-.two2{display:flex;align-items:center;justify-content:space-between}:is(.two2,.acts) .langs{gap:14px}:is(.two2,.acts) .langs button{min-height:39px;font-size:16px;font-weight:500}:is(.two2,.acts) .langs button[aria-pressed=true]{font-weight:700;text-decoration-thickness:2px;text-underline-offset:5px}
-/* the way out stands apart */
-.out1{margin:4px 16px;border-top:3px double #17181c55}.out1 .two2 button{width:auto}.out1 small{font-size:15px;color:var(--soft)}.out1 [data-arg="1"]{color:var(--red)}
-.sheet ol{padding:6px 0 10px;font-size:16px}.sheet ol li{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:4px 0}.sheet .low{color:var(--soft);font-size:14.5px}
-/* the chip case: give something, get the same back */
-.swap{display:grid;grid-template-columns:1fr 1fr;gap:10px;min-height:92px;padding:10px 14px;background:#e7e7e4;border-radius:6px;font-size:19px;font-weight:700;text-align:left;box-shadow:0 3px 0 #bfc0bb}.swap span{display:flex;align-items:center;gap:12px}.swap i{--w:44px;flex:none;width:44px;padding-top:14px}.swap:disabled{color:#5f6268;font-weight:500;box-shadow:none}.swap:disabled i{opacity:.45}.swap:active{transform:translateY(3px);box-shadow:none}.need{font-size:20px;font-weight:700;color:var(--navy)}
+/* What the corner opens is a sheet of paper on the cloth, no bigger than it has to be. It lies over what opened it, and "Close" is in the
+   same spot. A touch beside it puts it away too. Its middle scrolls when there's a lot to say; "Close" and the way out stay. */
+dialog{
+  position:fixed;
+  inset:4px 8px auto auto;
+  z-index:9;
+  width:min(350px,100vw - 16px);
+  margin:0;
+  border:0;
+  background:#fbfaf5;
+  color:var(--ink);
+  box-shadow:0 0 0 .5px #17181c38,0 2px 3px #0003,0 12px 26px -6px #0007;
+}
+dialog[open]{display:flex}
+dialog :is(button,a){user-select:none;-webkit-user-select:none}
+.paper{
+  position:relative;
+  flex:1;
+  display:flex;
+  flex-direction:column;
+}
+.paper>.send{
+  position:absolute;
+  top:0;
+  right:8px;
+  background:#fbfaf5;
+}
+.scrolling{
+  display:grid;
+  gap:2px;
+  padding:6px 16px 0;
+  overflow:auto;
+  overscroll-behavior:contain;
+}
+
+.scores li{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+  min-height:27px;
+  font-size:17px;
+  font-variant-numeric:tabular-nums;
+}
+.scores span{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:0 10px;
+}
+.scores small{font-size:15px;color:var(--soft)}
+.scores .send{
+  min-height:27px;
+  padding:0;
+  font-size:15px;
+  font-weight:500;
+  color:var(--soft);
+}
+.scores .is-away{color:#74777d}
+/* "Close" stands to the right of them */
+.paper :is(.scores,.scores-heading){padding-right:64px}
+.paper .scores-heading{
+  font-size:15px;
+  line-height:24px;
+  text-align:right;
+  color:var(--soft);
+}
+.loan{font-size:16px;line-height:24px}
+
+.choices{border-top:1px solid #17181c22}
+.choices>*+*{border-top:1px solid #17181c22}
+.choices>button,.way-out button{
+  display:block;
+  width:100%;
+  min-height:39px;
+  font-size:17.5px;
+  font-weight:700;
+  text-align:left;
+}
+.choices :is([data-do=invite],[data-do=reset]){color:var(--navy)}
+.choices [aria-disabled=true]{color:#5f6268}
+.side-by-side{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+}
+:is(.side-by-side,.choices) .langs{gap:14px}
+:is(.side-by-side,.choices) .langs button{
+  min-height:39px;
+  font-size:16px;
+  font-weight:500;
+}
+:is(.side-by-side,.choices) .langs button[aria-pressed=true]{
+  font-weight:700;
+  text-decoration-thickness:2px;
+  text-underline-offset:5px;
+}
+/* stands apart */
+.way-out{margin:4px 16px;border-top:3px double #17181c55}
+.way-out .side-by-side button{width:auto}
+.way-out small{font-size:15px;color:var(--soft)}
+.way-out [data-arg="1"]{color:var(--red)}
+
+.paper ol{padding:6px 0 10px;font-size:16px}
+.paper ol li{
+  display:flex;
+  justify-content:space-between;
+  align-items:baseline;
+  gap:10px;
+  padding:4px 0;
+}
+.paper .low{font-size:14.5px;color:var(--soft)}
+
+/* a room that is over: how it ended, and one thing to press */
+.cloth.sealed:not(.door){
+  grid-template:1fr/minmax(0,380px);
+  justify-content:center;
+  align-items:center;
+}
+.sealed .patch{display:grid;gap:14px}
+.sealed .scores-heading{
+  display:flex;
+  justify-content:space-between;
+  font-size:17px;
+  color:var(--soft);
+}
+.sealed .scores li{
+  min-height:44px;
+  font-size:24px;
+  font-weight:600;
+}
+.sealed .go{
+  min-height:60px;
+  margin-top:10px;
+  font-size:22px;
+}
 .credit{font-size:13px;color:var(--soft)}
 .eg{white-space:nowrap;font-weight:700}.eg>span{margin-left:.45em}.eg .r{color:var(--red)}
 
@@ -393,4 +524,4 @@ export const PAGE = `<!doctype html><html lang="ko"><head><meta charset="utf-8">
 <title>포커 한판</title><meta name="description" content="Poker night"><meta name="theme-color" content="#e4e3df"><meta property="og:image" content="https://OGHOST/art/DOOR.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:title" content="포커 한판 (Poker night)"><meta property="og:description" content="여기를 눌러 들어오세요. Tap to take your seat.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-50 -50 100 100'%3E%3Ccircle r='49' fill='%23b3202a'/%3E%3Ccircle r='39' fill='none' stroke='%23eeece2' stroke-width='19' stroke-dasharray='17 23.84'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@400;500;700&display=swap"><link rel="preload" as="image" href="/art/ART.webp"><style>${CSS}</style></head>
-<body>${ART}<div id="air" aria-hidden="true"></div><div id="app"></div><div id="edge" aria-hidden="true"></div><dialog id="box"></dialog><script type="text/plain" id="tape" data-cuts='${CUTS}'>${TAPE}</script><script>${INTERACT}</script><script>${SOLO}</script><script>(${client})()</script></body></html>`
+<body>${ART}<div id="air" aria-hidden="true"></div><div id="app"></div><div id="edge" aria-hidden="true"></div><dialog id="box"></dialog><script type="text/plain" id="tape" data-cuts='${CUTS}'>${TAPE}</script><script>${INTERACT}</script><script>${SOLO}</script><script>window.readGrip=${readGrip}</script><script>(${client})()</script></body></html>`

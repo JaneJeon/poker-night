@@ -74,13 +74,13 @@ async function replaceServer() {
 
 const [phones, laptops] = await Promise.all([webkit.launch(), firefox.launch()])
 const PHONE = {
-  viewport: { width: 440, height: 728 },
+  viewport: { width: 402, height: 681 },
   deviceScaleFactor: 2,
   hasTouch: true,
   isMobile: true,
   locale: 'ko-KR'
 }
-const LAPTOP = { viewport: { width: 1040, height: 728 }, locale: 'en-US' }
+const LAPTOP = { viewport: { width: 1470, height: 800 }, locale: 'en-US' }
 const newPhone = (more = {}) => phones.newContext({ ...PHONE, ...more })
 
 async function openPage(context, who) {
@@ -366,7 +366,7 @@ async function lookIntoCorner(page) {
   await press(page, '#box [data-do=sheet]')
   must(!(await count(page, '#box[open]')), '“Close” doesn’t close the paper')
   await press(page, '[data-do=sheet]')
-  await page.mouse.click(20, 700)
+  await page.mouse.click(20, 660)
   await wait(200)
   must(
     !(await count(page, '#box[open]')),
