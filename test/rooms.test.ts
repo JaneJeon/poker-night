@@ -1,4 +1,4 @@
-// Rooms, the way they run live: the built server (dist/), several of them at once, on one real Redis. REDIS_URL says which Redis to use;
+// Rooms, the way they run live: the built server (dist/), several of them at once, on one real Redis. TEST_REDIS_URL says which Redis to use, and everything in it is deleted;
 // without it a `redis-server` is started here. With neither there is nothing to test, so this fails instead of looking fine.
 import { setDefaultTimeout } from 'bun:test'
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
@@ -9,7 +9,7 @@ import { Memory, PER_HOUR, ROOMS, type Store } from '../src/store'
 
 setDefaultTimeout(20000)
 const FAMILY = 'family-link-for-tests', ROOT = `${import.meta.dir}/..`
-let url = Bun.env.REDIS_URL ?? '', redis: Bun.Subprocess | null = null, db: RedisClient
+let url = Bun.env.TEST_REDIS_URL ?? '', redis: Bun.Subprocess | null = null, db: RedisClient
 const servers: Bun.Subprocess[] = [], ends: (() => void)[] = []
 let port = 4200 + Math.floor(Math.random() * 300)
 async function until<T>(f: () => T | Promise<T>, why = 'it never happened', ms = 6000): Promise<NonNullable<T>> {
@@ -65,7 +65,7 @@ beforeAll(async () => {
   expect(Bun.spawnSync(['bun', 'build.ts'], { cwd: ROOT }).exitCode).toBe(0)
   if (!url) { const at = 4600 + Math.floor(Math.random() * 300); redis = Bun.spawn(['redis-server', '--port', String(at), '--save', '', '--appendonly', 'no'], { stdout: 'ignore', stderr: 'ignore' }); url = `redis://localhost:${at}` }
   db = new RedisClient(url)
-  await until(() => db.send('PING', []).then(() => true, () => false), 'no Redis: install redis-server or set REDIS_URL')
+  await until(() => db.send('PING', []).then(() => true, () => false), 'no Redis: install redis-server or set TEST_REDIS_URL')
   for (const k of (await db.send('KEYS', ['poker:*'])) as string[]) await db.send('DEL', [k])
   ;[a, b] = await Promise.all([serve(), serve()])
 }, 30000)
@@ -228,13 +228,6 @@ describe('coming and going', () => {
     await play([turn, stays], v => !!v.hand?.over); expect(chips(turn.see)).toBe(900)
     await goes.open(b); expect(goes.see.players.find((p: any) => p.id === goes.see.me)).toMatchObject({ chips: 299, on: true })
   }, 15000)
-  test('somebody whose phone is gone can be passed over after a few seconds, but not before', async () => {
-    const key = (await create(a)).key!, p = await sit(a, key, 'Ann'), q = await sit(b, key, 'Ben')
-    await play([p, q], v => v.hand?.street === 1)
-    const x = p.see.options ? p : q, y = x === p ? q : p; x.ws.close(); await until(() => Object.keys(y.see.skipIn).length)
-    const id = x.see.me; expect(await y.do({ t: 'skip', id })).toBe('wait'); await Bun.sleep(4200)
-    expect(await y.do({ t: 'skip', id })).toBe('done')
-  }, 12000)
   test('a deal pressed before somebody left and ended the hand doesn’t start the next one', async () => {
     const key = (await create(a)).key!
     const all = [await sit(a, key, 'Ann'), await sit(b, key, 'Ben'), await sit(a, key, 'Cat')]
@@ -253,6 +246,13 @@ describe('coming and going', () => {
     expect(await dealer.do(pressed)).toBe('late')
     expect(dealer.see.hand).toMatchObject({ no: 1, over: { win: dealer.see.me } })
   }, 15000)
+  test('somebody whose phone is gone can be passed over after a few seconds, but not before', async () => {
+    const key = (await create(a)).key!, p = await sit(a, key, 'Ann'), q = await sit(b, key, 'Ben')
+    await play([p, q], v => v.hand?.street === 1)
+    const x = p.see.options ? p : q, y = x === p ? q : p; x.ws.close(); await until(() => Object.keys(y.see.skipIn).length)
+    const id = x.see.me; expect(await y.do({ t: 'skip', id })).toBe('wait'); await Bun.sleep(4200)
+    expect(await y.do({ t: 'skip', id })).toBe('done')
+  }, 12000)
   test('a phone that goes silent without saying so is seen as gone by the others’ next hello', async () => {
     const key = (await create(a)).key!, p = await sit(a, key, 'Ann'), q = await sit(b, key, 'Ben'), id = new Bun.CryptoHasher('sha256').update(key).digest('hex').slice(0, 40)
     for (const k of (await db.send('ZRANGE', [`poker:here:${id}`, '0', '-1'])) as string[]) if (k.startsWith(p.me)) await db.send('ZADD', [`poker:here:${id}`, String(Date.now() - 11000), k])
