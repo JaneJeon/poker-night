@@ -24,7 +24,7 @@ This page names observed breaks in the live app and the status of candidate corr
 
 9. **Collecting a won heap can erase who won the finished hand.** Both screens remove the "Won" word with the heap, even though another person may now hold the deck. Breaks `back.still-table-tells` and `end.won-heap-can-be-stacked`. The standalone legacy candidate kept the result at the winner's place after collection, with a four-seat test of two separate pot winners. Integrated browser and live verification remain open.
 
-10. **The round reads smaller on a phone than on a laptop.** Breaks `round.word-in-strip`. The candidate enlarges the word on phones in rooms and single player. The room still places the word by the pile on a laptop. Live verification remains open.
+10. **A chip returned from the cloth can float above its own stack.** After three whites are laid out from a full stack, taking one back places it at the old top, leaving two empty levels below it. Breaks `chip.moves-from-where-it-is` and `stack.keeps-its-spot`. The local React candidate returns it to the first free level in its source stack. The regression checks that returning each chip leaves the other stack and every other chip in place. Live verification remains open.
 
 ## How the React table lies on the screen
 
@@ -38,6 +38,10 @@ This page names observed breaks in the live app and the status of candidate corr
 - **The words for a refused move aren't in the test.** They could lie on something in your own place.
 - **Little air between the others' rows on a phone.** About eight pixels lie between one person's cards and the next.
 - **On a laptop the heap's number stands very close under a big heap.** Your own bet's number comes right after it.
+
+## The betting round
+
+**The round reads smaller on a phone than on a laptop.** Breaks `round.word-in-strip`. The candidate enlarges the word on phones in rooms and single player. The room still places the word by the pile on a laptop. Live verification remains open.
 
 ## What moves on the React table
 
