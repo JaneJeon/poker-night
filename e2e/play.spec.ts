@@ -298,13 +298,15 @@ test(
     const lines = page.getByRole('button', { name: 'Menu' })
     const menu = page.getByRole('dialog')
     await lines.click()
-    const paper = menu.getByRole('table', { name: 'Won so far' })
-    await expect(paper.getByRole('row')).toHaveText([
-      'You+3',
-      'Bot 1−1',
-      'Bot 2−1',
-      'Bot 3−1'
+    const paper = menu.getByRole('table', { name: 'Scores' })
+    await expect(paper.getByRole('rowheader')).toHaveText([
+      'You',
+      'Bot 1',
+      'Bot 2',
+      'Bot 3'
     ])
+    const amounts = ['303', '+3', '299', '−1', '299', '−1', '299', '−1']
+    await expect(paper.locator('tbody td')).toHaveText(amounts)
     await expect(
       menu.getByRole('button', { name: 'Send the link' })
     ).toHaveCount(0)
@@ -315,9 +317,14 @@ test(
       contentType: 'image/png'
     })
     await menu.getByRole('radio', { name: '한국어' }).click()
-    await expect(
-      menu.getByRole('table', { name: '지금까지 딴 칩' }).getByRole('row')
-    ).toHaveText(['나+3', '컴퓨터 1−1', '컴퓨터 2−1', '컴퓨터 3−1'])
+    const koreanPaper = menu.getByRole('table', { name: '점수' })
+    await expect(koreanPaper.getByRole('rowheader')).toHaveText([
+      '나',
+      '컴퓨터 1',
+      '컴퓨터 2',
+      '컴퓨터 3'
+    ])
+    await expect(koreanPaper.locator('tbody td')).toHaveText(amounts)
     for (const name of ['처음부터 다시', '족보', '나가기', '닫기'])
       await expect(menu.getByRole('button', { name })).toBeInViewport()
     await info.attach('Practice scores in Korean', {

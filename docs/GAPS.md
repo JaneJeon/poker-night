@@ -16,6 +16,10 @@ An action such as “Pick two” used to replace the game’s name in the tab. B
 
 **A free place can cost more chips than the case holds.** After a late player leaves, the table can already hold all 80 whites. The old buy-in issues another 20. Breaks `place.case-reserves-returns`. The room now checks each colour and every saved amount before seating anyone. Older rooms keep their balances even when the case cannot cover them. An unpaid amount stays on the paper.
 
+## The paper
+
+**The paper hides current holdings and zero scores.** The shared room and practice menu shows the chips won or lost only when somebody is up or down. The candidate keeps both amounts visible, includes loans on both lines, and distinguishes chips someone took away. Longer papers scroll above the player’s place with the headings and controls visible. Breaks `paper.line-says` and `paper.live-in-corner`. See #136.
+
 ## Read off the code
 
 **Remote gestures (#137).** One remote hold used to replace another, and a missed release could leave card edges lifted. Breaks `unsaid.others-see-lifted`, `peek.others-see-looking` and `lost.others-see-away`. The candidate keeps each player's observed gestures separately and expires them when news stops.

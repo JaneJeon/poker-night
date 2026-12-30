@@ -1652,8 +1652,14 @@ describe('the paper', () => {
     const t = seated('A', 'B')
     move(t, 'b', 'a', [4, 8, 20])
     E.lend(t, 'a', 'b', [1, 0, 0])
-    move(t, 'b', 'a', [1, 0, 0])
-    E.lend(t, 'a', 'b', [0, 2, 0])
+    expect(lineOf(t, 'A')).toMatchObject({ chips: 550, net: 300 })
+    expect(lineOf(t, 'B')).toMatchObject({ chips: 50, net: -300 })
+    E.leave(t, 'b')
+    expect(lineOf(t, 'B')).toMatchObject({ id: null, chips: 50, net: -300 })
+    E.sit(t, 'b2', 'B')
+    expect(lineOf(t, 'B')).toMatchObject({ id: 'b2', chips: 50, net: -300 })
+    move(t, 'b2', 'a', E.player(t, 'b2').has)
+    E.lend(t, 'a', 'b2', [0, 2, 0])
     expect(t.loans).toEqual([{ from: 'A', to: 'B', n: 70 }])
     expect(sum(t)).toBe(0)
   })
@@ -1661,7 +1667,10 @@ describe('the paper', () => {
   test('counts what lies in the pile as theirs until somebody wins it', () => {
     const t = seated('A', 'B')
     E.deal(t, seeded(1))
-    expect(E.paper(t).map(line => line.net)).toEqual([0, 0])
+    expect(E.paper(t).map(({ chips, net }) => ({ chips, net }))).toEqual([
+      { chips: 299, net: 0 },
+      { chips: 299, net: 0 }
+    ])
   })
 
   test('adds up to nothing after everything people do in two hundred random sessions', () => {

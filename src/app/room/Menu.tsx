@@ -18,6 +18,8 @@ import './menu.css'
 interface MenuProps {
   /** The room's paper, or the scores in single player. */
   lines?: PaperLine[]
+  /** Where the player's own place begins, measured from the top of the screen. */
+  paperBottom?: number
   onSendLink?: Act
   linkCopied: boolean
   onStartOver?: Act
@@ -65,7 +67,15 @@ export function Menu(contents: MenuProps) {
         <Popover
           ref={sheet}
           className="menu-sheet"
-          style={{ '--sheet-padding': `${PADDING}px` } as CSSProperties}
+          style={
+            {
+              '--sheet-padding': `${PADDING}px`,
+              '--paper-height':
+                contents.paperBottom === undefined
+                  ? undefined
+                  : `${Math.max(0, Math.ceil(contents.paperBottom) - EDGE)}px`
+            } as CSSProperties
+          }
           isNonModal
           placement="bottom end"
           getTargetRect={corner}
@@ -105,12 +115,15 @@ function Contents({
     close()
     return act()
   }
-  const cross = <IconButton icon="close" name={words.close} slot="close" />
+  const cross = (
+    <IconButton key="close" icon="close" name={words.close} slot="close" />
+  )
   if (showsHands)
     return (
       <>
         <header>
           <IconButton
+            key="back"
             icon="back"
             name={words.back}
             autoFocus
@@ -125,10 +138,7 @@ function Contents({
     )
   return (
     <>
-      <header>
-        {lines?.some(line => line.net) && <span>{words.wonSoFar}</span>}
-        {cross}
-      </header>
+      <header>{cross}</header>
       {!!lines?.length && (
         <div className="scrolls">
           <Paper lines={lines} />

@@ -85,8 +85,10 @@ export function measure() {
       `the paper lies ${Math.round(paper.bottom - place.top)} over your own place`
     )
 
-  // Nothing in the menu has to be scrolled to.
-  const hidden = all('.scrolls').find(e => e.scrollHeight > e.clientHeight)
+  // The paper can have more lines than fit above the player's place. Other menu contents still fit without scrolling.
+  const hidden = all('.scrolls').find(
+    e => !e.querySelector('.paper') && e.scrollHeight > e.clientHeight
+  )
   if (hidden)
     out.push(
       `${hidden.scrollHeight - hidden.clientHeight} of the menu is cut off`

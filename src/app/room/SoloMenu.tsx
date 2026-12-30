@@ -14,15 +14,21 @@ interface SoloMenuProps {
 }
 /** The menu at the end of the strip, with the practice scores and no room link. */
 export function SoloMenu({ say, ...menu }: SoloMenuProps) {
-  const { strip } = useLayout()
+  const { strip, mine } = useLayout()
   const words = useWords()
   const scores = useTable(s => s.table?.paper) ?? []
+  const loans = useTable(s => s.table?.loans) ?? []
   const lines: PaperLine[] = scores.map(({ name, net, chips }) => ({
     name: displayName(words, name),
     net,
     chips,
     place: 'here',
-    borrowed: []
+    borrowed: loans
+      .filter(loan => loan.to === name)
+      .map(({ from, n }) => ({ from: displayName(words, from), n })),
+    lent: loans
+      .filter(loan => loan.from === name)
+      .map(({ to, n }) => ({ to: displayName(words, to), n }))
   }))
   return (
     <div
@@ -32,6 +38,7 @@ export function SoloMenu({ say, ...menu }: SoloMenuProps) {
       <Menu
         {...menu}
         lines={lines}
+        paperBottom={Math.min(mine.word.y, mine.hand.y, mine.name.y)}
         onStartOver={() => say({ t: 'start over' })}
         linkCopied={false}
         holdsCards={false}
