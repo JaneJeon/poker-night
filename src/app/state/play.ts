@@ -1,3 +1,4 @@
+import { validHold } from '../../protocol.ts'
 // The state of one table, and the only ways it changes: the table says something, or your own hand does something. What the table says is
 // played one step after the other: the next begins when everything has landed and everyone could take it in.
 import { createStore, type StoreApi } from 'zustand/vanilla'
@@ -69,10 +70,25 @@ export function createTable(): PlayedTable {
   }
   /** What the others' hands do counts until the next decision, and a look at hidden cards for the whole hand. */
   function gestures(next: Said): Partial<TableState> {
-    const now = store.getState().table?.hand
-    const isSameHand = now?.no === next.hand?.no && !next.hand?.over
+    const { table, lifted } = store.getState()
+    const hand = table?.hand
+    const isSameHand = hand?.no === next.hand?.no && !next.hand?.over
+    const was = table?.players.find(p => p.id === lifted?.who)
+    const now = next.players.find(p => p.id === lifted?.who)
+    const stillHeld =
+      lifted &&
+      hand &&
+      was &&
+      now &&
+      validHold(next, {
+        id: lifted.who,
+        x: lifted.chips,
+        no: hand.no,
+        n: hand.n
+      }) &&
+      lifted.chips.every((n, i) => n === 0 || was.has[i] === now.has[i])
     return {
-      ...((!isSameHand || now?.n !== next.hand?.n) && { lifted: null }),
+      ...(!stillHeld && { lifted: null }),
       ...(!isSameHand && { looks: new Map() })
     }
   }
@@ -105,7 +121,10 @@ export function createTable(): PlayedTable {
     stop,
     mute: () => contacts.mute(waiting),
     hear(said, looking = true, isAnswer = true) {
-      if (!looking) stop()
+      if (!looking) {
+        stop()
+        store.setState({ lifted: null, looks: new Map() })
+      }
       waiting.push(...steps(looking ? newest : null, said))
       newest = said
       if (isAnswer) store.setState({ said: false })

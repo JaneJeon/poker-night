@@ -1,9 +1,10 @@
 // The line to a room on the server. It comes back by itself, however often it breaks, and says so only when that takes long.
 
+import { NO_SUCH_ROOM } from '../../protocol.ts'
+
 /** Lines break all the time and are back at once: a phone changes masts, the server is replaced. That's nobody's business unless it lasts. */
 const PATIENCE = 2000
 const GREET_EVERY = 4000
-const NO_SUCH_ROOM = 4404
 
 interface HearsOnTheLine {
   /** Something came. `isBack` when it's the first thing after the line was gone. */
@@ -42,7 +43,7 @@ export function openLine(address: string, hears: HearsOnTheLine): Line {
       if (mine.readyState === WebSocket.CONNECTING) mine.close()
     }, 8000)
     mine.onmessage = (e: MessageEvent<string>) => {
-      if (mine !== socket) return
+      if (mine !== socket || isClosed) return
       stopWaiting()
       const message = JSON.parse(e.data) as { hi?: number }
       if (message.hi) return
