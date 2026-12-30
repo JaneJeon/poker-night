@@ -121,16 +121,21 @@ export async function pickTwo(page: Page) {
   await settle(page)
 }
 
-/** The outline on your bet place: what you owe, or where the chips you carry would lie. It stands above your cards or beside them, and
- * your stacks are nearer to you. */
-export async function betOutline(page: Page): Promise<Seen> {
-  const all = await page.locator('.chip-outline').evaluateAll(outlines =>
-    outlines.map(e => {
+/** Every outline of chips there is right now. */
+export const outlines = (page: Page): Promise<Seen[]> =>
+  page.locator('.chip-outline').evaluateAll(all =>
+    all.map(e => {
       const { left, top, width, height } = e.getBoundingClientRect()
       return { id: '', at: 'outline', left, top, width, height, z: 0 }
     })
   )
-  const own = all.filter(isMine(page)).sort((a, b) => a.top - b.top)
+
+/** The outline on your bet place: what you owe, or where the chips you carry would lie. It stands above your cards or beside them, and
+ * your stacks are nearer to you. */
+export async function betOutline(page: Page): Promise<Seen> {
+  const own = (await outlines(page))
+    .filter(isMine(page))
+    .sort((a, b) => a.top - b.top)
   expect(own.length).toBeGreaterThan(0)
   return own[0]
 }

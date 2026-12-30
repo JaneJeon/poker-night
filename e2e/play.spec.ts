@@ -11,29 +11,33 @@ import {
   middleOf,
   mine,
   openSolo,
+  outlines,
   pickTwo,
   things,
   untilYouAreAsked,
   worthOf,
-  type Kind
+  type Kind,
+  type Seen
 } from './solo.ts'
 import { settle } from './table.ts'
 
 const HANDS = Number(process.env.HANDS ?? 2)
 const EVERYWHERE = ['@phone', '@laptop', '@firefox']
 
-/** Takes the top chip of one of your stacks with the mouse and carries it onto your bet place. */
-async function dragToBet(page: Page, kind: Kind) {
+/** Takes the top chip of one of your stacks with the mouse and carries it to where `place` says, once it's in your hand. */
+async function carry(page: Page, kind: Kind, place: () => Promise<Seen>) {
   const [top] = await mine(page, 'stacks', kind)
   await page.mouse.move(middleOf(top).x, top.top + top.height * 0.3)
   await page.mouse.down()
   await page.mouse.move(middleOf(top).x, top.top - 20, { steps: 4 })
-  const place = middleOf(await betOutline(page))
-  await page.mouse.move(place.x, place.y, { steps: 6 })
+  const { x, y } = middleOf(await place())
+  await page.mouse.move(x, y, { steps: 6 })
   await page.mouse.up()
   await settle(page)
   return top
 }
+const dragToBet = (page: Page, kind: Kind) =>
+  carry(page, kind, () => betOutline(page))
 
 test(
   'whole hands against the bots',
@@ -176,6 +180,119 @@ test(
     await button(page, 'Fold').click()
     await untilYouAreAsked(page)
     expect(await mine(page, 'folded')).not.toHaveLength(0)
+    await expectTheRightChips(page)
+    expect(errors).toEqual([])
+  }
+)
+
+test(
+  'hand.all-in: everybody puts everything in, the cards decide, and whoever has nothing left can start over',
+  { tag: EVERYWHERE },
+  async ({ page }) => {
+    const table = yourTurn()
+    check(table)
+    const most = E.options(table, current(table))!.max
+    E.act(table, current(table), { k: 'raise', to: most })
+    while (current(table) !== 'me') E.act(table, current(table), { k: 'call' })
+    const errors = await openSolo(page, table)
+    await untilYouAreAsked(page)
+    await button(page, 'All in 299').click()
+    await settle(page)
+    await expectTheRightChips(page)
+    const startOver = button(page, 'Start over')
+    for (let i = 0; i < 40 && !(await startOver.count()); i++) {
+      if (await button(page, 'Deal').count()) await button(page, 'Deal').click()
+      await settle(page)
+    }
+    const { players } = await kept(page)
+    expect(players.map(p => p.chips).sort((a, b) => b - a)).toEqual([
+      1200, 0, 0, 0
+    ])
+    await expectTheRightChips(page)
+    await startOver.click()
+    await settle(page)
+    expect((await kept(page)).players.map(p => p.chips)).toEqual([
+      300, 300, 300, 300
+    ])
+    await expectTheRightChips(page)
+    await expect(button(page, 'Deal')).toBeVisible()
+    expect(errors).toEqual([])
+  }
+)
+
+/** You bet 11 and everybody else folded, so the pile lies in front of you. */
+function youWon() {
+  const table = yourTurn()
+  E.act(table, 'me', { k: 'raise', to: 11 })
+  while (!table.hand!.over) E.act(table, current(table), { k: 'fold' })
+  return table
+}
+
+test(
+  'won.touch-stacks-it: a touch puts what you won onto your stacks, and the next hand begins',
+  { tag: EVERYWHERE },
+  async ({ page }) => {
+    const errors = await openSolo(page, youWon())
+    await untilYouAreAsked(page)
+    const won = await mine(page, 'won')
+    expect(worthOf(won)).toBe(4)
+    const { x, y } = middleOf(won[0])
+    await page.mouse.click(x, y)
+    await settle(page)
+    expect(await mine(page, 'won')).toHaveLength(0)
+    expect(worthOf(await mine(page, 'stacks'))).toBe(303)
+    await button(page, 'Next hand').click()
+    await untilYouAreAsked(page)
+    await expect(page.getByText('Pick two', { exact: true })).toBeVisible()
+    await expectTheRightChips(page)
+    expect(errors).toEqual([])
+  }
+)
+
+/** Between two hands. Mom has lost everything to you. */
+function momIsOut() {
+  const table = E.newTable()
+  for (const [id, name] of PEOPLE) E.sit(table, id, name)
+  const [me, mom] = table.players
+  me.has = E.plus(me.has, mom.has)
+  me.chips = E.worth(me.has)
+  mom.has = E.NONE
+  mom.chips = 0
+  return table
+}
+const farthest = (l: Seen[]) => l.sort((a, b) => a.top - b.top)[0]
+
+test(
+  'lend.onto-the-outline: a chip carried onto the outline of somebody without chips is lent',
+  { tag: EVERYWHERE },
+  async ({ page }) => {
+    const errors = await openSolo(page, momIsOut())
+    await untilYouAreAsked(page)
+    const [stood] = await outlines(page)
+    await carry(page, 'black', () => Promise.resolve(stood))
+    const { players } = await kept(page)
+    expect(players.find(p => p.id === '~0')!.has).toEqual([1, 0, 0])
+    expect(players.find(p => p.id === 'me')!.chips).toBe(550)
+    await expectTheRightChips(page)
+    expect(errors).toEqual([])
+  }
+)
+
+test(
+  'exchange.with-a-person: a black carried onto somebody’s stacks brings back its worth in small chips',
+  { tag: EVERYWHERE },
+  async ({ page }) => {
+    const errors = await openSolo(page)
+    await untilYouAreAsked(page)
+    const black = await carry(page, 'black', async () =>
+      farthest((await things(page)).filter(s => s.at === 'stacks'))
+    )
+    const after = await things(page)
+    const theirs = after.find(s => s.id === black.id)!
+    expect(theirs.at).toBe('stacks')
+    expect(theirs.top).toBeLessThan(black.top - 100)
+    expect(worthOf(await mine(page, 'stacks'))).toBe(300)
+    expect((await kept(page)).players[0].has[0]).toBe(3)
     await expectTheRightChips(page)
     expect(errors).toEqual([])
   }
