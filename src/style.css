@@ -254,6 +254,8 @@ html[data-drag],html[data-drag] *{cursor:grabbing!important}html[data-drag=deck]
 .rival{padding-block:3px}
 .strip{height:26px;font-size:16px}.pot{min-height:36px}.pot .heap{height:30px}.status{font-size:20px}.small{font-size:14px}.me{padding-block:2px 6px}.say small{font-size:13.5px}.say .word,.me .won .word{font-size:18px}.me>.deck{width:32px;right:11px}
 .purse{gap:7px}.purse .n{font-size:20px}.purse .stock{gap:5px}}
+/* On narrow upright phones the count stands close to its stocks, clear of the fixed bet lane. */
+@media (max-width:390px) and (max-aspect-ratio:1/1){.rival .own{gap:1px}}
 /* The keyboard is up, and in some browsers the page itself gets smaller then. Nothing matters but what you're typing. */
 @media (max-height:480px) and (max-width:560px){.outside:not(.door){display:flex;flex-direction:column;justify-content:center;overflow:auto}.outside :is(.rivals,.pot,.bar),.outside>.strip{display:none}.seat{gap:6px;padding-block:8px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

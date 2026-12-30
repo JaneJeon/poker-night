@@ -24,6 +24,8 @@ This page names observed breaks in the live app and the status of candidate corr
 
 9. **Collecting a won heap can erase who won the finished hand.** Both screens remove the "Won" word with the heap, even though another person may now hold the deck. Breaks `back.still-table-tells` and `end.won-heap-can-be-stacked`. The standalone legacy candidate kept the result at the winner's place after collection, with a four-seat test of two separate pot winners. Integrated browser and live verification remain open.
 
+10. **A stock count can overlap chips in the next column on a narrow phone.** The 360×640 table placed a count of 295 over the side of a bet stack. Breaks `word.never-overlaps`. The candidate fits the count into the room beside the stock before the fixed bet lane, without moving either stack. Two affected views passed focused local measurements in English and Korean. Hosted and live verification remain open.
+
 ## How the React table lies on the screen
 
 `test/app/lies-clear.test.ts` holds every resting moment of six evenings with four people against a phone and a laptop. Open:
