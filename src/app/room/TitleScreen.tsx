@@ -3,6 +3,7 @@ import { WordsContext, wordsIn } from '../table/words.ts'
 import type { Language } from '../words/words.ts'
 import { keepLanguage, yourLanguage, yourRooms } from './remembered.ts'
 import { Title } from './Title.tsx'
+import { nameTab } from './tab.ts'
 import {
   askAboutRooms,
   makeRoom,
@@ -22,7 +23,7 @@ export function TitleScreen({ roomIsGone }: { roomIsGone?: boolean }) {
 
   useEffect(() => {
     document.documentElement.lang = language
-    document.title = words.room.title
+    nameTab(words.room.title)
   }, [language, words])
 
   useEffect(() => {
