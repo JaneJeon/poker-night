@@ -99,7 +99,7 @@ A change made entirely from the loose heap leaves the chips on every bet spot wh
 
 Never: turned twice for one act. Reordered. Lifted during play for any reason but being held. Shown to others before it is said.
 
-The deck lies with the dealer for the whole hand, then goes to the winner. It is one size and always wholly on the cloth.
+The deck lies with the dealer for the whole hand and while the pile travels. Once the pile has landed, the same deck travels to the winner if someone else dealt. It is one size and always wholly on the cloth.
 
 ## The room and its paper
 
