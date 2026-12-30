@@ -136,7 +136,7 @@ Every run of the checks starts by looking up whether exactly these files have pa
 - **Only what is a type may be TypeScript in the server's files.** Node takes the types out and runs the rest: no `enum`, no `constructor(public x)`, and imports say `.ts`. `npm run lint` complains.
 - **Nothing is shown before the client has drawn the table** (`blocking="render"` in `vite.config.ts`), and the cloth is inside the styles, so there's no empty page first and no bare one. Keep it so when the client gets bigger.
 - **The page may only use what comes from its own server.** Its security policy (`src/server.ts`) allows no script, font or picture from anywhere else, and no script written into the page.
-- **The stills hide your hand of four.** In the stills, the four cards you choose from sit mostly below the edge, because they rise when a pointer is near. That is the still, not a bug.
+- **The hand of four fits at rest.** All four cards you choose from must lie wholly inside the screen with their ranks and suits readable before you touch them. A still with a card cut off or a hidden rank or suit shows a layout fault.
 - **Two engines.** Run the drag test in Firefox and WebKit. Every browser on an iPhone is WebKit, and it has laid things out differently from Chrome more than once.
 - **A mix is `[black, red, white]`**, and black is 50, not 100.
 - **`data-k` is identity.** `morph` matches elements by it. Change a key and the element is rebuilt, and whatever was moving jumps. What lies inside a `data-island` belongs to React, and `morph` leaves it alone.

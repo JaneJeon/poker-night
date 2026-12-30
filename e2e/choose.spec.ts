@@ -8,6 +8,54 @@ import { button } from './buttons.ts'
 
 const FOUR = moments.find(m => m.name === 'Choose two to show')!
 
+// The screen sizes that exposed the clipped hand in #22.
+const choiceScreens = [
+  [440, 728],
+  [402, 666],
+  [402, 778],
+  [375, 553],
+  [390, 664],
+  [393, 655],
+  [430, 739],
+  [440, 763],
+  [360, 640],
+  [1040, 728],
+  [1440, 780]
+]
+
+for (const [width, height] of choiceScreens)
+  for (const lang of ['en', 'ko'])
+    test(
+      `thing.all-on-screen: all four choice cards fit at rest (${width}x${height} ${lang})`,
+      { tag: width > height ? '@laptop' : '@phone' },
+      async ({ page }) => {
+        await page.setViewportSize({ width, height })
+        await open(page, FOUR, lang)
+        const cards = page.locator('.me .fan button.card')
+        await expect(cards).toHaveCount(4)
+        for (const card of await cards.all()) {
+          await expect(card).toBeVisible()
+          const box = (await card.boundingBox())!
+          expect(box.x).toBeGreaterThanOrEqual(0)
+          expect(box.y).toBeGreaterThanOrEqual(0)
+          expect(box.x + box.width).toBeLessThanOrEqual(width)
+          expect(box.y + box.height).toBeLessThanOrEqual(height)
+          // The first two SVG shapes draw the rank and suit in the top-left corner.
+          const cornerIsVisible = await card.evaluate(card =>
+            [...card.querySelector('svg')!.children].slice(0, 2).every(sign => {
+              const { left, top, width, height } = sign.getBoundingClientRect()
+              return (
+                document
+                  .elementFromPoint(left + width / 2, top + height / 2)
+                  ?.closest('button.card') === card
+              )
+            })
+          )
+          expect(cornerIsVisible).toBe(true)
+        }
+      }
+    )
+
 test(
   'fold.cards-stay-folded: a skipped dealer can deal with folded cards',
   { tag: ['@phone', '@laptop'] },
