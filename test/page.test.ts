@@ -115,6 +115,54 @@ for (const lang of ['en', 'ko'])
     )
   })
 
+test('room.opens-without-websockets: an initial connection failure opens the door through polling', async () => {
+  const { view } = moments.find(
+    m => m.name === 'A new room before you sit down'
+  )!
+  history.replaceState(null, '', '/t/dev?lang=en')
+  localStorage.clear()
+  const started = vi.fn()
+  vi.stubGlobal(
+    'WebSocket',
+    class {
+      readyState = 0
+      onclose?: (event: { code: number }) => void
+      constructor() {
+        setTimeout(() => {
+          this.readyState = 3
+          this.onclose?.({ code: 1006 })
+        })
+      }
+    }
+  )
+  vi.doMock('../src/polling.ts', () => ({
+    Polling: class {
+      readyState = 1
+      onmessage?: (event: { data: string }) => void
+      constructor(origin: string, room: string, me: string) {
+        started(origin, room, me)
+        setTimeout(() => this.onmessage?.({ data: JSON.stringify(view) }))
+      }
+      send() {}
+      close() {}
+    }
+  }))
+  try {
+    await import('../src/main.ts')
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(started).toHaveBeenCalledOnce()
+    expect(started).toHaveBeenCalledWith(
+      location.origin,
+      'dev',
+      expect.stringMatching(/^[0-9a-f]{32}$/)
+    )
+    expect(document.querySelector('label')?.textContent).toBe('Your name')
+    expect(errors).toEqual([])
+  } finally {
+    vi.doUnmock('../src/polling.ts')
+  }
+})
+
 test('what React has drawn stays when the old client draws the page anew', async () => {
   vi.stubGlobal(
     'AudioContext',

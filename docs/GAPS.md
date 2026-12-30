@@ -52,6 +52,10 @@ An action such as “Pick two” used to replace the game’s name in the tab. B
 
 - **Chips nobody matched can come out of somebody else's bet.** The rules count them out of everything in the middle. If the small chips for it lie only in another person's bet, they go from there to their new owner. It happened once in 240 random evenings of `test/app/things.test.ts`, which follows 60.
 
+## Opening a room on a restricted network
+
+- **A network that blocks WebSockets never opens the table.** [#18](https://github.com/JaneJeon/poker-night/issues/18) covers arrival and reconnecting through another transport (`room.opens-without-websockets`, `lost.back-in-your-place`, `lost.said-once`). The local candidate uses Socket.IO polling when the WebSocket cannot open.
+
 ## Not looked at on `master`
 
 The expectations were written from stills of 29 December and from the model. Since then the table got fixed places and rooms. Nobody has compared the lines below with `master`:

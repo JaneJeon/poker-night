@@ -10,6 +10,7 @@ import {
   type Page
 } from '@playwright/test'
 import { middle } from './hand.ts'
+import { playUntil } from './together-play.ts'
 import { replacementPort, replacementRedisPort } from '../test/ports.ts'
 import {
   watchReplacement,
@@ -75,23 +76,6 @@ async function makeRoom(page: Page, home = '/') {
   return page.url()
 }
 
-// Both do whatever there is to do, until it is as it should be.
-async function playUntil(pages: Page[], done: () => Promise<boolean>) {
-  await expect(async () => {
-    for (const page of pages) {
-      const fan = page.locator('.choosing .fan [data-do=mark]')
-      const chosen = page.locator('.choosing .pub .sel')
-      const mayChoose =
-        (await fan.count()) && !(await page.locator('.bar.wait').count())
-      if (mayChoose && (await chosen.count()) < 2)
-        await fan.first().click({ timeout: 1000 })
-      const button = page.locator(`${MAIN}:enabled`)
-      if (await button.count()) await button.click({ timeout: 1000 })
-    }
-    expect(await done()).toBe(true)
-  }).toPass({ intervals: [100], timeout: 45_000 })
-}
-
 // A room with two people in it.
 async function bothSit(page: Page, laptop: Page, home?: string) {
   const link = await makeRoom(page, home)
@@ -121,6 +105,41 @@ test.describe('two people', { tag: '@phone' }, () => {
     await expect(table(laptop)).toContainText('엄마')
     await sitDown(laptop, 'Dad')
     await expect(table(page)).toContainText('Dad')
+  })
+
+  test('room.opens-without-websockets: one player completes a hand over HTTP polling', async ({
+    page,
+    laptop
+  }) => {
+    test.setTimeout(120_000)
+    // The browser tries an actual WebSocket upgrade at an address that refuses it.
+    // Ordinary HTTP requests, including the polling transport, still reach this server.
+    await page.addInitScript(() => {
+      const NativeSocket = window.WebSocket
+      window.WebSocket = class extends NativeSocket {
+        constructor(url: string | URL, protocols?: string | string[]) {
+          super(new URL('/blocked-websocket', url), protocols)
+        }
+      }
+    })
+    const polling = page.waitForResponse(response => {
+      const url = new URL(response.url())
+      return (
+        url.pathname === '/socket.io/' &&
+        url.searchParams.get('transport') === 'polling' &&
+        response.ok()
+      )
+    })
+    await bothSit(page, laptop)
+    await polling
+    await playUntil(
+      [page, laptop],
+      async () =>
+        (await button(page, NEXT_HAND).isVisible()) ||
+        (await button(laptop, NEXT_HAND).isVisible()),
+      90_000
+    )
+    await expect(mySeat(page)).toBeVisible()
   })
 
   test('one folds and leaves in the middle of a hand, and comes back', async ({

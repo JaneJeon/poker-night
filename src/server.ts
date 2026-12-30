@@ -1,6 +1,7 @@
 // The server: pages, new rooms and connections. It holds nothing that matters. Rooms are in Redis (REDIS_URL), so any number of these can
 // run side by side and any of them can stop at any moment. People need no account: a browser has a secret token, and the token owns a seat.
 import { readFile } from 'node:fs/promises'
+import type { IncomingMessage, ServerResponse } from 'node:http'
 import { serve, upgradeWebSocket } from '@hono/node-server'
 import { getConnInfo } from '@hono/node-server/conninfo'
 import { serveStatic } from '@hono/node-server/serve-static'
@@ -8,6 +9,7 @@ import { Hono, type Context } from 'hono'
 import { compress } from 'hono/compress'
 import { getCookie, setCookie } from 'hono/cookie'
 import { WebSocketServer } from 'ws'
+import { Server as SocketServer } from 'socket.io'
 import { clientAddress } from './client-address.ts'
 import { Hub, type Connection } from './hub.ts'
 import { idOf, keyAfter, newKey } from './links.ts'
@@ -108,10 +110,12 @@ app.use(
 
 // ---- rooms
 
-function isFromOurPage(c: Context) {
-  const origin = c.req.header('origin')
+function sameOrigin(origin: string | undefined, host: string | undefined) {
   if (!origin) return true // not a browser
-  return URL.parse(origin)?.host === c.req.header('host')
+  return URL.parse(origin)?.host === host
+}
+function isFromOurPage(c: Context) {
+  return sameOrigin(c.req.header('origin'), c.req.header('host'))
 }
 
 function addressOf(c: Context) {
@@ -228,6 +232,72 @@ const server = serve(
   },
   ({ port }) => console.log(`open on port ${port}`)
 )
+
+// Polling uses the same room messages and admission rules as the WebSocket.
+// All requests of a polling connection must reach the same server.
+const io = new SocketServer(server, {
+  transports: ['polling'],
+  serveClient: false,
+  maxHttpBufferSize: LONGEST_MESSAGE,
+  pingInterval: 4000,
+  pingTimeout: 3000
+})
+io.engine.use(
+  (
+    req: IncomingMessage,
+    _res: ServerResponse,
+    next: (error?: Error) => void
+  ) => {
+    next(
+      sameOrigin(req.headers.origin, req.headers.host)
+        ? undefined
+        : new Error('origin')
+    )
+  }
+)
+io.use((socket, next) => {
+  const { room, me } = socket.handshake.auth as Record<string, unknown>
+  if (
+    typeof room !== 'string' ||
+    !room ||
+    room.length > 256 ||
+    typeof me !== 'string' ||
+    !TOKEN.test(me)
+  )
+    return next(new Error('gone'))
+  void hub
+    .look(idOf(room))
+    .then(known => {
+      if (!known) return next(new Error('gone'))
+      if (hub.count(idOf(room)) >= MOST_CONNECTIONS)
+        return next(new Error('busy'))
+      next()
+    })
+    .catch(() => socket.conn.close())
+})
+io.on('connection', socket => {
+  const { room: key, me: token } = socket.handshake.auth as {
+    room: string
+    me: string
+  }
+  const connection: Connection = {
+    room: idOf(key),
+    key,
+    token,
+    name: newId(),
+    send: text => socket.send(text),
+    close: () => socket.conn.close()
+  }
+  // Check again as another connection may have entered since admission.
+  if (hub.count(connection.room) >= MOST_CONNECTIONS) return socket.conn.close()
+  socket.on('message', (text: unknown) => {
+    if (typeof text === 'string') void hub.receive(connection, text)
+  })
+  socket.on('disconnect', () => {
+    if (!stopping) void hub.exit(connection)
+  })
+  void hub.enter(connection)
+})
 
 let stopping = false
 
