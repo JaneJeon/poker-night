@@ -110,6 +110,7 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 | `deck.lies-with-dealer` | The deck lies at the place of whoever deals, whole, the same size at every place. | both | |
 | `deck.loose-means-deal` | The top card of the deck is loose only for its holder and only while dealing is the next thing to happen. | both | |
 | `wait.dealer-is-lit` | While everyone waits for the dealer, the dealer's name is the lit one and nobody else has a button. | both | |
+| `wait.you-deal` | When you have the deck and everyone waits for you, "You deal" stands lit where your name would be. | both | |
 | `wait.solo-next-hand` | In single player, if a bot won, the deck stays with the winner but your place is lit with "Next hand" until you start it. The button and tab give the same cue. | both | |
 | `wait.no-sentence` | No sentence says who deals. | both | |
 | `deal.one-press` | One press of "Next hand" by the deck's holder takes the antes and deals four cards each. | both | |

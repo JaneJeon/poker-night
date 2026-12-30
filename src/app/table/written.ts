@@ -89,11 +89,12 @@ const BY_NAME = new Set([
   'hand',
   'yourTurn',
   'pickTwo',
+  'youDeal',
   'nextHand'
 ])
 const standsByName = (l: Label) => BY_NAME.has(l.word.say)
 /** You have no name on your own screen. These stand where it would. */
-const FOR_YOUR_NAME = new Set(['yourTurn', 'pickTwo', 'nextHand'])
+const FOR_YOUR_NAME = new Set(['yourTurn', 'pickTwo', 'youDeal', 'nextHand'])
 
 const COUNT = 0.83 // how high a number is in its line
 const WORD = 0.72

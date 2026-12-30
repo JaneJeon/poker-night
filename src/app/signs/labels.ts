@@ -1,5 +1,5 @@
 // Every word on the table and the thing it stands by. A word labels one thing, or is something a person at the table would say.
-import { youChoose, yourTurn, youStartNextHand } from './lit.ts'
+import { lit, youChoose, yourTurn, youStartNextHand } from './lit.ts'
 import type { Word } from './word.ts'
 import { NONE, worth } from '../../engine.ts'
 import {
@@ -24,7 +24,7 @@ export function labels(said: Said, quiet: boolean): Label[] {
   const away = said.players
     .filter(p => !p.on)
     .map((p): Label => ({ at: 'name', who: p.id, word: { say: 'away' } }))
-  if (!hand) return away
+  if (!hand) return [...away, ...ofYou(said, quiet)]
   return [
     ...away,
     ...hand.seats.flatMap(seat => ofSeat(hand, seat)),
@@ -76,6 +76,9 @@ function ofYou(said: Said, quiet: boolean): Label[] {
     return [{ at: 'name', who, word: { say: 'pickTwo' } }]
   if (!quiet && youStartNextHand(said))
     return [{ at: 'name', who, word: { say: 'nextHand' } }]
+  // The table waits for you, and it's neither for a bet nor for two cards: you have the deck.
+  if (who && lit(said, quiet).includes(who))
+    return [{ at: 'name', who, word: { say: 'youDeal' } }]
   return []
 }
 
