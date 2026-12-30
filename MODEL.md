@@ -172,6 +172,8 @@ The link of a sealed room shows how it ended: the paper, as it was sealed. From 
 | Door | Back | Title |
 | Table | Back | Title. You are not here; nothing at your place moves |
 | Table | "Fold and leave" | Title. Your cards are folded; you are not here |
+| Single player table | "Leave" | Title. The practice session stays as it was |
+| Table with the corner open | Back | The same table, with the corner closed |
 | Table | Reload | The same table |
 | Table | Closing the page | Nothing on screen. You are not here |
 | Table | Opening or closing the corner | The same table, with or without the corner over part of it |

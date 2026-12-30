@@ -271,6 +271,55 @@ test(
 )
 
 test(
+  'leave.goes-to-title: Leave returns to the title and keeps the solo session',
+  { tag: [...EVERYWHERE, '@finger'] },
+  async ({ page }) => {
+    await page.goto('/?lang=en')
+    const table = youWon()
+    await page.evaluate(table => {
+      localStorage.setItem('solo', JSON.stringify({ table, wants: null }))
+    }, table)
+    const solo = page.getByRole('button', { name: 'Single player' })
+    const lines = page.getByRole('button', { name: 'Menu' })
+    const menu = page.getByRole('dialog', { name: 'Menu' })
+    await solo.click()
+    await expect(lines).toBeVisible()
+    await lines.click()
+    await expect(menu).toBeVisible()
+    await page.evaluate(() => history.back())
+    await expect(menu).toHaveCount(0)
+    await expect(page).toHaveURL(/\/solo\?lang=en$/)
+    await lines.click()
+    await expect(menu).toBeVisible()
+    await menu.getByRole('button', { name: 'Leave', exact: true }).click()
+    await expect(page).toHaveURL(/\/\?lang=en$/)
+    await expect(solo).toBeVisible()
+    await solo.click()
+    await expect(lines).toBeVisible()
+    expect(await kept(page)).toEqual(table)
+  }
+)
+
+test(
+  'leave.goes-to-title: Leave after opening solo directly removes the menu step',
+  { tag: [...EVERYWHERE, '@finger'] },
+  async ({ page }) => {
+    await page.goto('/?lang=en&from=direct')
+    await page.goto('/solo?lang=en')
+    const menu = page.getByRole('dialog', { name: 'Menu' })
+    await page.getByRole('button', { name: 'Menu' }).click()
+    await expect(menu).toBeVisible()
+    await menu.getByRole('button', { name: 'Leave', exact: true }).click()
+    await expect(page).toHaveURL(/\/\?lang=en$/)
+    await expect(
+      page.getByRole('button', { name: 'Single player' })
+    ).toBeVisible()
+    await page.goBack()
+    await expect(page).toHaveURL(/\/\?lang=en&from=direct$/)
+  }
+)
+
+test(
   'won.touch-stacks-it: a touch puts what you won onto your stacks, and the next hand begins',
   { tag: EVERYWHERE },
   async ({ page }) => {

@@ -161,3 +161,57 @@ test(
     await expect(leave).toBeVisible()
   }
 )
+
+for (const entry of ['title', 'direct']) {
+  for (const restore of ['reload', 'Back then Forward']) {
+    for (const action of ['Back', 'Leave', 'Back without reopening']) {
+      test(
+        `leave.goes-to-title: ${action} after ${restore} in solo (${entry} entry)`,
+        { tag },
+        async ({ page }) => {
+          const solo = page.getByRole('button', { name: 'Single player' })
+          const lines = page.getByRole('button', { name: 'Menu' })
+          const menu = page.getByRole('dialog', { name: 'Menu' })
+          await page.goto('/?lang=en&previous=1')
+          if (entry === 'title') await solo.click()
+          else await page.goto('/solo?lang=en')
+          await lines.click()
+          await expect(menu).toBeVisible()
+
+          if (restore === 'reload') await page.reload()
+          else {
+            await page.goBack()
+            await expect(menu).toHaveCount(0)
+            await page.goForward()
+          }
+          await expect(lines).toBeVisible()
+          await expect(menu).toHaveCount(0)
+          if (action === 'Back without reopening') {
+            await page.goBack()
+            await expect(page).toHaveURL('/?lang=en&previous=1')
+            return
+          }
+          await lines.click()
+          await expect(menu).toBeVisible()
+
+          if (action === 'Back') {
+            await page.goBack()
+            await expect(menu).toHaveCount(0)
+            await expect(lines).toBeVisible()
+            await expect(page).toHaveURL(/\/solo\?/)
+          } else {
+            await menu
+              .getByRole('button', { name: 'Leave', exact: true })
+              .click()
+            await expect(solo).toBeVisible()
+            if (entry === 'direct') {
+              await expect(page).toHaveURL('/?lang=en')
+              await page.goBack()
+            }
+            await expect(page).toHaveURL('/?lang=en&previous=1')
+          }
+        }
+      )
+    }
+  }
+}
