@@ -50,6 +50,7 @@ True at every moment, on every screen.
 | `app.no-thinking` | During a hand the app names no hand and marks no card. | both | |
 | `app.no-clock` | Nothing counts down and nothing happens because time passed. | both | |
 | `sound.table-only` | The only sounds are the ones chips, cards and knuckles make on a table. | both | |
+| `sound.card-bends` | Bending or settling your hidden cards makes the quiet sound of a card, once for the physical action, also when they stay in place. | both | |
 | `act.gives-feedback` | Every touch on something of yours shows an answer at once, also when the answer is "not now". | both | |
 | `act.not-offered-if-impossible` | A button is there only while what it says can be said now. | both | |
 | `act.forbidden-goes-back-with-why` | A thing put where the house rules forbid it goes back where it was, and the reason stands by it in table words until you touch something else. | both | |

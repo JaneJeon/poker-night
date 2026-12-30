@@ -8,6 +8,10 @@ This page names observed breaks in the live app and the status of candidate corr
 
 An action such as “Pick two” used to replace the game’s name in the tab. Both clients now keep the name and mark the chip icon when they ask you to act. A player who can deal may still miss that cue after a bot wins or when the dealer is away. These cases remain open under `tab.names-the-game` (#27, #123).
 
+## Physical feedback
+
+Lifting the edge of a hidden card is silent because it stays in its place (`act.gives-feedback`, #200). The candidate gives the actual bend and return a local card contact, using the existing card recording. The public turn at showdown also changes a side in place and now shares that contact path. The loose deck already has its own paced trip when it passes to another person. Live verification remains open.
+
 ## Read off the code
 
 1. **A wrong name can't be put right after the first hand.** "Not me" in the menu gives the place up (`giveBack` in `src/room.ts`). Somebody who has played keeps the name they typed. Breaks `name.can-be-put-right`.

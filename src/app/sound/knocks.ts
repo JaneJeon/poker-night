@@ -65,6 +65,15 @@ export const cardsLaid = (cards: number, at: number, random: Random) =>
   Array.from({ length: cards }, (_, i) =>
     play(CARD, at + i * 50 * uneven(random, 0.4))
   )
+/** A few edges flex together, or spring back onto the cloth. */
+export const cardEdges = (settles: boolean): Knock[] => [
+  play(
+    { ...CARD, speed: settles ? 1 : 0.95, dull: settles ? 2 : 4 },
+    0,
+    settles ? 0.8 : 0.65
+  )
+]
+
 /** Swept together over the cloth, and the last one comes to rest. */
 export function cardsSwept(cards: number, from: number, to: number): Knock[] {
   const sweeps = Math.min(3, Math.ceil(cards / 10))

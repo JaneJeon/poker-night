@@ -20,8 +20,25 @@ export function peekCards(s: TableState) {
 export function togglePeek(table: PlayedTable) {
   const s = table.store.getState()
   if (s.hand || !peekCards(s).length) return false
-  table.store.setState({ peek: s.peek ? 0 : 1 })
+  finishPeek(table.store, s.peek ? 0 : 1)
   return true
+}
+
+/** A completed touch or key press, along with the contact of the cards it actually bent.
+ * A pointer may change the shape many times before this one physical action is over. */
+export function finishPeek(store: StoreApi<TableState>, peek: number) {
+  const s = store.getState()
+  const grip = s.hand?.grip.is === 'peek' ? s.hand.grip : null
+  const cards = peekCards(s)
+  const from = grip?.from ?? s.peek
+  const contact =
+    cards.length && (from !== peek || grip?.bent)
+      ? {
+          kind: peek > from ? ('card bend' as const) : ('card settle' as const),
+          ids: cards.map(c => c.id)
+        }
+      : s.contact
+  store.setState({ hand: null, peek: cards.length ? peek : 0, contact })
 }
 
 /** The owner stops looking, or the cards can no longer be looked at. */

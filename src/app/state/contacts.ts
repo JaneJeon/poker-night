@@ -3,8 +3,8 @@ import type { StoreApi } from 'zustand/vanilla'
 import type { Step } from '../pace/step.ts'
 import { lands, trips, type Trip } from '../pace/trips.ts'
 import { movedBetween, type Settled } from '../things/settle.ts'
-import type { Things } from '../things/thing.ts'
-import type { TableState } from './state.ts'
+import { isCard, type Things } from '../things/thing.ts'
+import type { PhysicalContact, TableState } from './state.ts'
 
 export function contactsFor(
   store: StoreApi<TableState>,
@@ -50,11 +50,16 @@ export function contactsFor(
       if (muted)
         for (const [id, trip] of going)
           going.set(id, { ...trip, sound: 'silent' })
-      const { soundEpoch } = store.getState()
+      const { soundEpoch, things } = store.getState()
+      const contact =
+        !muted && settled.act === 'turn'
+          ? turnedInPlace(things, settled.things)
+          : null
       return {
         going,
         soundState: {
           soundAct: muted ? null : step.act,
+          contact,
           soundEpoch: isLook ? soundEpoch + 1 : soundEpoch
         }
       }
@@ -88,4 +93,19 @@ export function contactsFor(
       return new Map([...moved, ...released].map(id => [id, trip]))
     }
   }
+}
+
+/** The shown sides can turn over while the cards stay exactly where they were. The face itself is private data. */
+function turnedInPlace(before: Things, after: Things): PhysicalContact | null {
+  const ids = after.flatMap((t, i) => {
+    const was = before[i]
+    return isCard(t) &&
+      isCard(was) &&
+      was.place === t.place &&
+      was.spot === t.spot &&
+      was.up !== t.up
+      ? [t.id]
+      : []
+  })
+  return ids.length ? { kind: 'card turn', ids } : null
 }

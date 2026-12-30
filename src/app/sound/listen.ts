@@ -1,4 +1,4 @@
-// Listen to actual flights and the paced check. Neither a glimpse nor a reconstruction is a contact.
+// Listen to actual physical contacts and the paced check. A reconstruction is silent.
 import type { StoreApi } from 'zustand/vanilla'
 import type { Layout } from '../layout/layout.ts'
 import type { Trip } from '../pace/trips.ts'
@@ -8,7 +8,7 @@ import { heard } from './heard.ts'
 import type { Sound } from './sound.ts'
 import type { Speaker } from './speaker.ts'
 
-const TOUCHES = ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']
+const TOUCHES = ['pointerdown', 'pointerup', 'touchend', 'click']
 const FIRST = { capture: true, passive: true }
 
 /** An optimistic flight may reach its destination only after the matching act was accepted. */
@@ -87,9 +87,18 @@ export function listen(
         plans.delete(plan)
     }
     if (document.hidden || !now.table) return
-    if (now.trips === was.trips && now.table === was.table) return
+    if (
+      now.trips === was.trips &&
+      now.table === was.table &&
+      now.contact === was.contact
+    )
+      return
     const here = layout()
     for (const sound of heard(was, now, here, Math.random)) {
+      if (sound.contact) {
+        speaker.play(sound)
+        continue
+      }
       const trips = new Map(sound.things.map(id => [id, now.trips.get(id)!]))
       const plan: Planned = { sound, trips, started: false }
       plans.add(plan)
@@ -113,7 +122,7 @@ export function listen(
             here,
             Math.random
           )
-          const contact = remaining.find(s => s.things.length)
+          const contact = remaining.find(s => !s.contact && s.things.length)
           if (!contact) return cancel(plan)
           plan.sound = contact
         }
@@ -135,11 +144,15 @@ export function listen(
     if (e.type !== 'pointerdown' || (e as PointerEvent).pointerType === 'mouse')
       speaker.wake()
   }
+  // Decoding is silent and does not require the first gesture to unlock the speaker.
+  speaker.prepare()
+  window.addEventListener('keydown', touched, FIRST)
   document.addEventListener('visibilitychange', looked)
   for (const touch of TOUCHES) document.addEventListener(touch, touched, FIRST)
   return () => {
     ignore()
     hush()
+    window.removeEventListener('keydown', touched, FIRST)
     document.removeEventListener('visibilitychange', looked)
     for (const touch of TOUCHES)
       document.removeEventListener(touch, touched, FIRST)

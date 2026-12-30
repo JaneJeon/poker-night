@@ -79,8 +79,8 @@ export function useTableKeyboard(table: PlayedTable) {
         )
       if (card && toggleCard(table, card.id)) event.preventDefault()
     }
-    window.addEventListener('keydown', keyDown, true)
-    return () => window.removeEventListener('keydown', keyDown, true)
+    document.addEventListener('keydown', keyDown, true)
+    return () => document.removeEventListener('keydown', keyDown, true)
   }, [table])
 }
 

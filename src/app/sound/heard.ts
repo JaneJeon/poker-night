@@ -7,6 +7,7 @@ import type { TableState } from '../state/state.ts'
 import { at, whose, type Place } from '../things/place.ts'
 import { HIGH, type Thing } from '../things/thing.ts'
 import {
+  cardEdges,
   cardsLaid,
   cardsSwept,
   chipsPushed,
@@ -50,7 +51,32 @@ export function heard(
     const isYours = id === layout.me
     return { things: [], ...soundFrom(spots, isYours, knuckles(random)) }
   })
-  return [...arrivals, ...checks]
+  const contact = now.contact
+  const contacts: Sound[] = []
+  if (contact && contact !== was.contact) {
+    const groups = new Map<Place, Thing[]>()
+    for (const thing of now.things) {
+      if (!contact.ids.includes(thing.id)) continue
+      const group = groups.get(thing.place) ?? []
+      group.push(thing)
+      groups.set(thing.place, group)
+    }
+    for (const cards of groups.values()) {
+      const spots = cards.map(t => spotOf(layout, t, aroundOf(now, t)))
+      contacts.push({
+        contact: true,
+        things: cards.map(t => t.id),
+        ...soundFrom(
+          spots,
+          whose(cards[0].place) === layout.me,
+          contact.kind === 'card turn'
+            ? cardsLaid(cards.length, 0, random)
+            : cardEdges(contact.kind === 'card settle')
+        )
+      })
+    }
+  }
+  return [...arrivals, ...checks, ...contacts]
 }
 
 /** One thing that has just set off. */

@@ -7,7 +7,7 @@ import { act, type Say } from '../talk/talk.ts'
 import { letGo, stackFromTop, take, takeBack } from '../things/hand.ts'
 import { chipsIn } from '../things/thing.ts'
 import { dropCard, dropChips, tapCard } from './drop.ts'
-import { lowerPeek } from '../state/peek.ts'
+import { finishPeek, lowerPeek } from '../state/peek.ts'
 import { heldAt, type Hand } from '../state/grip.ts'
 import { targetAtPlace } from '../state/target.ts'
 import { chipsPointedAt } from './pointed.ts'
@@ -101,9 +101,11 @@ export function createTouch({ table, layout, say }: Hands): Touch {
       const up = hand.start.y - hand.at.y
       if (!hand.moved && Math.abs(up) < 5) return
       const tall = layout().mine.hidden.size * 2.8 * 0.435
+      const peek = Math.max(0, Math.min(1, hand.grip.from + up / tall))
+      const bent = hand.grip.bent || Math.abs(peek - hand.grip.from) >= 0.08
       store.setState({
-        hand: { ...hand, moved: true },
-        peek: Math.max(0, Math.min(1, hand.grip.from + up / tall))
+        hand: { ...hand, moved: true, grip: { ...hand.grip, bent } },
+        peek
       })
       return
     }
@@ -167,7 +169,7 @@ export function createTouch({ table, layout, say }: Hands): Touch {
       const peek = hand.moved
         ? !!grip.from && store.getState().peek > 0.65
         : !grip.from
-      return store.setState({ hand: null, peek: peek ? 1 : 0 })
+      return finishPeek(store, peek ? 1 : 0)
     }
     if (grip.is === 'card') return hand.moved ? dropCard(here) : tapCard(here)
     if (grip.is === 'hand') {

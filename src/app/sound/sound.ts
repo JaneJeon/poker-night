@@ -15,6 +15,8 @@ export interface Knock {
 /** What is heard of the things that come to rest together, or of somebody's knuckles. */
 export interface Sound {
   things: string[]
+  /** A completed contact in place, independent of a flight. */
+  contact?: true
   /** From -1, all the way left, to 1. */
   side: number
   /** In the order they're heard in. */
