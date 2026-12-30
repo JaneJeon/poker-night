@@ -24,7 +24,9 @@ This page names observed breaks in the live app and the status of candidate corr
 
 9. **Collecting a won heap can erase who won the finished hand.** Both screens remove the "Won" word with the heap, even though another person may now hold the deck. Breaks `back.still-table-tells` and `end.won-heap-can-be-stacked`. The standalone legacy candidate kept the result at the winner's place after collection, with a four-seat test of two separate pot winners. Integrated browser and live verification remain open.
 
-10. **The corner was hard to find and press.** The visible three lines were too near the top in single player; their invisible extra target also left no visible hover feedback. Breaks `strip.corner-is-three-lines`. A shared 44-pixel button, with the cross in the same place, is the candidate correction.
+10. **A chip returned from the cloth can float above its own stack.** After three whites are laid out from a full stack, taking one back places it at the old top, leaving two empty levels below it. Breaks `chip.moves-from-where-it-is` and `stack.keeps-its-spot`. The local React candidate returns it to the first free level in its source stack. The regression checks that returning each chip leaves the other stack and every other chip in place. Live verification remains open.
+
+11. **The corner was hard to find and press.** The visible three lines were too near the top in single player; their invisible extra target also left no visible hover feedback. Breaks `strip.corner-is-three-lines`. A shared 44-pixel button, with the cross in the same place, is the candidate correction.
 
 ## How the React table lies on the screen
 
@@ -36,7 +38,7 @@ This page names observed breaks in the live app and the status of candidate corr
 - **A long name is cut with "…".** At least four letters of it stay.
 - **Things on their way aren't tested.** What lies over what is only checked at rest, not in a flight or while something is carried.
 - **The words for a refused move aren't in the test.** They could lie on something in your own place.
-- **Little air between the others' rows on a phone.** About eight pixels lie between one person's cards and the next.
+- **Little air between the others' rows on a phone.** The gap shrinks on compact phones to leave room for the corner and the cards.
 - **On a laptop the heap's number stands very close under a big heap.** Your own bet's number comes right after it.
 
 ## What moves on the React table

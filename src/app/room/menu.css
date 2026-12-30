@@ -116,3 +116,10 @@
 .credit [data-pressed] {
   opacity: 0.4;
 }
+/* The suits stand in the line like letters. */
+.order-of-hands svg {
+  width: 0.8em;
+  height: 0.8em;
+  vertical-align: -0.06em;
+  fill: currentColor;
+}
