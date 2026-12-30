@@ -142,7 +142,7 @@ jobs:
             minutes: 4
           - name: Hands, drags, and rooms
             tests: things drag play together
-            minutes: 7 # The tests passed but container cleanup reached the six-minute limit.
+            minutes: 8 # Leave time for the browser container, whole hands, reports and cleanup.
     services:
       redis: *redis
     env:

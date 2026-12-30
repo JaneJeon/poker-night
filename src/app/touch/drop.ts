@@ -1,7 +1,7 @@
 // Letting go: what you hold lands in the place it's over, and if that says something, it's said.
-import { cardSpot } from '../layout/spot.ts'
+import type { Layout } from '../layout/layout.ts'
+import { AT_REST, cardSpot } from '../layout/spot.ts'
 import { placeUnder } from '../layout/under.ts'
-import { aroundOf } from '../state/around.ts'
 import { act } from '../talk/talk.ts'
 import type { TableState } from '../state/state.ts'
 import type { PlayedTable } from '../state/play.ts'
@@ -16,7 +16,7 @@ import {
 import type { ChipPlace } from '../things/place.ts'
 import { seatOf } from '../things/said.ts'
 import { isCard, type Card } from '../things/thing.ts'
-import { fromWon, heldAt } from '../state/grip.ts'
+import { carried, fromWon, heldAt } from '../state/grip.ts'
 import { exchangeOf, offeredAt } from '../state/target.ts'
 import type { Offer } from '../things/offers.ts'
 import type { Hands } from './touch.ts'
@@ -70,7 +70,9 @@ function placeOf({ table, layout }: Hands): ChipPlace | null {
   return hand && placeUnder(layout(), heldAt(hand))
 }
 
-const heldCard = (s: TableState): Card | undefined => {
+type CardHand = Pick<TableState, 'things' | 'hand'>
+
+const heldCard = (s: CardHand): Card | undefined => {
   const { hand } = s
   return s.things
     .filter(isCard)
@@ -114,31 +116,53 @@ export function toggleCard(table: PlayedTable, id: string): boolean {
   putCard({ table }, s, card, out ? spot : null, GOES_BACK)
   return true
 }
+/** The free places and the one vacated by a carried card, with the same landing test used when it is let go. */
+export function cardPlaces(s: CardHand, layout: Layout) {
+  const hand = s.hand
+  const held = hand?.moved ? heldCard(s) : undefined
+  const free = freeSpots(s.things)
+  if (held?.place === 'spots') free.push(held.spot)
+  const places = [0, 1].map(spot => ({
+    spot,
+    box: cardSpot(layout, { place: 'spots', spot }, AT_REST)
+  }))
+  const available = places.filter(place => free.includes(place.spot))
+  if (!held || !hand)
+    return available.map(place => ({ ...place, isOver: false }))
+  const card = cardSpot(layout, held, { ...AT_REST, carried: carried(hand) })
+  const x = card.x + card.width / 2
+  const y = card.y + card.height / 2
+  // The two cards overlap on a phone. First find the spot the card is over,
+  // then check whether it is free. An occupied spot cannot offer its neighbour.
+  const landing = places
+    .filter(
+      ({ box }) =>
+        x >= box.x &&
+        x <= box.x + box.width &&
+        y >= box.y &&
+        y <= box.y + box.height
+    )
+    .sort(
+      (a, b) =>
+        Math.abs(x - a.box.x - a.box.width / 2) -
+        Math.abs(x - b.box.x - b.box.width / 2)
+    )[0]
+  return available.map(place => ({ ...place, isOver: place === landing }))
+}
+
 /** A card lands in the spot it's over, if that's free, and otherwise goes back to its own place. */
 export function dropCard({ table, layout }: Hands) {
   const s = table.store.getState()
   const card = heldCard(s)
   if (!card) return
-  const l = layout()
-  const held = cardSpot(l, card, aroundOf(s, card))
-  const middle = { x: held.x + held.width / 2, y: held.y + held.height / 2 }
-  const own = card.place === 'spots' ? [card.spot] : []
-  const near = [...freeSpots(s.things), ...own]
-    .map(spot => {
-      const there = cardSpot(l, { place: 'spots', spot }, aroundOf(s, null))
-      const x = there.x + there.width / 2
-      const y = there.y + there.height / 2
-      return { spot, far: Math.hypot(x - middle.x, y - middle.y) }
-    })
-    .filter(({ far }) => far < held.width * 0.7)
-    .sort((a, b) => a.far - b.far)[0]
+  const landing = cardPlaces(s, layout()).find(place => place.isOver)
   putCard(
     { table },
     s,
     card,
-    near?.spot ?? null,
-    near ? SETTLES : GOES_BACK,
-    !near && card.place !== 'spots'
+    landing?.spot ?? null,
+    landing ? SETTLES : GOES_BACK,
+    !landing && card.place !== 'spots'
   )
 }
 function putCard(

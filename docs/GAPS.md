@@ -60,3 +60,7 @@ The expectations were written from stills of 29 December and from the model. Sin
 - `drag.is-the-thing` and `drag.never-a-signal`: they need two frames in the middle of a drag, the place the thing left and the hand.
 - `end.read-before-chips`, `exchange.both-halves-move`, `chip.outline-where-it-can-go`, `pick.others-hold-still`: each needs two frames, before and after one act.
 - `pile.outline-says-which`: on your turn chips put on the pile are a bet, off turn an exchange, and the place has to show which.
+
+## Choosing cards
+
+**A card can shift away from the pointer when you start dragging it, and land in a spot even when you let go far to its side.** Breaks `pick.card-under-finger`, `pick.spot-answers`, `pick.back-to-own-place` and `pick.others-hold-still`. The room candidate keeps the angle and offset at which the card was held, and accepts a drop only within a free spot or the spot that same card just left. The React practice table also answers only the free spot under the carried card, including the spot it just left. Both built clients were tested with a mouse and a finger. Live verification remains open.
