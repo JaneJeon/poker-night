@@ -215,7 +215,6 @@ test(
       const card = document.querySelector<HTMLElement>('.rival .cards li')!
       const id = `${card.closest<HTMLElement>('.rival')!.dataset.k} ${card.dataset.k}`
       const face = card.firstElementChild!
-      card.style.transition = 'none'
       await window.follower.nextFrame()
 
       // A card crossing 600px in 50ms exceeds the existing 70 + 9*ms bound.
@@ -224,6 +223,8 @@ test(
       let offset = 0
       const deadline = performance.now() + 5000
       do {
+        // A drawing of the table takes this away again, and then the card would slide instead of jump.
+        card.style.transition = 'none'
         const before = face.getBoundingClientRect()
         offset = offset === 0 ? 600 : 0
         card.style.translate = `${offset}px 0`
