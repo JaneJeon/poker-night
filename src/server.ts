@@ -8,6 +8,7 @@ import { Hono, type Context } from 'hono'
 import { compress } from 'hono/compress'
 import { getCookie, setCookie } from 'hono/cookie'
 import { WebSocketServer } from 'ws'
+import { clientAddress } from './client-address.ts'
 import { sealIfAbandoned } from './ending.ts'
 import { Hub, type Connection } from './hub.ts'
 import { idOf, keyAfter, newKey } from './links.ts'
@@ -114,13 +115,12 @@ function isFromOurPage(c: Context) {
   return URL.parse(origin)?.host === c.req.header('host')
 }
 
-// The host's own front door writes the real address here, over whatever the caller claimed. One house has many version 6 addresses, all
-// with the same first half.
 function addressOf(c: Context) {
-  const seen = getConnInfo(c).remote.address ?? ''
-  const address = c.req.header('x-real-ip') ?? seen
-  const isVersion6 = address.includes(':') && !address.includes('.')
-  return isVersion6 ? address.split(':').slice(0, 4).join(':') : address
+  return clientAddress(
+    getConnInfo(c).remote.address,
+    c.req.header('x-real-ip'),
+    Boolean(process.env.RAILWAY_ENVIRONMENT_ID)
+  )
 }
 
 app.post('/rooms', async c => {
