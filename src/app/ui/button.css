@@ -46,7 +46,7 @@
   opacity: 0.45;
   transition-delay: 0.3s; /* an answer that comes at once dims nothing */
   box-shadow: 0 3px 0 var(--side);
-  cursor: default;
+  pointer-events: none; /* React Aria never ends a touch that began on a disabled button, and then hears no other */
 }
 .button[data-focus-visible] {
   outline: 3px solid #fff;

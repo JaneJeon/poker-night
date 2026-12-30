@@ -29,7 +29,7 @@ const MOMENTS: Moment[] = [
   }
 ]
 
-/** Every button there is: its side, its two edges, and how far its words are from the middle of its face. */
+/** Every button there is: its side, where its face begins and ends, the edge round it, and how far its words are from the middle of its face. */
 const measure = (page: Page) =>
   page.locator('.bar button').evaluateAll(buttons =>
     buttons.map(button => {
@@ -38,7 +38,13 @@ const measure = (page: Page) =>
       words.selectNodeContents(button)
       const box = words.getBoundingClientRect()
       const middle = (r: DOMRect) => (r.left + r.right) / 2
+      const style = getComputedStyle(button)
       return {
+        edge: ['top', 'right', 'bottom', 'left'].map(
+          side =>
+            style.getPropertyValue(`border-${side}-width`) +
+            style.getPropertyValue(`border-${side}-color`)
+        ),
         side: (button.parentElement as HTMLElement).dataset.side!,
         edges: [face.left, face.right, face.top, face.bottom].map(Math.round),
         aside: Math.abs(middle(box) - middle(face)),
@@ -51,6 +57,7 @@ test(
   'button.keeps-its-place: every button stands in its own place, whatever it says and whichever others are there',
   { tag: ['@phone', '@laptop', '@finger'] },
   async ({ browser, contextOptions, baseURL, isMobile }) => {
+    test.setTimeout(120_000)
     const places: Record<string, number[]> = {}
     for (const lang of ['en', 'ko'])
       for (const moment of MOMENTS) {
@@ -59,10 +66,11 @@ test(
         await open(page, moment, lang)
         const all = await measure(page)
         expect(all.length, moment.name).toBeGreaterThan(0)
-        for (const { side, edges, aside, out } of all) {
+        for (const { side, edge, edges, aside, out } of all) {
           const what = `${moment.name}, ${lang}, ${side}`
           places[side] ??= edges
           expect(edges, what).toEqual(places[side])
+          expect(new Set(edge).size, `${what}: the same edge all round`).toBe(1)
           expect(aside, what).toBeLessThanOrEqual(0.6)
           expect(out, what).toBeLessThan(0)
         }

@@ -112,7 +112,7 @@ test(
 )
 
 test(
-  'press.down-at-once-and-until-done: a bet stays down, nothing else can be said, and it rises on refusal',
+  'press.down-at-once-and-until-done: a bet stays down and nothing else can be said until it is refused',
   { tag },
   async ({ page, isMobile }) => {
     const { asked, sockets } = await table(page)
@@ -125,7 +125,10 @@ test(
     await page.waitForTimeout(1000)
     await expect(call).toHaveAttribute('data-pending')
     expect(await appearance(call)).not.toEqual(before)
-    await expect(button(page, 'Fold')).toBeDisabled()
+    const fold = button(page, 'Fold')
+    await expect(fold).toBeDisabled()
+    await pointer.down(await middle(fold))
+    await pointer.up()
     await pointer.down(await middle(call))
     await pointer.up()
     await page.waitForTimeout(400)
@@ -135,6 +138,8 @@ test(
     await expect(call).not.toHaveAttribute('data-pending')
     await expect.poll(() => appearance(call)).toEqual(before)
     expect(asked).toEqual(['act'])
+    await button(page, 'Fold').click()
+    await expect.poll(() => asked).toEqual(['act', 'act'])
   }
 )
 
