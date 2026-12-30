@@ -523,6 +523,7 @@ describe('whose place it is', () => {
       roomRevision: phone.table.roomRevision,
       from: phone.me,
       awaySince: phone.table.returnAway?.[id],
+      awayMarker: phone.table.returnMarker?.[id],
       awayObservedAt: phone.table.returnObservedAt
     })
 

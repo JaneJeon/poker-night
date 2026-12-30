@@ -10,6 +10,8 @@ export function returnRequest(r: Room, token: string, t: string, id: string) {
     ...(t === 'remove'
       ? {
           awaySince: 'returnAway' in view ? (view.returnAway?.[id] ?? 0) : 0,
+          awayMarker:
+            'returnMarker' in view ? (view.returnMarker?.[id] ?? '') : '',
           awayObservedAt: r.now
         }
       : {})

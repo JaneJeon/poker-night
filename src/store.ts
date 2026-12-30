@@ -1,6 +1,6 @@
 // Where rooms are kept. The server keeps nothing itself, so any number of them can share the rooms and any of them can stop.
 import { SILENT_AFTER, type Heard, type StoredRoom } from './room.ts'
-import { HEARD_FOR, type AwayWitness } from './return-proof.ts'
+import { HEARD_FOR, presenceMarker, type AwayWitness } from './return-proof.ts'
 
 export const MOST_ROOMS = 200
 export const ROOMS_PER_HOUR = 10 // from one address
@@ -30,7 +30,11 @@ export interface Store {
     id: string,
     line: string,
     ending?: boolean
-  ): Promise<{ v: number; heard: Heard } | null>
+  ): Promise<{
+    v: number
+    heard: Heard
+    presenceMarks?: Record<string, string>
+  } | null>
   shout(id: string, news: News): void
   listen(listener: NewsListener): void
   // A new room, unless there are too many.
@@ -41,13 +45,19 @@ export interface Store {
 export class Memory implements Store {
   private rooms = new Map<string, { v: number; text: string }>()
   private heard = new Map<string, Heard>()
+  private marks = new Map<string, Record<string, string>>()
   private listeners: NewsListener[] = []
   private madeAt = new Map<string, number[]>()
 
   async load(id: string) {
     const room = this.rooms.get(id)
     if (!room) return null
-    return { ...room, heard: { ...this.heard.get(id) } }
+    const presenceMarks = this.marks.get(id)
+    return {
+      ...room,
+      heard: { ...this.heard.get(id) },
+      ...(presenceMarks ? { presenceMarks: { ...presenceMarks } } : {})
+    }
   }
 
   async save(id: string, was: number, text: string, away?: AwayWitness) {
@@ -62,6 +72,7 @@ export class Memory implements Store {
         away.observedAt > now ||
         now - away.observedAt >= HEARD_FOR ||
         Math.max(0, ...lines.map(([, at]) => at)) !== away.seen ||
+        presenceMarker(this.marks.get(id) ?? {}, away.tokens) !== away.marker ||
         lines.some(
           ([line, at]) => line.includes(' ') && now - at < SILENT_AFTER
         )
@@ -82,21 +93,16 @@ export class Memory implements Store {
     )
     const heard = Object.fromEntries(recent)
     const token = line.split(' ')[0]
-    // A reconnect and departure in the same millisecond must be a new absence.
-    const at = Math.max(
-      now,
-      1 +
-        Math.max(
-          0,
-          ...recent
-            .filter(([key]) => key.split(' ')[0] === token)
-            .map(([, at]) => at)
-        )
-    )
     if (ending) delete heard[line]
-    heard[ending ? token : line] = at
+    heard[ending ? token : line] = now
     this.heard.set(id, heard)
-    return { v: room.v, heard: { ...heard } }
+    // Presence identity is independent of the wall clock and its timeout boundaries.
+    const marks = { ...this.marks.get(id), [token]: crypto.randomUUID() }
+    const active = new Set(Object.keys(heard).map(key => key.split(' ')[0]))
+    for (const old of Object.keys(marks))
+      if (!active.has(old)) delete marks[old]
+    this.marks.set(id, marks)
+    return { v: room.v, heard: { ...heard }, presenceMarks: { ...marks } }
   }
 
   shout(id: string, news: News) {

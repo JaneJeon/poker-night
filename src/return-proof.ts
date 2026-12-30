@@ -7,13 +7,31 @@ export const HEARD_FOR = 24 * 3600_000
 export interface AwayWitness {
   tokens: string[]
   seen: number
+  marker: string
   observedAt: number
 }
 
 type Authority = Pick<
   Room,
-  'v' | 't' | 'playerOf' | 'online' | 'lastSeen' | 'now'
+  'v' | 't' | 'playerOf' | 'online' | 'lastSeen' | 'now' | 'presenceMarks'
 >
+
+export function presenceMarker(
+  marks: Record<string, string>,
+  tokens: string[]
+) {
+  return tokens
+    .map(token => marks[token] ?? '')
+    .sort()
+    .join(':')
+}
+
+export function awayMarker(room: Authority, player: string) {
+  return presenceMarker(
+    room.presenceMarks,
+    Object.keys(room.playerOf).filter(token => room.playerOf[token] === player)
+  )
+}
 
 export function returnProofView(room: Authority) {
   return {
@@ -22,6 +40,11 @@ export function returnProofView(room: Authority) {
       room.t.players
         .filter(p => !room.online(p.id))
         .map(p => [p.id, room.lastSeen(p.id)])
+    ),
+    returnMarker: Object.fromEntries(
+      room.t.players
+        .filter(p => !room.online(p.id))
+        .map(p => [p.id, awayMarker(room, p.id)])
     ),
     returnObservedAt: room.now
   }
@@ -39,6 +62,7 @@ export function checkReturn(
     (freeing &&
       (!Number.isSafeInteger(m.awaySince) ||
         !Number.isSafeInteger(m.awayObservedAt) ||
+        typeof m.awayMarker !== 'string' ||
         typeof m.id !== 'string'))
   )
     throw new Nope('returnrefresh')
@@ -49,6 +73,7 @@ export function checkReturn(
     (freeing &&
       (!room.t.players.some(p => p.id === m.id) ||
         m.awaySince !== room.lastSeen(String(m.id)) ||
+        m.awayMarker !== awayMarker(room, String(m.id)) ||
         Number(m.awayObservedAt) > room.now ||
         room.now - Number(m.awayObservedAt) >= HEARD_FOR))
   )
@@ -65,6 +90,7 @@ function awayWitness(
       token => room.playerOf[token] === id
     ),
     seen: room.lastSeen(id),
+    marker: awayMarker(room, id),
     observedAt
   }
 }

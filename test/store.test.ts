@@ -53,14 +53,20 @@ for (const [kind, open] of Object.entries(kinds)) {
         const witness = {
           tokens: ['ann'],
           seen: old.heard.ann,
+          marker: old.presenceMarks!.ann,
           observedAt: now
         }
         await store.hear(id, 'ann 2')
         const away = (await store.hear(id, 'ann 2', true))!
-        expect(away.heard.ann).toBeGreaterThan(witness.seen)
+        expect(away.heard.ann).toBe(witness.seen)
+        expect(away.presenceMarks!.ann).not.toBe(witness.marker)
         expect(await store.save(id, 1, 'obsolete', witness)).toBe(false)
         expect(
-          await store.save(id, 1, 'fresh', { ...witness, seen: away.heard.ann })
+          await store.save(id, 1, 'fresh', {
+            ...witness,
+            seen: away.heard.ann,
+            marker: away.presenceMarks!.ann
+          })
         ).toBe(true)
       } finally {
         clock.mockRestore()

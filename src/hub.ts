@@ -141,7 +141,9 @@ export class Hub {
     if (here && !here.connections.size) this.open.delete(connection.room)
   }
 
-  private hearFrom(c: Connection, ending = false) {
+  private async hearFrom(c: Connection, ending = false) {
+    // Once the hour has passed, neither a hello nor a goodbye brings the room back.
+    await sealIfAbandoned(this, c.room)
     return this.store.hear(c.room, `${c.token} ${c.name}`, ending)
   }
 
@@ -155,8 +157,7 @@ export class Hub {
     this.open.set(id, here)
     here.connections.add(connection)
     return this.inTurn(connection, async () => {
-      await sealIfAbandoned(this, id) // before the newcomer counts as being here
-      const isHeard = (await this.look(id)) && (await this.hearFrom(connection))
+      const isHeard = await this.hearFrom(connection)
       const room = isHeard && (await this.look(id))
       if (!room) {
         this.drop(connection)
@@ -201,6 +202,7 @@ export class Hub {
     const latest = this.open.get(id)?.latest
     if (now && latest?.v === now.v) {
       latest.heard = now.heard
+      latest.presenceMarks = now.presenceMarks ?? {}
       latest.now = Date.now()
       return this.tellAll(id, latest)
     }
@@ -210,9 +212,10 @@ export class Hub {
   }
 
   private async onGlance(connection: Connection, message: Message) {
-    const room = await this.look(connection.room)
-    const seen = room?.glance(connection.token, message)
-    if (seen) this.pass(connection.room, room!.playerOf[connection.token], seen)
+    const room = await sealIfAbandoned(this, connection.room)
+    if (!room || room.sealed) return
+    const seen = room.glance(connection.token, message)
+    if (seen) this.pass(connection.room, room.playerOf[connection.token], seen)
   }
 
   private async onAct(connection: Connection, message: Message) {
@@ -220,13 +223,19 @@ export class Hub {
     let refusal: Nope | undefined
     const room = await this.change(connection.room, room => {
       refusal = undefined
+      if (room.isAbandoned()) {
+        changed = false
+        room.seal()
+        return true
+      }
       const returning = message.t === 'remove' || message.t === 'notme'
       const complete =
         message.t !== 'remove' ||
         (typeof message.id === 'string' &&
           room.t.players.some(p => p.id === message.id) &&
           Number.isSafeInteger(message.awaySince) &&
-          Number.isSafeInteger(message.awayObservedAt))
+          Number.isSafeInteger(message.awayObservedAt) &&
+          typeof message.awayMarker === 'string')
       const before = returning ? room.text() : undefined
       try {
         changed = room.take(connection.token, message)
@@ -253,6 +262,7 @@ export class Hub {
     })
     if (!room) return connection.close(NO_SUCH_ROOM, 'no such room')
     if (refusal) throw refusal
+    if (!changed && room.sealed) throw new Nope('sealed')
     if (!changed) this.tell(connection, room) // it was heard twice, and still wants an answer
   }
 

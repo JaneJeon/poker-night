@@ -1316,8 +1316,8 @@ export function client() {
   const tell = (m: Any) => {
     if (placeReturn(m)) {
       if (asking || !online || ws?.readyState !== 1 || S !== newest || busy()) return
-      const proof = { roomRevision: S?.roomRevision, from: S?.me, ...(m.t === 'remove' ? { awaySince: S?.returnAway?.[m.id], awayObservedAt: S?.returnObservedAt } : {}) }
-      if (!Number.isSafeInteger(proof.roomRevision) || !proof.from || (m.t === 'remove' && (!Number.isSafeInteger(proof.awaySince) || !Number.isSafeInteger(proof.awayObservedAt)))) {
+      const proof = { roomRevision: S?.roomRevision, from: S?.me, ...(m.t === 'remove' ? { awaySince: S?.returnAway?.[m.id], awayMarker: S?.returnMarker?.[m.id], awayObservedAt: S?.returnObservedAt } : {}) }
+      if (!Number.isSafeInteger(proof.roomRevision) || !proof.from || (m.t === 'remove' && (!Number.isSafeInteger(proof.awaySince) || typeof proof.awayMarker !== 'string' || !Number.isSafeInteger(proof.awayObservedAt)))) {
         ui.why = T.returnRefresh; draw(); return Promise.resolve()
       }
       m = { ...m, ...proof }

@@ -2,6 +2,7 @@
 // It knows nothing of networks, stores or timers, so the server and single player run the same code.
 import * as E from './engine.ts'
 import {
+  awayMarker,
   freeSeat,
   returnSeat,
   checkReturn,
@@ -10,7 +11,7 @@ import {
   type AwayWitness
 } from './return-proof.ts'
 
-const SEALED_AFTER = 6 * 3600_000
+const SEALED_AFTER = 3600_000
 const SKIPPED_AFTER = 4_000
 export const SILENT_AFTER = 10_000 // browsers say hello every four seconds
 const LONGEST_NAME = 14
@@ -22,6 +23,7 @@ export interface StoredRoom {
   v: number
   text: string
   heard: Heard
+  presenceMarks?: Record<string, string>
 }
 export type Message = Record<string, any>
 
@@ -60,6 +62,7 @@ export class Room {
   sealed: { name: string; net: number }[] | null = null // how it ended for everybody
   v = 0
   heard: Heard = {}
+  presenceMarks: Record<string, string> = {}
   returningAway?: AwayWitness
   now: number
 
@@ -75,6 +78,7 @@ export class Room {
     this.sealed = kept.sealed ?? null
     this.v = stored.v
     this.heard = stored.heard
+    this.presenceMarks = stored.presenceMarks ?? {}
   }
 
   // Rooms in the store were first written with these names, so they stay.
@@ -110,7 +114,11 @@ export class Room {
   // Changes whenever somebody comes or goes.
   presence() {
     return this.t.players
-      .map(p => (this.online(p.id) ? 'here' : String(this.lastSeen(p.id))))
+      .map(p =>
+        this.online(p.id)
+          ? 'here'
+          : `${this.lastSeen(p.id)}:${awayMarker(this, p.id)}`
+      )
       .join(' ')
   }
 
@@ -419,14 +427,14 @@ export class Room {
     this.seal()
   }
 
-  // Nobody with a place has had it open for six hours. A room nobody has played in has nothing to end.
+  // Nobody with a place has had it open for one hour. A room nobody has played in has nothing to end.
   isAbandoned() {
     if (this.sealed || !this.t.hands) return false
     const lastSeen = Math.max(
       this.t.at,
       ...this.t.players.map(p => this.lastSeen(p.id))
     )
-    return this.now - lastSeen > SEALED_AFTER
+    return this.now - lastSeen >= SEALED_AFTER
   }
 
   isOver() {

@@ -1,5 +1,5 @@
 import { setTimeout as sleep } from 'node:timers/promises'
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { Hub } from '../src/hub.ts'
 import { Room } from '../src/room.ts'
 import { HEARD_FOR, type AwayWitness } from '../src/return-proof.ts'
@@ -217,3 +217,36 @@ test('free.current-place: a refused request cannot become eligible under a later
     )
   ).toBe(false)
 })
+
+test.each(['remove', 'notme'])(
+  'an abandoned room seals before an obsolete %s request',
+  async route => {
+    const now = Date.now()
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(now)
+    try {
+      const { store, hub } = await start()
+      const dealt = (await hub.change('table', r =>
+        r.take('A', { t: 'deal', v: r.t.v })
+      ))!
+      const proof = returnRequest(dealt, 'A', route, dealt.playerOf.D)
+      clock.mockReturnValue(now + 3600_001)
+      const messages: object[] = []
+      const connection = {
+        room: 'table',
+        token: 'A',
+        name: 'test',
+        send: (raw: string) => messages.push(JSON.parse(raw) as object),
+        close() {}
+      }
+      await hub.receive(connection, JSON.stringify(proof))
+      expect(messages).toContainEqual({ no: 'sealed' })
+      const sealed = (await hub.look('table'))!
+      expect(sealed.sealed).toHaveLength(4)
+      const saved = await store.load('table')
+      await hub.receive(connection, JSON.stringify(proof))
+      expect(await store.load('table')).toEqual(saved)
+    } finally {
+      clock.mockRestore()
+    }
+  }
+)
