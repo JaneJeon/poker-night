@@ -32,43 +32,29 @@ export interface Store {
   make(id: string, text: string, address: string): Promise<Refusal>
 }
 
-interface Shelf {
-  get(id: string): string | null | undefined
-  set(id: string, value: string): unknown
-  size?: number
-}
-
-// For tests, a quick local run, and single player, whose shelf is the browser's storage.
+// For tests and a quick local run.
 export class Memory implements Store {
-  private shelf: Shelf
+  private rooms = new Map<string, { v: number; text: string }>()
   private heard = new Map<string, Heard>()
   private listeners: NewsListener[] = []
   private madeAt = new Map<string, number[]>()
 
-  constructor(shelf: Shelf = new Map<string, string>()) {
-    this.shelf = shelf
-  }
-
-  private read(id: string): { v: number; text: string } | null {
-    const value = this.shelf.get(id)
-    return value ? (JSON.parse(value) as { v: number; text: string }) : null
-  }
-
   async load(id: string) {
-    const room = this.read(id)
-    return room && { ...room, heard: { ...this.heard.get(id) } }
+    const room = this.rooms.get(id)
+    if (!room) return null
+    return { ...room, heard: { ...this.heard.get(id) } }
   }
 
   async save(id: string, was: number, text: string) {
-    const current = this.read(id)?.v ?? 0
+    const current = this.rooms.get(id)?.v ?? 0
     if (current !== was) return false
-    this.shelf.set(id, JSON.stringify({ v: was + 1, text }))
+    this.rooms.set(id, { v: was + 1, text })
     this.shout(id, { v: was + 1 })
     return true
   }
 
   async hear(id: string, line: string, ending = false) {
-    const room = this.read(id)
+    const room = this.rooms.get(id)
     if (!room) return null
     const now = Date.now()
     const recent = Object.entries(this.heard.get(id) ?? {}).filter(
@@ -94,7 +80,7 @@ export class Memory implements Store {
     const recent = (this.madeAt.get(address) ?? []).filter(
       at => now - at < HOUR
     )
-    if ((this.shelf.size ?? 0) >= MOST_ROOMS) return 'full'
+    if (this.rooms.size >= MOST_ROOMS) return 'full'
     if (recent.length >= ROOMS_PER_HOUR) return 'many'
     this.madeAt.set(address, [...recent, now])
     await this.save(id, 0, text)

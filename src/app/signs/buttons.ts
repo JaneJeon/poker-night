@@ -18,6 +18,7 @@ export type Saying =
   | { is: 'all in'; n: number }
   /** Without a name it's with the pile. */
   | { is: 'exchange'; name?: string; give: Chips; get: Chips }
+  | { is: 'lend'; n: number }
   | { is: 'go on without'; name: string }
   /** The second tap says what becomes of the hand of whoever is away. */
   | { is: 'check for'; name: string }

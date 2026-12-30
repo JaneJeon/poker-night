@@ -1,0 +1,13 @@
+/* Where the three lines stand: at the end of the strip. */
+.strip-end {
+  position: absolute;
+  top: 0;
+  z-index: 1200;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  pointer-events: none;
+}
+.strip-end > * {
+  pointer-events: auto;
+}

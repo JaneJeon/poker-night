@@ -58,8 +58,12 @@ const hub = new Hub(store, { permanent, links: { idOf, keyAfter } })
 
 // Safari forgets what a page has written down after a week without a visit, but not what a server has told it to keep. So the token that
 // owns somebody's seat is also in a cookie, and every visit makes it last another year.
-async function servePage(c: Context, status: 200 | 404 = 200) {
-  const page = await readFile(`${DIST}/index.html`, 'utf8')
+async function servePage(
+  c: Context,
+  status: 200 | 404 = 200,
+  name: 'index' | 'solo' = 'index'
+) {
+  const page = await readFile(`${DIST}/${name}.html`, 'utf8')
   const kept = getCookie(c, 'me') ?? ''
   setCookie(c, 'me', TOKEN.test(kept) ? kept : newToken(), {
     path: '/',
@@ -183,7 +187,7 @@ app.on(['POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'], '*', c =>
 
 app.use(compress())
 app.get('/', c => servePage(c))
-app.get('/solo', c => servePage(c))
+app.get('/solo', c => servePage(c, 200, 'solo'))
 app.get('/t/:key', async c => {
   const room = await hub.look(idOf(c.req.param('key')))
   return servePage(c, room ? 200 : 404)

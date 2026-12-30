@@ -22,7 +22,7 @@ It tries to be the kitchen table and nothing else: chips, cards and a deck that 
 | `src/hub.ts` | Joins the people who are connected to the rooms in the store. |
 | `src/ending.ts`, `src/links.ts` | The end of a room and the way to the next one, and what a link is. |
 | `src/server.ts` | The server: the page, new rooms, connections. It keeps nothing itself. |
-| `src/solo.ts`, `src/bot.ts` | Single player and its bots, all in the page. |
+| `solo.html`, `src/app/`, `src/bot.ts` | Single player: the table in React, and its bots, all in the page. |
 | `src/grip.ts` | How many chips a finger grips. |
 | `src/client.ts` | Everything in the browser: words, drawing, movement, sound. |
 | `src/app/` | The parts of the page that React draws. |

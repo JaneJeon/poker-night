@@ -195,11 +195,8 @@ html[data-drag],html[data-drag] *{cursor:grabbing!important}html[data-drag=deck]
 /* the outline of missing chips fills in */
 .need0.pressed{opacity:1}
 .need0.pressed .ghost{opacity:.8}
-.mini{width:20px;height:28px;flex:none;border-radius:2px;overflow:hidden;box-shadow:0 0 0 1px #17181c55,2px 2px 0 #fff,2px 2px 0 1px #17181c55}.mini svg{display:block;width:100%;height:100%}
-
 .door{display:flex;flex-direction:column;overflow:auto}
 .door .patch{padding:16px 22px;flex:none}
-
 
 /* a room that is over */
 .cloth.sealed:not(.door){

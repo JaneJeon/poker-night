@@ -1,6 +1,68 @@
+import type { Best } from '../../engine.ts'
 import type { Words } from './words.ts'
 
+const RANKS = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A']
+
+function hand(best: Best): string {
+  const first = RANKS[best.ranks[0]]
+  const second = RANKS[best.ranks[1]]
+  const straight =
+    best.run === 'top'
+      ? '마운틴'
+      : best.run === 'wheel'
+        ? '백스트레이트'
+        : `${first} 스트레이트`
+  const straightFlush =
+    best.run === 'top'
+      ? '로열 스트레이트 플러시'
+      : best.run === 'wheel'
+        ? '백스트레이트 플러시'
+        : `${first} 스트레이트 플러시`
+  const names = [
+    `${first}탑`,
+    `${first} 원페어`,
+    `${first}, ${second} 투페어`,
+    `${first} 트리플`,
+    straight,
+    `${first} 플러시`,
+    `${first} 풀하우스`,
+    `${first} 포카드`,
+    straightFlush
+  ]
+  return names[best.cat]
+}
+
 export const ko: Words = {
+  language: 'ko',
+  bet: ({ n }) => `베팅 ${n}`,
+  raisedTo: ({ n }) => `레이즈 ${n}`,
+  called: () => '콜',
+  allIn: ({ n }) => `올인 ${n}`,
+  checked: () => '체크',
+  folded: () => '다이',
+  first: () => '선',
+  away: () => '자리에 없어요',
+  yourTurn: () => '내 차례',
+  pickTwo: () => '두 장 고르세요',
+  round: ({ round }) => ['첫 베팅', '두 번째 베팅', '마지막 베팅'][round - 1],
+  won: ({ n }) => `${n} 땄어요`,
+  hand: ({ best }) => hand(best),
+  reason: {
+    'no black in round 1': () => '첫 베팅 때는 검은 칩 못 써요',
+    'at most this to open': ({ n }) => `첫 베팅은 ${n}개까지예요`,
+    'no all-in in round 1': ({ who, has }, name) => {
+      const rule = '첫 베팅 때는 올인 못 해요'
+      return who ? `${name(who)} 칩이 ${has}밖에 안 남았어요. ${rule}` : rule
+    },
+    'they only have': ({ who, has }, name) =>
+      `${name(who)} 칩이 ${has}밖에 안 남았어요`,
+    'more to call': ({ n }) => `콜 하려면 ${n} 더`,
+    'ten whites make a red': () => '흰 칩 10개가 빨간 칩 1개예요',
+    'one colour at a time': () => '한 가지 색만 바꿀 수 있어요',
+    'nobody can change it': () => '바꿔 줄 칩이 없어요'
+  },
+  you: '나',
+  bot: number => `컴퓨터 ${number}`,
   room: {
     title: '포커 한판',
     makeRoom: '방 만들기',
@@ -70,6 +132,7 @@ export const ko: Words = {
     raise: ({ from, to }) => [from, ' 받고 ', to - from, ' 더'],
     'all in': ({ n }) => `올인 ${n}`,
     exchange: ({ name }) => (name ? `${name}한테서 바꾸기` : '판돈에서 바꾸기'),
+    lend: ({ n }) => `${n} 빌려주기`,
     'go on without': ({ name }) => `${name} 빼고 계속하기`,
     'check for': ({ name }) => `한 번 더 누르면 ${name} 체크로 넘겨요`,
     'fold for': ({ name }) => `한 번 더 누르면 ${name} 다이로 넘겨요`

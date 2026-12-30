@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import type { Chips } from '../../engine.ts'
-import { ChipPicture, KINDS } from '../draw/ChipPicture.tsx'
+import { ChipPicture } from '../draw/ChipPicture.tsx'
 import { placeOf, type Saying, type TableButton } from '../signs/buttons.ts'
+import { KINDS } from '../things/thing.ts'
 import { Button } from '../ui/Button.tsx'
 import { onButton, type Said } from '../words/button-words.ts'
 import { useWords } from './words.ts'
@@ -103,7 +104,7 @@ function Examples({ chips }: { chips: Chips }) {
     chips[i] ? (
       <span key={kind} className="chips">
         {chips[i] > 1 && chips[i]}
-        <ChipPicture kind={kind} />
+        <ChipPicture kind={kind} turn={0} shadow={false} />
       </span>
     ) : null
   )

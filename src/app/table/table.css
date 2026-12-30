@@ -1,0 +1,59 @@
+.cloth {
+  position: relative;
+  overflow: hidden;
+  color: var(--ink);
+  background:
+    url('../../../art/weave.webp') 0 0 / 108px,
+    url('../../../art/folds.webp') 50% 50% / cover,
+    #fff;
+  background-blend-mode: multiply;
+}
+@media (min-aspect-ratio: 1) {
+  .cloth {
+    background-image:
+      url('../../../art/weave.webp'), url('../../../art/folds-wide.webp');
+    background-size: 150px, cover;
+  }
+}
+.label {
+  position: absolute;
+  overflow: hidden;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: pre;
+  font-kerning: none; /* so that words are as wide as layout/text.ts says */
+  font-variant-numeric: tabular-nums;
+}
+/* Whoever the table waits for. The box begins on the line, not its letters. */
+.lit {
+  padding-inline: 0.3em;
+  border-radius: 0.2em;
+  background: var(--navy);
+  color: #fff;
+}
+/* A plain word by a name: who starts, who is away. Flat, with a plain edge, never the dashed outline. */
+.tag {
+  padding-inline: 0.3em;
+  border-radius: 0.25em;
+  box-shadow: inset 0 0 0 1.5px currentColor;
+}
+.cloth {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.held-count {
+  position: absolute;
+  z-index: 1200;
+  transform: translateX(-50%);
+  padding: 1px 5px;
+  border-radius: 3px;
+  color: var(--ink);
+  background: #fbfaf5;
+  font-size: 18px;
+  font-weight: 700;
+  pointer-events: none;
+  white-space: nowrap;
+}

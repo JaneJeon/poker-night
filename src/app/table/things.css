@@ -1,0 +1,140 @@
+.things {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.thing {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  transition-property: transform;
+  transition-timing-function: cubic-bezier(0.4, 0.05, 0.2, 1);
+}
+.thing > svg,
+.thing .card > div > svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+/* A card has two sides, and turning it over is one movement. */
+.card {
+  position: relative;
+  aspect-ratio: 5 / 7;
+  transform-style: preserve-3d;
+  transition: transform 0.4s cubic-bezier(0.4, 0.1, 0.3, 1);
+}
+.card[data-side='back'] {
+  transform: perspective(800px) rotateY(180deg);
+}
+.card[data-side='face'] {
+  transform: perspective(800px) rotateY(0deg);
+}
+.card > * {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 5.5% / 3.9%;
+  background: #fff;
+  backface-visibility: hidden;
+}
+.card > .back {
+  transform: rotateY(180deg);
+  box-shadow:
+    0 0 0 1px #fdfdfb,
+    -1px 1px 3px #0009;
+}
+.card > .face {
+  box-shadow:
+    0 0 0 0.5px #17181c42,
+    0 1px 3px #0000003d;
+  fill: currentColor;
+}
+.card > .black {
+  color: #101114;
+}
+.card > .red {
+  color: #b20f2a;
+}
+
+/* At the end: this card isn't part of that person's hand. */
+.card > * {
+  transition: filter 0.35s;
+}
+.thing[data-shaded='true'] .card > * {
+  filter: brightness(0.82) saturate(0.8);
+}
+
+.thing[data-at='deck'] .card > .back {
+  box-shadow:
+    0 0 0 0.5px #fafaf6,
+    0 1px 0 #a8a69e;
+}
+
+/* Safari may flatten the two sides of a rotated card. After the turn,
+   explicitly hide the side turned away. Keep both until the halfway point. */
+.card[data-side='back'] > .face,
+.card[data-side='face'] > .back {
+  visibility: hidden;
+  transition:
+    visibility 0s 0.2s,
+    filter 0.35s;
+}
+
+@property --peel {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+.card-surface {
+  position: relative;
+  --peel-depth: 0.435;
+  --bend: -47deg;
+  --fold: calc(var(--peel) * var(--peel-depth));
+  transition: --peel 0.3s cubic-bezier(0.3, 0.75, 0.35, 1);
+}
+@media (min-aspect-ratio: 1) {
+  .card-surface {
+    --peel-depth: 0.36;
+    --bend: -38deg;
+  }
+}
+.card-surface[data-pulling='true'] {
+  transition: none;
+}
+/* The near edge curls back toward its owner. The back above the bend
+   stays put and the print on the small bent underside faces the owner. */
+.card-surface[data-private-peek='true'] .card > .back {
+  clip-path: inset(
+    -5px -5px calc(var(--fold) * 100% - 5px * max(0, 1 - var(--peel) * 25)) -5px
+  );
+}
+.peeled-edge {
+  position: absolute;
+  inset: 0;
+  color: #101114;
+  fill: currentColor;
+  opacity: calc(var(--peel) * 30);
+  transform-origin: 50% calc(var(--fold) * 100%);
+  transform: translateY(calc((1 - 2 * var(--fold)) * 100%)) perspective(400px)
+    rotateX(var(--bend));
+}
+.peeled-edge.red {
+  color: #b20f2a;
+}
+.peeled-edge > svg {
+  display: block;
+  width: 100%;
+  background: #fff;
+  clip-path: inset(0 0 calc((1 - var(--fold)) * 100%) round 5% 5% 0 0);
+}
+.peeled-edge::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(var(--fold) * 100%);
+  border-radius: 5% 5% 0 0;
+  background: linear-gradient(#0000 60%, #0000001c 82%, #00000052);
+  box-shadow: 0 -4px 9px #00000070;
+}

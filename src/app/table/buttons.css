@@ -44,6 +44,17 @@
 .amount {
   white-space: nowrap;
 }
+.amount svg {
+  --c: #f1eee3;
+  --n: #25347c;
+  display: inline-block;
+  width: 0.86em;
+  height: 0.86em;
+  margin-left: 0.18em;
+  vertical-align: -0.09em;
+  border-radius: 50%;
+  box-shadow: 0 0 0 0.5px #17181c80;
+}
 /* Your cards, thrown far enough, say the same as this button. */
 html[data-drag='fold'] .button-place[data-side='left'] .button {
   background: #fff;

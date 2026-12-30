@@ -7,7 +7,6 @@ import cuts from '../art/cuts.json'
 import recordings from '../art/tape.mp3'
 import { exact, NONE, plus, worth, type Chips as Mix } from './engine.ts'
 import { gives, planExchange, SWAPS } from './exchange.ts'
-import { open as playAlone } from './solo.ts'
 import { readGrip } from './grip.ts'
 import { island } from './app/island.tsx'
 import { Door } from './app/room/Door.tsx'
@@ -24,9 +23,8 @@ export function client() {
   type Any = any
   const interact = interactjs as Any
   const doc = document, query = new URLSearchParams(location.search), [, dir, link = ''] = location.pathname.split('/')
-  // Where you are: in a room, at the table you have to yourself, or at the title screen.
+  // Where you are: in a room, or at the title screen.
   let key = dir === 't' ? link : ''
-  const solo = dir === 'solo'
   const keep = {
     get(k: string) { try { return localStorage.getItem(k) } catch { return null } },
     set(k: string, v: string) { try { localStorage.setItem(k, v) } catch {} },
@@ -274,7 +272,7 @@ export function client() {
     const cls = `card${red}`
     return `<li data-k="c${c}"${o.spare || o.key ? ` class="${o.spare ? 'spare' : 'key'}"` : ''}${o.at != null ? ` data-at="${o.at}"` : ''}><span class="${cls}" role="img" aria-label="${label}">${face(c)}</span></li>`
   }
-  const back = '<svg viewBox="0 0 100 140" aria-hidden="true"><use href="#back"/></svg>', mini = `<i class="mini">${back}</i>`
+  const back = '<svg viewBox="0 0 100 140" aria-hidden="true"><use href="#back"/></svg>'
   // One of your own hidden cards. It lies face down and stays face down. When you peek, only the edge nearest you bends
   // up, and since that edge comes up towards you, what's printed in its corner reads the right way up.
   // One that was dealt to another of your browsers stays face down in this one.
@@ -467,14 +465,14 @@ export function client() {
   // On a laptop the round stands under the pile.
   const round = () => (S.hand?.street && !S.hand.over ? `<p class="round" data-k="round">${T.rounds[S.hand.street]}</p>` : '')
   function strip() {
-    const open = !solo && S.me && S.players.length > 1 && S.players.length < 4 && between() && !lost()
+    const open = S.me && S.players.length > 1 && S.players.length < 4 && between() && !lost()
     const link = open ? btn('invite', ui.copied ? T.copied : T.invite, 'send') : ''
     return `<header class="strip" data-k="strip">${wide.matches ? '' : round()}${link}<div data-k="menu"></div></header>`
   }
   // Everyone else's place, from the one on your left on. Before the first hand there are four places, taken or not, and
   // nobody moves when somebody sits down. From then on there are only the people who play. Without a place of your own yet, you'd get
   // the next free one, so sitting down changes nothing but your own side.
-  const early = () => !solo && !S.hands && !S.hand
+  const early = () => !S.hands && !S.hand
   function others(): Any[] {
     const at = S.players.findIndex((p: Any) => p.id === S.me), have = S.players.length, n = Math.max(early() ? 4 : 0, have + +(at < 0)), from = at < 0 ? have : at
     return Array.from({ length: n - 1 }, (_, i) => S.players[(from + 1 + i) % n] ?? null)
@@ -560,7 +558,7 @@ export function client() {
         }
         keys = [button('middle', { is: 'start over' }, 'reset')]
       }
-      else if (me.chips < 1) { if (solo) keys = [button('middle', { is: 'start over' }, 'reset')] }
+      else if (me.chips < 1) {} // somebody has to lend you some first
       else if (S.deal) keys = [button('middle', { is: S.hands ? 'next hand' : 'deal' }, 'deal')]
       else if (S.players.length < 2) keys = [button('whole', { is: ui.copied ? 'link copied' : 'send the link' }, 'invite')] // alone, it's the one thing to do, so it stands where that always stands
       else if (!ready()) say = here(p => p.on && p.chips < 1) ? T.needChips : T.wait(all(p => !p.on))
@@ -677,18 +675,17 @@ export function client() {
     return S.paper.map((l: Any) => ({ name: l.name, net: l.net, chips: l.chips, place: place(l), borrowed: S.loans.filter((loan: Any) => loan.to === l.name) }))
   }
   function menu() {
-    const seated = !solo && !!S.me
+    const seated = !!S.me
     return createElement(Menu, {
-      lines: solo ? undefined : paper(),
+      lines: paper(),
       yourName: seated ? S.players.find((p: Any) => p.id === S.me).name : undefined,
       onNotMe: go.notme,
       onSendLink: seated ? go.invite : undefined,
       linkCopied: !!ui.copied,
-      onStartOver: solo ? go.reset : undefined,
       language: lang,
-      onLanguage: solo || seated ? go.lang : undefined,
-      holdsCards: !!S.needed && !solo,
-      onLeave: () => go.leave(S.needed && !solo ? 'fold' : ''),
+      onLanguage: seated ? go.lang : undefined,
+      holdsCards: !!S.needed,
+      onLeave: () => go.leave(S.needed ? 'fold' : ''),
     })
   }
 
@@ -1020,7 +1017,7 @@ export function client() {
 
   const root = doc.getElementById('app')!
   function draw() {
-    if (!S && !key && !solo) return island(root, createElement(TitleScreen, { roomIsGone: true }))
+    if (!S && !key) return island(root, createElement(TitleScreen, { roomIsGone: true }))
     T = W[lang]
     ui.buttons = []
     doc.documentElement.lang = lang
@@ -1297,8 +1294,8 @@ export function client() {
     return done
   }
   function connect() {
-    if ((!key && !solo) || (ws && ws.readyState < 2)) return
-    const w: Any = (ws = solo ? playAlone(() => keep.get('solo' + as0), (t: string) => keep.set('solo' + as0, t)) : new WebSocket(`${location.protocol === 'http:' ? 'ws' : 'wss'}://${location.host}/ws/${key}?me=${token}`))
+    if (!key || (ws && ws.readyState < 2)) return
+    const w: Any = (ws = new WebSocket(`${location.protocol === 'http:' ? 'ws' : 'wss'}://${location.host}/ws/${key}?me=${token}`))
     setTimeout(() => { if (w.readyState === 0) w.close() }, 8000)
     w.onmessage = (e: MessageEvent) => {
       clearTimeout(dead); dead = 0
@@ -1490,9 +1487,9 @@ export function client() {
   // What the title says for this page only (src/app/room/ways-on.ts).
   function pass(k: string) { try { const was = sessionStorage.getItem(k); sessionStorage.removeItem(k); return was } catch { return null } }
   let going = false
-  if ((key || solo) && pass('via') && !history.state) history.replaceState({ via: 1 }, '')
+  if (key && pass('via') && !history.state) history.replaceState({ via: 1 }, '')
   if (history.state?.covered) history.back() // the page was loaded anew with the menu open, and now it's closed
-  const seat = () => { if (!history.state?.seat && !solo && location.protocol !== 'file:') history.pushState({ seat: 1 }, '') }
+  const seat = () => { if (!history.state?.seat && location.protocol !== 'file:') history.pushState({ seat: 1 }, '') }
   function goHome() {
     if (going) return
     going = true
@@ -1501,7 +1498,7 @@ export function client() {
     if (!further) return home()
     addEventListener('popstate', () => setTimeout(home), { once: true }); history.go(-further) // Firefox is only there once the event is over
   }
-  addEventListener('popstate', () => { if (!going && S?.me && !solo && !history.state?.seat) go.leave('back') })
+  addEventListener('popstate', () => { if (!going && S?.me && !history.state?.seat) go.leave('back') })
   // Browsers inside chat apps often refuse the new way of copying and still know the old one.
   async function copy(text: string) {
     try { await navigator.clipboard.writeText(text); return true } catch {}

@@ -26,7 +26,7 @@ interface MenuProps {
   onLanguage?: (language: Language) => void
   /** The name at your place, for whoever finds that it's not theirs. */
   yourName?: string
-  onNotMe: Act
+  onNotMe?: Act
   /** You hold cards that are still in play, so leaving folds them. */
   holdsCards: boolean
   onLeave: Act
@@ -157,7 +157,7 @@ function Contents({
             <LanguageSwitch language={language} onLanguage={onLanguage} />
           )}
         </div>
-        {yourName && (
+        {yourName && onNotMe && (
           <MenuRow about={yourName} onPress={thenClose(onNotMe)}>
             {words.notMe}
           </MenuRow>
