@@ -16,6 +16,8 @@ import { choices } from '../src/app/signs/choices.ts'
 import { wordsIn } from '../src/app/table/words.ts'
 import { lit } from '../src/app/signs/lit.ts'
 import { steps } from '../src/app/pace/steps.ts'
+import chip from '../art/tab.svg'
+import markedChip from '../art/tab-awaited.svg'
 
 const NO_SUCH_ROOM = 4404
 // A person's place, the pot, the buttons, and the drawer on the title screen.
@@ -176,6 +178,9 @@ for (const lang of ['en', 'ko'] as const)
     expect(hand.seats.find(s => s.id === 'ann')?.folded).toBe(true)
     sit('dan') // Sat down after this hand began.
     const words = wordsIn(lang)
+    document.head.innerHTML = '<link rel="icon" href="/art/tab.svg">'
+    const icon = () =>
+      document.querySelector('link[rel="icon"]')?.getAttribute('href')
     const hasDeal = () =>
       [...document.querySelectorAll('.bar button')].some(
         b => b.textContent?.trim() === words.button.deal({ is: 'deal' })
@@ -213,7 +218,10 @@ for (const lang of ['en', 'ko'] as const)
     screen = await show('ann')
     expect(screen.view.deal).toBe(true)
     expect(screen.deal).toBe(true)
-    expect(document.title).toBe(`● ${words.youDeal({ say: 'youDeal' })}`)
+    expect(document.title).toBe(
+      `${words.room.title} (${words.youDeal({ say: 'youDeal' })})`
+    )
+    expect(icon()).toBe(markedChip)
 
     delete room.heard['ann line']
     for (const who of ['ben', 'cleo', 'dan']) {
@@ -226,7 +234,10 @@ for (const lang of ['en', 'ko'] as const)
       expect(document.querySelector('[data-id="ann"] .deck')).not.toBeNull()
       expect(document.querySelector('[data-id="ann"].on')).toBeNull()
       expect(document.querySelector('.me .say .by > b')?.textContent).toBe(cue)
-      expect(document.title).toBe(allowed ? cue : words.room.title)
+      expect(document.title).toBe(
+        allowed ? `${words.room.title} (${cue})` : words.room.title
+      )
+      expect(icon()).toBe(chip)
       expect(screen.deal).toBe(allowed)
       expect(screen.view.deal).toBe(allowed)
       expect(
@@ -257,7 +268,10 @@ for (const lang of ['en', 'ko'] as const)
     screen.deliver(leftAgain)
     await vi.advanceTimersByTimeAsync(2000)
     expect(document.querySelector('[data-id="ann"].on')).toBeNull()
-    expect(document.title).toBe(words.youCanDeal({ say: 'youCanDeal' }))
+    expect(document.title).toBe(
+      `${words.room.title} (${words.youCanDeal({ say: 'youCanDeal' })})`
+    )
+    expect(icon()).toBe(chip)
     expect(hasDeal()).toBe(true)
 
     expect(() => room.take('dan', { t: 'deal', v: room.t.v })).toThrow('wait')
@@ -267,8 +281,43 @@ for (const lang of ['en', 'ko'] as const)
     expect(screen.view.hand?.street).toBe(2)
     expect(screen.view.hand?.due).toBe(false)
     expect(screen.deal).toBe(false)
-    expect(document.title).not.toBe(words.youCanDeal({ say: 'youCanDeal' }))
+    expect(document.title).not.toContain(
+      words.youCanDeal({ say: 'youCanDeal' })
+    )
     expect(document.querySelector('.me .say')?.textContent).not.toContain(
       words.youCanDeal({ say: 'youCanDeal' })
     )
   })
+// tab.names-the-game: an action belongs after the localised name; the icon returns to its ordinary chip.
+test.each([
+  ['en', 'Poker night', 'Pick two', 'Your turn'],
+  ['ko', '포커 한판', '두 장 고르세요', '내 차례']
+])(
+  'the room tab in %s keeps the game’s name',
+  async (lang, name, pick, turn) => {
+    document.head.innerHTML = '<link rel="icon" href="/art/tab.svg">'
+    for (const [moment, awaited] of [
+      ['Choose two to show', pick],
+      ['You have chosen, Mom hasn’t', null],
+      ['Your turn, 4 to call', turn],
+      ['A room that is over', null],
+      ['A new room before you sit down', null],
+      ['The title screen, first time', null]
+    ] as const) {
+      document.body.innerHTML = shell
+      vi.resetModules()
+      await open(
+        moments.find(m => m.name === moment)!,
+        lang
+      )
+      vi.clearAllTimers()
+      expect(document.title, moment).toBe(
+        awaited ? `${name} (${awaited})` : name
+      )
+      expect(
+        document.querySelector('link[rel="icon"]')?.getAttribute('href'),
+        moment
+      ).toBe(awaited ? markedChip : chip)
+    }
+  }
+)
