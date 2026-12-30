@@ -6,7 +6,24 @@ export interface RoomWords {
   /** A room this device has a place in, named by who else sits there. */
   backTo: (names: string[]) => string
   backToYourRoom: string
+
+  yourName: string
+  typeAName: string
+  nameIsTaken: string
+  sitDown: string
+  wasHereBefore: string
+  whoAreYou: string
+  areYou: (name: string) => string
+  thatsMe: string
+  anotherName: string
+  allPlacesTaken: string
+  connectionLost: string
+  noConnection: string
+  leave: string
+
   itsOver: string
+  won: string
+  playAgain: string
 
   /** The names of the signs of the menu, for somebody who can't see them: three lines, a cross and an arrow. */
   menu: string
@@ -27,6 +44,9 @@ export interface RoomWords {
   hands: string[]
   lowestStraight: string
   suitsDecide: string
-  leave: string
   foldAndLeave: string
 }
+
+/** How a line of the paper is written: +120, −80, 0. */
+export const signed = (n: number) =>
+  `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n)}`

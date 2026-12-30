@@ -122,7 +122,7 @@ h2{font-weight:600}.n{font-size:var(--f);font-weight:500;color:var(--soft)}.purs
 /* the room before you sit down: your side of the table is where you say who you are */
 .outside:not(.door){grid-template-rows:auto minmax(0,3fr) auto minmax(0,3.2fr) auto}.outside.full:not(.door){grid-template-rows:auto minmax(0,4fr) auto auto auto}
 .seat>.rival{flex:none;height:64px;width:100%;padding:0;container-type:normal;display:block}.seat>.rival :is(.hand,.lane){display:none}
-.seat{display:flex;flex-direction:column;justify-content:center;gap:10px;font-size:19px;font-weight:600}.seat form{width:100%}.seat .go,.seat .no{flex:none;min-height:61px;font-size:21px;padding:8px 22px}.seat .picks .no{min-height:53px;font-size:19px;padding:4px 18px}.seat>.send{align-self:flex-start;padding:0}.seat .languages{margin-top:8px}
+.seat{display:flex;flex-direction:column;justify-content:center;gap:10px;font-size:19px;font-weight:600}.seat .languages{margin-top:8px}
 
 /* You: whose turn it is, what you're betting, your cards and your chips. */
 .me{display:grid;grid-template:var(--lh) minmax(0,1fr) auto/minmax(0,1fr);container-type:size;padding-block:4px 9px;--gap:0px}
@@ -244,43 +244,13 @@ html[data-drag],html[data-drag] *{cursor:grabbing!important}html[data-drag=deck]
 h1{font-size:clamp(44px,13vw,72px);font-weight:400;line-height:1.02;letter-spacing:-.045em;margin-left:-.055em}
 .door .patch{padding:16px 22px;flex:none}.door .case+.form{flex:1 0 auto;justify-content:center;padding-top:calc(21.6vw + 38px)}
 .form{display:flex;flex-direction:column;gap:10px;font-size:18px}.form:last-child{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 8px;max-width:460px}form label{grid-column:1/3}
-input{background:#fff;color:var(--ink);padding:0 14px;height:58px;font-size:22px;user-select:text;-webkit-user-select:text;min-width:0;border-radius:5px;box-shadow:inset 0 0 0 1.5px var(--ink)}
-.picks{display:flex;flex-wrap:wrap;gap:10px}.picks>i{flex-basis:100%;height:0;margin-top:-10px}
 .err:empty{display:none}.err{color:var(--red);font-weight:700}
 .case .languages{--words:#fff;--ground:#0c0d0f;position:relative;z-index:2;margin-top:8px}
 
-/* a room that is over: how it ended, and one thing to press */
+/* a room that is over */
 .cloth.sealed:not(.door){
   grid-template:1fr/minmax(0,380px);
   justify-content:center;
-  align-items:center;
-}
-.sealed .patch{display:grid;gap:14px}
-.scores-heading{
-  display:flex;
-  justify-content:space-between;
-  font-size:17px;
-  color:var(--soft);
-}
-.scores li{
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  gap:12px;
-  min-height:44px;
-  font-variant-numeric:tabular-nums;
-  font-size:24px;
-  font-weight:600;
-}
-.sealed .go{
-  min-height:60px;
-  margin-top:10px;
-  font-size:22px;
-}
-.side-by-side{
-  display:flex;
-  justify-content:space-between;
   align-items:center;
 }
 
@@ -317,7 +287,7 @@ input{background:#fff;color:var(--ink);padding:0 14px;height:58px;font-size:22px
 /* each person's side of the pile */
 .side{display:flex;align-items:flex-end;gap:8px;white-space:nowrap}.side .bets{display:flex;align-items:flex-end;gap:2px;--w:inherit}.side .cost,.side .word{align-self:center}.side.t{grid-area:1/1/2/4;align-self:end}.side.b{grid-area:3/1/4/4;align-self:start}.side.l{grid-area:2/1;justify-self:end}.side.r{grid-area:2/3;justify-self:start}.side:is(.l,.r){flex-direction:column;align-items:center;gap:2px}.side .word{font-size:calc(var(--f)*1.02);line-height:1.15}.status{font-size:32px}.small{font-size:19px}
 .strip{position:absolute;top:12px;right:24px;padding:0;font-size:19px}
-.outside:not(.door){grid-template-rows:minmax(0,1.26fr) minmax(0,.74fr) auto auto}.seat{grid-area:3/1/4/4;width:min(480px,100%);justify-self:center;min-height:calc(min(15.4vh,var(--free)/4,150px)*1.4 + var(--lh) + 16px)}.seat form .go{min-width:0}.full .seat{grid-area:4/1/5/4;min-height:0;padding-block:0 20px;align-items:center}.seat>.rival{height:auto}.seat>.rival .who{margin-inline:auto}.full .bar{display:none}
+.outside:not(.door){grid-template-rows:minmax(0,1.26fr) minmax(0,.74fr) auto auto}.seat{grid-area:3/1/4/4;width:min(480px,100%);justify-self:center;min-height:calc(min(15.4vh,var(--free)/4,150px)*1.4 + var(--lh) + 16px)}.full .seat{grid-area:4/1/5/4;min-height:0;padding-block:0 20px;align-items:center}.seat>.rival{height:auto}.seat>.rival .who{margin-inline:auto}.full .bar{display:none}
 .me{container-type:normal;grid-area:3/1/4/4;grid-template:auto auto/minmax(var(--side),1fr) auto minmax(var(--side),1fr);column-gap:36px;padding:0 24px 16px}.me,.me>*{--c0:min(15.4vh,var(--free)/4,150px);--cw:var(--c0);--cc:min(var(--c0),(var(--lh) + var(--up,0px) + var(--c0)*1.4 - 12px)/2.8);--sm:calc(var(--cw)*.36);--st:min(var(--cw) + 7px,(var(--free) - 30px - var(--cw)*2.72)/3);--gap:0px}.sec,.sec li{--deep:.36;--bend:-38deg}
 .me .side{width:auto}.me .lane{display:flex;grid-area:1/2;height:var(--lh);width:0;min-width:100%;align-items:flex-end;padding-bottom:16px;gap:0}.say{width:auto;min-width:215px;align-self:flex-end;padding:0;justify-items:start;gap:5px;grid-template-rows:auto calc(var(--say)*.66*1.1);font-size:var(--say)}.choosing .me .lane{grid-area:1/1;justify-content:flex-end;align-items:flex-start;padding-top:8px;translate:calc(min(var(--free),var(--c0)*5.72 + 51px)/2 - var(--cc)) 0}.done .me .say{grid-template-rows:auto}.choosing .me .hand{grid-area:1/2/3/3;min-height:calc(var(--lh) + var(--c0)*1.4);width:min(var(--free),calc(var(--c0)*5.72 + 51px))}.choosing .me .pub{left:50%;top:calc(var(--up,0px)*-1)}.choosing .me .fan{--low:-10px}:is(.choosing,.done) .me .say{min-width:0}.choosing .spot{display:none}.rival:has(.told) .lane{translate:0 8px}.say small{font-size:calc(var(--say)*.66)}.spot{min-height:calc(var(--wb)*.95);gap:10px}
 .me .hand{grid-area:2/2;gap:30px;width:calc(var(--cw)*2.72 + 3*var(--st) + 30px);min-height:calc(var(--cw)*1.4)}.me .all{--st:min(var(--cw)*.82,(100% - var(--cw))/6);width:100%;justify-content:center}.me .hand:has(.all){justify-content:center}
@@ -344,5 +314,5 @@ input{background:#fff;color:var(--ink);padding:0 14px;height:58px;font-size:22px
 .strip{height:26px;font-size:16px}.pot{min-height:36px}.pot .heap{height:30px}.status{font-size:20px}.small{font-size:14px}.me{padding-block:2px 6px}.say small{font-size:13.5px}.say .word,.me .won .word{font-size:18px}.me>.deck{width:32px;right:11px}
 .purse{gap:7px}.purse .n{font-size:20px}.purse .stock{gap:5px}.keys{height:52px}.bar{padding:6px 10px calc(10px + env(safe-area-inset-bottom))}.go,.no{font-size:19px}h1{font-size:40px}.case{padding-top:12px}.case svg.open{margin-top:6px}}
 /* The keyboard is up, and in some browsers the page itself gets smaller then. Nothing matters but what you're typing. */
-@media (max-height:480px) and (max-width:560px){.outside:not(.door){display:flex;flex-direction:column;justify-content:center;overflow:auto}.outside :is(.rivals,.pot,.bar),.outside>.strip{display:none}.seat{gap:6px;padding-block:8px}.seat form{grid-template-columns:minmax(0,1fr) auto}}
+@media (max-height:480px) and (max-width:560px){.outside:not(.door){display:flex;flex-direction:column;justify-content:center;overflow:auto}.outside :is(.rivals,.pot,.bar),.outside>.strip{display:none}.seat{gap:6px;padding-block:8px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

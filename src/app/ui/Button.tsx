@@ -8,6 +8,8 @@ export interface ButtonProps {
   onPressStart?: () => void
   look: 'goes on' | 'dark' | 'light'
   isDisabled?: boolean
+  /** The keyboard's own "go" presses it too, from a field in the same form. */
+  isSubmit?: boolean
   children: ReactNode
 }
 
@@ -17,6 +19,7 @@ export function Button({
   onPressStart,
   look,
   isDisabled,
+  isSubmit,
   children
 }: ButtonProps) {
   const act = useAct(onPress)
@@ -24,6 +27,7 @@ export function Button({
     <AriaButton
       className="button"
       data-look={look}
+      type={isSubmit ? 'submit' : 'button'}
       isDisabled={isDisabled}
       onPressStart={onPressStart}
       {...act}

@@ -1,4 +1,5 @@
 import { useWords } from '../table/words.ts'
+import { signed } from '../words/room-words.ts'
 
 export interface PaperLine {
   name: string
@@ -10,8 +11,6 @@ export interface PaperLine {
   place: 'here' | 'next hand' | 'away' | 'got up'
   borrowed: { from: string; n: number }[]
 }
-
-const signed = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n)}`
 
 /** Who sat down in the room and how each of them stands, the best first. Nothing on it can be pressed. */
 export function Paper({ lines }: { lines: PaperLine[] }) {
