@@ -13,7 +13,7 @@ import {
 import { BET, FOUR_WIDE, SIX_WIDE } from './stands.ts'
 import { widthOf } from './spot.ts'
 
-const STRIP = 52
+const STRIP = 50
 const ROUND_HEIGHT = 30
 const LINE = 24 // a line of words
 const STACK = 1.45 // how high a stack of ten is, for a chip 1 wide
@@ -24,13 +24,13 @@ export function phone({ width, height }: Screen, people: string[]): Layout {
   const right = width - left
   const deck = width * 0.08
   const buttonsHeight = Math.min(58, height * 0.086)
-  const buttonsTop = height - 8 - buttonsHeight
+  const buttonsTop = height - 6 - buttonsHeight
 
   // Your own place is made from the bottom up, and the rows of the others from the top down. The heap has what's between them.
   const own = Math.min(width * 0.1245, height * 0.0735)
   const ownFloor = buttonsTop - 4
   const ownLine = ownFloor - own * STACK - LINE - 6
-  const ownCard = Math.min(width * 0.205, height * 0.122)
+  const ownCard = Math.min(width * 0.214, height * 0.127)
   const cardsTop = ownLine - 3 - ownCard * CARD_HEIGHT
   const band = height * 0.105 // room for a stack of ten and the word over it
   const rows = { left, right, deck, top: STRIP, bottom: cardsTop - band }
@@ -143,7 +143,9 @@ function theirSeats(ids: string[], rows: Rows): Record<string, TheirSeat> {
 function besideTheBet(rows: Rows, top: number, high: number): TheirSeat {
   const { left, right, deck } = rows
   const width = right + left
-  const air = high * 0.028
+  // Keep the old air between rows whenever the full-sized cards fit.
+  const roomForAir = (high - width * 0.151 * CARD_HEIGHT) / 2
+  const air = Math.min(high * 0.045, Math.max(high * 0.016, roomForAir))
   const card = Math.min(width * 0.151, (high - 2 * air) / CARD_HEIGHT)
   const bottom = top + high - air
   const nameY = bottom - card * CARD_HEIGHT

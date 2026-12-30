@@ -123,13 +123,25 @@ test('others.as-big-as-the-room-allows: nothing on a phone is smaller than in th
   const { mine, others } = layoutFor(PHONE, ['a', 'b', 'c', 'd'])
   expect(mine.stacks.size).toBeGreaterThanOrEqual(50)
   expect(mine.bet.size).toBeGreaterThanOrEqual(32.9)
-  expect(mine.open.size).toBeGreaterThanOrEqual(82.2)
+  expect(mine.open.size).toBeGreaterThanOrEqual(86)
   for (const seat of Object.values(others)) {
     expect(seat.stacks.size).toBeGreaterThanOrEqual(28.1)
     expect(seat.bet.size).toBeGreaterThanOrEqual(28.1)
     expect(seat.cards.size).toBeGreaterThanOrEqual(59.6)
     expect(seat.deck.size).toBeGreaterThanOrEqual(30)
   }
+})
+
+test('the corner leaves the former card sizes on taller phones', () => {
+  const { mine, others } = layoutFor({ width: 390, height: 844 }, [
+    'a',
+    'b',
+    'c',
+    'd'
+  ])
+  expect(mine.open.size).toBeGreaterThanOrEqual(83.46)
+  for (const seat of Object.values(others))
+    expect(seat.cards.size).toBeGreaterThanOrEqual(58.89)
 })
 
 test('table.phone-left-edge and table.phone-right-edge: everything begins on one line and ends on one line', () => {
