@@ -4,15 +4,21 @@ The model is `MODEL.md`. Each break names the line of `docs/EXPECTATIONS.md` it 
 
 This page names observed breaks in the live app and the status of candidate corrections. Issues use the same names from the expectations.
 
+## Returning to a place
+
+- **Taking back an existing place replays its chips arriving.** A reload already shows the chips at rest, but the door treated taking back a place just like sitting at a new place. Breaks `place.take-back-when-not-here`. The candidate remembers which places were already occupied at the door.
+
+- **An obsolete Free or Not me request can remove a place.** Issue #132. The candidate pins the request to the observed room revision and actor, and checks the target absence again at the save. Tests cover refused and accepted retries, reclaimed seats and reconnect races. `free.current-place`.
+
 ## Browser tab
 
 An action such as “Pick two” used to replace the game’s name in the tab. Both clients now keep the name and mark the chip icon when they ask you to act. A player who can deal may still miss that cue after a bot wins or when the dealer is away. These cases remain open under `tab.names-the-game` (#27, #123).
 
 ## Read off the code
 
-1. **A wrong name can't be put right after the first hand.** "Not me" in the menu gives the place up (`returnSeat` in `src/return-proof.ts`). Somebody who has played keeps the name they typed. Breaks `name.can-be-put-right`.
+**Remote gestures (#137).** One remote hold used to replace another, and a missed release could leave card edges lifted. Breaks `unsaid.others-see-lifted`, `peek.others-see-looking` and `lost.others-see-away`. The candidate keeps each player's observed gestures separately and expires them when news stops.
 
-   **An obsolete Free or Not me request can remove a place.** Issue #132. The candidate pins the request to the observed room revision and actor, and checks the target absence again at the save. Tests cover refused and accepted retries, reclaimed seats and reconnect races. `free.current-place`.
+1. **A wrong name can't be put right after the first hand.** "Not me" in the menu gives the place up (`returnSeat` in `src/return-proof.ts`). Somebody who has played keeps the name they typed. Breaks `name.can-be-put-right`.
 
 2. **The exchange can return different chips from the ones shown.** A black offered to a holder with four reds and twenty whites shows four reds and ten whites coming back. The two swaps sent return three reds and twenty whites. Breaks `exchange.both-halves-before` and `exchange.from-real-chips`. The current client sends separate swaps. Quoted exchange and its recovery are separate server and client work; this branch still sends the earlier swaps.
 
@@ -22,7 +28,7 @@ An action such as “Pick two” used to replace the game’s name in the tab. B
 
 4. **A drag can reveal chips that are still on their way to another person.** When the outline of an exchange is drawn anew, the arriving chips can appear in the stacks as well as in the air. With reduced motion, the new drawing can end their fade before they arrive. Breaks `chip.one-place`, `chip.moves-from-where-it-is` and `number.counts-its-place`. The candidate keeps each animation on its chip through preview and table redraws. The three-client test covered both motion modes, partial arrivals, interruption and release. Released through #85 after the hosted checks passed; no family-room test was performed.
 
-5. **Chips left in another stack move when you pay with chips from this one.** The old browser counted out every colour anew after a payment. The released browser keeps your own observed stack places when the table accepts the chosen chips. It also keeps the return places for one accepted exchange. The server still records denomination totals, and other seats and a page that comes back reconstruct their stacks from those totals. The temporary arrangement ends when the browser loses track of a change or comes back to the room. Chips held from an uncertain stack go back, without a new payment. Breaks `drag.is-the-thing` and `chip.moves-from-where-it-is`. Released through #89 after hosted checks passed and deployed. Family-room verification remains open. A follow-up candidate also clears another player’s lifted-chip preview when an observed change touches its colour, keeps it through changes to other colours, and rejects holds that are impossible in the current view (`unsaid.untouched-by-others`). The source-free protocol still cannot distinguish a delayed feasible hold from a fresh one.
+5. **Chips left in another stack move when you pay with chips from this one.** The old browser counted out every colour anew after a payment. The released browser keeps your own observed stack places when the table accepts the chosen chips. It also keeps the return places for one accepted exchange. The server still records denomination totals, and other seats and a page that comes back reconstruct their stacks from those totals. The temporary arrangement ends when the browser loses track of a change or comes back to the room. Chips held from an uncertain stack go back, without a new payment. Breaks `drag.is-the-thing` and `chip.moves-from-where-it-is`. Released through #89 after hosted checks passed and deployed. Family-room verification remains open. A follow-up candidate also clears another player’s lifted-chip preview when an observed change touches its colour, keeps it through changes to other colours, and rejects holds that are impossible in the current view (`unsaid.untouched-by-others`). The #137 candidate adds a chip-news stamp to new clients’ holds, so a delayed hold from an earlier change is rejected. Older clients still send unstamped holds.
 
 6. **Two cards can disappear while their owner turns them face down.** If another person chooses at the same time, the new drawing removes the visible side while the other side is still hidden. Breaks `pick.show-moves-nothing` and `card.turns-once`. The released browser keeps the visible side until the turn reaches its halfway point. The three-seat test followed the cards through the other person's actual choice in both laptop browsers. Released through #89 after hosted checks passed and deployed. Family-room verification remains open.
 

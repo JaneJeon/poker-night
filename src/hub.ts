@@ -108,9 +108,10 @@ export class Hub {
     if (!here) return
     if (news.say) {
       const text = JSON.stringify(news.say)
-      const others = [...here.connections].filter(
-        c => here.latest?.playerOf[c.token] !== news.from
-      )
+      const others = [...here.connections].filter(c => {
+        const player = here.latest?.playerOf[c.token]
+        return !!player && player !== news.from
+      })
       return others.forEach(c => c.send(text))
     }
     if (news.v && here.latest && here.latest.v >= news.v) return
@@ -213,7 +214,12 @@ export class Hub {
 
   private async onGlance(connection: Connection, message: Message) {
     const room = await sealIfAbandoned(this, connection.room)
-    if (!room || room.sealed) return
+    if (
+      !room ||
+      room.sealed ||
+      !this.open.get(connection.room)?.connections.has(connection)
+    )
+      return
     const seen = room.glance(connection.token, message)
     if (seen) this.pass(connection.room, room.playerOf[connection.token], seen)
   }

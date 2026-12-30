@@ -35,6 +35,18 @@ export function awayMarker(room: Authority, player: string) {
   )
 }
 
+export function presenceSignature(room: Authority) {
+  const places = room.t.players.map(p =>
+    room.online(p.id)
+      ? 'here'
+      : `${room.lastSeen(p.id)}:${awayMarker(room, p.id)}`
+  )
+  // A browser with a live connection gets a fresh Free proof before its old one expires.
+  if (places.length === MAX_PLAYERS && places.some(p => p !== 'here'))
+    places.push(String(Math.floor(room.now / (RETURN_PROOF_FOR / 2))))
+  return places.join(' ')
+}
+
 export function returnProofView(room: Authority) {
   return {
     roomRevision: room.v,
