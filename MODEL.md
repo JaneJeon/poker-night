@@ -88,7 +88,7 @@ Never: taken from the middle of a stack. Moved by anyone but the owner. Left lyi
 | Move | When, and whose hand |
 |---|---|
 | Deck to hand | The deal: four each, by the dealer's press, or by pulling the top card off the deck. Faces show only after landing |
-| Hand to spot, spot to its own place in the hand | The owner, in their own time |
+| Hand to a free spot, spot to its own place in the hand | The owner, in their own time. A card held over an occupied spot goes back to its own place in the hand. |
 | The two in the spots become open, the other two become hidden | "Show these two". The two stay where they lie. The other two turn once |
 | Deck to open, deck to hidden | One card each per round, by the dealer's press |
 | Hidden to open | Everyone at once at the end, or when nobody can bet any more |

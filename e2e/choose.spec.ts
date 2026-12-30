@@ -5,6 +5,7 @@ import { Room } from '../src/room.ts'
 import { moments } from './moments.ts'
 import { open, settle } from './table.ts'
 import { button } from './buttons.ts'
+import { hand, middle } from './hand.ts'
 
 const FOUR = moments.find(m => m.name === 'Choose two to show')!
 
@@ -215,3 +216,83 @@ for (const batch of pairs)
       }
     }
   )
+
+test(
+  'pick.card-under-finger: drag only the held card to a free spot or back to its own place',
+  { tag: ['@laptop', '@firefox', '@finger'] },
+  async ({ page, isMobile }) => {
+    await open(page, FOUR, 'en')
+    const pointer = await hand(page, !!isMobile)
+    const cards = page.locator('.me [data-do=mark]')
+    const fan = page.locator('.me .fan [data-do=mark]')
+    const ids = await fan.evaluateAll(cards =>
+      cards.map(card => (card as HTMLElement).dataset.arg!)
+    )
+    const card = (id: string) => cards.and(page.locator(`[data-arg="${id}"]`))
+    const places = () => Promise.all(ids.map(id => middle(card(id))))
+    const same = (a: { x: number; y: number }, b: { x: number; y: number }) => {
+      expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeLessThanOrEqual(1)
+    }
+    const initial = await places()
+    const held = card(ids[0])
+    const occupied = card(ids[1])
+    // Hold the first place with the second card. Dragging over it must leave it alone.
+    await occupied.click()
+    await page.mouse.move(0, 0)
+    await settle(page)
+    const before = await places()
+    const free = page.locator('.me .pub .gap')
+    const goal = await middle(free)
+    const begin = async () => {
+      const at = await middle(held)
+      if (!isMobile) {
+        await page.mouse.move(at.x, at.y)
+        await settle(page)
+      }
+      const start = await middle(held)
+      await pointer.down(start)
+      return start
+    }
+    const carry = async (to: { x: number; y: number }) => {
+      await pointer.move(to)
+      await expect(page.locator('.me .cards li.drag')).toHaveCount(1)
+      const now = await places()
+      same(now[0], to)
+      for (let i = 1; i < ids.length; i++) same(now[i], before[i])
+    }
+    const release = async () => {
+      await pointer.up()
+      await page.mouse.move(0, 0)
+      await settle(page)
+    }
+    // A sideways drag follows without changing the other cards.
+    const start = await begin()
+    await carry({ x: start.x + 25, y: start.y - 5 })
+    // At the height of a spot but well to its left, it must not be offered.
+    await carry({ x: 12, y: goal.y })
+    await expect(page.locator('.me .pub .here')).toHaveCount(0)
+    await release()
+    same((await places())[0], initial[0])
+    await expect(fan).toHaveCount(3)
+    // The filled spot also must not answer or move its card.
+    await begin()
+    await carry(before[1])
+    await expect(page.locator('.me .pub .here')).toHaveCount(0)
+    await release()
+    same((await places())[0], initial[0])
+    // The empty spot answers, and the card lands there.
+    await begin()
+    await carry(goal)
+    await expect(free).toHaveClass(/\bhere\b/)
+    await release()
+    await expect(page.locator('.me .pub .sel')).toHaveCount(2)
+    same((await places())[1], before[1])
+    // Taking it back restores its exact place in the fan.
+    await begin()
+    await carry({ x: 12, y: goal.y })
+    await release()
+    for (const [i, at] of (await places()).entries())
+      same(at, i === 0 ? initial[0] : before[i])
+    await expect(page.locator('.me .pub .sel')).toHaveCount(1)
+  }
+)

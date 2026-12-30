@@ -1430,8 +1430,8 @@ export function client() {
   }
   const go: Any = {
     mark(c: string, b?: Any) { const n = +c, on = ui.sel.includes(n), free = [0, 1].find(i => ui.sel[i] == null); if (!on && free == null) return b?.animate([{ translate: '0 0' }, { translate: '0 -9px', offset: 0.45 }, { translate: '0 0' }], { duration: 240 }); go.put(n, on ? null : free) },
-    // A card you may show goes to one of the two places, or back to its own place in your hand. If somebody lies there already, they change places.
-    put(n: number, to: number | null) { const l = [ui.sel[0] ?? null, ui.sel[1] ?? null], from = l.indexOf(n); if (from >= 0) l[from] = null; if (to != null) { if (from >= 0) l[from] = l[to]; l[to] = n } ui.sel = l; ui.own = true; flick(0); draw() },
+    // A card you may show goes to a free place, or back to its own place in your hand.
+    put(n: number, to: number | null) { const l = [ui.sel[0] ?? null, ui.sel[1] ?? null], from = l.indexOf(n); if (from >= 0) l[from] = null; if (to != null && l[to] == null) l[to] = n; ui.sel = l; ui.own = true; flick(0); draw() },
     choose() { return tell({ t: 'pick', cards: ui.sel, ...at() }) },
     peek,
     fold: () => tell({ t: 'act', move: { k: 'fold' }, ...at() }),
@@ -1877,6 +1877,7 @@ export function client() {
     const kind = !b ? '' : b.matches('.slot') ? 'chip' : b.matches('.won') ? 'won' : b.closest('.fore') ? 'fore' : b.dataset.do === 'mark' ? 'card' : b.matches('.deck') ? 'deck' : 'fold'
     if (!b || ui.sent || ui.hand || !online || busy() || (kind === 'fold' && !S.options) || (kind === 'fore' && !worth(ui.fore))) return
     const g: Any = (grip = { b, id: e.pointerId, x: e.clientX, y: e.clientY, k: b.dataset.arg, kind, mouse: e.pointerType === 'mouse', interaction })
+    if (kind === 'card') { const li = b.closest('li')!; g.cardAt = b.getBoundingClientRect(); g.shift = getComputedStyle(li).translate.split(' ').map(parseFloat); g.shift = [g.shift[0] || 0, g.shift[1] || 0] }
     if (kind === 'fore') { g.w = b.querySelector('.stack')!.getBoundingClientRect().width; rememberGripSource(g, ui.out) }
     if (kind === 'won') { g.k = chipAt0(b, e.clientX, e.clientY); g.fromWon = S.hand.no }
     if (kind !== 'chip') return
@@ -1925,11 +1926,16 @@ export function client() {
   function carryCard(e: PointerEvent) {
     const g = grip, li = root.querySelector(`.me .cards li[data-k="c${g.c}"]`) as Any
     if (!li) return
-    ui.card = { c: g.c, x: e.clientX - g.x, y: e.clientY - g.y }
+    ui.card = { c: g.c, x: e.clientX - g.x + g.shift[0], y: e.clientY - g.y + g.shift[1] }
     li.classList.add('drag'); li.style.translate = `${ui.card.x}px ${ui.card.y}px`
-    const r = li.firstElementChild.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, all = [...root.querySelectorAll('.choosing .pub>li')] as Any[], area = root.querySelector('.choosing .pub')?.getBoundingClientRect()
-    g.to = null
-    if (area && y < area.bottom + r.height * 0.3 && y > area.top - r.height) g.to = all.map((l, i) => { const b = (l === li ? area : l.getBoundingClientRect()); return { i, d: Math.abs((l === li ? area.left + (i + 0.5) * (area.width / 2) : b.left + b.width / 2) - x) } }).sort((a, b) => a.d - b.d)[0]?.i ?? null
+    const r = li.querySelector('button.card').getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2
+    const all = [...root.querySelectorAll('.choosing .pub>li')] as HTMLElement[]
+    g.to = all.findIndex(l => {
+      if (l !== li && !l.classList.contains('gap')) return false
+      const b = l === li ? g.cardAt : l.getBoundingClientRect()
+      return x >= b.left && x <= b.left + (l === li ? b.width : b.width - 10) && y >= b.top && y <= b.bottom
+    })
+    if (g.to < 0) g.to = null
     all.forEach((l, i) => l.classList.toggle('here', i === g.to && l !== li))
     flag('card')
   }
