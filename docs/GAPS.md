@@ -24,7 +24,7 @@ This page names observed breaks in the live app and the status of candidate corr
 
 9. **Collecting a won heap can erase who won the finished hand.** Both screens remove the "Won" word with the heap, even though another person may now hold the deck. Breaks `back.still-table-tells` and `end.won-heap-can-be-stacked`. The standalone legacy candidate kept the result at the winner's place after collection, with a four-seat test of two separate pot winners. Integrated browser and live verification remain open.
 
-10. **Instructions tell the player to take chips, and name the dealer after seven seconds.** Breaks `word.no-explaining` and `wait.no-sentence` ([#21](https://github.com/JaneJeon/poker-night/issues/21)). The dealer’s lit name and loose deck already show who deals. The chip stacks answer a mouse or finger immediately. The dealer sentence is removed in both languages. A fresh reader of the uncued phone and laptop stills could not tell whether their chips were interactive, so the betting instructions remain until the stacks themselves show that they can be picked up.
+10. **Instructions tell the player to take chips, and name the dealer after seven seconds.** Breaks `word.no-explaining` and `wait.no-sentence` ([#21](https://github.com/JaneJeon/poker-night/issues/21)). The dealer’s lit name and loose deck already show who deals. The chip stacks answer a mouse or finger immediately. The candidate makes the contact edge of each real chip clearer, without changing where chips lie or how they are taken. A fresh reader of the uncued phone and laptop prototype stills identified their own chips as movable. The betting and dealer instructions are removed in both languages. Hosted and live verification remain open.
 
 ## How the React table lies on the screen
 

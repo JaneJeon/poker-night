@@ -46,7 +46,7 @@ export function client() {
       rounds: ['', 'Round 1', 'Round 2', 'Last round'], first: 'Starts the betting', start: '1st', left: (n: Any, x: Any) => `${n} only has ${x} left`, ten: '10 whites make a red', title: 'Poker night', pot: 'Pot', opening: 'Opening the table', lost: 'Connection lost. Trying again', me: 'You', bot: (n: Any) => 'Bot ' + n,
       yourTurn: 'Your turn', youDeal: 'You deal', turn: (n: Any) => `${n}’s turn`, choose: 'Pick two',
       change: 'Exchange', gives: (x: Any) => `Gives ${x}`, noChange: 'No change', oneKind: 'One colour at a time', lend: (x: Any) => `Lend ${x}`, lendMe: 'Someone can lend you some: they drag chips over to you', short: (x: Any) => `${x} more to call`,
-      backs: (x: Any) => `You get ${x} back`, howBet: 'Take chips to bet', howRaise: 'Take chips to raise', allMine: 'You have every chip',
+      backs: (x: Any) => `You get ${x} back`, allMine: 'You have every chip',
       wait: (n: Any) => `Waiting for ${n}`, choosing: (n: Any) => `Waiting for ${n}`, 
       allin: 'All in', cap: '4 at most to open round 1',
       raiseTo: (n: Any) => `Raise to ${n}`, betGo: (n: Any) => `Bet\u00a0${n}`, one: (n: Any) => `Take back ${n}`, peek: 'Look at your card', noBlack: 'No black in round 1', noAllin: (n: Any, x: Any) => (n ? `${n} has ${x} left. ` : '') + 'No all-ins in round 1', chip: { k: 'Black', r: 'Red', w: 'White' },
@@ -70,7 +70,7 @@ export function client() {
       rounds: ['', '첫 베팅', '두 번째 베팅', '마지막 베팅'], first: '선', start: '선', left: (n: Any, x: Any) => `${n} 칩이 ${x}밖에 안 남았어요`, ten: '흰 칩 10개가 빨간 칩 1개예요', title: '포커 한판', pot: '판돈', opening: '들어가는 중이에요', lost: '연결이 끊겼어요. 다시 연결하는 중이에요', me: '나', bot: (n: Any) => '컴퓨터 ' + n,
       yourTurn: '내 차례', youDeal: '카드 돌릴 차례', turn: (n: Any) => `${n} 차례예요`, choose: '두 장 고르세요',
       change: '바꾸기', gives: (x: Any) => `${x}로 바꿔요`, noChange: '바꿔 줄 칩이 없어요', oneKind: '한 가지 색만 바꿀 수 있어요', lend: (x: Any) => `${x} 빌려주기`, lendMe: '누가 칩을 끌어다 주면 다시 할 수 있어요', short: (x: Any) => `콜 하려면 ${x} 더`,
-      backs: (x: Any) => `${x} 거슬러 받아요`, howBet: '칩을 집으면 베팅', howRaise: '칩을 집으면 레이즈', allMine: '칩을 다 땄어요!',
+      backs: (x: Any) => `${x} 거슬러 받아요`, allMine: '칩을 다 땄어요!',
       wait: (n: Any) => `${n}님이 돌아오면 다시 시작해요`, choosing: (n: Any) => `${n} 고르는 중이에요`, 
       allin: '올인', cap: '첫 베팅은 4개까지예요',
       raiseTo: (n: Any, c: Any, x: Any) => `${c}\u00a0받고\u00a0${x}\u00a0더`, betGo: (n: Any) => `베팅 ${n}`, one: (n: Any) => `${n} 도로 가져오기`, peek: '내 카드 보기', noBlack: '첫 베팅 때는 검은 칩 못 써요', noAllin: (n: Any, x: Any) => (n ? `${n} 칩이 ${x}밖에 안 남았어요. ` : '') + '첫 베팅 때는 올인 못 해요', chip: { k: '검은 칩', r: '빨간 칩', w: '흰 칩' },
@@ -181,7 +181,7 @@ export function client() {
       if (z > a) blocks += `M${p(a, 0)}L${p((a + z) / 2, 0)}L${p(z, 0)}L${p(z, RISE)}L${p((a + z) / 2, RISE)}L${p(a, RISE)}z`
     }
     const body = `M0 31v${RISE}a50 30 0 0 0 100 0v${-RISE}`
-    const out = `<g class="c" data-c="${k}" data-k="${i}" data-r="${roll(2).toFixed(2)}" style="${where1(i, i ? roll(2) : 0.5)}"><path d="${body}a50 30 0 0 0 -100 0z" fill="${c}"/><path d="${blocks}" fill="${b}"/><path d="${body}a50 30 0 0 1 -100 0z" fill="url(#round)"/><path d="M2.4 ${40 + RISE - 0.4}A50 30 0 0 0 97.6 ${40 + RISE - 0.4}" fill="none" stroke="#000" stroke-opacity="${k === 'k' ? 0.8 : 0.3}" stroke-width=".9"/>${faced ? `<g transform="translate(50 31) scale(1 .6)"><g class="spin" style="--c:${c};--n:${b}${k === 'w' ? ';--e:.17' : ''}"><use href="#chip" x="-50" y="-50" width="100" height="100" transform="rotate(${90 - turn})"/></g></g>` : ''}</g>`
+    const out = `<g class="c" data-c="${k}" data-k="${i}" data-r="${roll(2).toFixed(2)}" style="${where1(i, i ? roll(2) : 0.5)}"><path d="${body}a50 30 0 0 0 -100 0z" fill="${c}"/><path d="${blocks}" fill="${b}"/><path d="${body}a50 30 0 0 1 -100 0z" fill="url(#round)"/><path d="M2.4 ${40 + RISE - 0.4}A50 30 0 0 0 97.6 ${40 + RISE - 0.4}" fill="none" stroke="#000" stroke-opacity="${k === 'k' ? 0.99 : 0.74}" stroke-width="2.5"/>${faced ? `<g transform="translate(50 31) scale(1 .6)"><g class="spin" style="--c:${c};--n:${b}${k === 'w' ? ';--e:.17' : ''}"><use href="#chip" x="-50" y="-50" width="100" height="100" transform="rotate(${90 - turn})"/></g></g>` : ''}</g>`
     seen.set(id, out)
     return out
   }
@@ -336,8 +336,7 @@ export function client() {
     const key = sorted(cards, b.cards).slice(0, Math.min(5, n))
     return (c: number) => ({ key: key.includes(c), spare: !key.includes(c) })
   }
-  // Little reminders come back every evening until you've done the thing once that evening. Weeks can pass between games.
-  const today = new Date().toDateString(), knows = (k: string) => keep.get(k) === today, learn = (k: string) => keep.set(k, today)
+  const today = new Date().toDateString(), learn = (k: string) => keep.set(k, today)
 
   // A chip is with somebody or in the pile, and nowhere else. So what each person did stands beside them the way they'd say it,
   // until the next card: "Raised to 12", "Called". A raise wipes the other answers away, because they don't count any more. Empty
@@ -588,7 +587,6 @@ export function client() {
           : button('middle', { is: o.call === me.chips ? 'all in' : 'call', n: o.call }, 'call'),
       ]
       if (!everything && h.street > 1 && o.max && ui.x < o.max - s.bet && o.call < me.chips) keys.push(button('right', { is: 'all in', n: o.max - s.bet }, 'push'))
-      if (o.max && !short && !ui.x && !knows('bet')) hint = o.check ? T.howBet : T.howRaise
     } else {
       say = slow && h.turn && h.turn !== S.me && !h.just ? esc(T.turn(who(h.turn))) : ''
       if (late) keys = [skip(late)]
@@ -1451,7 +1449,7 @@ export function client() {
     take(k: string) { const col = Object.keys(ui.lift).filter(c => c[0] === k).sort().at(-1); if (col) hold(ui.out, both(ui.lift, { [col]: 1 }, -1)); else go.unfore(k) },
     // All in, or as much as anyone could still match. It's one thing to say, so it's one press.
     push() { const s = S.hand.seats.find((s: Any) => s.id === S.me); for (let n = S.options.max - s.bet; n > 0; n--) { const c = exact(mine(), n, black()); if (c) return tell({ t: 'act', move: n > S.options.call ? { k: 'raise', to: s.bet + n, c } : { k: 'call', c }, ...at() }) } },
-    raise() { learn('bet'); return tell({ t: 'act', move: { k: 'raise', to: S.hand.seats.find((s: Any) => s.id === S.me).bet + ui.x, c: ui.bag }, ...at() }) },
+    raise() { return tell({ t: 'act', move: { k: 'raise', to: S.hand.seats.find((s: Any) => s.id === S.me).bet + ui.x, c: ui.bag }, ...at() }) },
     swap(what: string) { const [k, who] = what.split(' '); hold({}); return tell({ t: 'swap', k: +k, with: who }) },
     reset: () => tell({ t: 'reset' }), deal: () => tell({ t: 'deal', v: S.v }),
     skip: (id: string) => (ui.skip === id ? tell({ t: 'skip', id, ...at() }) : soft('skip', id, 4000)), claim: (id: string) => (ui.sent ? undefined : tell({ t: 'claim', id })), remove: (id: string) => tell({ t: 'remove', id }),
@@ -1943,7 +1941,7 @@ export function client() {
       if (off || !S.options || g.n > 1) { ui.own = true; return draw() }
       const { most, why } = limit(c[0] ? 'k' : g.k)
       if (worth(ui.fore) + worth(c) > most) { ui.why = why; ui.own = true; return draw() }
-      ui.why = ''; learn('bet')
+      ui.why = ''
       return hold(both(ui.out, cols))
     }
     if (!g.on) {
@@ -1984,7 +1982,7 @@ export function client() {
     ui.hand = null
     if (to?.at === 'fore' && !h.front) {
       const { most, why } = limit(g.all[0] ? 'k' : 'w')
-      if (worth(g.all) <= most) { learn('bet'); return hold(both(ui.out, h.cols)) }
+      if (worth(g.all) <= most) { return hold(both(ui.out, h.cols)) }
       ui.why ||= why
     }
     if (h.front && g.home) return hold({})
