@@ -1995,7 +1995,9 @@ export function client() {
   interact.maxInteractions(1) // you have one hand here: a second finger does nothing
   // A long touch on something you hold is for holding it, not for the browser's menu, its magnifying glass or going back a page.
   doc.addEventListener('touchstart', e => { if (e.cancelable && (e.target as HTMLElement).closest('.slot,.fore button,.choosing button.card')) e.preventDefault() }, { passive: false })
-  for (const k of ['pointerdown', 'pointercancel', 'blur']) addEventListener(k, () => { broke0 = k !== 'pointerdown' }, true)
+  for (const k of ['pointerdown', 'pointercancel']) addEventListener(k, () => { broke0 = k !== 'pointerdown' }, true)
+  // Collecting a won heap removes its focused button during the drag. Only leaving the window breaks the hand.
+  addEventListener('blur', e => { if (e.target === window) broke0 = true }, true)
   const as = (g: Any, e: Any) => ({ pointerId: g?.id, pointerType: g?.mouse === false ? 'touch' : 'mouse', clientX: e.clientX, clientY: e.clientY }) as PointerEvent
   const held = (what: string, down: Any, on: Any, up: Any) => interact(what).draggable({ autoScroll: false, listeners: { move: on, end: (e: Any) => up(e, broke0) } }).styleCursor(false).preventDefault('never').on('down', (e: Any) => down(e.originalEvent ?? e, e.interaction))
   held('.slot,.me .fore,.me button.won,[data-do=mark],button.deck,.me .pub', take, (e: Any) => pull(as(grip, e)), (e: Any, off: boolean) => letGo(as(grip, e), off))
