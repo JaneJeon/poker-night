@@ -35,6 +35,9 @@ It tries to be the kitchen table and nothing else: chips, cards and a deck that 
 npm ci
 npm run dev            # http://localhost:5173, page and server together, both start again when you change them
 npm run check          # types, lint, rules, rooms, and the words of every moment
+npm run gallery        # Storybook at http://localhost:6006
+npm run gallery:build  # build the standalone gallery into dist-gallery/
+npm run test:gallery   # check the stories in Chromium (once: npx playwright install chromium)
 npm run test:browser   # everything that needs a browser (once: npx playwright install webkit firefox)
 npm run format         # what Prettier and ESLint can put right by themselves
 npm run build          # what a browser gets, into dist/
@@ -58,6 +61,7 @@ Cheapest first.
 | Run | What it checks |
 |---|---|
 | `npm test` | The rules. The words and buttons of the hand-picked moments (`test/words/`). The named situation combinations and reasons they cannot occur (`test/situations.test.ts`). Rooms, with several servers on one real Redis: two people acting at once, a server that is killed in the middle of a hand, limits, leaving and coming back. It starts a `redis-server` if there is one, or uses `TEST_REDIS_URL` and clears the test room keys in each worker database. |
+| `npm run gallery` | Open Controls and choose a state. Each story shows the app's own controls in English and Korean. Select Phone or Laptop in the viewport menu. Hover uses React Aria's real hover state, so a control with no hover style looks the same as at rest. |
 | `npm run dev`, then `/part` | One part of the table (the chips, on your turn) to try by hand. The quickest way to judge how something feels. It isn't in a build. |
 | `npx playwright test moments` | Makes stills of the hand-picked moments in both languages on phone and laptop. Adds representative views from seeded evenings for the remaining named combinations. Each added situation is pictured and measured on both layouts, alternating languages. Look at the stills before anything else when judging a change. |
 | `npx playwright test drag` | Drags chips every which way, in Firefox and WebKit. After each drag: nothing hangs in the air, nothing appeared or went, no outline is left behind. |

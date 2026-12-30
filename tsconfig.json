@@ -18,5 +18,12 @@
     "forceConsistentCasingInFileNames": true,
     "skipLibCheck": true
   },
-  "include": ["src", "test", "e2e", "*.config.ts", "*.config.js"]
+  "include": [
+    ".storybook/**/*",
+    "src",
+    "test",
+    "e2e",
+    "*.config.ts",
+    "*.config.js"
+  ]
 }
