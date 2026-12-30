@@ -7,9 +7,9 @@ import type { Exchange, Hears, Say, Talk } from './talk.ts'
 
 const YOU = 'me'
 const BOTS = ['~0', '~1', '~2']
-// Keep the old client's save intact even if its page is still open.
+// The old client can write any key starting with "solo", even from an open tab.
 const slot = () => new URLSearchParams(location.search).get('as') ?? ''
-const keptAs = () => `solo-react${slot()}`
+const keptAs = () => `react-solo${slot()}`
 
 interface Session {
   table: E.Table

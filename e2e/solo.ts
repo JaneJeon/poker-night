@@ -53,7 +53,7 @@ export const worthOf = (chips: Seen[]) =>
 export const kept = (page: Page) =>
   page.evaluate(() => {
     const text = localStorage.getItem(
-      `solo-react${new URLSearchParams(location.search).get('as') ?? ''}`
+      `react-solo${new URLSearchParams(location.search).get('as') ?? ''}`
     )
     return (JSON.parse(text!) as { table: E.Table }).table
   })
@@ -68,7 +68,7 @@ export async function openSolo(page: Page, table?: E.Table, search = '') {
   if (table)
     await page.addInitScript(
       text => {
-        const key = `solo-react${new URLSearchParams(location.search).get('as') ?? ''}`
+        const key = `react-solo${new URLSearchParams(location.search).get('as') ?? ''}`
         if (!localStorage.getItem(key)) localStorage.setItem(key, text)
       },
       JSON.stringify({ table, wants: null })

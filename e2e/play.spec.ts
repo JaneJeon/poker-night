@@ -110,16 +110,19 @@ test(
     expect(await kept(page)).toEqual(table)
     await expectTheRightChips(page)
     await button(page, 'Check').click()
-    await settle(page)
+    // Wait for the bots to finish so nobody can bet between snapshots.
+    await untilYouAreAsked(page)
     const after = await kept(page)
     expect(after.hand!.n).toBeGreaterThan(table.hand!.n)
     await page.reload()
     await expect(page.locator('.thing')).toHaveCount(212)
+    await untilYouAreAsked(page)
     const cameBack = await kept(page)
     expect(cameBack).toEqual(after)
+    await expectTheRightChips(page)
     expect(await page.evaluate(() => localStorage.getItem('solo2'))).toBe(old)
     expect(
-      await page.evaluate(() => localStorage.getItem('solo-react'))
+      await page.evaluate(() => localStorage.getItem('react-solo'))
     ).toBeNull()
     expect(errors).toEqual([])
   }
@@ -139,6 +142,13 @@ test(
     await expect(button(page, 'Check')).toBeVisible()
     await expectTheRightChips(page)
     expect(await page.evaluate(() => localStorage.getItem('solo'))).toBe(old)
+    // The old client appends any profile name to "solo". Even "solo-react"
+    // belongs to the old client, for the profile named "-react".
+    const other = await page.context().newPage()
+    const otherErrors = await openSolo(other, undefined, '?as=-react')
+    expect((await kept(other)).hand).toBeNull()
+    expect(await kept(page)).toEqual(table)
+    expect(otherErrors).toEqual([])
     expect(errors).toEqual([])
   }
 )
