@@ -114,7 +114,7 @@ const away = (l: Layout, size: number) =>
 
 const GAP = 0.03 // between two columns, for a chip 1 wide
 const PARTED = 0.16 // the wider gap where a stack is parted
-const BEHIND = 0.35 // how much further back the next row stands
+const BEHIND = 0.3 // how much further back the next row stands
 
 function inStack(g: StackGround, { kind, spot }: Lying, raised: number): Spot {
   const stack = Math.floor(spot / HIGH)
@@ -237,22 +237,29 @@ function inDeck(l: Layout, spot: number, around: Around): Spot {
   return cardBox(g.x - aside, g.y - up, g.size, 210 + spot)
 }
 
-/** Hidden cards and then open ones, and the last of them ends at the edge. Folded ones lie squared there. */
+/** Hidden cards and then open ones. Folded ones lie squared. */
 function inTheirRow(g: RowGround, card: LyingCard, row: Around['row']): Spot {
-  const { open, shown } = row
   const place = at(card.place)
-  const last = g.right - g.size
-  if (place === 'folded') return cardBox(last, g.y, g.size, 310 + card.spot)
-  const openStep = shown ? g.step.shown : g.step.open
-  if (place === 'open')
-    return cardBox(
-      last - (open - 1 - card.spot) * openStep,
-      g.y,
-      g.size,
-      310 + card.spot
-    )
-  const hiddenStep = shown ? g.step.shown : g.step.hidden
-  const after = open ? (open - 1) * openStep + hiddenStep : 0
-  const behind = (row.hidden - 1 - card.spot) * hiddenStep
-  return cardBox(last - after - behind, g.y, g.size, 300 + card.spot)
+  const openStep = row.shown ? g.step.shown : g.step.open
+  const besideOpen = g.width - g.size - Math.max(0, row.open - 1) * g.step.open
+  const hiddenStep = row.shown
+    ? g.step.shown
+    : Math.min(g.step.hidden, besideOpen / Math.max(1, row.hidden))
+  /** How far a card is from the first one. */
+  const along = (hidden: number, open: number) =>
+    Math.max(0, hidden * hiddenStep + open * openStep)
+  const whole = row.open
+    ? along(row.hidden, row.open - 1)
+    : along(row.hidden - 1, 0)
+  const folded = place === 'folded'
+  const first = g.from === 'left' ? g.x : g.x - g.size - (folded ? 0 : whole)
+  if (folded) return cardBox(first, g.y, g.size, 310 + card.spot)
+  return place === 'open'
+    ? cardBox(
+        first + along(row.hidden, card.spot),
+        g.y,
+        g.size,
+        310 + card.spot
+      )
+    : cardBox(first + along(card.spot, 0), g.y, g.size, 300 + card.spot)
 }

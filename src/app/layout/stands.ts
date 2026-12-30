@@ -52,18 +52,19 @@ export const SIX_WIDE: Stands = {
     [0.5, 1]
   ]
 }
-/** A bet: the three colours close together. */
+/** A bet: the three colours close together, and more of them right behind, so that a word has room over it. */
 export const BET: Stands = {
   black: [
     [0, 0],
-    [0, 1]
+    [0.15, 0.5]
   ],
   red: [
     [0.55, 0],
-    [0.55, 1]
+    [0.35, 0.5]
   ],
   white: [
     [1.1, 0],
+    [0.85, 0.5],
     [1.1, 1]
   ]
 }

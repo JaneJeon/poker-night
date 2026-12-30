@@ -14,8 +14,10 @@ import { BET, FOUR_WIDE } from './stands.ts'
 const DESIGNED = { width: 1470, height: 800 }
 const EDGE = 32
 const STRIP = 36
-const LINE = 28 // a line of words
-const STACK = 1.45 // how high a stack of ten is, for a chip 1 wide
+const LINE = 31 // a line of words
+// For a chip 1 wide:
+const STACKS = 2.1 // how high a stack of ten is with two more rows behind it
+const BETS = 1.65 // and the highest a bet gets
 
 export function laptop({ width, height }: Screen, people: string[]): Layout {
   const s = Math.min(width / DESIGNED.width, height / DESIGNED.height)
@@ -64,11 +66,11 @@ export function laptop({ width, height }: Screen, people: string[]): Layout {
   }
   const word = {
     x: bet.x,
-    y: bet.floor - bet.size * STACK - line,
+    y: bet.floor - bet.size * BETS - line,
     width: 300 * s,
     height: line
   }
-  const nameY = floor - stackSize * STACK - line - 8 * s
+  const nameY = floor - stackSize * STACKS - line - 2 * s
   const hiddenStep = card * 0.36
   const mine: MySeat = {
     name: {
@@ -80,12 +82,12 @@ export function laptop({ width, height }: Screen, people: string[]): Layout {
     stacks,
     bet,
     word,
-    won: { is: 'heap', size: 42 * s, x: bet.x + 60 * s, y: bet.floor - 34 * s },
+    won: { is: 'heap', size: 42 * s, x: bet.x + 60 * s, y: bet.floor - 26 * s },
     wonWord: word,
     deck: {
       is: 'cards',
       size: deck,
-      x: stacks.x + widthOf(stacks) + 12 * s,
+      x: right - deck,
       y: floor - deck * CARD_HEIGHT,
       step: 0
     },
@@ -105,7 +107,7 @@ export function laptop({ width, height }: Screen, people: string[]): Layout {
     hand: cards(handRight - card - 3 * 84 * s, 84 * s),
     hidden: cards(handRight - card - 2 * hiddenStep, hiddenStep)
   }
-  const heapY = 398 * s
+  const heapY = 336 * s
   return {
     width,
     height,
@@ -113,12 +115,18 @@ export function laptop({ width, height }: Screen, people: string[]): Layout {
     seats: { ...others, [me]: mine },
     others,
     mine,
-    heap: { is: 'heap', size: 44 * s, x: middle, y: heapY },
+    heap: {
+      is: 'heap',
+      size: 44 * s,
+      x: middle,
+      y: heapY,
+      spread: { x: 1, y: 0.8 }
+    },
     heapCount: {
-      x: middle + 96 * s,
-      y: heapY - 26 * s,
-      width: 90 * s,
-      height: 34 * s
+      x: middle - 60 * s,
+      y: heapY + 38 * s,
+      width: 120 * s,
+      height: 30 * s
     },
     buttons,
     strip: {
@@ -140,18 +148,23 @@ const SIDE_CARD = 104
 const SIDE_ROW = SIDE_CARD * 2.8 // seven cards, one three tenths of a card from the next
 
 const atTheLeft = ({ s, ...side }: Side) =>
-  atTheSide(EDGE * s, (EDGE + SIDE_ROW + 36) * s, { s, ...side })
+  atTheSide(EDGE * s, (EDGE + SIDE_ROW + 36) * s, 'left', { s, ...side })
 const atTheRight = ({ width, s, deck }: Side) => {
   const x = width - (EDGE + SIDE_ROW) * s
-  return atTheSide(x, x - 150 * s, { width, s, deck })
+  return atTheSide(x, x - 150 * s, 'right', { width, s, deck })
 }
 
 /** Somebody at the left or the right: their stacks, their cards under them, and their bet towards the middle. */
-function atTheSide(x: number, betX: number, { s, deck }: Side): TheirSeat {
+function atTheSide(
+  x: number,
+  betX: number,
+  from: 'left' | 'right',
+  { s, deck }: Side
+): TheirSeat {
   const top = 176 * s
   const line = LINE * s
   const size = 40 * s
-  const floor = top + line + size * STACK + 6 * s
+  const floor = top + line + size * STACKS
   const card = SIDE_CARD * s
   const stacks: StackGround = {
     is: 'stacks',
@@ -160,21 +173,35 @@ function atTheSide(x: number, betX: number, { s, deck }: Side): TheirSeat {
     floor,
     stands: FOUR_WIDE
   }
-  const deckX = x + widthOf(stacks) + 12 * s
-  const bet = { ...stacks, size: 44 * s, x: betX, stands: BET }
+  const deckX = x + widthOf(stacks) + 18 * s
+  // Nearer the heap than their stacks.
+  const betFloor = floor + 112 * s
+  const bet = {
+    ...stacks,
+    size: 44 * s,
+    x: betX,
+    floor: betFloor,
+    stands: BET
+  }
   const word = {
     x: betX,
-    y: floor - bet.size * STACK - line,
+    y: betFloor - bet.size * BETS - line,
     width: 140 * s,
     height: line
   }
   const cardsY = floor + 14 * s
+  const underCards = {
+    x,
+    y: cardsY + card * CARD_HEIGHT + 6 * s,
+    width: SIDE_ROW * s,
+    height: line
+  }
   return {
     name: { x, y: top, width: deckX - 8 * s - x, height: line },
     stacks,
     bet,
     word,
-    won: { is: 'heap', size: 34 * s, x: betX + 46 * s, y: floor - 28 * s },
+    won: { is: 'heap', size: 34 * s, x: betX + 46 * s, y: betFloor - 22 * s },
     wonWord: word,
     deck: {
       is: 'cards',
@@ -183,17 +210,15 @@ function atTheSide(x: number, betX: number, { s, deck }: Side): TheirSeat {
       y: floor - deck * CARD_HEIGHT,
       step: 0
     },
-    action: {
-      x,
-      y: cardsY + card * CARD_HEIGHT + 6 * s,
-      width: SIDE_ROW * s,
-      height: line
-    },
+    action: underCards,
+    handName: underCards,
     cards: {
       is: 'row',
       size: card,
-      right: x + SIDE_ROW * s,
+      from,
+      x: from === 'left' ? x : x + SIDE_ROW * s,
       y: cardsY,
+      width: card * 2.8,
       step: { open: card * 0.3, hidden: card * 0.15, shown: card * 0.3 }
     }
   }
@@ -207,7 +232,7 @@ function across({ width, s, deck }: Side): TheirSeat {
   const card = 114 * s
   const middle = width / 2
   const x = middle - 300 * s
-  const floor = top + line + size * STACK + 6 * s
+  const floor = top + line + size * STACKS
   const stacks: StackGround = {
     is: 'stacks',
     size,
@@ -215,17 +240,18 @@ function across({ width, s, deck }: Side): TheirSeat {
     floor,
     stands: FOUR_WIDE
   }
-  const deckX = x + widthOf(stacks) + 12 * s
+  const deckX = x + widthOf(stacks) + 18 * s
+  const underStacks = { x, y: floor + 8 * s, width: 240 * s, height: line }
   const bet = {
     ...stacks,
     size: 44 * s,
     x: middle - 46 * s,
-    floor: top + card * CARD_HEIGHT + 6 * s + line + 44 * s * STACK,
+    floor: top + card * CARD_HEIGHT + 6 * s + line + 44 * s * BETS,
     stands: BET
   }
   const word = {
     x: bet.x,
-    y: bet.floor - bet.size * STACK - line,
+    y: bet.floor - bet.size * BETS - line,
     width: 300 * s,
     height: line
   }
@@ -234,21 +260,24 @@ function across({ width, s, deck }: Side): TheirSeat {
     stacks,
     bet,
     word,
-    won: { is: 'heap', size: 34 * s, x: bet.x + 46 * s, y: bet.floor - 28 * s },
+    won: { is: 'heap', size: 34 * s, x: bet.x + 46 * s, y: bet.floor - 22 * s },
     wonWord: word,
     deck: {
       is: 'cards',
       size: deck,
       x: deckX,
-      y: floor - deck * CARD_HEIGHT + 20 * s,
+      y: floor - deck * CARD_HEIGHT,
       step: 0
     },
-    action: { x, y: floor + 8 * s, width: 180 * s, height: line },
+    action: underStacks,
+    handName: underStacks,
     cards: {
       is: 'row',
       size: card,
-      right: deckX + deck + 24 * s + card * 2.8,
+      from: 'left',
+      x: deckX + deck + 24 * s,
       y: top,
+      width: card * 2.8,
       step: { open: card * 0.3, hidden: card * 0.15, shown: card * 0.3 }
     }
   }

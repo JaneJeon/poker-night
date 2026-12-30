@@ -21,23 +21,23 @@ export function phone({ width, height }: Screen, people: string[]): Layout {
   const [me, ...ids] = people
   const left = Math.round(width * 0.032)
   const right = width - left
-  const deck = width * 0.09
+  const deck = width * 0.08
   const buttonsHeight = Math.min(58, height * 0.086)
   const buttonsTop = height - 12 - buttonsHeight
 
   // Your own place is made from the bottom up, and the rows of the others from the top down. The heap has what's between them.
   const own = Math.min(width * 0.1245, height * 0.0735)
   const ownFloor = buttonsTop - 8
-  const ownLine = ownFloor - own * STACK - LINE - 7
-  const ownCard = Math.min(width * 0.219, height * 0.13)
+  const ownLine = ownFloor - own * STACK - LINE - 6
+  const ownCard = Math.min(width * 0.214, height * 0.127)
   const cardsTop = ownLine - 3 - ownCard * CARD_HEIGHT
-  const band = height * 0.115
+  const band = height * 0.105 // room for a stack of ten and the word over it
   const rows = { left, right, deck, top: STRIP, bottom: cardsTop - band }
   const others = theirSeats(ids, rows)
 
   const betX = Object.values(others)[0]?.bet.x ?? left
-  const middle = rows.bottom + 3
-  const wordHeight = 22
+  const middle = rows.bottom
+  const wordHeight = 21
   const bet: StackGround = {
     is: 'stacks',
     size: Math.min(width * 0.085, (cardsTop - 2 - middle - wordHeight) / STACK),
@@ -138,52 +138,64 @@ function theirSeats(ids: string[], rows: Rows): Record<string, TheirSeat> {
   )
 }
 
-/** With three others everything stands side by side: stacks, deck, bet and cards. */
+/** With three others everything stands side by side: stacks, bet, deck and cards. */
 function besideTheBet(rows: Rows, top: number, high: number): TheirSeat {
   const { left, right, deck } = rows
   const width = right + left
-  const card = Math.min(width * 0.151, (high - 4) / CARD_HEIGHT)
-  const bottom = top + high
+  const air = high * 0.045
+  const card = Math.min(width * 0.151, (high - 2 * air) / CARD_HEIGHT)
+  const bottom = top + high - air
+  const nameY = bottom - card * CARD_HEIGHT
   const stacks: StackGround = {
     is: 'stacks',
     size: width * 0.071,
     x: left,
-    floor: bottom - 1,
+    floor: bottom,
     stands: FOUR_WIDE
   }
-  const deckX = left + widthOf(stacks) + 6
-  const bet = { ...stacks, x: deckX + deck + 8, stands: BET }
-  const cardsX = bet.x + widthOf(bet) + 6
+  const bet = {
+    ...stacks,
+    x: left + widthOf(stacks) + width * 0.046,
+    stands: BET
+  }
+  const deckX = bet.x + widthOf(bet) + 5
+  // While a hand is played, the longest word there is fits in one line: "Raised to 126". At the end the cards need more room.
+  const cardsX = bet.x + width * 0.278
+  const shownX = deckX + deck + 1
   const word = {
     x: bet.x,
-    y: top + 3,
-    width: right - card - 6 - bet.x,
-    height: LINE - 2
+    y: nameY,
+    width: cardsX - 3 - bet.x,
+    height: LINE
   }
   return {
-    name: { x: left, y: top + 3, width: bet.x - 6 - left, height: LINE },
+    name: { x: left, y: nameY, width: bet.x - 3 - left, height: LINE },
     stacks,
     bet,
     word,
-    won: wonHeap(bet),
-    wonWord: { ...word, y: bottom - 19, height: 18 },
+    // The name of their hand may stand over it, so what they won stands under the heap.
+    won: { ...wonHeap(bet), y: nameY + LINE + 22 },
+    wonWord: { ...word, y: bottom - 18, width: deck * 1.9, height: 20 },
     deck: {
       is: 'cards',
       size: deck,
       x: deckX,
-      y: bottom - 1 - deck * CARD_HEIGHT,
+      y: bottom - deck * CARD_HEIGHT,
       step: 0
     },
     action: { ...word, width: right - bet.x },
+    handName: { inNameUpTo: shownX },
     cards: {
       is: 'row',
       size: card,
-      right,
-      y: bottom - card * CARD_HEIGHT,
+      from: 'right',
+      x: right,
+      y: nameY,
+      width: right - cardsX,
       step: {
         open: card * 0.3,
         hidden: card * 0.14,
-        shown: Math.min(card * 0.3, (right - cardsX - card) / 6)
+        shown: Math.min(card * 0.3, (right - shownX - card) / 6)
       }
     }
   }
@@ -231,11 +243,14 @@ function overTheBet(rows: Rows, top: number, high: number): TheirSeat {
       step: 0
     },
     action: word,
+    handName: { inNameUpTo: cardsX },
     cards: {
       is: 'row',
       size: card,
-      right,
+      from: 'right',
+      x: right,
       y: bottom - card * CARD_HEIGHT,
+      width: right - cardsX,
       step: {
         open: card * 0.3,
         hidden: card * 0.14,
