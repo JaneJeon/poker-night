@@ -15,6 +15,7 @@ import { Menu } from './app/room/Menu.tsx'
 import type { PaperLine } from './app/room/Paper.tsx'
 import { Sealed } from './app/room/Sealed.tsx'
 import { TitleScreen } from './app/room/TitleScreen.tsx'
+import { nameTab } from './app/room/tab.ts'
 import { Buttons } from './app/table/Buttons.tsx'
 import type { TableButton } from './app/signs/buttons.ts'
 import { STACK_HEIGHT, addStacks, chooseStacks, countAt, removeStacks, stackLayout, type StackLayout } from './stack-layout.ts'
@@ -426,7 +427,24 @@ export function client() {
   // Who would be dealt in now.
   const ready = () => !S.all && S.players.filter((p: Any) => p.on && p.chips > 0).length > 1
   // Chips someone has picked up and not put in yet are still theirs: they stand apart from their stack, for everyone to see.
-  const lifting = (id: string): Mix => { const h = S?.hand, x = ui.held; return id === S?.me ? ui.bag : h && x?.id === id && x.no === h.no && x.n === h.n && h.turn === id ? x.x : NONE }
+  // Other seats get denomination counts, not the stack positions a person actually lifted.
+  function validHold(table: Any, x: Any) {
+    const h = table?.hand
+    const p = table?.players.find((p: Any) => p.id === x?.id)
+    if (!p?.on || !h || h.over || h.due || h.turn !== p.id) return false
+    if (x.no !== h.no || x.n !== h.n || !Array.isArray(x.x) || x.x.length !== 3) return false
+    return x.x.every((n: number, j: number) => Number.isInteger(n) && n >= 0 && n <= p.has[j])
+  }
+  function heldColoursChanged(before: Any, after: Any, x: Any) {
+    const was = before?.players.find((p: Any) => p.id === x.id)
+    const now = after?.players.find((p: Any) => p.id === x.id)
+    return !was || !now || x.x.some((n: number, j: number) => n > 0 && was.has[j] !== now.has[j])
+  }
+  const lifting = (id: string): Mix => {
+    if (id === S?.me) return ui.bag
+    const x = ui.held
+    return x?.id === id && validHold(S, x) && !heldColoursChanged(S, newest ?? S, x) ? x.x : NONE
+  }
   // Out of chips: where the stacks stood there's room for new ones, as many as everybody starts with, and whoever has some can put
   // them there.
   const EMPTY = () => ([['k', 4], ['r', 8], ['w', 10], ['w', 10]] as const).map(([k, n]) => `<i class="col">${partly(k, 0, n)}</i>`).join('')
@@ -1044,8 +1062,8 @@ export function client() {
     if (peel) bend(peel.p)
     restoreWonOffer()
     settled()
-    const live = !!(seated && !S.hand?.just && waiting().includes(S.me))
-    doc.title = live ? '● ' + task() : T.title
+    const live = !!(seated && !S.sealed && !S.hand?.just && waiting().includes(S.me))
+    nameTab(T.title, live ? task() : null)
     if (live && !wasMine) navigator.vibrate?.(60) // silent: nothing rings at a real table when it's your turn
     wasMine = live
     // What was asked has been answered, and now the answer is there to see.
@@ -1063,14 +1081,14 @@ export function client() {
   // another app, Safari can leave the old sound engine stuck for good, so if asking once didn't help, start a new one.
   let audio: Any = null, asked = 0
   function listen() {
-    if (audio?.state === 'running') return
+    if (audio?.state === 'running') { loadTape(); return }
     const now = performance.now()
     if (audio && now - asked < 350) return
     if (audio && asked) { audio.close().catch(() => {}); audio = null }
     if (!audio) { try { (navigator as Any).audioSession.type = 'ambient' } catch {} audio = new AudioContext() }
     asked = now
     audio.resume().catch(() => {})
-    if (!tape) load().catch(() => {})
+    loadTape()
   }
   for (const e of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(e, listen, { capture: true, passive: true })
   // The very first tap is still waking the engine up when its own sound is due, so that one waits a moment.
@@ -1082,14 +1100,24 @@ export function client() {
   }
   // The only sounds are the ones a table makes: chips, cards, and a rap on the wood. All of them are real recordings
   // (Kenney's Casino Audio and Impact Sounds, public domain), one after another on one short tape. The blip at the start marks where the tape begins, because browsers add their own silence first.
-  let tape: Any = null, zero = 0, lastClack = 0
+  let tape: Any = null, zero = 0, lastClack = 0, loadingTape = false
+  function loadTape() {
+    if (tape || loadingTape) return
+    loadingTape = true
+    // Unlocking the speaker can succeed even if fetching the tape fails. A later gesture can retry.
+    void load().catch(() => {}).finally(() => { loadingTape = false })
+  }
   async function load() {
-    const buf = await (await fetch(recordings)).arrayBuffer()
-    tape = await new Promise((yes, no) => audio.decodeAudioData(buf, yes, no))
-    const d = tape.getChannelData(0)
+    const response = await fetch(recordings)
+    if (!response.ok) throw new Error('Could not load the recordings')
+    const buf = await response.arrayBuffer()
+    const samples: AudioBuffer = await new Promise((yes, no) => audio.decodeAudioData(buf, yes, no))
+    const d = samples.getChannelData(0)
     let i = 0
     while (i < d.length && Math.abs(d[i]) < 0.35) i++
-    zero = i / tape.sampleRate - 0.05
+    if (i === d.length) throw new Error('The tape has no starting mark')
+    tape = samples
+    zero = i / samples.sampleRate - 0.05
   }
   // Nothing at a real table sounds the same twice. There are many recordings of every kind of knock, they come in a new order
   // each time, and each is played a little faster or slower, brighter or duller, louder or softer, from where it happens on the table.
@@ -1301,7 +1329,12 @@ export function client() {
       clearTimeout(dead); dead = 0
       const m = JSON.parse(e.data)
       if (m.hi) return
-      if (m.held) { ui.held = m.held; if (S?.hand) draw(); return }
+      if (m.held) {
+        if (!validHold(newest ?? S, m.held)) return
+        ui.held = m.held.x.some(Boolean) ? m.held : null
+        if (S?.hand) draw()
+        return
+      }
       if (m.look) { ui.looks[m.look.id] = m.look; if (S?.hand) draw(); return }
       if (m.go) { ws = null; w.close(); return location.replace(`/t/${m.go}${location.search}`) } // you asked to play again
       if (m.no) {
@@ -1326,6 +1359,8 @@ export function client() {
       for (const k in m.skipIn) m.skipIn[k] += t
       if (m.me) ui.err = ''
       ui.sent = !!asking
+      // When a lifted colour changes, totals can no longer tell us which chips are held.
+      if (ui.held && (again || !validHold(m, ui.held) || heldColoursChanged(newest, m, ui.held))) ui.held = null
       if (m.news && m.news.n !== seenNews) {
         const say = seenNews && m.news.who !== m.me && T.news[m.news.k]
         seenNews = m.news.n

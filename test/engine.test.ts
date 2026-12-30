@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import * as E from '../src/engine.ts'
+import { Room } from '../src/room.ts'
 
 const R = '23456789TJQKA'
 const S = 'chds'
@@ -693,6 +694,42 @@ test('change out of the pile never comes out of somebody’s bet while a person 
     mine.chips = E.worth(mine.has)
   }
   expect(E.changer(t, me, 1)!.who).toBe('pot')
+})
+
+test('exchange.from-real-chips: a room keeps the paid chips on their bet spots during loose change', () => {
+  const room = new Room(undefined, 1)
+  const t = room.t
+  for (const id of ['a', 'b', 'c']) {
+    E.sit(t, id, id)
+    room.playerOf[id] = id
+  }
+  E.deal(t, seeded(23), 0, 'a', ['a', 'b', 'c'])
+  for (const s of t.hand!.seats) E.pick(t, s.id, s.down.slice(0, 2))
+  E.nextCard(t)
+  E.act(t, 'c', { k: 'raise', to: 3 })
+  E.act(t, 'a', { k: 'call' })
+  E.act(t, 'b', { k: 'call', c: [0, 1, 0] })
+  E.nextCard(t)
+  E.act(t, 'a', { k: 'raise', to: 7 })
+  E.act(t, 'b', { k: 'call', c: [0, 1, 0] })
+  E.act(t, 'c', { k: 'raise', to: 294 })
+  const h = t.hand!
+  const before = E.total(t)
+  expect(h.pot).toEqual([4, 10, 20])
+  // React practice remembers the visible arrangement itself.
+  const practice = structuredClone(t)
+  E.swap(practice, 'b', 2, 'pot')
+  expect(practice.hand!.seats.map(s => s.put)).toEqual(h.seats.map(s => s.put))
+  // The red in the loose heap can be changed without touching anyone's bet.
+  expect(room.take('b', { t: 'swap', k: 2, with: 'pot' })).toBe(true)
+  expect(t.news?.back).toEqual([0, 1, 0])
+  expect(h.seats.map(s => s.put)).toEqual([
+    [0, 0, 7],
+    [0, 0, 7],
+    [4, 9, 4]
+  ])
+  expect(h.pot).toEqual([4, 9, 30])
+  expect(E.total(t)).toEqual(before)
 })
 
 // A few thousand take seconds. The rarest things have to have happened as well when it's 20,000 (.github/workflows/ci.yml).
