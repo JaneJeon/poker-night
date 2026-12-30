@@ -32,7 +32,7 @@ An action such as “Pick two” used to replace the game’s name in the tab. B
 
 10. **A chip returned from the cloth can float above its own stack.** After three whites are laid out from a full stack, taking one back places it at the old top, leaving two empty levels below it. Breaks `chip.moves-from-where-it-is` and `stack.keeps-its-spot`. The local React candidate returns it to the first free level in its source stack. The regression checks that returning each chip leaves the other stack and every other chip in place. Live verification remains open.
 
-11. **Instructions tell the player to take chips, and name the dealer after seven seconds.** Breaks `word.no-explaining` and `wait.no-sentence` ([#21](https://github.com/JaneJeon/poker-night/issues/21)). The dealer’s lit name and loose deck already show who deals. The chip stacks answer a mouse or finger immediately. The candidate makes the contact edge of each real chip clearer, without changing where chips lie or how they are taken. A fresh reader of the uncued phone and laptop prototype stills identified their own chips as movable. The betting and dealer instructions are removed in both languages. Hosted and live verification remain open.
+11. **Keyboard focus can hide the press on Call.** In a room, tabbing to Call draws a second edge inside the button. The focus style also replaces the shade that shows a press while the table answers. Breaks `press.down-at-once-and-until-done`. The candidate keeps focus outside the button and the shade on its face. The selected language also needs a visible ring. Its text matches the background around it, so the ring uses the colour of the switch’s border.
 
 ## How the React table lies on the screen
 
@@ -51,6 +51,11 @@ An action such as “Pick two” used to replace the game’s name in the tab. B
 ## What moves on the React table
 
 - **Chips nobody matched can come out of somebody else's bet.** The rules count them out of everything in the middle. If the small chips for it lie only in another person's bet, they go from there to their new owner. It happened once in 240 random evenings of `test/app/things.test.ts`, which follows 60.
+
+## Words on the table
+
+- **Instructions tell the player to take chips, and name the dealer after seven seconds.** Breaks `word.no-explaining` and `wait.no-sentence` ([#21](https://github.com/JaneJeon/poker-night/issues/21)). The dealer’s lit name and loose deck already show who deals. The chip stacks answer a mouse or finger immediately. The candidate makes the contact edge of each real chip clearer, without changing where chips lie or how they are taken. A fresh reader of the uncued phone and laptop prototype stills identified their own chips as movable. The betting and dealer instructions are removed in both languages. Hosted and live verification remain open.
+
 
 ## Not looked at on `master`
 
