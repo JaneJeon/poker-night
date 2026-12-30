@@ -1,18 +1,10 @@
 import { useWords } from '../table/words.ts'
 import { Button } from '../ui/Button.tsx'
 import { TextButton } from '../ui/TextButton.tsx'
+import type { YourRoom } from './remembered.ts'
 import './ways.css'
 
-/** A room this device has a place in. */
-export interface YourRoom {
-  key: string
-  /** Who else sits there. */
-  who: string[]
-  /** The room has ended, and how it ended can still be read. */
-  over?: boolean
-}
-
-interface WaysProps {
+export interface WaysProps {
   /** The newest first. */
   rooms: YourRoom[]
   onOpen: (key: string) => void | Promise<void>

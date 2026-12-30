@@ -40,9 +40,9 @@ Why this way: there is one source of truth, a late or lost message cannot leave 
 | `src/app/` | The table in React, a folder for each concern: `things` (every chip and card, where it lies and how it may move), `pace` (one thing at a time), `state`, `touch`, `layout`, `draw`, `signs`, `sound`, `words`, `talk` (what's said to the table and by it) and `table` (all of it drawn). |
 | `src/bot.ts` | The bots of single player. A bot is handed the same view a person gets, so it cannot see hidden cards. |
 | `src/grip.ts` | How many chips a finger grips, from the way it went. |
-| `src/client.ts` | One function, `client()`, that is everything in the browser: words in both languages, drawing, movement, sound, pacing, taking hold of things. |
-| `src/app/` | What React draws. `src/client.ts` leaves an empty element for each part and fills it with `island` (`src/app/island.tsx`). `ui/` holds everything to press that isn't a chip or a card, `words/` its words in both languages. |
-| `index.html`, `src/main.ts` | The page shell, and what starts the client in it. |
+| `src/client.ts` | One function, `client()`, that is everything at a room's door and at a table: words in both languages, drawing, movement, sound, pacing, taking hold of things. |
+| `src/app/` | What React draws: all of the title (`room/TitleScreen.tsx`), where `client()` doesn't run, and parts of the other pages. For those `src/client.ts` leaves an empty element for each part and fills it with `island` (`src/app/island.tsx`). `ui/` holds everything to press that isn't a chip or a card, `words/` its words in both languages. |
+| `index.html`, `src/main.ts` | The page shell, and what starts the title or the client in it. |
 | `src/style.css` | All styles. |
 | `src/sprite.ts` | The chip face, the card back and the suits, drawn once and used everywhere. |
 | `vite.config.ts` | How all of that becomes `dist/`. |

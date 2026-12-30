@@ -91,8 +91,9 @@ const neverRemake = (page: Page) =>
     }).observe(layer, { childList: true })
   })
 
-export const button = (page: Page, name: RegExp | string) =>
-  page.getByRole('button', { name, exact: true, disabled: false })
+/** On a laptop the name of a button ends with the key that does the same. */
+export const button = (page: Page, name: string) =>
+  page.locator('.buttons').getByRole('button', { name, disabled: false })
 
 /** Lets the others play until you are asked for something. */
 export async function untilYouAreAsked(page: Page) {

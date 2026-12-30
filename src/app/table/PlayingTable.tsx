@@ -12,7 +12,7 @@ import { lowerPeek } from '../state/peek.ts'
 import { takeSeat } from '../state/seat.ts'
 import type { Hears, Say, Talk } from '../talk/talk.ts'
 import { createTouch, type Pointer } from '../touch/touch.ts'
-import { Buttons } from './Buttons.tsx'
+import { Choices } from './Choices.tsx'
 import { useAttention } from './attention.ts'
 import { useTableKeyboard } from './keyboard.ts'
 import { useScreen } from './screen.ts'
@@ -73,7 +73,7 @@ export function PlayingTable({ join, children }: PlayingTableProps) {
       onLostPointerCapture={e => touch.cancel(e.pointerId)}
       onContextMenu={e => e.preventDefault()}
     >
-      <Buttons say={say} />
+      <Choices say={say} />
       {children(say)}
     </Table>
   )

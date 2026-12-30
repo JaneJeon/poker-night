@@ -3,6 +3,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { follow } from './follow.ts'
 import { partsPort } from '../test/ports.ts'
+import { button, FOLD, MAIN } from './buttons.ts'
 
 const N = Number(process.env.N ?? 12)
 const SEEDS = (process.env.SEED ?? '1').split(',').map(Number)
@@ -90,18 +91,22 @@ async function openQuick(page: Page, seed: number) {
 }
 
 const look = (page: Page) =>
-  page.evaluate(() => {
-    const has = (selector: string) => !!document.querySelector(selector)
-    const button = document.querySelector<HTMLElement>('.keys .go')
-    return {
-      choosing: has('.choosing .fan'),
-      myTurn: has('.bar:not(.wait) .keys [data-do=fold]'),
-      mayPress: has('.bar:not(.wait)'),
-      over: has('.bar:not(.wait) .keys [data-do=reset]'),
-      outlines: has('[data-aim]'),
-      button: button?.innerText.replace(/\s+/g, ' ') ?? ''
-    }
-  })
+  page.evaluate(
+    ([main, fold]) => {
+      const has = (selector: string) => !!document.querySelector(selector)
+      const button = document.querySelector<HTMLElement>(main)
+      const text = button?.innerText.replace(/\s+/g, ' ') ?? ''
+      return {
+        choosing: has('.choosing .fan'),
+        myTurn: has(fold),
+        mayPress: has('.bar:not(.wait)'),
+        over: text === 'Start over',
+        outlines: has('[data-aim]'),
+        button: text
+      }
+    },
+    [MAIN, FOLD]
+  )
 
 for (const seed of SEEDS)
   test(
@@ -283,9 +288,7 @@ for (const seed of SEEDS)
         const now = await look(page)
         if (now.choosing) await chooseTwo()
         else if (now.over) {
-          await act('start over', () =>
-            page.locator('.keys [data-do=reset]').click()
-          )
+          await act('start over', () => button(page, 'Start over').click())
           await pause(900)
         } else if (now.myTurn) {
           await myMove()

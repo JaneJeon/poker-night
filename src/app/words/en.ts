@@ -51,23 +51,6 @@ export const en: Words = {
   round: ({ round }) => ['Round 1', 'Round 2', 'Last round'][round - 1],
   won: ({ n }) => `Won ${n}`,
   hand: ({ best }) => hand(best),
-  button: {
-    deal: () => 'Deal',
-    'next hand': () => 'Next hand',
-    'start over': () => 'Start over',
-    show: () => 'Show these two',
-    fold: () => 'Fold',
-    check: () => 'Check',
-    call: ({ n }) => `Call ${n}`,
-    bet: ({ n }) => `Bet ${n}`,
-    raise: ({ n }) => `Raise to ${n}`,
-    'all in': ({ n }) => `All in ${n}`,
-    lend: ({ n }) => `Lend ${n}`,
-    exchange: ({ exchange }, name) => {
-      const withPile = !exchange || exchange.with === 'pot'
-      return `Exchange with ${withPile ? 'the pile' : name(exchange.with)}`
-    }
-  },
   reason: {
     'no black in round 1': () => 'No black in round 1',
     'at most this to open': ({ n }) => `${n} at most to open round 1`,
@@ -94,6 +77,9 @@ export const en: Words = {
       return `Back to the room with ${before ? `${before} and ` : ''}${last}`
     },
     backToYourRoom: 'Back to your room',
+    roomIsGone: 'That room isn’t there any more. Ask for the link again.',
+    tooManyRooms: 'No more rooms can be made right now.',
+    roomRateLimit: 'That’s a lot of new rooms. Try again in an hour.',
     yourName: 'Your name',
     typeAName: 'Type a name first.',
     nameIsTaken: 'Someone here already has that name.',
@@ -138,5 +124,24 @@ export const en: Words = {
     lowestStraight: 'A-2-3-4-5 is the lowest straight',
     suitsDecide: 'If two hands match, the suit decides',
     foldAndLeave: 'Fold and leave'
+  },
+  button: {
+    deal: () => 'Deal',
+    'next hand': () => 'Next hand',
+    'start over': () => 'Start over',
+    'send the link': () => 'Send the invite link',
+    'link copied': () => 'Link copied',
+    'show these two': () => 'Show these two',
+    fold: () => 'Fold',
+    check: () => 'Check',
+    call: ({ n }) => ['Call ', n],
+    bet: ({ n }) => ['Bet ', n],
+    raise: ({ to }) => ['Raise to ', to],
+    'all in': ({ n }) => `All in ${n}`,
+    exchange: ({ name }) => `Exchange with ${name ?? 'the pile'}`,
+    lend: ({ n }) => `Lend ${n}`,
+    'go on without': ({ name }) => `Go on without ${name}`,
+    'check for': ({ name }) => `Tap again and ${name} checks`,
+    'fold for': ({ name }) => `Tap again and ${name} folds`
   }
 }

@@ -1,5 +1,5 @@
 // What this browser remembers for every page of the app, and the ways between those pages.
-import type { Language } from './Language.tsx'
+import type { Language } from '../words/words.ts'
 
 const query = () => new URLSearchParams(location.search)
 /** ?as=2 lets two people share one browser, each in their own tab. */

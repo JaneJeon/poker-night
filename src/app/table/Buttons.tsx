@@ -1,92 +1,111 @@
-import {
-  buttons,
-  dropButton,
-  exchangeButton,
-  type Button as ShownButton
-} from '../signs/buttons.ts'
-import { ChipPicture } from '../draw/ChipPicture.tsx'
-import type { TableState } from '../state/state.ts'
-import { KINDS } from '../things/thing.ts'
+import { useEffect, useState } from 'react'
 import type { Chips } from '../../engine.ts'
-import type { Say } from '../talk/talk.ts'
+import { ChipPicture } from '../draw/ChipPicture.tsx'
+import { placeOf, type Saying, type TableButton } from '../signs/buttons.ts'
+import { KINDS } from '../things/thing.ts'
 import { Button } from '../ui/Button.tsx'
-import { displayName, onButton } from '../words/words.ts'
-import { useLayout, useTable } from './context.ts'
+import { onButton, type Said } from '../words/button-words.ts'
 import { useWords } from './words.ts'
 import './buttons.css'
 
-const LOOKS = { left: 'dark', middle: 'goes on', right: 'light' } as const
+const LOOKS = {
+  left: 'dark',
+  middle: 'goes on',
+  right: 'light',
+  whole: 'goes on'
+} as const
 
-/** What you could say right now, each always in the same place. While you carry chips: what letting go would say. */
-export function Buttons({ say }: { say: (say: Say) => Promise<void> }) {
-  const { x, y, width, height } = useLayout().buttons
-  const words = useWords()
-  const now = useTable(s => s)
-  const name = (id: string) =>
-    displayName(words, now.table?.players.find(p => p.id === id)?.name ?? '')
-  const isPreview = !!now.released || (!!now.hand?.moved && !!dropButton(now))
+interface ButtonsProps {
+  buttons: TableButton[]
+  /** You have said something, and the table hasn't answered. Until it has, nothing else can be said. */
+  isWaiting: boolean
+}
+
+/** What you could say right now, each always in the same place. */
+export function Buttons({ buttons, isWaiting }: ButtonsProps) {
+  return buttons.map(button => (
+    <Place key={placeOf(button)} button={button} isWaiting={isWaiting} />
+  ))
+}
+
+function Place({
+  button: { says, side, onPress },
+  isWaiting
+}: {
+  button: TableButton
+  isWaiting: boolean
+}) {
+  const isNew = useIsNew()
   return (
-    <div
-      className="buttons"
-      data-preview={isPreview}
-      style={{ left: x, top: y, width, height, fontSize: height * 0.36 }}
-    >
-      {shown(now).map(b => (
-        <div key={`${b.is} ${b.n}`} data-side={b.side}>
-          <Button
-            look={LOOKS[b.side]}
-            isDisabled={!!now.hand || !!now.released}
-            onPress={() => say(b.says)}
-          >
-            {b.exchange ? (
-              <ExchangeWords button={b} label={onButton(words, b, name)} />
-            ) : (
-              onButton(words, b, name)
-            )}
-          </Button>
-        </div>
-      ))}
+    <div className="button-place" data-side={side}>
+      {/* With other words it's another button, so a press that began on the old one is over. */}
+      <Button
+        key={JSON.stringify(says)}
+        look={LOOKS[side]}
+        isDisabled={isNew || isWaiting}
+        onPress={onPress}
+      >
+        <Words says={says} />
+      </Button>
     </div>
   )
 }
 
-function shown(now: TableState): ShownButton[] {
-  if (now.released) return [exchangeButton(now.released.says)]
-  if (!now.hand?.moved) return buttons(now)
-  const preview = dropButton(now)
-  return preview ? [preview] : []
+/** Nobody means to press a button that has only just come up under their finger. */
+const TOO_NEW = 350
+function useIsNew() {
+  const [isNew, setIsNew] = useState(true)
+  useEffect(() => {
+    const timer = setTimeout(() => setIsNew(false), TOO_NEW)
+    return () => clearTimeout(timer)
+  }, [])
+  return isNew
 }
 
-function ExchangeWords({
-  button,
-  label
-}: {
-  button: ShownButton
-  label: string
-}) {
-  const exchange = button.exchange!
+function Words({ says }: { says: Saying }) {
+  const said = onButton(useWords().button, says)
+  if (says.is !== 'exchange')
+    return (
+      <span>
+        <Amounts said={said} />
+      </span>
+    )
   return (
-    <span className="exchange-words">
-      <span>{label}</span>
-      <span className="exchange-pair">
-        <ChipExamples chips={exchange.give} />
-        <span aria-hidden="true">→</span>
-        <ChipExamples chips={exchange.get} />
+    <span className="exchange">
+      <span>{said}</span>
+      <span className="for-what">
+        <Examples chips={says.give} />
+        <span>→</span>
+        <Examples chips={says.get} />
       </span>
     </span>
   )
 }
-function ChipExamples({ chips }: { chips: Chips }) {
-  return (
-    <span className="exchange-chips">
-      {KINDS.map((kind, i) =>
-        chips[i] > 0 ? (
-          <span key={kind} className="chip-example">
-            {chips[i]}
-            <ChipPicture kind={kind} turn={0} shadow={false} />
-          </span>
-        ) : null
-      )}
-    </span>
+
+/** Every amount counts white chips, so a white chip stands behind it. */
+function Amounts({ said }: { said: Said }) {
+  if (typeof said === 'string') return said
+  return said.map((part, i) =>
+    typeof part === 'number' ? (
+      <span key={i} className="amount">
+        {part}
+        <svg className="u" viewBox="-52 -52 104 104" aria-hidden="true">
+          <use href="#chip" x="-50" y="-50" width="100" height="100" />
+        </svg>
+      </span>
+    ) : (
+      part
+    )
+  )
+}
+
+function Examples({ chips }: { chips: Chips }) {
+  return KINDS.map((kind, i) =>
+    chips[i] ? (
+      <span key={kind} className="chips">
+        {chips[i] > 1 && chips[i]}
+        <ChipPicture kind={kind} turn={0} shadow={false} />
+      </span>
+    ) : null
   )
 }

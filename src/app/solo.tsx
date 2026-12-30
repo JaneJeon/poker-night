@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client'
 import '../fonts.css'
 import './base.css'
 import { Symbols } from './draw/Symbols.tsx'
-import type { Language } from './room/Language.tsx'
+import type { Language } from './words/words.ts'
 import {
   currentLanguage,
   goToTitle,

@@ -9,12 +9,13 @@ export function TextButton({
   children
 }: Pick<ButtonProps, 'onPress' | 'children'>) {
   const [isPending, start] = useTransition()
+  // Outside the transition, so that what it changes on the page is there at once.
+  function press() {
+    const done = onPress()
+    if (done) start(() => done)
+  }
   return (
-    <AriaButton
-      className="text-button"
-      isPending={isPending}
-      onPress={() => start(async () => await onPress())}
-    >
+    <AriaButton className="text-button" isPending={isPending} onPress={press}>
       {children}
     </AriaButton>
   )

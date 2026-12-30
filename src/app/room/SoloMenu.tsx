@@ -1,6 +1,6 @@
 import { useLayout } from '../table/context.ts'
 import type { Say } from '../talk/talk.ts'
-import type { Language } from './Language.tsx'
+import type { Language } from '../words/words.ts'
 import { Menu } from './Menu.tsx'
 import './solo-menu.css'
 

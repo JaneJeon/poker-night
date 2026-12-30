@@ -60,10 +60,6 @@
 .candidates + .button {
   margin-top: 4px;
 }
-.trouble {
-  color: var(--red);
-  font-weight: 700;
-}
 @media (min-width: 900px) and (min-height: 560px) and (min-aspect-ratio: 1/1) {
   .full .door-questions {
     text-align: center;

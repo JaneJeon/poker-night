@@ -1,8 +1,9 @@
 import { useEffect } from 'react'
 import { useStore } from 'zustand'
-import { onButton, text, type Words } from '../words/words.ts'
+import { onButton } from '../words/button-words.ts'
+import { text, type Words } from '../words/words.ts'
 import { lit } from '../signs/lit.ts'
-import { buttons } from '../signs/buttons.ts'
+import { choices } from '../signs/choices.ts'
 import type { PlayedTable } from '../state/play.ts'
 import type { TableState } from '../state/state.ts'
 import { isYourTurn } from '../things/said.ts'
@@ -28,9 +29,9 @@ function awaitedOfYou(s: TableState, words: Words): string | null {
   const { table, quiet } = s
   if (!table?.me || !lit(table, quiet).includes(table.me)) return null
   if (isYourTurn(table)) return text(words, { say: 'yourTurn' })
-  const [button] = buttons(s)
-  return button
-    ? onButton(words, button, () => '')
+  const [choice] = choices(s)
+  return choice
+    ? [onButton(words.button, choice.says)].flat().join('')
     : text(words, { say: 'pickTwo' })
 }
 

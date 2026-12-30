@@ -1,40 +1,159 @@
-.buttons {
-  position: absolute;
+/* The edge of the cloth nearest you. Every button has its own place here, whatever it says and whichever others are there. */
+.bar {
+  --height: 60px;
   display: grid;
-  grid-template-columns: 1fr 1.7fr 1.1fr;
+  grid-template-rows: var(--height);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2.1fr) minmax(0, 1.45fr);
   gap: 9px;
+  position: relative;
+  z-index: 7;
+  padding: 8px 14px calc(12px + env(safe-area-inset-bottom));
+  font-size: 20px;
+  pointer-events: none;
 }
-.buttons > * {
+.button-place {
   grid-row: 1;
+  min-width: 0;
+  pointer-events: auto;
+  animation: button-comes 0.26s ease-out;
 }
-.buttons > [data-side='left'] {
+@keyframes button-comes {
+  from {
+    opacity: 0;
+  }
+}
+.button-place[data-side='left'] {
   grid-column: 1;
 }
-.buttons > [data-side='middle'] {
+.button-place[data-side='middle'] {
   grid-column: 2;
 }
-.buttons > [data-side='right'] {
+.button-place[data-side='right'] {
   grid-column: 3;
+  font-size: 0.95em;
 }
-.buttons[data-preview='true'] .button[data-disabled] {
-  opacity: 0.88;
+.button-place[data-side='whole'] {
+  grid-column: 1 / -1;
 }
-.exchange-words {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+.button-place .button {
+  padding-inline: 2px;
+  line-height: 1.12;
+  text-wrap: balance;
+  white-space: normal;
+}
+.amount {
+  white-space: nowrap;
+}
+.amount svg {
+  --c: #f1eee3;
+  --n: #25347c;
+  display: inline-block;
+  width: 0.86em;
+  height: 0.86em;
+  margin-left: 0.18em;
+  vertical-align: -0.09em;
+  border-radius: 50%;
+  box-shadow: 0 0 0 0.5px #17181c80;
+}
+/* Your cards, thrown far enough, say the same as this button. */
+html[data-drag='fold'] .button-place[data-side='left'] .button {
+  background: #fff;
+  color: var(--ink);
+}
+
+.exchange {
+  display: grid;
+  justify-items: center;
   gap: 1px;
-  line-height: 1;
-  font-size: min(14px, 3.3vw);
+  font-size: min(15px, 3.4vw);
+  letter-spacing: -0.01em;
 }
-.exchange-pair,
-.exchange-chips,
-.chip-example {
+.exchange .for-what,
+.exchange .chips {
   display: flex;
   align-items: center;
-  gap: 3px;
+  gap: 5px;
 }
-.chip-example svg {
-  width: 22px;
-  height: auto;
+.exchange .chips svg {
+  width: 26px;
+}
+
+/* a tablet, upright */
+@media (min-width: 600px) and (max-aspect-ratio: 1/1) {
+  .bar {
+    --height: 78px;
+    padding: 12px 24px 22px;
+    font-size: 30px;
+  }
+  .exchange {
+    font-size: 21px;
+  }
+}
+/* a laptop: the main one stands on the middle line of the table */
+@media (min-width: 900px) and (min-height: 560px) and (min-aspect-ratio: 1/1) {
+  .bar {
+    --height: 62px;
+    grid-column: 1/4;
+    grid-template-columns: minmax(0, 230px) minmax(0, 390px) minmax(0, 230px);
+    justify-content: center;
+    gap: 14px;
+    padding: 6px 24px 20px;
+    font-size: 25px;
+  }
+  .button-place[data-side='right'] {
+    font-size: 1em;
+  }
+  .button-place[data-side='whole'] {
+    justify-self: center;
+    width: min(660px, 100%);
+  }
+  .exchange {
+    font-size: 19px;
+  }
+}
+@media (min-width: 900px) and (min-height: 560px) and (max-height: 760px) and (min-aspect-ratio: 1/1) {
+  .bar {
+    --height: 52px;
+    padding-block: 5px 14px;
+  }
+}
+/* the keys that do the same, where there is a keyboard */
+@media (hover: hover) and (pointer: fine) and (min-width: 900px) {
+  .button-place .button {
+    position: relative;
+  }
+  .button-place .button::after {
+    position: absolute;
+    right: 10px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    box-shadow: inset 0 0 0 1.5px;
+    content: 'Space';
+    font-size: 14px;
+    font-weight: 600;
+    opacity: 0.55;
+  }
+  .button-place[data-side='left'] .button::after {
+    content: 'F';
+  }
+  .button-place[data-side='right'] .button::after {
+    content: 'A';
+  }
+}
+/* a phone on its side */
+@media (max-height: 559px) and (min-aspect-ratio: 1/1),
+  (max-width: 899px) and (min-aspect-ratio: 1/1) {
+  .bar {
+    --height: 44px;
+    padding: 3px 12px calc(9px + env(safe-area-inset-bottom));
+    font-size: 18px;
+  }
+}
+/* the smallest phones */
+@media (max-height: 600px) and (max-aspect-ratio: 1/1), (max-width: 350px) {
+  .bar {
+    --height: 52px;
+    padding: 6px 11px calc(10px + env(safe-area-inset-bottom));
+    font-size: 19px;
+  }
 }
