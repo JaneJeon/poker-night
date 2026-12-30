@@ -8,6 +8,8 @@ This page names observed breaks in the live app and the status of candidate corr
 
 An action such as “Pick two” used to replace the game’s name in the tab. Both clients now keep the name and mark the chip icon when they ask you to act. A player who can deal may still miss that cue after a bot wins or when the dealer is away. These cases remain open under `tab.names-the-game` (#27, #123).
 
+Issue #192 breaks `back.still-table-tells` and `tab.names-the-game`: a reclaimed place is lit for Pick two even though its four cards are hidden and the server refuses a choice. The candidate uses room-provided blocked choices for the lit name and waiting words and leaves the two-tap skip available. An isolated Chromium hand reproduced the wrong cues and verified the candidate through both skips and the two-ante win. The reclaimed browser also keeps four distinct hidden card elements after redraw. Live verification remains open.
+
 ## Read off the code
 
 1. **A wrong name can't be put right after the first hand.** "Not me" in the menu gives the place up (`giveBack` in `src/room.ts`). Somebody who has played keeps the name they typed. Breaks `name.can-be-put-right`.

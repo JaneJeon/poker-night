@@ -476,14 +476,18 @@ describe('whose place it is', () => {
     const { key, ann, ben } = await annAndBen()
     await playUntil([ann, ben], table => !!table.hand)
     const cards = ann.seat.down.slice(0, 2)
+    expect(ben.table.blockedPicks).toEqual([])
     const tablet = await takeOver(key, ann, ben)
     expect(tablet.seat.down).toEqual([null, null, null, null])
+    expect(tablet.table.blockedPicks).toEqual([tablet.me])
+    await until(() => ben.table.blockedPicks?.includes(tablet.me))
     const pick = { t: 'pick', cards, ...tablet.moment }
     expect(await tablet.ask(pick)).toBe('wait')
     await until(() => ben.table.skipIn[tablet.me] === 0)
     const skip = { t: 'skip', id: tablet.me, ...ben.moment }
     expect(await ben.ask(skip)).toBe('done')
     expect(ben.table.hand.over).toMatchObject({ win: ben.me })
+    expect(ben.table.blockedPicks).toEqual([])
   })
 
   test('“not me” right after sitting down leaves nothing behind', async () => {
