@@ -46,7 +46,7 @@
 }
 .amount svg {
   --c: #f1eee3;
-  --n: #25347c;
+  --n: var(--navy);
   display: inline-block;
   width: 0.86em;
   height: 0.86em;
