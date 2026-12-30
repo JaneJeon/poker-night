@@ -136,7 +136,7 @@ jobs:
             minutes: 4
           - name: Hands, drags, and rooms
             tests: things drag play together
-            minutes: 6 # Let the whole hands finish and their reports upload.
+            minutes: 8 # Leave time for the browser container, whole hands, and reports.
     services:
       redis: *redis
     env:
