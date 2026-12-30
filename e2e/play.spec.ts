@@ -88,7 +88,7 @@ test(
 test(
   'outline.is-where-it-lands: a call lies where its outline stood',
   { tag: EVERYWHERE },
-  async ({ page }) => {
+  async ({ page }, info) => {
     const table = yourTurn()
     check(table)
     E.act(table, current(table), { k: 'raise', to: 3, c: [0, 0, 3] })
@@ -96,6 +96,19 @@ test(
     const errors = await openSolo(page, table)
     await untilYouAreAsked(page)
     const outline = await betOutline(page)
+    const count = page.locator('[data-for="did me"]')
+    await expect(count).toHaveText('3')
+    const label = (await count.boundingBox())!
+    const awaited = (await page
+      .locator('.chip-outline[data-place="bet:me"] > svg')
+      .boundingBox())!
+    const gap = awaited.y - label.y - label.height
+    expect(gap).toBeGreaterThanOrEqual(0)
+    expect(gap).toBeLessThan(outline.width / 2)
+    expect(
+      Math.abs(label.x + label.width / 2 - awaited.x - awaited.width / 2)
+    ).toBeLessThan(1)
+    await page.screenshot({ path: info.outputPath('call3-awaited.png') })
     await button(page, 'Call 3').click()
     await finishPaidChips(page)
     const paid = await mine(page, 'bet')
@@ -103,6 +116,7 @@ test(
     expect(Math.abs(last.left - outline.left)).toBeLessThan(1)
     expect(Math.abs(last.top + last.height - bottomOf(outline))).toBeLessThan(1)
     expect(worthOf(paid)).toBe(3)
+    await page.screenshot({ path: info.outputPath('call3-paid.png') })
     expect(errors).toEqual([])
   }
 )
