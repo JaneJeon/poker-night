@@ -490,7 +490,7 @@ export function client() {
     // The number is what lies in the heap: the bets of this round are with their owners until the next card.
     const sum = worth(low)
     return `<section data-k="pot" class="patch pot ${live ? '' : 'idle'}">${!live && !dealing() ? deck : ''}${around}<div class="heap" data-k="heap" style="--hw:${live ? spread(low) : 0}em">${live ? heap(low) : ''}</div>
-      <div class="words"><p class="status" role="status">${status || (live ? `<b class="sum" aria-label="${T.pot} ${worth(pot)}"><span>${sum}</span></b>` : '')}</p>${wide.matches ? round() : ''}<p class="small">${esc(ui.note)}</p></div></section>`
+      <div class="words"><p class="status" role="status">${status || (live ? `<b class="sum" aria-label="${T.pot} ${sum}"><span>${sum}</span></b>` : '')}</p>${wide.matches ? round() : ''}<p class="small">${esc(ui.note)}</p></div></section>`
   }
   // One of the buttons at the bottom. A touch there also takes back why something couldn't be done, and puts the paper away.
   const button = (side: TableButton['side'], says: TableButton['says'], act: string, arg = ''): TableButton => ({ side, says, onPress() { ui.why = ''; return go[act](arg) } })
@@ -752,10 +752,14 @@ export function client() {
   let counts: { g: string; e: HTMLElement; value: number; incoming: Spot[] }[] = []
   // Count the chips that have actually arrived at each place.
   function countLandings() {
-    for (const { e, value, incoming } of counts) {
+    for (const { g, e, value, incoming } of counts) {
       const pending = incoming.reduce((n, s) => n + (flying.has(s.id!) || fading.has(s.id!) ? VAL[s.k] : 0), 0)
       const actual = String(value - pending)
       if (e.textContent !== actual) e.textContent = actual
+      if (g === 'heap') {
+        const label = `${T.pot} ${actual}`, sum = e.parentElement!
+        if (sum.getAttribute('aria-label') !== label) sum.setAttribute('aria-label', label)
+      }
     }
   }
   // Every spot a chip can lie in, as it's drawn right now. `g` is whose it is or what: s: somebody's stacks, f what's in front of you,

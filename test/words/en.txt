@@ -43,14 +43,14 @@
    Mom · 1st · Bet 4 · 295 · 2 of clubs · 7 of clubs · A of clubs
    Dad · 4 · 299 · 4 of hearts · 8 of spades · 10 of hearts
    Sis · 4 · 299 · J of hearts · 6 of diamonds · 8 of diamonds
-   Pot 8
+   Pot 4
    4 · 9 of hearts · 2 of spades · 4 of clubs · [Look at your card] · [Black 50, ×4] · [Red 10, ×8] · [White 1, ×10] · [White 1, ×9] · 299
 
 8. Your turn, 4 to call
    Mom · 1st · Bet 4 · 295 · 2 of clubs · 7 of clubs · A of clubs
    Dad · Called · 295 · 4 of hearts · 8 of spades · 10 of hearts
    Sis · Called · 295 · J of hearts · 6 of diamonds · 8 of diamonds
-   Pot 16
+   Pot 4
    Your turn · Take chips to raise · 4 · 9 of hearts · 2 of spades · 4 of clubs · [Look at your card] · [Black 50, ×4] · [Red 10, ×8] · [White 1, ×10] · [White 1, ×9] · 299
    [Fold] · [Call 4]
 
@@ -58,21 +58,21 @@
    Mom · 1st · 8 · 295 · 2 of clubs · 7 of clubs · A of clubs
    Dad · 8 · 295 · 4 of hearts · 8 of spades · 10 of hearts
    Sis · 8 · 295 · J of hearts · 6 of diamonds · 8 of diamonds
-   Pot 28
+   Pot 4
    Raised to 12 · 9 of hearts · 2 of spades · 4 of clubs · [Look at your card] · [Black 50, ×4] · [Red 10, ×7] · [White 1, ×10] · [White 1, ×7] · 287
 
 10. Two have called, Sis hasn’t
    Mom · 1st · Called · 287 · 2 of clubs · 7 of clubs · A of clubs
    Dad · Called · 287 · 4 of hearts · 8 of spades · 10 of hearts
    Sis · 8 · 295 · J of hearts · 6 of diamonds · 8 of diamonds
-   Pot 44
+   Pot 4
    Raised to 12 · 9 of hearts · 2 of spades · 4 of clubs · [Look at your card] · [Black 50, ×4] · [Red 10, ×7] · [White 1, ×10] · [White 1, ×7] · 287
 
 11. Round 1 is over
    Mom · 1st · Called · 287 · 2 of clubs · 7 of clubs · A of clubs
    Dad · Called · 287 · 4 of hearts · 8 of spades · 10 of hearts
    Sis · 295 · Folded
-   Pot 44
+   Pot 4
    Raised to 12 · 9 of hearts · 2 of spades · 4 of clubs · [Look at your card] · [Black 50, ×4] · [Red 10, ×7] · [White 1, ×10] · [White 1, ×7] · 287
 
 12. Round 2, your turn, nobody has bet
@@ -87,7 +87,7 @@
    Mom · Bet 137 · 150 · 2 of clubs · 7 of clubs · A of clubs · 5 of diamonds
    Dad · Called · 150 · 4 of hearts · 8 of spades · 10 of hearts · 9 of clubs
    Sis · 295 · Folded
-   Pot 318
+   Pot 44
    1st · Your turn · Take chips to raise · 137 · 9 of hearts · 2 of spades · 4 of clubs · 9 of diamonds · [Look at your card] · [Black 50, ×4] · [Red 10, ×7] · [White 1, ×10] · [White 1, ×7] · 287
    [Fold] · [Call 137] · [All in 287]
 
@@ -116,7 +116,7 @@
    Mom · 1st · Bet 4 · 295 · 2 of clubs · 7 of clubs · A of clubs
    Dad · Called · 295 · 4 of hearts · 8 of spades · 10 of hearts
    Sis · Called · 304 · J of hearts · 6 of diamonds · 8 of diamonds
-   Pot 16
+   Pot 4
    Your turn · 4 · 9 of hearts · 2 of spades · 4 of clubs · [Look at your card] · [Black 50, ×4] · [Red 10, ×9] · 290
    [Fold] · [Exchange with Sis→10]
 
@@ -124,7 +124,7 @@
    Mom · All in 295 · 5 of clubs · 9 of spades · 2 of clubs · 7 of clubs · A of clubs · 5 of diamonds
    Dad · All in 295 · 2 of hearts · A of spades · 4 of hearts · 8 of spades · 10 of hearts · 9 of clubs
    Sis · All in 295 · 7 of hearts · 5 of spades · J of hearts · 6 of diamonds · 8 of diamonds · 9 of diamonds
-   Pot 1200
+   Pot 20
    All in 295 · 9 of hearts · 2 of spades · 4 of clubs · 8 of clubs · 6 of clubs · K of clubs
 
 19. Three are out of chips
@@ -152,7 +152,7 @@
    Mom · 1st · Bet 6 · 293 · 2 of clubs · 7 of clubs · A of clubs · 5 of diamonds
    Dad · Called · 293 · 4 of hearts · 8 of spades · 10 of hearts · 9 of clubs
    Sis · Called · 309 · J of hearts · 6 of diamonds · 8 of diamonds · 9 of diamonds
-   Pot 22
+   Pot 4
    Your turn · 6 · 9 of hearts · 2 of spades · 4 of clubs · 8 of clubs · [Look at your card] · [Black 50, ×4] · [Red 10, ×8] · [White 1, ×3] · 283
    [Fold] · [Exchange with Sis→10] · [All in 283]
 
@@ -160,7 +160,7 @@
    할아버지할머니 · 1st · Bet 3 · 68 · 2 of clubs · 7 of clubs · A of clubs
    Grandma Soonja · Called · 524 · 4 of hearts · 8 of spades · 10 of hearts
    Maximiliana · Called · 296 · J of hearts · 6 of diamonds · 8 of diamonds
-   Pot 13
+   Pot 4
    Your turn · Take chips to raise · 3 · 9 of hearts · 2 of spades · 4 of clubs · [Look at your card] · [Black 50, ×4] · [Red 10, ×8] · [White 1, ×10] · [White 1, ×9] · 299
    [Fold] · [Call 3]
 
@@ -174,7 +174,7 @@
    Mom · 1st · Bet 28 · 271 · 2 of clubs · 7 of clubs · A of clubs · 5 of diamonds
    Dad · Called · 271 · 4 of hearts · 8 of spades · 10 of hearts · 9 of clubs
    Sis · Called · 271 · J of hearts · 6 of diamonds · 8 of diamonds · 9 of diamonds
-   Pot 88
+   Pot 4
    Your turn · Take chips to raise · 28 · 9 of hearts · 2 of spades · 4 of clubs · 8 of clubs · [Look at your card] · [Black 50, ×4] · [Red 10, ×8] · [White 1, ×10] · [White 1, ×9] · 299
    [Fold] · [Call 28] · [All in 299]
 

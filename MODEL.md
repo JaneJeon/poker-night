@@ -48,7 +48,7 @@ Black is 50, red is 10, white is 1. A colour stands in stacks of ten at most, ea
 | Their **fingers** | Taken up, being carried | Still theirs, unsaid |
 | The **cloth** in front of them | Laid out for a bet, not said | Still theirs, unsaid |
 | Their **bet spot** | What they bet this round, whichever way they said it. On a laptop: their side of the heap. On a phone: one fixed column in their row, by their chips. | The pile's, said |
-| The **heap** in the middle | Everything bet in earlier rounds, and the antes. Its number counts the heap alone | The pile's |
+| The **heap** in the middle | Everything bet in earlier rounds, and the antes. Its number and spoken label count the heap alone as chips land | The pile's |
 | A **won heap** beside someone's stacks | What they just won, until the next deal | That person's |
 
 The other people see less of your unsaid chips than you do: for them, what is in your fingers or on your cloth shows as lifted on your own stacks. So your stacks' number and theirs for you can differ, and each is right for the screen it is on.
