@@ -1,0 +1,18 @@
+/* The language: two words, the one you read in underlined. */
+.languages {
+  display: flex;
+  gap: 18px;
+}
+.language {
+  min-height: 44px;
+  font-size: 18px;
+}
+.language[data-selected] {
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 7px;
+}
+.language[data-pressed] {
+  opacity: 0.4;
+}

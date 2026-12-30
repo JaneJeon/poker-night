@@ -1,6 +1,7 @@
 // Runs in the browser. The server sends the whole visible table after every change, and this
 // draws it.
 import interactjs from 'interactjs'
+import { createElement } from 'react'
 import courts from '../art/courts.webp'
 import cuts from '../art/cuts.json'
 import recordings from '../art/tape.mp3'
@@ -8,6 +9,9 @@ import { exact, NONE, plus, worth, type Chips as Mix } from './engine.ts'
 import { gives, planExchange, SWAPS } from './exchange.ts'
 import { open as playAlone } from './solo.ts'
 import { readGrip } from './grip.ts'
+import { island } from './app/island.tsx'
+import { LanguageSwitch } from './app/room/Language.tsx'
+import { Ways } from './app/room/Ways.tsx'
 import { STACK_HEIGHT, addStacks, chooseStacks, countAt, removeStacks, stackLayout, type StackLayout } from './stack-layout.ts'
 
 export function client() {
@@ -666,18 +670,20 @@ export function client() {
   }
   // The title screen. What you most likely want comes first: the room you were in last.
   function title() {
-    // As many of the older rooms as there's room for, so that nothing lies below the edge.
+    const { back, past } = ways()
+    return `<main class="cloth door" style="--k:${back.length + 2 + past.length + (ui.err ? 0.5 : 0)}"><section class="case"><h1>${T.title}</h1>${tongues}${box0()}</section>
+      <section class="patch form"><p class="err" role="alert">${T[({ gone: 'noRoom', many: 'many', full: 'noMore', net: 'noNet' } as Any)[ui.err]] ?? ''}</p><div data-k="ways"></div></section></main>`
+  }
+  // As many of the older rooms as there's room for, so that nothing lies below the edge.
+  function ways() {
     const high = innerHeight - (innerWidth >= 800 && innerWidth > innerHeight ? 100 : 196 + innerWidth * 0.37) - (ui.err ? 34 : 0)
-    const known = rooms(), most = Math.max(1, Math.min(4, Math.floor(high / 62) - 2)), name = (r: Any) => (r.who.length ? T.backTo(r.who.map(esc)) : T.backAlone)
-    const back = known.filter(r => !r.over).slice(0, most).map(r => ['room', name(r), r.key]), all = [...back, ['fresh', T.fresh, ''], ['solo', T.solo, '']]
+    const known = rooms(), most = Math.max(1, Math.min(4, Math.floor(high / 62) - 2)), back = known.filter(r => !r.over).slice(0, most)
     // One that's over isn't a place to go back to. You can still look at how it ended.
-    const past = known.filter(r => r.over && r.who.length).slice(0, Math.max(0, Math.min(2, most - back.length)))
-    return `<main class="cloth door" style="--k:${all.length + past.length * 0.8 + (ui.err ? 0.5 : 0)}"><section class="case"><h1>${T.title}</h1><p class="langs">${tongues()}</p>${box0()}</section>
-      <section class="patch form"><p class="err" role="alert">${T[({ gone: 'noRoom', many: 'many', full: 'noMore', net: 'noNet' } as Any)[ui.err]] ?? ''}</p><div class="ways">${all.map(([act, label, arg], i) => btn(act, label, i ? 'no' : 'go', arg)).join('')}${past.map(r => btn('room', `${r.who.map(esc).join(', ')} · ${T.over}`, 'send', r.key)).join('')}</div></section></main>`
+    return { back, past: known.filter(r => r.over && r.who.length).slice(0, Math.max(0, Math.min(2, most - back.length))) }
   }
   // A room that's over. How it ended, as plain text on the cloth, and one thing to press.
   const ended = () => `<main class="cloth sealed"><section class="patch"><p class="scores-heading"><span>${T.over}</span><span>${T.inAll}</span></p><ul class="scores">${[...S.sealed].sort((a: Any, b: Any) => b.net - a.net).map((l: Any) => `<li><span>${esc(l.name)}</span><b>${signed(l.net)}</b></li>`).join('')}</ul>
-      ${btn('again', T.replay, 'go')}<div class="side-by-side"><p class="langs">${tongues()}</p>${btn('leave', T.leave, 'send')}</div></section></main>`
+      ${btn('again', T.replay, 'go')}<div class="side-by-side">${tongues}${btn('leave', T.leave, 'send')}</div></section></main>`
   const signed = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n)}`
   // The room before you have a place in it: who's there, what's free, and your name. The cards of a hand that's going on aren't for you yet.
   function outside() {
@@ -691,11 +697,16 @@ export function client() {
       return `<main class="cloth n${Math.min(3, all.length)} outside ${full ? 'full' : ''}">${strip()}${round0(all.slice(0, 3))}${middle('')}
         <section data-k="me" class="patch seat">${all[3] ? rival(all[3]) : ''}${err ? `<p class="err" role="alert">${err}</p>` : ''}${full ? `<p>${T.full}</p>` : ''}${form
           ? `<form><label for="name">${T.name}</label><input id="name" maxlength="14" autocomplete="off" autocapitalize="words" enterkeyhint="go" value="${esc(ui.draft)}">${btn('sit', T.sit, 'go')}</form>${gone.length ? btn('other', T.back, 'send') : ''}`
-          : gone.length ? `${say}${full ? '' : `<i></i>${btn('other', T.other, 'no', '1')}`}</div>` : `<div class="picks">${btn('leave', T.leave, 'no')}</div>`}<p class="langs">${tongues()}</p></section>
+          : gone.length ? `${say}${full ? '' : `<i></i>${btn('other', T.other, 'no', '1')}`}</div>` : `<div class="picks">${btn('leave', T.leave, 'no')}</div>`}${tongues}</section>
         <nav data-k="bar" class="bar"><div class="keys" data-k="keys"></div></nav></main>`
     } finally { S = real }
   }
-  const tongues = () => (['ko', 'en'] as const).map(l => `<button data-k="l${l}" data-do="lang" data-arg="${l}" aria-pressed="${lang === l}" lang="${l}">${l === 'ko' ? '한국어' : 'English'}</button>`).join('')
+  const tongues = '<div data-k="langs"></div>'
+  // What React draws, in the places left for it above.
+  function islands(within: Element) {
+    for (const at of within.querySelectorAll('[data-k=langs]')) island(at, createElement(LanguageSwitch, { language: lang, onLanguage: go.lang }))
+    for (const at of within.querySelectorAll('[data-k=ways]')) island(at, createElement(Ways, { rooms: Object.values(ways()).flat(), onOpen: go.room, onMake: go.fresh, onSinglePlayer: go.solo }))
+  }
 
   // The corner opens the room: who's in it and how each stands, its link, what beats what, and the way out, set apart from the rest.
   // What concerns one person or one thing on the table is done there and not here.
@@ -723,7 +734,7 @@ export function client() {
       ${S.loans.map((l: Any) => `<p class="loan">${esc(T.loan(l.from, l.to, l.n))}</p>`).join('')}
       <div class="choices">${solo ? btn('reset', T.reset) : seated ? btn('invite', ui.copied ? T.copied : T.invite) : ''}
         <button data-k="hands" data-do="hands" aria-expanded="${!!ui.hands}">${T.ranks}</button>${ui.hands ? hands : ''}
-        ${solo || seated ? `<p class="langs">${tongues()}</p>` : ''}</div></div>${btn('sheet', T.close, 'send')}
+        ${solo || seated ? `${tongues}` : ''}</div></div>${btn('sheet', T.close, 'send')}
       <div class="way-out">${ui.go ? `<div class="side-by-side">${btn('leave', T.foldLeave, '', '1')}<small>${T.chipsStay}</small></div>` + btn('stay', T.stay) : btn('leave', T.leave)}</div></div>`
   }
 
@@ -747,8 +758,9 @@ export function client() {
     const turn = cardTurns.get(from), keep = turn && faceUp(from) === faceUp(to) ? turn.old : null
     if (turn && !keep) finishTurn(from, turn)
     if (down.has(from)) to.classList.add('pressed')
-    for (const a of [...from.attributes]) if (!to.hasAttribute(a.name) && a.name !== 'open') from.removeAttribute(a.name)
+    for (const a of [...from.attributes]) if (!to.hasAttribute(a.name) && a.name !== 'open' && a.name !== 'data-island') from.removeAttribute(a.name)
     for (const a of [...to.attributes]) if (from.getAttribute(a.name) !== a.value && !(a.name === 'value' && from.nodeName === 'INPUT')) from.setAttribute(a.name, a.value)
+    if (from.hasAttribute('data-island')) return // what's in there is React's (src/app/island.tsx)
     const old = new Map([...from.childNodes].filter((n: Any) => n.dataset?.k).map((n: Any) => [n.dataset.k, n]))
     let at = from.firstChild
     for (const next of [...to.childNodes] as Any[]) {
@@ -1056,6 +1068,7 @@ export function client() {
     const own = ui.own
     added = []
     morph(root, Object.assign(t, { id: 'app' }))
+    islands(root)
     if (over0) { const b = slotOf(over0.col); if (b) paint(b, over0.n = Math.min(over0.n ?? 1, count0(b))); else over0 = null }
     if (seated) for (const e of root.querySelectorAll('.lane') as Any) snug(e)
     if (ui.thrown) for (const c of mineAll()) c.style.translate = ui.thrown
@@ -1073,7 +1086,7 @@ export function client() {
     restoreWonOffer()
     if (seated) settled()
     if (S?.sealed) box.close()
-    if (box.open && S) { const d = doc.createElement('dialog'); d.id = 'box'; d.style.maxHeight = aboveMe(); d.innerHTML = sheet(); morph(box, d) }
+    if (box.open && S) { const d = doc.createElement('dialog'); d.id = 'box'; d.style.maxHeight = aboveMe(); d.innerHTML = sheet(); morph(box, d); islands(box) }
     const live = !!(seated && !S.hand?.just && waiting().includes(S.me))
     doc.title = live ? '● ' + task() : T.title
     // A button that has only just appeared takes no taps for a moment, so nobody presses it by accident.
@@ -1451,7 +1464,7 @@ export function client() {
   const mine = () => S.players.find((p: Any) => p.id === S.me).has as Mix, black = () => S.hand?.street !== 1
   // The chips still missing for the call: the outlines in front of you.
   const lacks = (n = Math.max(0, (S.options?.call ?? 0) - ui.x), left = plus(mine(), ui.bag, -1)) => { return exact(left, n, black()) ?? exact([99, 99, 99], n, black())! }
-  const open = (page: string) => { ui.hands = ui.go = false; ui.page = page; box.innerHTML = sheet(); box.className = 'book'; box.style.maxHeight = aboveMe(); if (!box.open) box.show(); doc.activeElement?.closest('#box') && (doc.activeElement as HTMLElement).blur() }
+  const open = (page: string) => { ui.hands = ui.go = false; ui.page = page; box.innerHTML = sheet(); islands(box); box.className = 'book'; box.style.maxHeight = aboveMe(); if (!box.open) box.show(); doc.activeElement?.closest('#box') && (doc.activeElement as HTMLElement).blur() }
   // A peek. Your hidden cards stay where they are, face down, and their near edges come up together. Do it again
   // and they drop. The others see that you're looking, as they would.
   const faces = () => (S.hand?.seats.find((s: Any) => s.id === S.me)?.down ?? []) as number[], looking = (on: boolean) => shout({ t: 'look', i: on ? [...faces().keys()].filter(i => faces()[i] != null) : [] })
@@ -1509,7 +1522,7 @@ export function client() {
     skip: (id: string) => (ui.skip === id ? tell({ t: 'skip', id, ...at() }) : soft('skip', id, 4000)), claim: (id: string) => tell({ t: 'claim', id }), ask(id: string) { ui.err = ''; ui.claim = id; draw() }, remove: (id: string) => tell({ t: 'remove', id }),
     who: (id: string) => soft('who', ui.who === id ? '' : id, 5000), hands() { ui.hands = !ui.hands; draw() }, again: () => tell({ t: 'again' }), other(on: string) { Object.assign(ui, { other: !!on, claim: '', err: '' }); draw() },
     sheet() { if (box.open) box.close(); else open('menu') },
-    lang(l: Any) { lang = l; keep.set('lang' + slot, l); draw(); if (box.open) box.innerHTML = sheet() },
+    lang(l: Any) { lang = l; keep.set('lang' + slot, l); draw() },
     // The link is the room. A phone asks whom to send it to. Where it can't, the link is copied and the button says so.
     async invite() {
       const url = location.origin + '/t/' + key
@@ -1573,10 +1586,10 @@ export function client() {
   // nothing was done. Let go on it, and it stays down until what it does is there to see. How each kind of thing looks when it's down is
   // in the styles, under .pressed, and never under :active: an iPhone may not show that on a tap.
   const PRESSABLE = 'button,a[href],[data-do]'
-  const ANYTIME = /^(sheet|invite|leave|stay|ask|other|who|hands|lang|peek)$/ // possible whatever the table is doing
+  const ANYTIME = /^(sheet|invite|leave|stay|ask|other|who|hands|peek)$/ // possible whatever the table is doing
   const down = new Set<Any>()
   let finger: { id: number; on: Any; taken: boolean; up?: boolean } | null = null // or the mouse button
-  const pressable = (e: Any) => e?.closest?.(PRESSABLE) ?? null
+  const pressable = (e: Any) => (e?.closest?.('[data-island]') ? null : e?.closest?.(PRESSABLE) ?? null) // React's own parts see to that themselves
   const thing = (b: Any) => b.matches('.slot,.one,.won,.card,.deck,.touch') // chips, cards and the deck move only in a hand, never by themselves
   const sink = (b: Any) => {
     if (thing(b)) return

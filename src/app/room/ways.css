@@ -1,0 +1,13 @@
+.ways {
+  display: grid;
+  gap: 10px;
+  max-width: 480px;
+}
+.ways .button {
+  min-height: 55px;
+  padding-inline: 22px;
+  font-size: 21px;
+  line-height: 1.15;
+  text-wrap: balance;
+  white-space: normal;
+}

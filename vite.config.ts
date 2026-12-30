@@ -1,7 +1,9 @@
+import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
 export default defineConfig({
   plugins: [
+    react(),
     {
       // Nothing is shown before the script has drawn the table, so nobody sees an empty page first. Vite writes the script's tag
       // anew and leaves this word out.
