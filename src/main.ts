@@ -1,3 +1,6 @@
+import { createElement } from 'react'
+import { island } from './app/island.tsx'
+import { TitleScreen } from './app/room/TitleScreen.tsx'
 import { client } from './client.ts'
 import { ART } from './sprite.ts'
 
@@ -6,4 +9,6 @@ if (import.meta.env.DEV && location.pathname === '/part')
   await import('../dev/part.ts')
 
 document.body.insertAdjacentHTML('afterbegin', ART)
-client()
+if (location.pathname === '/')
+  island(document.getElementById('app')!, createElement(TitleScreen))
+else client()

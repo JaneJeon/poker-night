@@ -2,6 +2,7 @@ import type { Words } from './words.ts'
 
 export const en: Words = {
   room: {
+    title: 'Poker night',
     makeRoom: 'New room',
     singlePlayer: 'Single player',
     backTo: names => {
@@ -10,6 +11,9 @@ export const en: Words = {
       return `Back to the room with ${before ? `${before} and ` : ''}${last}`
     },
     backToYourRoom: 'Back to your room',
+    roomIsGone: 'That room isn’t there any more. Ask for the link again.',
+    tooManyRooms: 'No more rooms can be made right now.',
+    roomRateLimit: 'That’s a lot of new rooms. Try again in an hour.',
     yourName: 'Your name',
     typeAName: 'Type a name first.',
     nameIsTaken: 'Someone here already has that name.',

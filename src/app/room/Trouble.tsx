@@ -1,4 +1,5 @@
 import { useWords } from '../table/words.ts'
+import './trouble.css'
 
 export interface TroubleProps {
   /** The connection is gone, so nothing can be asked for now. */
