@@ -40,10 +40,11 @@ jq -c '.source' "$work/discovered" | sort -u > "$work/tagged-sources"
 comm -23 "$work/all-sources" "$work/tagged-sources" > "$work/untagged"
 
 sort -u "$work/discovered" > "$work/expected"
-sort -u "$work/selected" > "$work/actual"
+sort "$work/selected" > "$work/actual"
+uniq -d "$work/actual" > "$work/duplicates"
 comm -23 "$work/expected" "$work/actual" > "$work/missing"
 
-if [[ -s "$work/untagged" || -s "$work/missing" ]]; then
+if [[ -s "$work/untagged" || -s "$work/missing" || -s "$work/duplicates" ]]; then
   if [[ -s "$work/untagged" ]]; then
     echo 'No browser project selects these tests. Give them an applicable project tag:'
     cat "$work/untagged"
@@ -52,7 +53,11 @@ if [[ -s "$work/untagged" || -s "$work/missing" ]]; then
     echo 'No CI browser job selects these project-specific tests:'
     jq -cr '[.project, .source]' "$work/missing"
   fi
+  if [[ -s "$work/duplicates" ]]; then
+    echo 'More than one CI browser job selects these project-specific tests:'
+    jq -cr '[.project, .source]' "$work/duplicates"
+  fi
   exit 1
 fi
 
-echo "CI selects all $(wc -l < "$work/expected" | tr -d ' ') discovered browser cases."
+echo "CI selects all $(wc -l < "$work/expected" | tr -d ' ') discovered browser cases exactly once."

@@ -80,7 +80,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci --prefer-offline
-      - name: Every browser test is assigned to a CI job
+      - name: Every browser test is assigned to exactly one CI job
         run: bash .github/scripts/browser-selection.sh
       - run: npm run check
       - run: npm run build
@@ -124,11 +124,12 @@ jobs:
           - name: Layout of every moment on a phone, second half
             tests: moments choose --project phone --shard 2/2
             minutes: 5
+          # A bare "server" also matches "observer" in the chip tests.
           - name: Layout of every moment on a laptop, first half
-            tests: moments choose server --project laptop --shard 1/2
+            tests: moments choose e2e/server.spec.ts --project laptop --shard 1/2
             minutes: 5
           - name: Layout of every moment on a laptop, second half
-            tests: moments choose server --project laptop --shard 2/2
+            tests: moments choose e2e/server.spec.ts --project laptop --shard 2/2
             minutes: 5
           - name: Presses, grips, and carried chips
             tests: press grip carry
