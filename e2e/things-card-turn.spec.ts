@@ -1,5 +1,6 @@
 import { expect, type Page } from '@playwright/test'
 import { pressNewRoom, test } from './room-creation.ts'
+import { button } from './buttons.ts'
 
 interface CardTurnWatch {
   news: { ready: number; oldSides: number }[]
@@ -32,8 +33,7 @@ async function chooseTwo(page: Page) {
   await page.keyboard.press('1')
   await page.keyboard.press('2')
   await expect(page.locator('.me .pub .sel')).toHaveCount(2)
-  await page.locator('.bar:not(.wait) .keys [data-do=choose]').waitFor()
-  await page.waitForTimeout(380)
+  await expect(button(page, 'Show these two')).toBeEnabled()
 }
 
 test(
@@ -118,10 +118,7 @@ test(
       }
       await expect(page.getByRole('heading', { name: 'Second' })).toBeVisible()
       await expect(page.getByRole('heading', { name: 'Third' })).toBeVisible()
-      const deal = page.locator('.bar:not(.wait) .keys [data-do=deal]')
-      await deal.waitFor()
-      await page.waitForTimeout(380)
-      await deal.click()
+      await button(page, 'Deal').click()
       await chooseTwo(page)
       await chooseTwo(peer)
       await peer.keyboard.press('Space')

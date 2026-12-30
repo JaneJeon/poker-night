@@ -8,7 +8,7 @@ import { moments, type Moment } from '../e2e/moments.ts'
 
 const NO_SUCH_ROOM = 4404
 // A person's place, the pot, the buttons, and the drawer on the title screen.
-const PARTS = '#app .patch, #app .pot, #app .bar, #app .case'
+const PARTS = '#app .patch, #app .title-ways, #app .pot, #app .bar, #app .case'
 
 const shell = readFileSync('index.html', 'utf8').match(
   /<body>(.*)<\/body>/s
@@ -18,7 +18,17 @@ addEventListener('error', e => errors.push(e.error))
 
 // What a browser has and jsdom doesn't, as far as the page needs it. Whoever asks for less movement gets none here.
 beforeEach(() => {
-  vi.useFakeTimers()
+  // React keeps the setImmediate it finds first, so that one stays the real one.
+  vi.useFakeTimers({
+    toFake: [
+      'setTimeout',
+      'clearTimeout',
+      'setInterval',
+      'clearInterval',
+      'Date',
+      'performance'
+    ]
+  })
   vi.resetModules() // the page starts anew
   errors.length = 0
   document.body.innerHTML = shell
@@ -112,16 +122,12 @@ test('what React has drawn stays when the old client draws the page anew', async
     }
   )
   await open(
-    moments.find(m => m.name === 'The title screen, first time')!,
+    moments.find(m => m.name === 'A new room before you sit down')!,
     'en'
   )
-  const [korean] = document.querySelectorAll<HTMLElement>('[role=radio]')
-  const [make] = document.querySelectorAll('.ways button')
-  expect(make.textContent).toBe('New room')
-  korean.click() // which has the whole page drawn in the other language
-  expect(document.querySelector('h1')?.textContent).toBe('포커 한판')
-  expect(make.isConnected).toBe(true)
-  expect(make.textContent).toBe('방 만들기')
+  const korean = document.querySelector<HTMLElement>('[role=radio][lang=ko]')!
+  korean.click()
+  expect(document.querySelector('label')?.textContent).toBe('이름')
   expect(korean.isConnected).toBe(true)
   expect(korean.getAttribute('aria-checked')).toBe('true')
 })

@@ -116,12 +116,18 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: Layout of every moment on a phone
-            tests: moments choose --project phone
-            minutes: 8 # Include report upload and runner cleanup after the 214 checks.
-          - name: Layout of every moment on a laptop
-            tests: moments choose server --project laptop
-            minutes: 8 # Include report upload and runner cleanup after the 220 checks.
+          - name: Layout of every moment on a phone, first half
+            tests: moments choose --project phone --shard 1/2
+            minutes: 5
+          - name: Layout of every moment on a phone, second half
+            tests: moments choose --project phone --shard 2/2
+            minutes: 5
+          - name: Layout of every moment on a laptop, first half
+            tests: moments choose server --project laptop --shard 1/2
+            minutes: 5
+          - name: Layout of every moment on a laptop, second half
+            tests: moments choose server --project laptop --shard 2/2
+            minutes: 5
           - name: Presses, grips, and carried chips
             tests: press grip carry
             minutes: 4

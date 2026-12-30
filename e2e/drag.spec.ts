@@ -3,6 +3,7 @@
 // It's always your turn at this table (dev/scene.ts). Longer, or another order: N=60 SEED=3 npx playwright test drag
 import { expect, test } from '@playwright/test'
 import { sit } from '../dev/scene.ts'
+import { FOLD, MAIN } from './buttons.ts'
 
 const N = Number(process.env.N ?? 6)
 const FULL_SLOT = '.slot:not([style*="--n0:0"])'
@@ -34,39 +35,38 @@ for (const SEED of SEEDS)
       await page.waitForTimeout(1800)
 
       const look = () =>
-        page.evaluate(() => {
-          const all = (s: string) => [
-            ...document.querySelectorAll<HTMLElement>(s)
-          ]
-          const left = (s: string) =>
-            Math.round(
-              document.querySelector(s)?.getBoundingClientRect().left ?? 0
-            )
-          const worth: Record<string, number> = { k: 50, r: 10, w: 1 }
-          return {
-            air: all('.hold').length,
-            hidden: all('.me g.c').filter(e => e.style.visibility === 'hidden')
-              .length,
-            aim: all('[data-aim]').length,
-            soon: all('.soon').length,
-            drag: document.documentElement.dataset.drag ?? '',
-            turn: !!document.querySelector(
-              '.bar:not(.wait) .keys [data-do=fold]'
-            ),
-            go:
-              all('.keys .go')[0]
-                ?.innerText.replace(/\s+/g, ' ')
-                .replace(' Space', '') ?? '',
-            own: Number(all('.purse .n')[0]?.innerText ?? 0),
-            fore: all('.fore button .c').reduce(
-              (n, c) => n + (worth[c.dataset.c!] ?? 0),
-              0
-            ),
-            brief: all('.brief').length,
-            spot: left('.me .spot'),
-            plate: left('.me .say')
-          }
-        })
+        page.evaluate(
+          ([main, fold]) => {
+            const all = (s: string) => [
+              ...document.querySelectorAll<HTMLElement>(s)
+            ]
+            const left = (s: string) =>
+              Math.round(
+                document.querySelector(s)?.getBoundingClientRect().left ?? 0
+              )
+            const worth: Record<string, number> = { k: 50, r: 10, w: 1 }
+            return {
+              air: all('.hold').length,
+              hidden: all('.me g.c').filter(
+                e => e.style.visibility === 'hidden'
+              ).length,
+              aim: all('[data-aim]').length,
+              soon: all('.soon').length,
+              drag: document.documentElement.dataset.drag ?? '',
+              turn: !!document.querySelector(fold),
+              go: all(main)[0]?.innerText.replace(/\s+/g, ' ') ?? '',
+              own: Number(all('.purse .n')[0]?.innerText ?? 0),
+              fore: all('.fore button .c').reduce(
+                (n, c) => n + (worth[c.dataset.c!] ?? 0),
+                0
+              ),
+              brief: all('.brief').length,
+              spot: left('.me .spot'),
+              plate: left('.me .say')
+            }
+          },
+          [MAIN, FOLD]
+        )
       const box = async (s: string) => {
         const l = page.locator(s)
         const n = await l.count()
@@ -83,7 +83,7 @@ for (const SEED of SEEDS)
         'a person': async () => mid(await box('.rival .own')),
         home: async () => mid(await box('.purse')),
         cards: async () => mid(await box('.me .pub')),
-        buttons: async () => mid(await box('.keys button')),
+        buttons: async () => mid(await box('.bar button')),
         'off the page': () => [width + 60, 300],
         menu: () => [width - 35, 35],
         'just a little': null
@@ -93,7 +93,7 @@ for (const SEED of SEEDS)
         for (let i = 0; i < 60; i++) {
           if ((await look()).turn) return
           const button =
-            (await page.locator('.keys .go').count()) &&
+            (await page.locator(MAIN).count()) &&
             !(await page.locator('.bar.wait').count())
           if (button && i % 4 === 3) await page.keyboard.press('Space')
           const fan = page.locator('.fan button')
@@ -208,7 +208,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
       await page.goto('/t/dev')
       const number = page.locator('.purse .n')
       await expect(number).toHaveText('290')
-      await page.locator('.bar:not(.wait) [data-do=fold]').waitFor()
+      await page.locator(FOLD).waitFor()
       const box = (await page.locator('.slot[data-col=k0]').boundingBox())!
       const x = box.x + box.width / 2
       const y = box.y + box.width * 0.26

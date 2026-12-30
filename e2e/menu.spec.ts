@@ -73,7 +73,7 @@ test(
     const { asked, lines, menu } = await table(page)
     await lines.click()
     await expect(menu).toBeVisible()
-    await page.locator('.keys [data-do=call]').click()
+    await page.getByRole('button', { name: 'Call' }).click()
     await expect(menu).toHaveCount(0)
     await expect.poll(() => asked).toEqual(['act'])
   }
