@@ -1,5 +1,5 @@
 // Where the buttons at the bottom stand, at every moment that has some.
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { button } from './buttons.ts'
 import { moments, type Moment } from './moments.ts'
 import { open } from './table.ts'
@@ -115,5 +115,86 @@ test(
     expect(asked).toEqual([])
     await second.click()
     await expect.poll(() => asked).toEqual(['skip'])
+  }
+)
+
+for (const lang of ['en', 'ko']) {
+  test(
+    `the main action keeps its cream face and even navy edge in ${lang}`,
+    { tag: ['@phone', '@laptop'] },
+    async ({ page }) => {
+      const en = lang === 'en'
+      await page.goto('/?lang=' + lang)
+      await primary(
+        page.getByRole('button', { name: en ? 'New room' : '방 만들기' })
+      )
+      await page.goto('/solo?lang=' + lang)
+      await primary(
+        page
+          .locator('.buttons')
+          .getByRole('button', { name: en ? 'Deal' : '카드 돌리기' })
+      )
+      if (en) {
+        await open(page, named('A new room before you sit down'), lang)
+        await primary(page.getByRole('button', { name: 'Sit down' }))
+      } else {
+        await open(page, named('Round 2, your turn, nobody has bet'), lang)
+        await primary(button(page, '체크'))
+      }
+    }
+  )
+}
+
+async function primary(action: Locator) {
+  await expect(action).toBeEnabled()
+  await expect(action).toHaveCSS('background-color', 'rgb(235, 232, 220)')
+  for (const side of ['top', 'right', 'bottom', 'left'])
+    await expect(action).toHaveCSS(
+      'border-' + side,
+      '2px solid rgb(37, 52, 124)'
+    )
+}
+
+test(
+  'press.down-at-once-and-until-done: keyboard focus stays outside the edge of a pending call',
+  { tag: '@laptop' },
+  async ({ page }) => {
+    await open(page, turn, 'en')
+    const call = button(page, 'Call 4')
+    await primary(call)
+    await page.keyboard.press('Tab')
+    await call.focus()
+    await expect(call).toHaveAttribute('data-focus-visible')
+    await expect(call).toHaveCSS('outline-style', 'solid')
+    await expect(call).toHaveCSS('outline-offset', '0px')
+    await page.keyboard.down('Space')
+    await expect(call).toHaveAttribute('data-pressed')
+    await expect(call).toHaveCSS('box-shadow', /inset/)
+    await page.keyboard.up('Space')
+    await expect(call).toHaveAttribute('data-pending')
+    await expect(call).toHaveCSS('outline-offset', '0px')
+    await expect(call).toHaveCSS('box-shadow', /inset/)
+  }
+)
+
+test(
+  'the selected language keeps a visible focus ring on the dark case and the light sheet',
+  { tag: '@laptop' },
+  async ({ page }) => {
+    const selected = page.getByRole('radio', { checked: true })
+    await page.goto('/?lang=ko')
+    await page.keyboard.press('Tab')
+    await selected.focus()
+    await expect(selected).toHaveAttribute('data-focus-visible')
+    await expect(selected).toHaveCSS('outline-style', 'solid')
+    await expect(selected).toHaveCSS('outline-color', 'rgb(255, 255, 255)')
+
+    await open(page, turn, 'en')
+    await page.getByRole('button', { name: 'Menu' }).press('Enter')
+    await expect(page.getByRole('dialog')).toBeFocused()
+    await selected.focus()
+    await expect(selected).toHaveAttribute('data-focus-visible')
+    await expect(selected).toHaveCSS('outline-style', 'solid')
+    await expect(selected).toHaveCSS('outline-color', 'rgb(23, 24, 28)')
   }
 )

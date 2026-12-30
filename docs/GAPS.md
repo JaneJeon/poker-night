@@ -4,6 +4,10 @@ The model is `MODEL.md`. Each break names the line of `docs/EXPECTATIONS.md` it 
 
 This page names observed breaks in the live app and the status of candidate corrections. Issues use the same names from the expectations.
 
+## Browser tab
+
+An action such as “Pick two” used to replace the game’s name in the tab. Both clients now keep the name and mark the chip icon when they ask you to act. A player who can deal may still miss that cue after a bot wins or when the dealer is away. These cases remain open under `tab.names-the-game` (#27, #123).
+
 ## Read off the code
 
 1. **A wrong name can't be put right after the first hand.** "Not me" in the menu gives the place up (`giveBack` in `src/room.ts`). Somebody who has played keeps the name they typed. Breaks `name.can-be-put-right`.
@@ -28,11 +32,13 @@ This page names observed breaks in the live app and the status of candidate corr
 
 10. **A chip returned from the cloth can float above its own stack.** After three whites are laid out from a full stack, taking one back places it at the old top, leaving two empty levels below it. Breaks `chip.moves-from-where-it-is` and `stack.keeps-its-spot`. The local React candidate returns it to the first free level in its source stack. The regression checks that returning each chip leaves the other stack and every other chip in place. Live verification remains open.
 
-11. **A stock count can overlap chips in the next column on a narrow phone.** The 360×640 table placed a count of 295 over the side of a bet stack. Breaks `word.never-overlaps`. The candidate fits the count into the room beside the stock before the fixed bet lane, without moving either stack. Two affected views passed focused local measurements in English and Korean. Hosted and live verification remain open.
+11. **Keyboard focus can hide the press on Call.** In a room, tabbing to Call draws a second edge inside the button. The focus style also replaces the shade that shows a press while the table answers. Breaks `press.down-at-once-and-until-done`. The candidate keeps focus outside the button and the shade on its face. The selected language also needs a visible ring. Its text matches the background around it, so the ring uses the colour of the switch’s border.
 
-12. **The word for a collected win can lie on the stack count or cards on a phone.** After stacking all 1200 chips, the winner’s result overlaps nearby words or cards at 360×640 and 402×681. Breaks `word.never-overlaps`. The candidate fits the result in the existing bet lane beside the hand name and keeps the count and cards in place. Hosted and live verification remain open.
+12. **A stock count can overlap chips in the next column on a narrow phone.** The 360×640 table placed a count of 295 over the side of a bet stack. Breaks `word.never-overlaps`. The candidate fits the count into the room beside the stock before the fixed bet lane, without moving either stack. Two affected views passed focused local measurements in English and Korean. Hosted and live verification remain open.
 
-13. **The word for a won heap can reach past the screen on a narrow laptop.** The 1040×728 Korean table cut off the label for 1200 chips before the winner collected them. Breaks `word.never-overlaps`. The candidate uses ordinary label size and keeps the heap, stacks and cards in their places. Focused local measurements passed in English and Korean. Hosted and live verification remain open.
+13. **The word for a collected win can lie on the stack count or cards on a phone.** After stacking all 1200 chips, the winner’s result overlaps nearby words or cards at 360×640 and 402×681. Breaks `word.never-overlaps`. The candidate fits the result in the existing bet lane beside the hand name and keeps the count and cards in place. Hosted and live verification remain open.
+
+14. **The word for a won heap can reach past the screen on a narrow laptop.** The 1040×728 Korean table cut off the label for 1200 chips before the winner collected them. Breaks `word.never-overlaps`. The candidate uses ordinary label size and keeps the heap, stacks and cards in their places. Focused local measurements passed in English and Korean. Hosted and live verification remain open.
 
 ## How the React table lies on the screen
 
