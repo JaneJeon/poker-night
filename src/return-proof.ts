@@ -128,3 +128,20 @@ export function freeSeat(room: Room, id: string, observedAt: number) {
   leave(room.t, id)
   room.returningAway = witness
 }
+
+export function dropTokensWithoutPlace(room: Room, asking: string) {
+  const hasPlace = (player: string) => room.t.players.some(p => p.id === player)
+  for (const tokens of [room.playerOf, room.formerPlayerOf]) {
+    for (const token of Object.keys(tokens))
+      if (!hasPlace(tokens[token])) delete tokens[token]
+  }
+  // A browser at the door may still be waiting for its Not me answer.
+  const recentlyHeard = new Set(
+    Object.entries(room.heard)
+      .filter(([, at]) => room.now - at < HEARD_FOR)
+      .map(([line]) => line.split(' ')[0])
+  )
+  for (const token of Object.keys(room.lastRequestOf))
+    if (!room.playerOf[token] && token !== asking && !recentlyHeard.has(token))
+      delete room.lastRequestOf[token]
+}

@@ -3,11 +3,11 @@
 import * as E from './engine.ts'
 import {
   presenceSignature,
+  dropTokensWithoutPlace,
   freeSeat,
   returnSeat,
   checkReturn,
   returnProofView,
-  HEARD_FOR,
   type AwayWitness
 } from './return-proof.ts'
 
@@ -315,7 +315,7 @@ export class Room {
     else this.act(token, me, message)
 
     if (message.i) this.lastRequestOf[token] = String(message.i).slice(0, 40)
-    this.dropTokensWithoutPlace(token)
+    dropTokensWithoutPlace(this, token)
     this.rememberWhoWasDealt()
     if (CHANGES_THE_HAND.includes(message.t)) this.t.v++
     return true
@@ -407,28 +407,6 @@ export class Room {
     if (!E.needed(this.t, me)) return
     E.quit(this.t, me)
     this.t.v++ // so that a deal somebody pressed before this is refused
-  }
-
-  private dropTokensWithoutPlace(asking: string) {
-    const hasPlace = (player: string) =>
-      this.t.players.some(p => p.id === player)
-    for (const tokens of [this.playerOf, this.formerPlayerOf]) {
-      for (const token of Object.keys(tokens))
-        if (!hasPlace(tokens[token])) delete tokens[token]
-    }
-    // A browser at the door may still be waiting for its Not me answer.
-    const recentlyHeard = new Set(
-      Object.entries(this.heard)
-        .filter(([, at]) => this.now - at < HEARD_FOR)
-        .map(([line]) => line.split(' ')[0])
-    )
-    for (const token of Object.keys(this.lastRequestOf))
-      if (
-        !this.playerOf[token] &&
-        token !== asking &&
-        !recentlyHeard.has(token)
-      )
-        delete this.lastRequestOf[token]
   }
 
   // ---- the end. A room is one session with one paper. Once it is sealed nothing in it changes
