@@ -30,6 +30,8 @@ This page names observed breaks in the live app and the status of candidate corr
 
 12. **The word for a collected win can lie on the stack count or cards on a phone.** After stacking all 1200 chips, the winner’s result overlaps nearby words or cards at 360×640 and 402×681. Breaks `word.never-overlaps`. The candidate fits the result in the existing bet lane beside the hand name and keeps the count and cards in place. Hosted and live verification remain open.
 
+13. **The word for a won heap can reach past the screen on a narrow laptop.** The 1040×728 Korean table cut off the label for 1200 chips before the winner collected them. Breaks `word.never-overlaps`. The candidate uses ordinary label size and keeps the heap, stacks and cards in their places. Focused local measurements passed in English and Korean. Hosted and live verification remain open.
+
 ## How the React table lies on the screen
 
 `test/app/lies-clear.test.ts` holds every resting moment of six evenings with four people against a phone and a laptop. Open:
