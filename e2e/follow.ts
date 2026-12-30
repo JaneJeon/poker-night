@@ -57,7 +57,7 @@ declare global {
 // The function is sent to the page by itself, so everything it uses is inside it.
 export function follow(recordCardFrames: boolean | void = false) {
   const COLOURS = ['k', 'r', 'w']
-  const NOT_ON_THE_TABLE = '.ghost, .keys, .tag'
+  const NOT_ON_THE_TABLE = '.ghost, .tag'
   const PAUSE = 200 // ms without a frame, and anything may have happened in between
 
   const wrong = new Map<string, string>()

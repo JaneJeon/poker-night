@@ -20,6 +20,7 @@ import {
   checkReplacements
 } from './replacement.ts'
 import { pressNewRoom, test as base, withoutShare } from './room-creation.ts'
+import { ALL_IN, button, MAIN, NEXT_HAND, START_OVER } from './buttons.ts'
 
 const PHONE: BrowserContextOptions = {
   viewport: { width: 402, height: 681 },
@@ -84,7 +85,7 @@ async function playUntil(pages: Page[], done: () => Promise<boolean>) {
         (await fan.count()) && !(await page.locator('.bar.wait').count())
       if (mayChoose && (await chosen.count()) < 2)
         await fan.first().click({ timeout: 1000 })
-      const button = page.locator('.bar:not(.wait) .keys .go:enabled')
+      const button = page.locator(`${MAIN}:enabled`)
       if (await button.count()) await button.click({ timeout: 1000 })
     }
     expect(await done()).toBe(true)
@@ -113,8 +114,8 @@ test.describe('two people', { tag: '@phone' }, () => {
   }) => {
     const link = await makeRoom(await withoutShare(page))
     // Alone there's one thing to do.
-    await expect(page.locator('.keys button')).toHaveCount(1)
-    await page.locator('.keys [data-do=invite]').click()
+    await expect(page.locator('.bar button')).toHaveCount(1)
+    await button(page, '초대 링크 보내기').click()
     await expect(table(page)).toContainText('링크 복사했어요')
     await laptop.goto(link)
     await expect(table(laptop)).toContainText('엄마')
@@ -261,7 +262,7 @@ test.describe('two people', { tag: '@phone' }, () => {
     await bothSit(page, laptop)
     const people = [page, laptop]
     const heap = (p: Page) => p.locator('.me .won .heap')
-    const reset = (p: Page) => p.locator('.bar:not(.wait) [data-do=reset]')
+    const reset = (p: Page) => button(p, START_OVER)
     const chips = (p: Page, selector: string) =>
       p.locator(selector).evaluateAll(elements => {
         const values: Record<string, number> = { k: 50, r: 10, w: 1 }
@@ -294,10 +295,10 @@ test.describe('two people', { tag: '@phone' }, () => {
           (await p.locator('.choosing .pub .sel').count()) < 2
         )
           await fan.first().click({ timeout: 1000 })
-        const push = p.locator('.bar:not(.wait) [data-do=push]')
-        const next = p.locator(
-          '.bar:not(.wait) .keys .go:enabled:not([data-do=reset])'
-        )
+        const push = p.locator(`${ALL_IN}:enabled`)
+        const next = p
+          .locator(`${MAIN}:enabled`)
+          .filter({ hasNotText: START_OVER })
         if (await push.isVisible()) await push.click({ timeout: 1000 })
         else if (await next.isVisible()) await next.click({ timeout: 1000 })
       }
@@ -308,7 +309,7 @@ test.describe('two people', { tag: '@phone' }, () => {
     await expect(reset(loser)).toBeVisible()
     expect(await own(loser)).toBe(0)
     expect(await own(holder)).toBe(0)
-    await expect(holder.locator('.keys [data-do=deal]')).toHaveCount(0)
+    await expect(button(holder, NEXT_HAND)).toHaveCount(0)
     await expect(holder.locator('.rival .own .ghost').first()).toBeVisible()
 
     // Lift a real chip off the won heap. It must be in the hand and the rest
@@ -351,11 +352,9 @@ test.describe('two people', { tag: '@phone' }, () => {
     await expect.poll(() => theirs(holder)).toBe(loan)
     await expect(holder.locator('.me .won')).toHaveCount(0)
     await expect(holder.locator('.me .word.result')).toHaveText(/600/)
-    await expect(holder.locator('.keys [data-do=reset]')).toHaveCount(0)
-    const nextHand = holder.locator('.bar:not(.wait) .keys [data-do=deal]')
+    await expect(button(holder, START_OVER)).toHaveCount(0)
+    const nextHand = button(holder, NEXT_HAND)
     await expect(nextHand).toBeVisible()
-    // The next-hand button rejects presses for 350 ms after it appears.
-    await holder.waitForTimeout(380)
     await nextHand.click()
     for (const p of people)
       await expect(p.locator('.choosing .fan [data-do=mark]')).toHaveCount(4)

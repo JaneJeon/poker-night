@@ -30,5 +30,23 @@ export const en: Words = {
     itsOver: 'It’s over',
     won: 'Won',
     playAgain: 'Play again'
+  },
+  button: {
+    deal: () => 'Deal',
+    'next hand': () => 'Next hand',
+    'start over': () => 'Start over',
+    'send the link': () => 'Send the invite link',
+    'link copied': () => 'Link copied',
+    'show these two': () => 'Show these two',
+    fold: () => 'Fold',
+    check: () => 'Check',
+    call: ({ n }) => ['Call ', n],
+    bet: ({ n }) => ['Bet ', n],
+    raise: ({ to }) => ['Raise to ', to],
+    'all in': ({ n }) => `All in ${n}`,
+    exchange: ({ name }) => `Exchange with ${name ?? 'the pile'}`,
+    'go on without': ({ name }) => `Go on without ${name}`,
+    'check for': ({ name }) => `Tap again and ${name} checks`,
+    'fold for': ({ name }) => `Tap again and ${name} folds`
   }
 }

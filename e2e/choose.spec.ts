@@ -4,6 +4,7 @@ import * as E from '../src/engine.ts'
 import { Room } from '../src/room.ts'
 import { moments } from './moments.ts'
 import { open, settle } from './table.ts'
+import { button } from './buttons.ts'
 
 const FOUR = moments.find(m => m.name === 'Choose two to show')!
 
@@ -72,8 +73,8 @@ test(
       page.locator('.me .hand .card:not(.back), .me .hand button')
     ).toHaveCount(0)
 
-    await expect(page.locator('.keys button')).toHaveCount(1)
-    await page.locator('.keys [data-do=deal]').click()
+    await expect(page.locator('.bar button')).toHaveCount(1)
+    await button(page, 'Deal').click()
     await settle(page)
     expect(deals).toBe(1)
     expect(table.hand!.street).toBe(1)

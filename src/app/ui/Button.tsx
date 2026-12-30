@@ -33,8 +33,9 @@ export function Button({
       className="button"
       data-look={look}
       type={isSubmit ? 'submit' : 'button'}
-      isDisabled={isDisabled}
+      isDisabled={isDisabled && !isPending}
       isPending={isPending}
+      preventFocusOnPress // the space bar does the main thing, not the last one you touched
       onPressStart={onPressStart}
       onPress={press}
     >
