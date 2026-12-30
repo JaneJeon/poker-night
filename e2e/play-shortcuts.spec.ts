@@ -187,6 +187,7 @@ for (const lang of ['en', 'ko']) {
       expect(await shortcutFaults(page, '.buttons button')).toEqual([])
       await page.setViewportSize({ width: 1470, height: 800 })
       await settle(page)
+      await expect(exchange).toHaveCount(1)
       expect(await shortcutFaults(page, '.buttons button')).toEqual([])
     }
   )
