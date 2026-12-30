@@ -1069,6 +1069,7 @@ export function client() {
   const settled = () => {
     const left = still - performance.now(), bar = root.querySelector('.bar')
     if (bar) island(bar, createElement(Buttons, { buttons: left > 0 ? [] : ui.buttons, isWaiting: ui.sent }))
+    bar?.classList.toggle('wait', left > 0)
     for (const d of root.querySelectorAll('.deck')) d.classList.toggle('off', left <= 0 && d.classList.contains('soon'))
     clearTimeout(ui.calmed)
     if (left > 0) ui.calmed = setTimeout(settled, left + 10)

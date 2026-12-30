@@ -5,6 +5,7 @@ import {
   type Page,
   type WebSocketRoute
 } from '@playwright/test'
+import { button, MAIN } from './buttons.ts'
 import { hand, middle } from './hand.ts'
 import { moments } from './moments.ts'
 
@@ -104,47 +105,34 @@ test(
   { tag },
   async ({ page, isMobile }) => {
     const betting = await table(page)
-    await slideOff(page, page.locator('.keys [data-do=fold]'), isMobile)
-    await slideOff(page, page.locator('.keys [data-do=call]'), isMobile)
+    await slideOff(page, button(page, 'Fold'), isMobile)
+    await slideOff(page, button(page, 'Call 4'), isMobile)
     expect(betting.asked).toEqual([])
   }
 )
 
 test(
-  'press.down-at-once-and-until-done: a pending bet feels a second press and rises on refusal',
+  'press.down-at-once-and-until-done: a bet stays down, nothing else can be said, and it rises on refusal',
   { tag },
   async ({ page, isMobile }) => {
     const { asked, sockets } = await table(page)
-    const call = page.locator('.keys [data-do=call]')
+    const call = button(page, 'Call 4')
     const pointer = await hand(page, isMobile)
     const before = await appearance(call)
     await pointer.down(await middle(call))
     await pointer.up()
     await expect.poll(() => asked).toEqual(['act'])
     await page.waitForTimeout(1000)
-    await expect(call).toHaveClass(/\bpressed\b/)
+    await expect(call).toHaveAttribute('data-pending')
     expect(await appearance(call)).not.toEqual(before)
+    await expect(button(page, 'Fold')).toBeDisabled()
     await pointer.down(await middle(call))
-    // A second press rattles without saying the bet again.
-    expect(
-      await call.evaluate(e =>
-        e
-          .getAnimations()
-          .some(
-            a =>
-              a.playState === 'running' &&
-              (a.effect as KeyframeEffect)
-                .getKeyframes()
-                .some(f => Number(f.opacity) === 0.6)
-          )
-      )
-    ).toBe(true)
     await pointer.up()
     await page.waitForTimeout(400)
     expect(asked).toEqual(['act'])
     sockets.at(-1)!.send('{"no":"late"}')
     sockets.at(-1)!.send(JSON.stringify(turn.view))
-    await expect(call).not.toHaveClass(/\bpressed\b/)
+    await expect(call).not.toHaveAttribute('data-pending')
     await expect.poll(() => appearance(call)).toEqual(before)
     expect(asked).toEqual(['act'])
   }
@@ -155,22 +143,55 @@ test(
   { tag },
   async ({ page, isMobile }) => {
     const { asked, sockets } = await table(page)
-    const call = page.locator('.keys [data-do=call]')
+    const call = button(page, 'Call 4')
     const pointer = await hand(page, isMobile)
     const before = await appearance(call)
     await pointer.down(await middle(call))
     await pointer.up()
     await expect.poll(() => asked).toEqual(['act'])
     await page.waitForTimeout(1000)
-    await expect(call).toHaveClass(/\bpressed\b/)
+    await expect(call).toHaveAttribute('data-pending')
     await expect(page.locator('.why')).toHaveText('No connection. Try again.', {
       timeout: 8500
     })
-    await expect(call).not.toHaveClass(/\bpressed\b/)
+    await expect(call).not.toHaveAttribute('data-pending')
     expect(await appearance(call)).toEqual(before)
     await sockets.at(-1)!.close({ code: 1012 })
     await expect.poll(() => sockets.length).toBe(2)
     await page.waitForTimeout(1000)
+    expect(asked).toEqual(['act'])
+  }
+)
+
+test(
+  'button.must-have-stood: a press never says anything but what the button said when it was touched',
+  { tag },
+  async ({ page, isMobile }) => {
+    const { asked, sockets } = await table(page)
+    const pointer = await hand(page, isMobile)
+    await pointer.down(await middle(button(page, 'Call 4')))
+    const view = structuredClone(turn.view) as { options: { call: number } }
+    view.options.call = 3
+    sockets.at(-1)!.send(JSON.stringify(view))
+    await expect(button(page, 'Call 3')).toBeVisible()
+    expect(await page.locator(MAIN).evaluate(isDown)).toBe(false)
+    await pointer.up()
+    await page.waitForTimeout(400)
+    expect(asked).toEqual([])
+    await button(page, 'Call 3').click()
+    await expect.poll(() => asked).toEqual(['act'])
+  }
+)
+
+test(
+  'keys.say-what-buttons-say: the space bar says what the main button says, once',
+  { tag: '@laptop' },
+  async ({ page }) => {
+    const { asked } = await table(page)
+    await page.keyboard.press('Space')
+    await page.keyboard.press('Space')
+    await page.keyboard.press('f')
+    await expect(button(page, 'Call 4')).toHaveAttribute('data-pending')
     expect(asked).toEqual(['act'])
   }
 )

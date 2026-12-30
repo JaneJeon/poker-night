@@ -18,7 +18,17 @@ addEventListener('error', e => errors.push(e.error))
 
 // What a browser has and jsdom doesn't, as far as the page needs it. Whoever asks for less movement gets none here.
 beforeEach(() => {
-  vi.useFakeTimers()
+  // React keeps the setImmediate it finds first, so that one stays the real one.
+  vi.useFakeTimers({
+    toFake: [
+      'setTimeout',
+      'clearTimeout',
+      'setInterval',
+      'clearInterval',
+      'Date',
+      'performance'
+    ]
+  })
   vi.resetModules() // the page starts anew
   errors.length = 0
   document.body.innerHTML = shell

@@ -42,7 +42,7 @@ export function measure() {
       .map(e => ({ kind: 'chips', e, r: e.getBoundingClientRect() }))
   ]
   const words = all(
-    'h1,h2,.cnt,.word,.cost,.say b,.say small,.sum,.round,.did,.lead,.keys button,.send,.menu,.small,.seat :is(p:not(.own),label,input,button),.door :is(p.err,button),.people :is(b,small),.over1'
+    'h1,h2,.cnt,.word,.cost,.say b,.say small,.sum,.round,.did,.lead,.bar button,.send,.menu,.small,.seat :is(p:not(.own),label,input,button),.door :is(p.err,button),.people :is(b,small),.over1'
   )
     .filter(seen)
     .map(e => ({
@@ -54,7 +54,7 @@ export function measure() {
   for (const { kind, e, r } of [...things, ...words])
     if (Math.max(-r.left, r.right - W, -r.top, r.bottom - H) > 1.5)
       out.push(`${kind} "${name(e)}" sticks out`)
-  for (const e of all('.keys button,.seat button,.ways button')) {
+  for (const e of all('.bar button,.seat button,.ways button')) {
     const r = text(e)
     const o = e.getBoundingClientRect()
     if (Math.max(o.left - r.left, r.right - o.right) > 1)
