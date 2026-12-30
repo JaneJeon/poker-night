@@ -20,7 +20,7 @@ Why this way: there is one source of truth, a late or lost message cannot leave 
 - **After a save the room's name and version are published.** Every server that has somebody in that room loads it and sends each person their view.
 - **Published news may get lost, so nothing depends on it.** Every phone says hello every four seconds. The answer to that compares the version and who is there with what this phone was told last, and sends the table if either is different.
 - **Who is there** is in Redis too: when each connection was last heard. Silent for ten seconds means gone. Nothing is counted down anywhere. "Gone long enough to be passed over" and "nobody has been here for six hours" are worked out from times in the state, when somebody asks.
-- **Every act has a name of its own** (`i`), and the room remembers the last one of each browser (`lastRequestOf`). If the line breaks before the answer, the browser says it again on the next line, and it still counts once.
+- **Every act has a name of its own** (`i`), and the room remembers the last one of each browser (`lastRequestOf`). If the line breaks before the answer, the browser checks the first full view. It repeats the same ID only if the server still remembers the earlier ID. If another tab with the same token has sent a different request meanwhile, the browser takes the view as it is. The server remembers one ID per token, so a simultaneous request between that check and a replay can still defeat this protection.
 - **A sealed room refuses every act** in one place, `take` in `src/room.ts`, and is never written again. The link of the next room is worked out from its own link (`keyAfter` in `src/links.ts`), so every server leads to the same one and none of them has to store it.
 - **When a server stops** it closes its lines with 1012 and doesn't mark anybody as gone. Browsers come straight back. Only a gap of more than two seconds is mentioned to anyone.
 - **Single player** runs the same rules in the page (`src/app/talk/practice.ts`) and keeps its table in the browser's own storage. The table can't tell it from a room: both are a `Talk` (`src/app/talk/talk.ts`).
@@ -38,6 +38,7 @@ Why this way: there is one source of truth, a late or lost message cannot leave 
 | `src/server.ts` | HTTP: the page, new rooms and their limits, headers, connections, stopping. |
 | `index.html`, `src/app/main.tsx` | The one page of the app: the title at `/`, single player at `/solo`, a room at `/t/<its key>`. |
 | `src/app/room/` | The screens around the table: title, door, menu, how a room ended, and what a table needs because the others are somewhere else (`RoomControls.tsx`). `visit.ts` is your visit to a room, `ways-on.ts` and `ways-back.ts` lead from page to page. |
+| `src/protocol.ts` | The room requests and replies, with the visible view typed from `Room.view`. |
 | `src/app/talk/` | What's said to a table and by it. `room.ts` says it to a room on the server, over the line in `line.ts`, which comes back by itself. `practice.ts` says it to the rules in the page. |
 | `src/app/things/` | Every chip and card, where it lies, and how it may move. |
 | `src/app/state/`, `src/app/pace/` | What one table knows at one moment, and one thing happening at a time. |
@@ -108,7 +109,7 @@ Everything that can be dragged can also be done with a tap, a button or a key.
 ## Rooms and lines
 
 - **A line that breaks is nobody's business for two seconds.** `line.ts` tries again at once and often. After that the page says so and has no buttons.
-- **Something said as the line broke is said again on the next one**, under the same name, so it counts once. Without an answer for eight seconds it's off, and the page says that too.
+- **The first full view after the line comes back tells the browser whether to repeat a pending request.** It repeats the same name when the server still remembers the earlier one. Play again can be repeated even from a sealed room because the next room's link is fixed. Without an answer for eight seconds it's off, and the page says that too. Several swaps are sent one at a time, each with its own ID. If one is refused, the rest are off.
 - **An exchange can be several for the rules.** `room.ts` sends them one by one and tells the table of one.
 - **What your hands do before you say anything is a gesture** (`hold`, `look`). It goes to the others and is never kept.
 

@@ -31,10 +31,10 @@ export function takeSeat(join: (hears: Hears) => Talk): Seat {
       }
       document.addEventListener('visibilitychange', lookAway)
       const joined = join({
-        said: (said, isAnswer) => {
+        said: (said, isAnswer, looking = true) => {
           if (before && !sameMoment(before, said)) lowerPeek(store)
           before = said
-          table.hear(said, !document.hidden, isAnswer)
+          table.hear(said, looking && !document.hidden, isAnswer)
         },
         refused(why) {
           table.refuse()
@@ -65,7 +65,10 @@ export function takeSeat(join: (hears: Hears) => Talk): Seat {
           stop()
           answered()
         })
-        talk?.say(say)
+        const shown = store.getState().table
+        if (say.t === 'deal') talk?.say({ ...say, v: shown?.v })
+        else if (say.t === 'pick') talk?.say({ ...say, no: shown?.hand?.no })
+        else talk?.say(say)
       })
     }
   }
