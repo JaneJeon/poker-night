@@ -36,6 +36,8 @@ An action such as “Pick two” used to replace the game’s name in the tab. B
 
 12. **A keyboard hint can cover the words on a button.** The same break occurs in the room and single player because they share the table buttons. Breaks `word.never-overlaps`. The candidate gives the hint its own place on the button face.
 
+13. **An empty seat can look unavailable, and the winner is told what the table already shows.** Breaks `out.outline-of-a-stack`, `out.name-not-grey` and `out.one-has-everything`. The candidate keeps a neutral stack outline visible at empty places, including when the others are playing. It shows the chips being carried only when a loan is allowed and removes the extra words. The neutral outline alone did not communicate lending to a fresh reader. The candidate adds a flat action word beside valid recipient outlines. The fresh reader recognized both lending and Start over; they were unsure of the carrying gesture. The room still offers Start over when one person has all the chips. Live verification remains open.
+
 ## How the React table lies on the screen
 
 `test/app/lies-clear.test.ts` holds every resting moment of six evenings with four people against a phone and a laptop. Open:

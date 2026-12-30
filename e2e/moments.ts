@@ -35,20 +35,21 @@ let t = E.newTable()
 const keep = (
   name: string,
   ask: string,
-  extra: Record<string, unknown> = {}
+  extra: Record<string, unknown> = {},
+  viewer = 'me'
 ) => {
-  const v = structuredClone(E.view(t, 'me', on))
+  const v = structuredClone(E.view(t, viewer, on))
   const h = t.hand
   out.push({
     name,
     ask,
     view: {
       ...v,
-      me: 'me',
+      me: viewer,
       was: null,
       skipIn: {},
       deal:
-        (E.playing(t) ? !!h!.due : t.players.length > 1) && t.dealer === 'me',
+        (E.playing(t) ? !!h!.due : t.players.length > 1) && t.dealer === viewer,
       ...extra
     }
   })
@@ -199,6 +200,16 @@ while (turn() && E.options(t, turn())) {
 keep('Everybody is all in', 'All cards are open. Dad deals the last one.')
 finish()
 keep('Three are out of chips', 'One person has everything.')
+const winner = t.players.find(p => p.chips > 0)!.id
+keep('You have won every chip', 'Lend some chips, or start over.', {}, winner)
+E.stackWinnings(t, winner)
+keep(
+  'You have stacked every chip',
+  'Lend some chips, or start over.',
+  {},
+  winner
+)
+const lendingMoments = out.splice(-2)
 fresh()
 {
   const p = E.player(t, 'sis')
@@ -481,6 +492,8 @@ doing(
   'Your turn, 4 to call',
   [['tap', whites, -1]]
 )
+
+out.push(...lendingMoments)
 
 export { out as moments }
 

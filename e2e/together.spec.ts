@@ -291,10 +291,11 @@ test.describe('two people', { tag: '@phone' }, () => {
     expect(await own(loser)).toBe(0)
     expect(await own(holder)).toBe(0)
     await expect(button(holder, NEXT_HAND)).toHaveCount(0)
-    await expect(holder.locator('.rival .own .ghost').first()).toBeVisible()
+    await expect(holder.locator('.rival .own .loan-outline')).toBeVisible()
 
     // Lift a real chip off the won heap. It must be in the hand and the rest
     // must be in the winner's stacks before the loan is said.
+    await holder.locator('.me button.won').focus()
     const from = await middle(heap(holder))
     const to = await middle(holder.locator('.rival .own'))
     await holder.mouse.move(from.x, from.y)
@@ -307,6 +308,7 @@ test.describe('two people', { tag: '@phone' }, () => {
     expect(await own(holder)).toBe(600 - loan)
     const outline = holder.locator('.rival .stock [data-aim]')
     await expect(outline.first()).toBeVisible()
+    await expect(holder.locator('.rival .stock.here')).toBeVisible()
     // Keep the hand still while the other browser receives the stack action and its chips land.
     await expect(loser.locator('.rival .won')).toHaveCount(0)
     await expect.poll(() => theirs(loser)).toBe(600)

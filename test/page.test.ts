@@ -170,3 +170,42 @@ test.each([
     }
   }
 )
+
+// Each empty place has the lending outline, whether the winner has collected
+// the heap or a hand is being played without that person.
+for (const name of [
+  'Three are out of chips',
+  'You have won every chip',
+  'You have stacked every chip',
+  'Sis is out of chips'
+])
+  test(`out.outline-of-a-stack: ${name}`, async () => {
+    await open(
+      moments.find(m => m.name === name)!,
+      'en'
+    )
+    const all = name !== 'Sis is out of chips'
+    const empty = document.querySelectorAll(
+      '.patch:not(.free) .stock .loan-outline'
+    )
+    expect(empty.length).toBe(all ? 3 : 1)
+    const canLend =
+      name === 'You have won every chip' ||
+      name === 'You have stacked every chip'
+    for (const target of empty) {
+      expect(target.querySelectorAll('.ghost, g.c')).toHaveLength(0)
+      expect(target.getAttribute('role')).toBe('img')
+      expect(target.getAttribute('aria-label')).toBe(
+        canLend ? 'Out of chips, Lend chips' : 'Out of chips'
+      )
+      expect(target.querySelector('.loan-word')?.textContent).toBe(
+        canLend ? 'Lend chips' : undefined
+      )
+    }
+    expect(document.querySelectorAll('.rival.absent')).toHaveLength(0)
+    const words = document.querySelector('.cloth')!.textContent
+    expect(words).not.toMatch(
+      /Out of chips|You have every chip|Someone needs more chips first/
+    )
+    expect(words.includes('Start over')).toBe(all)
+  })

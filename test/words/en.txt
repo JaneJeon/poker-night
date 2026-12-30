@@ -128,8 +128,8 @@
    All in 295 · 9 of hearts · 2 of spades · 4 of clubs · 8 of clubs · 6 of clubs · K of clubs
 
 19. Three are out of chips
-   Mom · Pair of fives · Pair of fives
-   Dad · Ace high · Ace high
+   Mom · Pair of fives · Out of chips · Pair of fives
+   Dad · Ace high · Out of chips · Ace high
    Sis · Straight · Won 1200 · Straight to the nine
    Pair of twos · Pair of twos · 2 of diamonds · 6 of clubs · K of clubs · Out of chips
    [Start over]
@@ -263,3 +263,17 @@
 45. The title screen, and one of the rooms is over
    Poker night · [한국어] · [English]
    [Back to the room with Mom and Dad] · [New room] · [Single player] · [아빠, Sis, Kate · It’s over]
+
+51. You have won every chip
+   Ann · Pair of twos · Out of chips, Lend chips · Pair of twos
+   Mom · Pair of fives · Out of chips, Lend chips · Pair of fives
+   Dad · Ace high · Out of chips, Lend chips · Ace high
+   Straight to the nine · [Won 1200] · Straight to the nine · 7 of diamonds · 7 of hearts · 5 of spades
+   [Start over]
+
+52. You have stacked every chip
+   Ann · Pair of twos · Out of chips, Lend chips · Pair of twos
+   Mom · Pair of fives · Out of chips, Lend chips · Pair of fives
+   Dad · Ace high · Out of chips, Lend chips · Ace high
+   Straight to the nine · Won 1200 · Straight to the nine · 7 of diamonds · 7 of hearts · 5 of spades · [Black 50, ×10] · [Black 50, ×6] · [Red 10, ×10] · [Red 10, ×10] · [Red 10, ×10] · [Red 10, ×2] · [White 1, ×10] · [White 1, ×10] · [White 1, ×10] · [White 1, ×10] · [White 1, ×10] · [White 1, ×10] · [White 1, ×10] · [White 1, ×10] · 1200
+   [Start over]

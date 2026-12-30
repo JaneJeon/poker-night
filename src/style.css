@@ -135,7 +135,7 @@ h2{font-weight:600}.n{font-size:var(--f);font-weight:500;color:var(--soft)}.purs
 /* chips that are still expected, and how much that is */
 .cost{align-self:center;font-size:var(--f);font-weight:700;margin-left:5px!important;white-space:nowrap}.word .suit{width:.85em;height:.85em;margin-left:.2em;vertical-align:-.08em}
 
-:is(.shell,g.soon)>path{fill:none;pointer-events:none;stroke:#17181cc4;stroke-width:3;stroke-dasharray:8 5.5}.ghost{opacity:.26}.shell[data-k=r]>path{stroke:#a51d2a}
+:is(.shell,g.soon)>path{fill:none;pointer-events:none;stroke:#17181cc4;stroke-width:3;stroke-dasharray:8 5.5}.ghost{opacity:.26}.shell[data-k=r]>path{stroke:#a51d2a}.loan-outline .shell>path{stroke:#17181c;stroke-width:4}.stock>.loan-outline{display:flex;align-items:center;gap:4px}.loan-outline>.stack{flex:none}.loan-word{align-self:center}
 .me .hand{grid-area:2/1;display:flex;align-items:flex-end;justify-content:space-between;position:relative}
 .me .cards{flex:none;position:relative}.pub{width:calc(var(--cw) + 3*var(--st));min-height:calc(var(--cw)*1.4)}.me .cards li{flex:0 0 var(--st)}.me .sec{width:calc(var(--cw) + 2*var(--sm));box-sizing:border-box}.me .sec.two{padding-left:var(--sm)}.me .sec li{flex-basis:var(--sm)}.me .cards li:last-child{flex-basis:var(--cw)}
 .me .all{--st:min(var(--cw)*.6,(100cqw - var(--cw))/6)}

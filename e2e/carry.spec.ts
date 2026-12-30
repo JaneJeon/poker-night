@@ -3,6 +3,7 @@ import { moments } from './moments.ts'
 import { open, settle } from './table.ts'
 import { middle } from './hand.ts'
 import type { view as tableView } from '../src/engine.ts'
+import * as E from '../src/engine.ts'
 
 const turn = moments.find(m => m.name === 'Your turn, 4 to call')!
 
@@ -114,3 +115,61 @@ declare global {
     carryFlight?: { flying: number; missing: number; doubled: number }
   }
 }
+
+// Carrying every chip can be an exchange, but a loan must leave some behind.
+test(
+  'out.lend-cue: an impossible loan has no action word while carrying',
+  { tag: '@laptop' },
+  async ({ page }) => {
+    const table = E.newTable()
+    const mixes: Record<string, E.Chips> = {
+      me: [0, 2, 0],
+      empty: [0, 0, 0],
+      other: [12, 22, 60]
+    }
+    for (const [id, has] of Object.entries(mixes)) {
+      E.sit(table, id, id)
+      Object.assign(E.player(table, id), { has, chips: E.worth(has) })
+    }
+    await open(
+      page,
+      {
+        name: 'An empty seat and someone who can exchange',
+        ask: 'Carry chips.',
+        view: {
+          ...E.view(table, 'me', () => true),
+          me: 'me',
+          was: null,
+          skipIn: {},
+          deal: false
+        }
+      },
+      'en'
+    )
+    const empty = page.locator('.rival[data-id="empty"]')
+    await expect(empty.locator('.loan-word')).toHaveText('Lend chips')
+    const source = (await page
+      .locator('.me .slot[data-col=r0] .stack')
+      .boundingBox())!
+    await page.mouse.move(
+      source.x + source.width / 2,
+      source.y + source.height - 2
+    )
+    await page.mouse.down()
+    await page.mouse.move(source.x + source.width / 2, source.y - 100, {
+      steps: 8
+    })
+    await expect(page.locator('.hold g.c')).toHaveCount(2)
+    await expect(
+      page.locator('.rival[data-id="other"] .stock [data-aim]').first()
+    ).toBeVisible()
+    await expect(empty.locator('.loan-outline')).toBeVisible()
+    await expect(empty.locator('.loan-word')).toHaveCount(0)
+    const home = await middle(page.locator('.me .purse'))
+    await page.mouse.move(home.x, home.y, { steps: 8 })
+    await page.mouse.up()
+    await settle(page)
+    await expect(page.locator('.hold')).toHaveCount(0)
+    await expect(empty.locator('.loan-word')).toHaveText('Lend chips')
+  }
+)
