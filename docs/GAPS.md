@@ -52,10 +52,9 @@ An action such as “Pick two” used to replace the game’s name in the tab. B
 
 - **Chips nobody matched can come out of somebody else's bet.** The rules count them out of everything in the middle. If the small chips for it lie only in another person's bet, they go from there to their new owner. It happened once in 240 random evenings of `test/app/things.test.ts`, which follows 60.
 
-## Words on the table
+## The title screen
 
-- **Instructions tell the player to take chips, and name the dealer after seven seconds.** Breaks `word.no-explaining` and `wait.no-sentence` ([#21](https://github.com/JaneJeon/poker-night/issues/21)). The dealer’s lit name and loose deck already show who deals. The chip stacks answer a mouse or finger immediately. The candidate makes the contact edge of each real chip clearer, without changing where chips lie or how they are taken. A fresh reader of the uncued phone and laptop prototype stills identified their own chips as movable. The betting and dealer instructions are removed in both languages. Hosted and live verification remain open.
-
+- **Taking the top card on the title takes the whole deck.** The case already lets the front chip of every row come with the hand. Its deck is drawn as a single draggable group. Breaks `title.case-can-be-touched` and `drag.what-can-be-dragged`. The candidate leaves the deck in the case and carries only its top card. Live verification remains open.
 
 ## Not looked at on `master`
 
