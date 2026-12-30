@@ -9,8 +9,29 @@ interface Chip extends Spot {
   colour: string
   where: Where
 }
-interface Card extends Spot {
+interface CardSample extends Spot {
+  sampledAt: number
+  timeline: number
+  hand: number | null
+  place: string
+  face: string
+}
+interface Card extends CardSample {
   mine: boolean
+  element: HTMLElement
+  faceElement: Element
+}
+interface CardJump {
+  id: string
+  act: string
+  px: number
+  wallMs: number
+  animationMs: number
+  from: CardSample
+  to: CardSample
+  sameCard: boolean
+  sameFace: boolean
+  animations: unknown[]
 }
 interface FrameSample {
   wallMs: number
@@ -48,6 +69,7 @@ declare global {
       nextFrame(): Promise<FrameSample>
       movingCardSamples(): number
       cardFrames(): CardFrame[]
+      cardJumps(): CardJump[]
       cardJumpLimit(ms: number): number
       frameGap(wallMs: number, animationMs: number): number
     }
@@ -71,6 +93,7 @@ export function follow(recordCardFrames: boolean | void = false) {
   let cards = new Map<string, Card>()
   let movingCardSamples = 0
   const cardFrames: CardFrame[] = []
+  const cardJumps: CardJump[] = []
   let myHand = 0
   type Pointer = Spot & { id: number }
   let pointer: Pointer | null = null
@@ -205,7 +228,20 @@ export function follow(recordCardFrames: boolean | void = false) {
       const id = card.startsWith('c') ? card : `${person.dataset.k} ${card}`
       if (seen.has(id)) fault(`card ${id} is in two places`)
       const mine = person.matches('.me')
-      seen.set(id, { ...middle(place.firstElementChild!), mine })
+      const faceElement = place.firstElementChild!
+      const point = middle(faceElement)
+      const sampledAt = performance.now()
+      seen.set(id, {
+        ...point,
+        mine,
+        sampledAt,
+        timeline: Number(document.timeline.currentTime ?? sampledAt),
+        hand: window.table?.hand?.no ?? null,
+        place: place.parentElement!.className,
+        face: faceElement.getAttribute('class') ?? '',
+        element: place,
+        faceElement
+      })
     }
     return seen
   }
@@ -220,14 +256,70 @@ export function follow(recordCardFrames: boolean | void = false) {
   const frameGap = (wallMs: number, animationMs: number) =>
     Math.max(wallMs, animationMs)
 
-  function compareCards(now: Map<string, Card>, ms: number, stillIn: boolean) {
+  function cardSample(card: Card): CardSample {
+    const { x, y, sampledAt, timeline, hand, place, face } = card
+    return { x, y, sampledAt, timeline, hand, place, face }
+  }
+
+  function recordCardJump(
+    id: string,
+    a: Card,
+    b: Card,
+    px: number,
+    wallMs: number,
+    animationMs: number
+  ) {
+    // Capture the actual tracks only when the distance check fails.
+    // The prior sample's element may already be disconnected or its flight may be over.
+    const animations = [
+      ...new Set([a.element, a.faceElement, b.element, b.faceElement])
+    ].flatMap(element =>
+      element.getAnimations().map(animation => ({
+        target:
+          element === b.element
+            ? 'card'
+            : element === b.faceElement
+              ? 'face'
+              : 'previous element',
+        connected: element.isConnected,
+        time: animation.currentTime,
+        state: animation.playState,
+        timing: animation.effect?.getComputedTiming(),
+        frames: (animation.effect as KeyframeEffect | null)?.getKeyframes?.()
+      }))
+    )
+    cardJumps.push({
+      id,
+      act,
+      px,
+      wallMs,
+      animationMs,
+      from: cardSample(a),
+      to: cardSample(b),
+      sameCard: a.element === b.element,
+      sameFace: a.faceElement === b.faceElement,
+      animations
+    })
+  }
+
+  function compareCards(
+    now: Map<string, Card>,
+    wallMs: number,
+    animationMs: number,
+    stillIn: boolean
+  ) {
     for (const [id, a] of cards) {
       const b = now.get(id)
       if (!b && a.mine && stillIn) fault(`my card ${id} is gone`)
       if (b) {
         const px = distance(a, b)
         if (px > 0) movingCardSamples++
-        if (px > cardJumpLimit(ms)) fault(`card ${id} jumped ${px} px`)
+        if (px > cardJumpLimit(frameGap(wallMs, animationMs))) {
+          const what = `card ${id} jumped ${px} px`
+          if (!wrong.has(what))
+            recordCardJump(id, a, b, px, wallMs, animationMs)
+          fault(what)
+        }
       }
     }
   }
@@ -268,7 +360,7 @@ export function follow(recordCardFrames: boolean | void = false) {
     }
     if (ms < PAUSE) {
       compareChips(nowChips, ms)
-      compareCards(nowCards, ms, hand > 0 && hand === myHand)
+      compareCards(nowCards, wallMs, animationMs, hand > 0 && hand === myHand)
     }
     for (const [id, { where }] of nowChips) {
       const way = ways.get(id) ?? []
@@ -296,6 +388,7 @@ export function follow(recordCardFrames: boolean | void = false) {
     ways: () => [...ways.values()].filter(way => way.length > 1),
     movingCardSamples: () => movingCardSamples,
     cardFrames: () => cardFrames,
+    cardJumps: () => cardJumps,
     cardJumpLimit,
     frameGap,
     nextFrame: () =>

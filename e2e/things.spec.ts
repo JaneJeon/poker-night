@@ -294,7 +294,14 @@ for (const seed of SEEDS)
           await myMove()
           moves++
         } else await dealIfAsked()
-        expect(await page.evaluate(() => window.follower.wrong())).toEqual([])
+        const followed = await page.evaluate(() => ({
+          faults: window.follower.wrong(),
+          cardJumps: window.follower.cardJumps()
+        }))
+        expect(
+          followed.faults,
+          JSON.stringify(followed.cardJumps, null, 2)
+        ).toEqual([])
         expect(errors).toEqual([])
       }
     }

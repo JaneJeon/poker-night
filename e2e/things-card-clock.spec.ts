@@ -242,6 +242,17 @@ test(
     expect(sample.moved).toBeCloseTo(600, 0)
     const fault = `card ${sample.id} jumped ${Math.round(sample.moved)} px`
     expect(sample.faults).toContain(fault)
+    const witness = await page.evaluate(
+      id => window.follower.cardJumps().find(jump => jump.id === id),
+      sample.id
+    )
+    expect(witness).toMatchObject({
+      id: sample.id,
+      px: Math.round(sample.moved),
+      sameCard: true,
+      sameFace: true
+    })
+    expect(witness!.to.sampledAt).toBeGreaterThan(witness!.from.sampledAt)
     expect(await page.evaluate(() => window.follower.wrong())).toContain(
       `the start: ${fault}`
     )
