@@ -2,7 +2,7 @@
 // The stills are in the report (npx playwright show-report) and in shots/.
 import { expect, test, type Page } from '@playwright/test'
 import { measure } from './measure.ts'
-import { everyMoment, layoutMoments } from './moments.ts'
+import { everyMoment, handMoments, layoutMoments } from './moments.ts'
 import { about, type View } from './situations/questions.ts'
 import { shown } from './situations/index.ts'
 import { open } from './table.ts'
@@ -121,3 +121,39 @@ for (const device of ['phone', 'laptop'])
         })
       }
     })
+
+// The original fit check measured these hand moments in both languages on eleven screens.
+// Keep those dimensions alongside the main phone and laptop stills.
+const screens = {
+  phone: [
+    [440, 728],
+    [402, 666],
+    [402, 778],
+    [375, 553],
+    [390, 664],
+    [393, 655],
+    [430, 739],
+    [440, 763],
+    [360, 640]
+  ],
+  laptop: [
+    [1040, 728],
+    [1440, 780]
+  ]
+}
+
+for (const [device, sizes] of Object.entries(screens))
+  for (const [width, height] of sizes)
+    for (const lang of ['en', 'ko'])
+      test.describe(`${width}x${height} ${lang}`, { tag: `@${device}` }, () => {
+        test.use({ locale: lang, viewport: { width, height } })
+        for (const moment of handMoments)
+          test(moment.name, async ({ page }) => {
+            const errors: string[] = []
+            page.on('pageerror', e => errors.push(e.message))
+            await open(page, moment, lang)
+            await expect(page.locator('.me')).toBeVisible()
+            expect(errors).toEqual([])
+            expect(await page.evaluate(measure)).toEqual([])
+          })
+      })
