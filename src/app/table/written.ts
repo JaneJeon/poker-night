@@ -84,16 +84,18 @@ function owed(table: Said, who: string): number {
   return Math.min(hand.high, seat.bet + chips)
 }
 
-/** Who starts, who is away and what somebody's cards make are about the person and about no chip. */
+/** Who starts, who isn't playing and what somebody's cards make are about the person and about no chip. */
 const BY_NAME = new Set([
   'first',
   'away',
+  'nextHand',
   'hand',
   'yourTurn',
   'pickTwo',
   'youDeal'
 ])
 const standsByName = (l: Label) => BY_NAME.has(l.word.say)
+const TAGS = new Set(['first', 'away', 'nextHand'])
 /** You have no name on your own screen. These stand where it would. */
 const FOR_YOUR_NAME = new Set(['yourTurn', 'pickTwo', 'youDeal'])
 
@@ -116,7 +118,7 @@ function aboutPerson(at: Table, who: string, said: Label[]): Written[] {
   const count = worth(`stacks:${who}`)
   const number = line(`has ${who}`, count ? String(count) : '', 'count', box)
   const tags = said
-    .filter(l => l.word.say === 'first' || l.word.say === 'away')
+    .filter(l => TAGS.has(l.word.say))
     .map(l => line(`tag ${who} ${l.word.say}`, text(words, l.word), 'tag', box))
   const best = said.find(l => l.word.say === 'hand')
   const hand = best && handName(at, who, text(words, best.word))

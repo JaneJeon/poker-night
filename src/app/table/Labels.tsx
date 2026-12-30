@@ -32,6 +32,7 @@ export function Labels() {
       {all.map(({ key, look, text, x, y, width, height, size }) => (
         <span
           key={key}
+          data-of={key}
           className={`label ${look}`}
           style={{
             left: x,

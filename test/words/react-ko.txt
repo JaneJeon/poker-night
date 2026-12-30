@@ -1,0 +1,280 @@
+1. Before the first hand
+   Ann: 300
+   Mom: Mom · 300
+   Dad: Dad · 300
+   Sis: Sis · 300
+   To press: 메뉴
+
+2. Before the first hand, you have the deck
+   Ann: 카드 돌릴 차례 · 300
+   Mom: Mom · 300
+   Dad: Dad · 300
+   Sis: Sis · 300
+   To press: 카드 돌리기 · 메뉴
+
+3. Choose two to show
+   Ann: 두 장 고르세요 · 299
+   Mom: Mom · 299
+   Dad: Dad · 299
+   Sis: Sis · 299
+   Table: 4
+   To press: 메뉴
+
+4. You have chosen, Mom hasn’t
+   Ann: 299
+   Mom: Mom · 299
+   Dad: Dad · 299
+   Sis: Sis · 299
+   Table: 4
+   To press: 메뉴
+
+5. Everyone’s two are up
+   Ann: 299
+   Mom: Mom · 299
+   Dad: Dad · 299
+   Sis: Sis · 299
+   Table: 4
+   To press: 메뉴
+
+6. Round 1, Mom starts
+   Ann: 299
+   Mom: Mom · 299 · 선
+   Dad: Dad · 299
+   Sis: Sis · 299
+   Table: 첫 베팅 · 4
+   To press: 메뉴
+
+7. Mom has bet 4
+   Ann: 299 · 4
+   Mom: Mom · 295 · 선 · 베팅 4
+   Dad: Dad · 299 · 4
+   Sis: Sis · 299 · 4
+   Table: 첫 베팅 · 4
+   To press: 메뉴
+
+8. Your turn, 4 to call
+   Ann: 내 차례 · 299 · 4
+   Mom: Mom · 295 · 선 · 베팅 4
+   Dad: Dad · 295 · 콜
+   Sis: Sis · 295 · 콜
+   Table: 첫 베팅 · 4
+   To press: 다이 · 콜 4 · 메뉴
+
+9. You raised to 12
+   Ann: 287 · 레이즈 12
+   Mom: Mom · 295 · 선 · 12
+   Dad: Dad · 295 · 12
+   Sis: Sis · 295 · 12
+   Table: 첫 베팅 · 4
+   To press: 메뉴
+
+10. Two have called, Sis hasn’t
+   Ann: 287 · 레이즈 12
+   Mom: Mom · 287 · 선 · 콜
+   Dad: Dad · 287 · 콜
+   Sis: Sis · 295 · 12
+   Table: 첫 베팅 · 4
+   To press: 메뉴
+
+11. Round 1 is over
+   Ann: 287 · 레이즈 12
+   Mom: Mom · 287 · 선 · 콜
+   Dad: Dad · 287 · 콜
+   Sis: Sis · 295 · 다이
+   Table: 첫 베팅 · 4
+   To press: 메뉴
+
+12. Round 2, your turn, nobody has bet
+   Ann: 내 차례 · 287 · 선
+   Mom: Mom · 287
+   Dad: Dad · 287
+   Sis: Sis · 295 · 다이
+   Table: 두 번째 베팅 · 44
+   To press: 다이 · 체크 · 올인 287 · 메뉴
+
+13. Mom has bet 137
+   Ann: 내 차례 · 287 · 선 · 137
+   Mom: Mom · 150 · 베팅 137
+   Dad: Dad · 150 · 콜
+   Sis: Sis · 295 · 다이
+   Table: 두 번째 베팅 · 44
+   To press: 다이 · 콜 137 · 올인 287 · 메뉴
+
+14. The end, cards compared
+   Ann: 카드 돌릴 차례 · 150 · 9 원페어 · 455 땄어요
+   Mom: Mom · 150 · 5 원페어
+   Dad: Dad · 150 · A탑
+   Sis: Sis · 295 · 다이
+   To press: 다음 판 · 메뉴
+
+15. Everyone else folded
+   Ann: 299 · 다이
+   Mom: Mom · 299 · 4 땄어요
+   Dad: Dad · 299 · 다이
+   Sis: Sis · 299 · 다이
+   To press: 메뉴
+
+16. You deal and it’s your turn
+   Ann: 내 차례 · 299
+   Mom: Mom · 299
+   Dad: Dad · 299
+   Sis: Sis · 299 · 선 · 체크
+   Table: 첫 베팅 · 4
+   To press: 다이 · 체크 · 메뉴
+
+17. 4 to call and no whites
+   Ann: 내 차례 · 290 · 4
+   Mom: Mom · 295 · 선 · 베팅 4
+   Dad: Dad · 295 · 콜
+   Sis: Sis · 304 · 콜
+   Table: 첫 베팅 · 4
+   To press: 다이 · Sis한테서 바꾸기→10 · 메뉴
+
+18. Everybody is all in
+   Ann: 올인 295
+   Mom: Mom · 선 · 올인 295
+   Dad: Dad · 올인 295
+   Sis: Sis · 올인 295
+   Table: 두 번째 베팅 · 20
+   To press: 메뉴
+
+19. Three are out of chips
+   Ann: 2 원페어
+   Mom: Mom · 5 원페어
+   Dad: Dad · A탑
+   Sis: Sis · 9 스트레이트 · 1200 땄어요
+   To press: 처음부터 다시 · 메뉴
+
+20. Sis is out of chips
+   Ann: 내 차례 · 299 · 선
+   Mom: Mom · 299
+   Dad: Dad · 599
+   Sis: Sis
+   Table: 첫 베팅 · 3
+   To press: 다이 · 체크 · 메뉴
+
+21. Only two of you
+   Ann: 내 차례 · 299
+   Mom: Mom · 299 · 선 · 체크
+   Table: 첫 베팅 · 2
+   To press: 다이 · 체크 · 메뉴
+
+22. 6 to call and 3 whites
+   Ann: 내 차례 · 283 · 6
+   Mom: Mom · 293 · 선 · 베팅 6
+   Dad: Dad · 293 · 콜
+   Sis: Sis · 309 · 콜
+   Table: 두 번째 베팅 · 4
+   To press: 다이 · Sis한테서 바꾸기→10 · 올인 283 · 메뉴
+
+23. Long names, and one of them is rich
+   Ann: 내 차례 · 299 · 3
+   할아버지할머니: 할아버지할머니 · 68 · 선 · 베팅 3
+   Grandma Soonja: Grandma Soonja · 524 · 콜
+   Maximiliana: Maximiliana · 296 · 콜
+   Table: 첫 베팅 · 4
+   To press: 다이 · 콜 3 · 메뉴
+
+24. The end, with long names
+   Ann: 281 · 2 원페어
+   할아버지할머니: 할아버지할머니 · 53 · 5 원페어
+   Grandma Soonja: Grandma Soonja · 509 · A탑
+   Maximiliana: Maximiliana · 281 · 9 스트레이트 · 76 땄어요
+   To press: 메뉴
+
+25. The last round, 28 to call
+   Ann: 내 차례 · 299 · 28
+   Mom: Mom · 271 · 선 · 베팅 28
+   Dad: Dad · 271 · 콜
+   Sis: Sis · 271 · 콜
+   Table: 마지막 베팅 · 4
+   To press: 다이 · 콜 28 · 올인 299 · 메뉴
+
+26. Alone in a new room
+   Ann: 300
+   Table: 빈자리 · 빈자리 · 빈자리
+   To press: 메뉴 · 초대 링크 보내기
+
+27. Two of four there, you have the deck
+   Ann: 카드 돌릴 차례 · 300
+   Mom: Mom · 300
+   Table: 빈자리 · 빈자리
+   To press: 카드 돌리기 · 링크 보내기 · 메뉴
+
+28. Three of four there, Mom has the deck
+   Mom: Mom · 300
+   Ann: 300
+   Dad: Dad · 300
+   Table: 빈자리
+   To press: 링크 보내기 · 메뉴
+
+29. A new room before you sit down
+   Table: 빈자리 · 빈자리 · 빈자리
+   To press: 메뉴 · a field to write in · 들어가기 · 한국어 · English
+   Beside it: 이름
+
+30. A link before you sit down
+   Mom: Mom · 300
+   Dad: Dad · 300
+   Table: 빈자리
+   To press: 메뉴 · a field to write in · 들어가기 · 한국어 · English
+   Beside it: 이름
+
+31. The same link, and Dad was here before but isn’t now
+   Mom: Mom · 300
+   Dad: Dad · 300 · 자리에 없어요
+   Table: 빈자리
+   To press: 메뉴 · 네, 맞아요 · 다른 이름으로 들어가기 · 한국어 · English
+   Beside it: Dad 맞으세요?
+
+32. The same link, and two people aren’t here right now
+   Mom: Mom · 300
+   Dad: Dad · 300 · 자리에 없어요
+   Sis: Sis · 300 · 자리에 없어요
+   To press: 메뉴 · Dad · Sis · 다른 이름으로 들어가기 · 한국어 · English
+   Beside it: 누구세요?
+
+33. A full room, seen from outside
+   Grandma Soonja: Grandma Soonja · 300
+   Mom: Mom · 300
+   Dad: Dad · 300
+   Sis: Sis · 300
+   To press: 메뉴 · 나가기 · 한국어 · English
+   Beside it: 자리가 다 찼어요.
+
+34. A link in the middle of a hand
+   Ann: Ann · 299
+   Mom: Mom · 299
+   Dad: Dad · 299
+   To press: 메뉴 · a field to write in · 들어가기 · 한국어 · English
+   Beside it: 이름
+
+35. Between hands with a free place, and Dad is away
+   Ann: 카드 돌릴 차례 · 299 · J 스트레이트 · 3 땄어요
+   Mom: Mom · 299 · 5 트리플
+   Dad: Dad · 299 · 자리에 없어요 · 4, 2 투페어
+   To press: 다음 판 · 링크 보내기 · 메뉴
+
+36. The title screen, first time
+   To press: 한국어 · English · 방 만들기 · 혼자 하기
+   Beside it: 포커 한판
+
+37. The title screen, back again
+   To press: 한국어 · English · Mom, Dad · 방 만들기 · 혼자 하기
+   Beside it: 포커 한판
+
+38. The title screen, three rooms and long names
+   To press: 한국어 · English · 할아버지할머니, Grandma Soonja, Maximiliana · 엄마, 아빠 · 만들어 둔 방 · 방 만들기 · 혼자 하기
+   Beside it: 포커 한판
+
+43. A link to a room that isn’t there any more
+   To press: 한국어 · English · 방 만들기 · 혼자 하기
+   Beside it: 포커 한판 · 없어진 방이에요. 링크를 다시 받아 주세요.
+
+44. A room that is over
+   To press: 한 판 더 · 한국어 · English · 나가기
+   Beside it: 끝났어요 · 딴 칩 · 할아버지할머니 · +912 · Maximiliana · −12 · Grandma Soonja · −300 · 엄마 · −300 · Kate · −300
+
+45. The title screen, and one of the rooms is over
+   To press: 한국어 · English · Mom, Dad · 방 만들기 · 혼자 하기 · 아빠, Sis, Kate · 끝났어요
+   Beside it: 포커 한판

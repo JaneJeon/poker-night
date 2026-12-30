@@ -1,0 +1,280 @@
+1. Before the first hand
+   Ann: 300
+   Mom: Mom · 300
+   Dad: Dad · 300
+   Sis: Sis · 300
+   To press: Menu
+
+2. Before the first hand, you have the deck
+   Ann: You deal · 300
+   Mom: Mom · 300
+   Dad: Dad · 300
+   Sis: Sis · 300
+   To press: Deal · Menu
+
+3. Choose two to show
+   Ann: Pick two · 299
+   Mom: Mom · 299
+   Dad: Dad · 299
+   Sis: Sis · 299
+   Table: 4
+   To press: Menu
+
+4. You have chosen, Mom hasn’t
+   Ann: 299
+   Mom: Mom · 299
+   Dad: Dad · 299
+   Sis: Sis · 299
+   Table: 4
+   To press: Menu
+
+5. Everyone’s two are up
+   Ann: 299
+   Mom: Mom · 299
+   Dad: Dad · 299
+   Sis: Sis · 299
+   Table: 4
+   To press: Menu
+
+6. Round 1, Mom starts
+   Ann: 299
+   Mom: Mom · 299 · 1st
+   Dad: Dad · 299
+   Sis: Sis · 299
+   Table: Round 1 · 4
+   To press: Menu
+
+7. Mom has bet 4
+   Ann: 299 · 4
+   Mom: Mom · 295 · 1st · Bet 4
+   Dad: Dad · 299 · 4
+   Sis: Sis · 299 · 4
+   Table: Round 1 · 4
+   To press: Menu
+
+8. Your turn, 4 to call
+   Ann: Your turn · 299 · 4
+   Mom: Mom · 295 · 1st · Bet 4
+   Dad: Dad · 295 · Called
+   Sis: Sis · 295 · Called
+   Table: Round 1 · 4
+   To press: Fold · Call 4 · Menu
+
+9. You raised to 12
+   Ann: 287 · Raised to 12
+   Mom: Mom · 295 · 1st · 12
+   Dad: Dad · 295 · 12
+   Sis: Sis · 295 · 12
+   Table: Round 1 · 4
+   To press: Menu
+
+10. Two have called, Sis hasn’t
+   Ann: 287 · Raised to 12
+   Mom: Mom · 287 · 1st · Called
+   Dad: Dad · 287 · Called
+   Sis: Sis · 295 · 12
+   Table: Round 1 · 4
+   To press: Menu
+
+11. Round 1 is over
+   Ann: 287 · Raised to 12
+   Mom: Mom · 287 · 1st · Called
+   Dad: Dad · 287 · Called
+   Sis: Sis · 295 · Folded
+   Table: Round 1 · 4
+   To press: Menu
+
+12. Round 2, your turn, nobody has bet
+   Ann: Your turn · 287 · 1st
+   Mom: Mom · 287
+   Dad: Dad · 287
+   Sis: Sis · 295 · Folded
+   Table: Round 2 · 44
+   To press: Fold · Check · All in 287 · Menu
+
+13. Mom has bet 137
+   Ann: Your turn · 287 · 1st · 137
+   Mom: Mom · 150 · Bet 137
+   Dad: Dad · 150 · Called
+   Sis: Sis · 295 · Folded
+   Table: Round 2 · 44
+   To press: Fold · Call 137 · All in 287 · Menu
+
+14. The end, cards compared
+   Ann: You deal · 150 · Pair of nines · Won 455
+   Mom: Mom · 150 · Pair of fives
+   Dad: Dad · 150 · Ace high
+   Sis: Sis · 295 · Folded
+   To press: Next hand · Menu
+
+15. Everyone else folded
+   Ann: 299 · Folded
+   Mom: Mom · 299 · Won 4
+   Dad: Dad · 299 · Folded
+   Sis: Sis · 299 · Folded
+   To press: Menu
+
+16. You deal and it’s your turn
+   Ann: Your turn · 299
+   Mom: Mom · 299
+   Dad: Dad · 299
+   Sis: Sis · 299 · 1st · Checked
+   Table: Round 1 · 4
+   To press: Fold · Check · Menu
+
+17. 4 to call and no whites
+   Ann: Your turn · 290 · 4
+   Mom: Mom · 295 · 1st · Bet 4
+   Dad: Dad · 295 · Called
+   Sis: Sis · 304 · Called
+   Table: Round 1 · 4
+   To press: Fold · Exchange with Sis→10 · Menu
+
+18. Everybody is all in
+   Ann: All in 295
+   Mom: Mom · 1st · All in 295
+   Dad: Dad · All in 295
+   Sis: Sis · All in 295
+   Table: Round 2 · 20
+   To press: Menu
+
+19. Three are out of chips
+   Ann: Pair of twos
+   Mom: Mom · Pair of fives
+   Dad: Dad · Ace high
+   Sis: Sis · Straight · Won 1200
+   To press: Start over · Menu
+
+20. Sis is out of chips
+   Ann: Your turn · 299 · 1st
+   Mom: Mom · 299
+   Dad: Dad · 599
+   Sis: Sis
+   Table: Round 1 · 3
+   To press: Fold · Check · Menu
+
+21. Only two of you
+   Ann: Your turn · 299
+   Mom: Mom · 299 · 1st · Checked
+   Table: Round 1 · 2
+   To press: Fold · Check · Menu
+
+22. 6 to call and 3 whites
+   Ann: Your turn · 283 · 6
+   Mom: Mom · 293 · 1st · Bet 6
+   Dad: Dad · 293 · Called
+   Sis: Sis · 309 · Called
+   Table: Round 2 · 4
+   To press: Fold · Exchange with Sis→10 · All in 283 · Menu
+
+23. Long names, and one of them is rich
+   Ann: Your turn · 299 · 3
+   할아버지할머니: 할아버지할머니 · 68 · 1st · Bet 3
+   Grandma Soonja: Grandma Soonja · 524 · Called
+   Maximiliana: Maximiliana · 296 · Called
+   Table: Round 1 · 4
+   To press: Fold · Call 3 · Menu
+
+24. The end, with long names
+   Ann: 281 · Pair of twos
+   할아버지할머니: 할아버지할머니 · 53 · Pair of fives
+   Grandma Soonja: Grandma Soonja · 509 · Ace high
+   Maximiliana: Maximiliana · 281 · Straight · Won 76
+   To press: Menu
+
+25. The last round, 28 to call
+   Ann: Your turn · 299 · 28
+   Mom: Mom · 271 · 1st · Bet 28
+   Dad: Dad · 271 · Called
+   Sis: Sis · 271 · Called
+   Table: Last round · 4
+   To press: Fold · Call 28 · All in 299 · Menu
+
+26. Alone in a new room
+   Ann: 300
+   Table: Free · Free · Free
+   To press: Menu · Send the invite link
+
+27. Two of four there, you have the deck
+   Ann: You deal · 300
+   Mom: Mom · 300
+   Table: Free · Free
+   To press: Deal · Send the link · Menu
+
+28. Three of four there, Mom has the deck
+   Mom: Mom · 300
+   Ann: 300
+   Dad: Dad · 300
+   Table: Free
+   To press: Send the link · Menu
+
+29. A new room before you sit down
+   Table: Free · Free · Free
+   To press: Menu · a field to write in · Sit down · 한국어 · English
+   Beside it: Your name
+
+30. A link before you sit down
+   Mom: Mom · 300
+   Dad: Dad · 300
+   Table: Free
+   To press: Menu · a field to write in · Sit down · 한국어 · English
+   Beside it: Your name
+
+31. The same link, and Dad was here before but isn’t now
+   Mom: Mom · 300
+   Dad: Dad · 300 · Away
+   Table: Free
+   To press: Menu · Yes, that’s me · Sit down with another name · 한국어 · English
+   Beside it: Are you Dad?
+
+32. The same link, and two people aren’t here right now
+   Mom: Mom · 300
+   Dad: Dad · 300 · Away
+   Sis: Sis · 300 · Away
+   To press: Menu · Dad · Sis · Sit down with another name · 한국어 · English
+   Beside it: Who are you?
+
+33. A full room, seen from outside
+   Grandma Soonja: Grandma Soonja · 300
+   Mom: Mom · 300
+   Dad: Dad · 300
+   Sis: Sis · 300
+   To press: Menu · Leave · 한국어 · English
+   Beside it: All four places are taken.
+
+34. A link in the middle of a hand
+   Ann: Ann · 299
+   Mom: Mom · 299
+   Dad: Dad · 299
+   To press: Menu · a field to write in · Sit down · 한국어 · English
+   Beside it: Your name
+
+35. Between hands with a free place, and Dad is away
+   Ann: You deal · 299 · Straight · Won 3
+   Mom: Mom · 299 · Three fives
+   Dad: Dad · 299 · Away · Fours and twos
+   To press: Next hand · Send the link · Menu
+
+36. The title screen, first time
+   To press: 한국어 · English · New room · Single player
+   Beside it: Poker night
+
+37. The title screen, back again
+   To press: 한국어 · English · Back to the room with Mom and Dad · New room · Single player
+   Beside it: Poker night
+
+38. The title screen, three rooms and long names
+   To press: 한국어 · English · Back to the room with 할아버지할머니, Grandma Soonja and Maximiliana · Back to the room with 엄마 and 아빠 · Back to your room · New room · Single player
+   Beside it: Poker night
+
+43. A link to a room that isn’t there any more
+   To press: 한국어 · English · New room · Single player
+   Beside it: Poker night · That room isn’t there any more. Ask for the link again.
+
+44. A room that is over
+   To press: Play again · 한국어 · English · Leave
+   Beside it: It’s over · Won · 할아버지할머니 · +912 · Maximiliana · −12 · Grandma Soonja · −300 · 엄마 · −300 · Kate · −300
+
+45. The title screen, and one of the rooms is over
+   To press: 한국어 · English · Back to the room with Mom and Dad · New room · Single player · 아빠, Sis, Kate · It’s over
+   Beside it: Poker night

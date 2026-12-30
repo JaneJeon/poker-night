@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { TableButton } from '../signs/buttons.ts'
 import { choices } from '../signs/choices.ts'
 import { youChoose } from '../signs/lit.ts'
+import type { TableState } from '../state/state.ts'
 import { ButtonBar } from '../table/ButtonBar.tsx'
 import { useLayout, useTable } from '../table/context.ts'
 import { Label } from '../table/Label.tsx'
@@ -28,7 +29,6 @@ export function RoomControls(props: RoomControlsProps) {
   const { now, visit, isLost, ...languages } = props
   const words = useWords().room
   const [isCopied, setCopied] = useBriefly(2400)
-  const { buttons } = useLayout()
   async function onSendLink() {
     setCopied(await sendLink(visit.key, words.title))
   }
@@ -50,9 +50,7 @@ export function RoomControls(props: RoomControlsProps) {
         )}
       </RoomMenu>
       {isLost ? (
-        <Label box={buttons} plain={words.connectionLost} align="center" wraps>
-          <span role="status">{words.connectionLost}</span>
-        </Label>
+        <Notice>{words.connectionLost}</Notice>
       ) : (
         <>
           {isAlone && (
@@ -68,12 +66,39 @@ export function RoomControls(props: RoomControlsProps) {
             />
           )}
           <GoOnWithout now={now} visit={visit} />
+          {!now.late && <WentOnWithoutYou />}
           <PlacesToFree now={now} visit={visit} />
         </>
       )}
     </>
   )
 }
+
+/** What there is to know when there's nothing to press, in the place of the buttons. */
+function Notice({ children }: { children: string }) {
+  const { x, y, width, height } = useLayout().buttons
+  const line = 26
+  const box = { x, y: y + (height - line) / 2, width, height: line }
+  return (
+    <Label box={box} plain={children} align="center">
+      <span role="status">{children}</span>
+    </Label>
+  )
+}
+
+/** The hand waited for you while you were gone. */
+function WentOnWithoutYou() {
+  const words = useWords().room
+  const table = useTable(s => s.table)
+  const isFree = useTable(isNothingToPress)
+  const seat = table && seatOf(table, table.me)
+  if (!seat?.gone || !isFree) return null
+  return (
+    <Notice>{seat.folded ? words.othersFolded : words.othersChecked}</Notice>
+  )
+}
+const isNothingToPress = (s: TableState) =>
+  !s.quiet && !s.trips.size && !s.hand && !choices(s).length
 
 /** True for a moment, and then no longer. */
 function useBriefly(ms: number) {
@@ -93,9 +118,7 @@ type AtRoom = Pick<RoomControlsProps, 'now' | 'visit'>
 /** The hand waits for somebody who isn't here. Two taps, because it says something for them. */
 function GoOnWithout({ now, visit }: AtRoom) {
   const table = useTable(s => s.table)
-  const isFree = useTable(
-    s => !s.quiet && !s.trips.size && !s.hand && !choices(s).length
-  )
+  const isFree = useTable(isNothingToPress)
   const [isAsked, setAsked] = useBriefly(4000)
   const id = now.late
   const hand = table?.hand
