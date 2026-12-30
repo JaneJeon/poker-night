@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { moments } from './moments.ts'
+import type { view } from '../src/engine.ts'
 import { open, settle } from './table.ts'
 import { hand, middle } from './hand.ts'
 
@@ -9,9 +10,15 @@ test(
   'pick.card-under-finger: drag only the held card to a free spot or back to its own place',
   { tag: ['@laptop', '@firefox', '@finger'] },
   async ({ page, isMobile }) => {
+    const { hand: choosing } = FOUR.view as ReturnType<typeof view>
     let redraw!: () => void
     await open(page, FOUR, 'en', socket => {
-      redraw = () => socket.send('{"held":{}}')
+      redraw = () =>
+        socket.send(
+          JSON.stringify({
+            look: { id: 'mom', i: [], no: choosing!.no, n: choosing!.n }
+          })
+        )
     })
     const pointer = await hand(page, !!isMobile)
     const cards = page.locator('.me [data-do=mark]')
@@ -21,8 +28,12 @@ test(
     )
     const card = (id: string) => cards.and(page.locator(`[data-arg="${id}"]`))
     const places = () => Promise.all(ids.map(id => middle(card(id))))
-    const same = (a: { x: number; y: number }, b: { x: number; y: number }) => {
-      expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeLessThanOrEqual(1)
+    const same = (
+      a: { x: number; y: number },
+      b: { x: number; y: number },
+      tolerance = 1
+    ) => {
+      expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeLessThanOrEqual(tolerance)
     }
     const initial = await places()
     const held = card(ids[0])
@@ -50,7 +61,8 @@ test(
       await pointer.move(to)
       await expect(page.locator('.me .cards li.drag')).toHaveCount(1)
       const now = await places()
-      same(now[0], { x: to.x + offset.x, y: to.y + offset.y })
+      // Pointer events may round coordinates to whole CSS pixels.
+      same(now[0], { x: to.x + offset.x, y: to.y + offset.y }, 2)
       for (let i = 1; i < ids.length; i++) same(now[i], before[i])
     }
     const release = async () => {
