@@ -1,5 +1,5 @@
 // What happens within one hand: somebody acts, the next card comes, and the end.
-import { exact, NONE, plus, worth } from '../../engine.ts'
+import { exact, NONE, plus, worth, type Chips } from '../../engine.ts'
 import type { HandSaid, Said, SeatSaid } from '../things/said.ts'
 import { noBets, swapped } from './new-hand.ts'
 import { step, type Step } from './step.ts'
@@ -100,6 +100,8 @@ export function theEnd(last: Said, now: Said): Step[] {
   return out
 }
 
+const has = (chips: Chips, some: Chips) => some.every((n, i) => n <= chips[i])
+
 type Swap = NonNullable<HandSaid['back']>['swaps'][number]
 const changedInPile = (table: Said, { who, give, get }: Swap) =>
   step('exchange', swapped(table, who, 'pot', give, get), 250)
@@ -119,9 +121,13 @@ export function givenBack(
   const own = (s: SeatSaid) => s.id === id
   const { pot, seats } = table.hand!
   const { put, bet } = seats.find(own)!
-  if (plus(put, c, -1).some(left => left < 0)) {
+  // What lies in the middle and is nobody else's bet.
+  const loose = seats
+    .filter(s => !own(s))
+    .reduce((left, s) => plus(left, s.put, -1), pot)
+  if (!has(put, c) || !has(loose, put)) {
     // Too big a chip stands there, so it's changed with the heap first.
-    const stays = exact(plus(pot, c, -1), bet - n) ?? NONE
+    const stays = exact(plus(loose, c, -1), bet - n) ?? NONE
     const small = { put: plus(stays, c) }
     const changed = seats.map(s => (own(s) ? { ...s, ...small } : s))
     table = withHand(table, { seats: changed })

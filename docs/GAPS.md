@@ -37,6 +37,10 @@ This page names observed breaks in the live app and the status of candidate corr
 - **Little air between the others' rows on a phone.** About eight pixels lie between one person's cards and the next.
 - **On a laptop the heap's number stands very close under a big heap.** Your own bet's number comes right after it.
 
+## What moves on the React table
+
+- **Chips nobody matched can come out of somebody else's bet.** The rules count them out of everything in the middle. If the small chips for it lie only in another person's bet, they go from there to their new owner. It happened once in 240 random evenings of `test/app/things.test.ts`, which follows 60.
+
 ## Not looked at on `master`
 
 The expectations were written from stills of 29 December and from the model. Since then the table got fixed places and rooms. Nobody has compared the lines below with `master`:
