@@ -1,5 +1,5 @@
 // Every word on the table and the thing it stands by. A word labels one thing, or is something a person at the table would say.
-import { youChoose, yourTurn } from './lit.ts'
+import { lit, youChoose, yourTurn } from './lit.ts'
 import type { Word } from './word.ts'
 import { NONE, worth } from '../../engine.ts'
 import {
@@ -24,7 +24,7 @@ export function labels(said: Said, quiet: boolean): Label[] {
   const away = said.players
     .filter(p => !p.on)
     .map((p): Label => ({ at: 'name', who: p.id, word: { say: 'away' } }))
-  if (!hand) return away
+  if (!hand) return [...away, ...ofYou(said, quiet)]
   return [
     ...away,
     ...hand.seats.flatMap(seat => ofSeat(hand, seat)),
@@ -54,7 +54,7 @@ function ofSeat(hand: HandSaid, seat: SeatSaid): Label[] {
   return [{ at: 'bet', who, word: { say, n: said.n } }]
 }
 
-/** The round, and who starts its betting: from the card landing until the hand is over. */
+/** The round, and who starts its betting while betting is still part of the hand. */
 function ofRound(hand: HandSaid): Label[] {
   if (hand.over || hand.street === 0) return []
   const round: Label = {
@@ -62,7 +62,7 @@ function ofRound(hand: HandSaid): Label[] {
     who: null,
     word: { say: 'round', round: hand.street }
   }
-  if (!hand.lead) return [round]
+  if (hand.faceUp || !hand.lead) return [round]
   return [round, { at: 'name', who: hand.lead, word: { say: 'first' } }]
 }
 
@@ -74,6 +74,9 @@ function ofYou(said: Said, quiet: boolean): Label[] {
   }
   if (!quiet && youChoose(said))
     return [{ at: 'name', who, word: { say: 'pickTwo' } }]
+  // The table waits for you, and it's neither for a bet nor for two cards: you have the deck.
+  if (who && lit(said, quiet).includes(who))
+    return [{ at: 'name', who, word: { say: 'youDeal' } }]
   return []
 }
 
