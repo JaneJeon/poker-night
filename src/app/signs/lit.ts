@@ -10,9 +10,18 @@ export function lit(said: Said, quiet: boolean): string[] {
     return said.players.filter(p => p.on && p.chips > 0).length > 1
       ? dealer
       : []
-  if (hand.due) return dealer
+  if (hand.due) return dealerAway(said) ? [] : dealer
   if (hand.street === 0) return hand.seats.filter(choosing).map(s => s.id)
   return hand.turn ? [hand.turn] : []
+}
+
+/** An absent dealer keeps the deck, but any seat in the current hand may deal. */
+export function dealerAway(said: Said): boolean {
+  return (
+    !!said.hand?.due &&
+    !said.hand.over &&
+    said.players.some(p => p.id === said.dealer && !p.on)
+  )
 }
 const choosing = (seat: { folded: boolean; ready: boolean }) =>
   !seat.folded && !seat.ready

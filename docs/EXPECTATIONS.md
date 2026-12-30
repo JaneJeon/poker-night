@@ -40,7 +40,7 @@ True at every moment, on every screen.
 | `word.stands-by-its-thing` | Every word and number stands by the thing it labels, as in the word table of `MODEL.md`. | both | |
 | `word.never-overlaps` | No word or number overlaps a thing or another word, is cut off by the screen, or runs out of its button. | both | |
 | `word.own-language` | Each person reads the table in Korean or English, as they chose at the door. | both | |
-| `tab.names-the-game` | The browser tab keeps the game’s name in your language. It adds a dot to the icon and the awaited action to the title only while the table waits for you. | both | D |
+| `tab.names-the-game` | The browser tab keeps the game’s name in your language. It adds a dot to the icon and the awaited action to the title while the table waits for you. An optional deal is named in the title with the ordinary icon. | both | D |
 | `word.no-explaining` | No sentence on the table explains how the app works. | both | |
 | `sign.outline-only-awaited` | A dashed outline appears only where exactly that thing is awaited or could land now. | both | |
 | `sign.lit-only-waited-for` | A name is lit only while the table waits for that person, and no name is lit while something is moving. | both | |
@@ -384,6 +384,7 @@ The person looked at a call, the kitchen or another app. The page was hidden or 
 | `lost.others-see-away` | After a few seconds the others see "Away" by your name, your lifted chips settle on your stacks, and nothing else of yours changes. | both | D |
 | `lost.go-on-without` | When the table waits for someone away, the others can go on with two taps: a check if checking is free, a fold if not, and a fold while choosing two. | both | |
 | `lost.anyone-can-deal` | If the dealer is away, anyone still in the hand can deal. | both | |
+| `lost.dealing-is-optional` | While a hand waits to be dealt to and its dealer is away, nobody is lit. A player who can deal sees “You can deal” and Deal; other viewers see “Another player can deal”. The deck stays with its dealer. | both | |
 | `lost.back-in-your-place` | When the connection returns you are in your place with the table as it now is, and if it is still your turn your cloth is as you left it. | both | |
 | `lost.went-on-means-turn-ended` | If the others went on without you, your cloth's chips go back to your stacks as at any end of turn. | both | D |
 | `lost.said-once` | Something said just as the connection dropped happens once or not at all, and the table shows which when you are back. | both | D |

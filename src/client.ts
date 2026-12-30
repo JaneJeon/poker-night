@@ -18,6 +18,8 @@ import { TitleScreen } from './app/room/TitleScreen.tsx'
 import { nameTab } from './app/room/tab.ts'
 import { Buttons } from './app/table/Buttons.tsx'
 import type { TableButton } from './app/signs/buttons.ts'
+import { dealerAway } from './app/signs/lit.ts'
+import { wordsIn } from './app/table/words.ts'
 import { STACK_HEIGHT, addStacks, chooseStacks, countAt, removeStacks, stackLayout, type StackLayout } from './stack-layout.ts'
 
 export function client() {
@@ -419,7 +421,7 @@ export function client() {
     if (S.all && S.players.length > 1) return [S.all] // nobody can play until they lend some
     if (between()) return ready() && dealing() ? [dealing()] : []
     if (h.just) return [] // what they just did is said by their word and their chips
-    if (h.due) return dealing() ? [dealing()] : []
+    if (h.due) return !dealerAway(S) && dealing() ? [dealing()] : []
     if (!h.street) return h.seats.filter((s: Any) => !s.folded && !s.ready).map((s: Any) => s.id)
     return h.turn ? [h.turn] : []
   }
@@ -585,7 +587,9 @@ export function client() {
       // The cards have turned over and lie in order. Who won is there to read, and then the pile goes over to them.
     } else if (h.due) {
       // The betting is over, or the chosen cards are up. The next card comes when the dealer deals it.
-      if (S.deal) keys = [button('middle', { is: 'deal' }, 'deal')]; else if (slow) say = esc(T.next(who(S.dealer)))
+      if (S.deal) keys = [button('middle', { is: 'deal' }, 'deal')]
+      if (dealerAway(S)) say = esc(S.deal ? wordsIn(lang).youCanDeal({ say: 'youCanDeal' }) : wordsIn(lang).anotherCanDeal({ say: 'anotherCanDeal' }))
+      else if (!S.deal && slow) say = esc(T.next(who(S.dealer)))
     } else if (picking) {
       const wait = h.seats.filter((x: Any) => !x.folded && !x.ready && x.id !== S.me).map((x: Any) => esc(who(x.id)))
       if (mine && blind) say = T.later
@@ -1063,7 +1067,8 @@ export function client() {
     restoreWonOffer()
     settled()
     const live = !!(seated && !S.sealed && !S.hand?.just && waiting().includes(S.me))
-    nameTab(T.title, live ? task() : null)
+    const mayDeal = seated && !S.sealed && !S.landing && !S.hand?.just && !lost() && S.deal && dealerAway(S)
+    nameTab(T.title, live ? task() : null, mayDeal ? wordsIn(lang).youCanDeal({ say: 'youCanDeal' }) : null)
     if (live && !wasMine) navigator.vibrate?.(60) // silent: nothing rings at a real table when it's your turn
     wasMine = live
     // What was asked has been answered, and now the answer is there to see.
