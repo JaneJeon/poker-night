@@ -23,7 +23,7 @@ Why this way: there is one source of truth, a late or lost message cannot leave 
 - **Every act has a name of its own** (`i`), and the room remembers the last one of each browser (`lastRequestOf`). If the line breaks before the answer, the browser says it again on the next line, and it still counts once.
 - **A sealed room refuses every act** in one place, `take` in `src/room.ts`, and is never written again. The link of the next room is worked out from its own link (`keyAfter` in `src/links.ts`), so every server leads to the same one and none of them has to store it.
 - **When a server stops** it closes its lines with 1012 and doesn't mark anybody as gone. Browsers come straight back. Only a gap of more than two seconds is mentioned to anyone.
-- **Single player** is this same code in the page (`src/solo.ts`), with the browser's own storage in the place of Redis.
+- **Single player** runs the same rules in the page (`src/app/talk/practice.ts`) and keeps its table in the browser's own storage. It has a page of its own, `solo.html`, drawn by React.
 
 ## The files
 
@@ -36,7 +36,9 @@ Why this way: there is one source of truth, a late or lost message cannot leave 
 | `src/ending.ts` | Sealing a room nobody has been in for six hours, and leading people to the next one. |
 | `src/links.ts` | Links: a new one, the room it belongs to, and the one after it. |
 | `src/server.ts` | HTTP: the page, new rooms and their limits, headers, connections, stopping. |
-| `src/solo.ts`, `src/bot.ts` | Single player: the bots, and all of the above in the page. A bot is handed the same view a person gets, so it cannot see hidden cards. |
+| `solo.html`, `src/app/solo.tsx` | The page of single player. |
+| `src/app/` | The table in React, a folder for each concern: `things` (every chip and card, where it lies and how it may move), `pace` (one thing at a time), `state`, `touch`, `layout`, `draw`, `signs`, `sound`, `words`, `talk` (what's said to the table and by it) and `table` (all of it drawn). |
+| `src/bot.ts` | The bots of single player. A bot is handed the same view a person gets, so it cannot see hidden cards. |
 | `src/grip.ts` | How many chips a finger grips, from the way it went. |
 | `src/client.ts` | One function, `client()`, that is everything in the browser: words in both languages, drawing, movement, sound, pacing, taking hold of things. |
 | `src/app/` | What React draws. `src/client.ts` leaves an empty element for each part and fills it with `island` (`src/app/island.tsx`). `ui/` holds everything to press that isn't a chip or a card, `words/` its words in both languages. |
@@ -60,7 +62,8 @@ Why this way: there is one source of truth, a late or lost message cannot leave 
 | Who starts the betting | `hand.lead` | a label by the name |
 | The end of a hand | `hand.over` | `told` for the cards, `said` for the words |
 | Another person, the middle, you | | `rival`, `middle`, `table` |
-| The title screen, the room before you sit, the menu, the corner | | `title`, `outside`, `sheet`, `menu` |
+| The title screen, the room before you sit | | `title`, `outside` |
+| The menu | `paper`, `loans` | `src/app/room/Menu.tsx`, with what `menu` takes from the table |
 | A free place | | `free`, `others` for who sits where |
 
 **A mix is always `[black, red, white]`.** Black is 50, red is 10, white is 1. Amounts are counted in whites. Mixing the order up is the easiest mistake to make in this code.

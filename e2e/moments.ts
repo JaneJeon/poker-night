@@ -398,7 +398,7 @@ keep('Leaving while you hold cards', 'Fold and leave, or stay.', {
 })
 out.at(-1)!.doing = [
   ['tap', '.menu'],
-  ['tap', '#box [data-do=leave]']
+  ['tap', '.way-out button']
 ]
 
 fresh(['me', 'mom', 'dad', 'sis'])

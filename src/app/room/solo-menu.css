@@ -1,3 +1,4 @@
+/* Where the three lines stand: at the end of the strip. */
 .strip-end {
   position: absolute;
   top: 0;
@@ -7,27 +8,6 @@
   align-items: center;
   pointer-events: none;
 }
-.menu {
-  position: relative;
-  color: var(--soft);
-  font-size: 17px;
+.strip-end > * {
   pointer-events: auto;
-}
-.menu svg {
-  display: block;
-  width: 1.5em;
-  height: 1.5em;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-}
-/* A finger needs more room than the lines. */
-.menu::after {
-  content: '';
-  position: absolute;
-  inset: -4px -10px -14px;
-}
-.menu[data-pressed] {
-  opacity: 0.4;
 }
