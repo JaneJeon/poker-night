@@ -4,11 +4,17 @@ The model is `MODEL.md`. Each break names the line of `docs/EXPECTATIONS.md` it 
 
 This page names observed breaks in the live app and the status of candidate corrections. Issues use the same names from the expectations.
 
+## Browser tab
+
+An action such as “Pick two” used to replace the game’s name in the tab. Both clients now keep the name and mark the chip icon when they ask you to act. A player who can deal may still miss that cue after a bot wins or when the dealer is away. These cases remain open under `tab.names-the-game` (#27, #123).
+
 ## Read off the code
 
 1. **A wrong name can't be put right after the first hand.** "Not me" in the menu gives the place up (`giveBack` in `src/room.ts`). Somebody who has played keeps the name they typed. Breaks `name.can-be-put-right`.
 
 2. **The exchange can return different chips from the ones shown.** A black offered to a holder with four reds and twenty whites shows four reds and ten whites coming back. The two swaps sent return three reds and twenty whites. Breaks `exchange.both-halves-before` and `exchange.from-real-chips`. The current client sends separate swaps. Quoted exchange and its recovery are separate server and client work; this branch still sends the earlier swaps.
+
+   In a multiplayer room, an ordinary heap swap can also change another person's paid chips when the incoming mix makes an older recorded bet fit again. The candidate records the visible paid mixes before a room swap that can be funded entirely by the loose heap. The wider paid-bet issue is #9.
 
 3. **A stack count can still show what was left behind after the chips have returned.** The chip flights finish on the animation clock, but the number waits on a separate timer. Breaks `number.counts-its-place`. The same counter code serves other players and the heap. The candidate updates the count when each animation finishes. The delayed-timer test passed with flights and reduced motion in both laptop browsers. Released through #85 after the hosted checks passed; no family-room test was performed.
 
@@ -25,6 +31,8 @@ This page names observed breaks in the live app and the status of candidate corr
 9. **Collecting a won heap can erase who won the finished hand.** Both screens remove the "Won" word with the heap, even though another person may now hold the deck. Breaks `back.still-table-tells` and `end.won-heap-can-be-stacked`. The standalone legacy candidate kept the result at the winner's place after collection, with a four-seat test of two separate pot winners. Integrated browser and live verification remain open.
 
 10. **A chip returned from the cloth can float above its own stack.** After three whites are laid out from a full stack, taking one back places it at the old top, leaving two empty levels below it. Breaks `chip.moves-from-where-it-is` and `stack.keeps-its-spot`. The local React candidate returns it to the first free level in its source stack. The regression checks that returning each chip leaves the other stack and every other chip in place. Live verification remains open.
+
+11. **Keyboard focus can hide the press on Call.** In a room, tabbing to Call draws a second edge inside the button. The focus style also replaces the shade that shows a press while the table answers. Breaks `press.down-at-once-and-until-done`. The candidate keeps focus outside the button and the shade on its face. The selected language also needs a visible ring. Its text matches the background around it, so the ring uses the colour of the switch’s border.
 
 ## How the React table lies on the screen
 

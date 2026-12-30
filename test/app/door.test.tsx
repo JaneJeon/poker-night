@@ -13,7 +13,7 @@ const onThatsMe = vi.fn()
 const onLeave = vi.fn()
 
 beforeEach(() => {
-  vi.clearAllMocks()
+  vi.resetAllMocks()
   document.documentElement.lang = 'en'
   document.body.innerHTML = '<div></div>'
 })
@@ -134,28 +134,42 @@ test('without a connection it says so, and you can’t sit down', async () => {
   expect(onSitDown).not.toHaveBeenCalled()
 })
 
-test('a room that is over lists the best first, and "Play again" stays down until the next room is there', async () => {
-  const onPlayAgain = vi.fn(() => new Promise<void>(() => undefined))
-  draw(
-    <Sealed
-      lines={[
-        { name: 'Mom', net: -80 },
-        { name: 'Ben', net: 120 },
-        { name: 'Kate', net: -40 }
-      ]}
-      isLost={false}
-      language="en"
-      onLanguage={() => undefined}
-      onPlayAgain={onPlayAgain}
-      onLeave={onLeave}
-    />
-  )
-  const lines = [...document.querySelectorAll('li')].map(li => li.textContent)
-  expect(lines).toEqual(['Ben+120', 'Kate−40', 'Mom−80'])
-  await press('Play again')
-  await vi.waitFor(() =>
-    expect(button('Play again').hasAttribute('data-pending')).toBe(true)
-  )
-  await press('Play again')
-  expect(onPlayAgain).toHaveBeenCalledOnce()
-})
+test.each([
+  ['en', 'Play again'],
+  ['ko', '나가기']
+] as const)(
+  'press.down-at-once-and-until-done: the final scores accept one press of %s “%s” until it finishes',
+  async (language, action) => {
+    document.documentElement.lang = language
+    let finish!: () => void
+    const pending = new Promise<void>(resolve => {
+      finish = resolve
+    })
+    const onPlayAgain = vi.fn(() => pending)
+    onLeave.mockReturnValue(pending)
+    draw(
+      <Sealed
+        lines={[
+          { name: 'Mom', net: -80 },
+          { name: 'Ben', net: 120 },
+          { name: 'Kate', net: -40 }
+        ]}
+        isLost={false}
+        language={language}
+        onLanguage={() => undefined}
+        onPlayAgain={onPlayAgain}
+        onLeave={onLeave}
+      />
+    )
+    const lines = [...document.querySelectorAll('li')].map(li => li.textContent)
+    expect(lines).toEqual(['Ben+120', 'Kate−40', 'Mom−80'])
+    const isPending = () => button(action).hasAttribute('data-pending')
+    await press(action)
+    await vi.waitFor(() => expect(isPending()).toBe(true))
+    await press(action)
+    expect(onPlayAgain).toHaveBeenCalledTimes(action === 'Play again' ? 1 : 0)
+    expect(onLeave).toHaveBeenCalledTimes(action === '나가기' ? 1 : 0)
+    finish()
+    await vi.waitFor(() => expect(isPending()).toBe(false))
+  }
+)

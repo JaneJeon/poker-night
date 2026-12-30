@@ -15,6 +15,7 @@ import { Menu } from './app/room/Menu.tsx'
 import type { PaperLine } from './app/room/Paper.tsx'
 import { Sealed } from './app/room/Sealed.tsx'
 import { TitleScreen } from './app/room/TitleScreen.tsx'
+import { nameTab } from './app/room/tab.ts'
 import { Buttons } from './app/table/Buttons.tsx'
 import type { TableButton } from './app/signs/buttons.ts'
 import { STACK_HEIGHT, addStacks, chooseStacks, countAt, removeStacks, stackLayout, type StackLayout } from './stack-layout.ts'
@@ -1061,8 +1062,8 @@ export function client() {
     if (peel) bend(peel.p)
     restoreWonOffer()
     settled()
-    const live = !!(seated && !S.hand?.just && waiting().includes(S.me))
-    doc.title = live ? '● ' + task() : T.title
+    const live = !!(seated && !S.sealed && !S.hand?.just && waiting().includes(S.me))
+    nameTab(T.title, live ? task() : null)
     if (live && !wasMine) navigator.vibrate?.(60) // silent: nothing rings at a real table when it's your turn
     wasMine = live
     // What was asked has been answered, and now the answer is there to see.
@@ -1080,14 +1081,14 @@ export function client() {
   // another app, Safari can leave the old sound engine stuck for good, so if asking once didn't help, start a new one.
   let audio: Any = null, asked = 0
   function listen() {
-    if (audio?.state === 'running') return
+    if (audio?.state === 'running') { loadTape(); return }
     const now = performance.now()
     if (audio && now - asked < 350) return
     if (audio && asked) { audio.close().catch(() => {}); audio = null }
     if (!audio) { try { (navigator as Any).audioSession.type = 'ambient' } catch {} audio = new AudioContext() }
     asked = now
     audio.resume().catch(() => {})
-    if (!tape) load().catch(() => {})
+    loadTape()
   }
   for (const e of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(e, listen, { capture: true, passive: true })
   // The very first tap is still waking the engine up when its own sound is due, so that one waits a moment.
@@ -1099,14 +1100,24 @@ export function client() {
   }
   // The only sounds are the ones a table makes: chips, cards, and a rap on the wood. All of them are real recordings
   // (Kenney's Casino Audio and Impact Sounds, public domain), one after another on one short tape. The blip at the start marks where the tape begins, because browsers add their own silence first.
-  let tape: Any = null, zero = 0, lastClack = 0
+  let tape: Any = null, zero = 0, lastClack = 0, loadingTape = false
+  function loadTape() {
+    if (tape || loadingTape) return
+    loadingTape = true
+    // Unlocking the speaker can succeed even if fetching the tape fails. A later gesture can retry.
+    void load().catch(() => {}).finally(() => { loadingTape = false })
+  }
   async function load() {
-    const buf = await (await fetch(recordings)).arrayBuffer()
-    tape = await new Promise((yes, no) => audio.decodeAudioData(buf, yes, no))
-    const d = tape.getChannelData(0)
+    const response = await fetch(recordings)
+    if (!response.ok) throw new Error('Could not load the recordings')
+    const buf = await response.arrayBuffer()
+    const samples: AudioBuffer = await new Promise((yes, no) => audio.decodeAudioData(buf, yes, no))
+    const d = samples.getChannelData(0)
     let i = 0
     while (i < d.length && Math.abs(d[i]) < 0.35) i++
-    zero = i / tape.sampleRate - 0.05
+    if (i === d.length) throw new Error('The tape has no starting mark')
+    tape = samples
+    zero = i / samples.sampleRate - 0.05
   }
   // Nothing at a real table sounds the same twice. There are many recordings of every kind of knock, they come in a new order
   // each time, and each is played a little faster or slower, brighter or duller, louder or softer, from where it happens on the table.
