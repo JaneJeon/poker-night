@@ -8,6 +8,8 @@ This page names observed breaks in the live app and the status of candidate corr
 
 - **Taking back an existing place replays its chips arriving.** A reload already shows the chips at rest, but the door treated taking back a place just like sitting at a new place. Breaks `place.take-back-when-not-here`. The candidate remembers which places were already occupied at the door.
 
+- **An obsolete Free or Not me request can remove a place.** Issue #132. The candidate pins the request to the observed room revision and actor, and checks the target absence again at the save. Tests cover refused and accepted retries, reclaimed seats and reconnect races. `free.current-place`.
+
 ## Browser tab
 
 An action such as “Pick two” used to replace the game’s name in the tab. Both clients now keep the name and mark the chip icon when they ask you to act. A player who can deal may still miss that cue after a bot wins or when the dealer is away. These cases remain open under `tab.names-the-game` (#27, #123).
@@ -20,7 +22,7 @@ An action such as “Pick two” used to replace the game’s name in the tab. B
 
 **Remote gestures (#137).** One remote hold used to replace another, and a missed release could leave card edges lifted. Breaks `unsaid.others-see-lifted`, `peek.others-see-looking` and `lost.others-see-away`. The candidate keeps each player's observed gestures separately and expires them when news stops.
 
-1. **A wrong name can't be put right after the first hand.** "Not me" in the menu gives the place up (`giveBack` in `src/room.ts`). Somebody who has played keeps the name they typed. Breaks `name.can-be-put-right`.
+1. **A wrong name can't be put right after the first hand.** "Not me" in the menu gives the place up (`returnSeat` in `src/return-proof.ts`). Somebody who has played keeps the name they typed. Breaks `name.can-be-put-right`.
 
 2. **The exchange can return different chips from the ones shown.** A black offered to a holder with four reds and twenty whites shows four reds and ten whites coming back. The two swaps sent return three reds and twenty whites. Breaks `exchange.both-halves-before` and `exchange.from-real-chips`. The current client sends separate swaps. Quoted exchange and its recovery are separate server and client work; this branch still sends the earlier swaps.
 

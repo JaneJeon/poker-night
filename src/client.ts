@@ -57,7 +57,7 @@ export function client() {
       away: 'Away', broke: 'Out of chips',
       free: 'Free',
       noNet: 'No connection. Try again.', needChips: 'Someone needs more chips first', invite: 'Send the link', invite1: 'Send the invite link', later: 'Next hand', copied: 'Link copied',
-      free1: 'Free this place',
+      free1: 'Free this place', returnRefresh: 'Refresh the page, then choose again.', returnStale: 'The table changed. Choose again.',
       news: { sat: (n: Any) => `${n} sat down`, skip: (n: Any) => `Moved on without ${n}` },
       hand(b: Any) {
         const one = ['two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'jack', 'queen', 'king', 'ace'], up = (w: string) => w[0].toUpperCase() + w.slice(1)
@@ -81,7 +81,7 @@ export function client() {
       away: '자리에 없어요', broke: '칩 없음',
       free: '빈자리',
       noNet: '인터넷 연결이 안 돼요. 다시 해 보세요.', needChips: '칩 떨어진 분이 칩을 더 받아야 시작해요', invite: '링크 보내기', invite1: '초대 링크 보내기', later: '다음 판부터', copied: '링크 복사했어요',
-      free1: '자리 비우기',
+      free1: '자리 비우기', returnRefresh: '새로고침한 뒤 다시 선택해 주세요.', returnStale: '테이블이 바뀌었어요. 다시 선택해 주세요.',
       news: { sat: (n: Any) => `${n}님이 들어왔어요`, skip: (n: Any) => `${n}님 빼고 계속해요` },
       hand(b: Any) {
         const [a, c] = b.ranks, A = R[a], C = R[c]
@@ -434,7 +434,7 @@ export function client() {
   const EMPTY = () => ([['k', 4], ['r', 8], ['w', 10], ['w', 10]] as const).map(([k, n]) => `<i class="col">${partly(k, 0, n)}</i>`).join('')
   const foldedPile = () => `<div class="folded-hand" data-k="folded-hand"><ul class="cards folded-cards" data-k="folded-cards" style="--us:0;--bs:0"><li data-k="folded"><span class="card back">${back}</span></li></ul><em class="did">${T.did.fold}</em></div>`
   // Somebody is away, has no cards in this hand, and there's no other free place: touch their name, and somebody new can have it.
-  const idle = (p: Any) => !p.on && S.players.length > 3 && !!S.me && (between() || !S.hand.seats.some((s: Any) => s.id === p.id))
+  const idle = (p: Any) => S === newest && !p.on && S.players.length > 3 && !!S.me && (between() || !S.hand.seats.some((s: Any) => s.id === p.id))
   function rival(p: Any) {
     const h = S.hand, s = h?.seats.find((s: Any) => s.id === p.id), over = h?.over, best = over?.best?.[p.id], open = !!s?.down, eyes = glimpses.looking(p.id, S, performance.now())
     const end = best && open ? told([...s.down, ...s.up], p.id) : null
@@ -675,11 +675,12 @@ export function client() {
     return S.paper.map((l: Any) => ({ name: l.name, net: l.net, chips: l.chips, place: place(l), borrowed: S.loans.filter((loan: Any) => loan.to === l.name) }))
   }
   function menu() {
-    const seated = !!S.me
+    const seated = !!S.me, observed = S
     return createElement(Menu, {
       lines: paper(),
       yourName: seated ? S.players.find((p: Any) => p.id === S.me).name : undefined,
-      onNotMe: go.notme,
+      onNotMe: seated && S === newest && !ui.sent ? () => { if (S === observed) return go.notme() } : undefined,
+      notMeVersion: `${S.me}:${S.roomRevision}`,
       onSendLink: seated ? go.invite : undefined,
       linkCopied: !!ui.copied,
       language: lang,
@@ -1296,7 +1297,16 @@ export function client() {
     answered()
     draw()
   }
+  const placeReturn = (m: Any) => m?.t === 'remove' || m?.t === 'notme'
   const tell = (m: Any) => {
+    if (placeReturn(m)) {
+      if (asking || !online || ws?.readyState !== 1 || S !== newest || busy()) return
+      const proof = { roomRevision: S?.roomRevision, from: S?.me, ...(m.t === 'remove' ? { awaySince: S?.returnAway?.[m.id], awayMarker: S?.returnMarker?.[m.id], awayObservedAt: S?.returnObservedAt } : {}) }
+      if (!Number.isSafeInteger(proof.roomRevision) || !proof.from || (m.t === 'remove' && (!Number.isSafeInteger(proof.awaySince) || typeof proof.awayMarker !== 'string' || !Number.isSafeInteger(proof.awayObservedAt)))) {
+        ui.why = T.returnRefresh; draw(); return Promise.resolve()
+      }
+      m = { ...m, ...proof }
+    }
     const done = far()
     asking = { ...m, i: Math.random().toString(36).slice(2), at: performance.now() }
     localTransfer = captureTransfer(asking)
@@ -1320,6 +1330,7 @@ export function client() {
       if (m.go) { ws = null; w.close(); return location.replace(`/t/${m.go}${location.search}`) } // you asked to play again
       if (m.no) {
         ui.err = m.no
+        if (placeReturn(asking)) { ui.why = m.no === 'returnrefresh' ? T.returnRefresh : T.returnStale; ui.who = null }
         ui.sent = false
         asking = null
         localTransfer = null
@@ -1333,6 +1344,7 @@ export function client() {
       online = true; tries = 0
       if (m.hand?.over?.stacked?.includes(m.me)) ui.stacked = undefined
       if (asking && (m.got === undefined || m.got === asking.i || (again && t - asking.at > 15e3))) asking = null
+      else if (asking && again && placeReturn(asking)) { asking = null; ui.why = T.returnStale; ui.who = null; answered() }
       else if (asking && again) w.send(JSON.stringify(asking))
       remember(m)
       if (m.me) seat()
@@ -1549,7 +1561,7 @@ export function client() {
   const PRESSABLE = 'button,a[href],[data-do]'
   const ANYTIME = /^(invite|leave|who|peek)$/ // possible whatever the table is doing
   const down = new Set<Any>()
-  let finger: { id: number; on: Any; taken: boolean; up?: boolean } | null = null // or the mouse button
+  let finger: { id: number; on: Any; taken: boolean; up?: boolean; returnView?: Any } | null = null // or the mouse button
   const pressable = (e: Any) => (e?.closest?.('[data-island]') ? null : e?.closest?.(PRESSABLE) ?? null) // React's own parts see to that themselves
   const thing = (b: Any) => b.matches('.slot,.one,.won,.card,.deck,.touch') // chips, cards and the deck move only in a hand, never by themselves
   const sink = (b: Any) => {
@@ -1584,7 +1596,7 @@ export function client() {
     if (e.button) return
     letUp()
     const b = pressable(e.target)
-    finger = { id: e.pointerId, on: b, taken: !!b && takes(b) }
+    finger = { id: e.pointerId, on: b, taken: !!b && takes(b), returnView: b?.dataset.do === 'remove' ? S : undefined }
     if (b) finger.taken ? sink(b) : rattle(b)
   }, true)
   addEventListener('pointermove', e => {
@@ -1608,6 +1620,7 @@ export function client() {
     if (moved) { moved = false; return letUp() } // that was the end of a drag, not a tap
     // A press counts for what was there when the finger went down.
     if (f ? !f.taken || f.on !== b : !takes(b)) { if (f?.on !== b) rattle(b); return letUp() }
+    if (f?.returnView && f.returnView !== S) { ui.why = T.returnStale; draw(); return letUp() }
     if (f) finger = null
     if (ui.why) { ui.why = ''; if (b.dataset.do !== 'add') draw() }
     if (!b.dataset.do || (e.detail && b.matches('.slot,.touch'))) return rise(b) // fingers and mouse have their own way with chips and hidden cards, below

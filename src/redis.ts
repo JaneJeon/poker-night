@@ -1,5 +1,7 @@
 // Rooms in Redis. Every step is one script, so it happens whole or not at all, whichever server it comes from.
 import { createClient } from '@redis/client'
+import { SILENT_AFTER } from './room.ts'
+import { HEARD_FOR, RETURN_PROOF_FOR } from './return-proof.ts'
 import {
   MOST_ROOMS,
   ROOMS_PER_HOUR,
@@ -14,6 +16,7 @@ const ALL_ROOMS = 'poker:rooms'
 const NEWS_CHANNEL = 'poker:news'
 const roomKey = (id: string) => `poker:room:${id}`
 const heardKey = (id: string) => `poker:here:${id}`
+const marksKey = (id: string) => `poker:presence:${id}`
 
 // ARGV[1] is how many seconds a room lives after its last use, 0 for one that never goes. ARGV[2] is the time, ARGV[3] the room.
 const RENEW = `
@@ -26,6 +29,32 @@ const RENEW = `
 
 const SAVE = `${RENEW}
   if (redis.call('HGET', KEYS[1], 'v') or '0') ~= ARGV[4] then return 0 end
+  if ARGV[6] then
+    if tonumber(ARGV[9]) > tonumber(ARGV[2]) or tonumber(ARGV[2]) - tonumber(ARGV[9]) >= ${RETURN_PROOF_FOR} then return 0 end
+    local seen = 0
+    local tokens = cjson.decode(ARGV[7])
+    local lines = redis.call('ZRANGE', KEYS[2], 0, -1, 'WITHSCORES')
+    for i = 1, #lines, 2 do
+      local line = lines[i]
+      local token = string.match(line, '^%S+')
+      for _, wanted in ipairs(tokens) do
+        if token == wanted then
+          local at = tonumber(lines[i+1])
+          seen = math.max(seen, at)
+          if string.find(line, ' ', 1, true) and tonumber(ARGV[2]) - at < tonumber(ARGV[8]) then
+            return 0
+          end
+        end
+      end
+    end
+    if seen ~= tonumber(ARGV[6]) then return 0 end
+    local marks = {}
+    for _, token in ipairs(tokens) do
+      table.insert(marks, redis.call('HGET', KEYS[3], token) or '')
+    end
+    table.sort(marks)
+    if table.concat(marks, ':') ~= ARGV[10] then return 0 end
+  end
   local v = tonumber(ARGV[4]) + 1
   redis.call('HSET', KEYS[1], 'v', v, 'text', ARGV[5])
   renew()
@@ -35,16 +64,25 @@ const SAVE = `${RENEW}
 const HEAR = `${RENEW}
   local v = redis.call('HGET', KEYS[1], 'v')
   if not v then return false end
+  local token = string.match(ARGV[4], '^%S+')
   if ARGV[5] == '1' then
     redis.call('ZREM', KEYS[2], ARGV[4])
-    redis.call('ZADD', KEYS[2], ARGV[2], string.match(ARGV[4], '^%S+'))
+    redis.call('ZADD', KEYS[2], ARGV[2], token)
   else
     redis.call('ZADD', KEYS[2], ARGV[2], ARGV[4])
   end
-  redis.call('ZREMRANGEBYSCORE', KEYS[2], '-inf', ARGV[2] - 86400000)
-  redis.call('EXPIRE', KEYS[2], 86400)
+  redis.call('ZREMRANGEBYSCORE', KEYS[2], '-inf', ARGV[2] - ${HEARD_FOR})
+  redis.call('EXPIRE', KEYS[2], ${HEARD_FOR / 1000})
+  redis.call('HSET', KEYS[3], token, ARGV[6])
+  local recent = redis.call('ZRANGE', KEYS[2], 0, -1, 'WITHSCORES')
+  local active = {}
+  for i = 1, #recent, 2 do active[string.match(recent[i], '^%S+')] = true end
+  for _, old in ipairs(redis.call('HKEYS', KEYS[3])) do
+    if not active[old] then redis.call('HDEL', KEYS[3], old) end
+  end
+  redis.call('EXPIRE', KEYS[3], ${HEARD_FOR / 1000})
   renew()
-  return {v, redis.call('ZRANGE', KEYS[2], 0, -1, 'WITHSCORES')}`
+  return {v, recent, redis.call('HGETALL', KEYS[3])}`
 
 const MAKE = `${RENEW}
   redis.call('ZREMRANGEBYSCORE', '${ALL_ROOMS}', '-inf', ARGV[2] - ARGV[1] * 1000)
@@ -95,24 +133,71 @@ export async function openRedis(
 
   return {
     async load(id) {
-      const [[v, text], heard] = await Promise.all([
+      const [[v, text], heard, presenceMarks] = await Promise.all([
         db.hmGet(roomKey(id), ['v', 'text']),
-        db.zRangeWithScores(heardKey(id), 0, -1)
+        db.zRangeWithScores(heardKey(id), 0, -1),
+        db.hGetAll(marksKey(id))
       ])
       if (v === null || text === null) return null
       const times = heard.map(({ value, score }) => [value, score] as const)
-      return { v: Number(v), text, heard: Object.fromEntries(times) }
+      return {
+        v: Number(v),
+        text,
+        heard: Object.fromEntries(times),
+        ...(Object.keys(presenceMarks).length ? { presenceMarks } : {})
+      }
     },
-    async save(id, was, text) {
-      const args = [lifeOf(id), Date.now(), id, was, text]
-      return (await run(SAVE, [roomKey(id)], args)) === 1
+    async save(id, was, text, away) {
+      const args = [
+        lifeOf(id),
+        Date.now(),
+        id,
+        was,
+        text,
+        ...(away
+          ? [
+              away.seen,
+              JSON.stringify(away.tokens),
+              SILENT_AFTER,
+              away.observedAt,
+              away.marker
+            ]
+          : [])
+      ]
+      return (
+        (await run(
+          SAVE,
+          away ? [roomKey(id), heardKey(id), marksKey(id)] : [roomKey(id)],
+          args
+        )) === 1
+      )
     },
     async hear(id, line, ending = false) {
-      const args = [lifeOf(id), Date.now(), id, line, ending ? 1 : 0]
-      const answer = await run(HEAR, [roomKey(id), heardKey(id)], args)
+      const args = [
+        lifeOf(id),
+        Date.now(),
+        id,
+        line,
+        ending ? 1 : 0,
+        crypto.randomUUID()
+      ]
+      const answer = await run(
+        HEAR,
+        [roomKey(id), heardKey(id), marksKey(id)],
+        args
+      )
       if (!answer) return null
-      const [v, heard] = answer as unknown as [string, string[]]
-      return { v: Number(v), heard: namesWithTimes(heard) }
+      const [v, heard, marks] = answer as unknown as [
+        string,
+        string[],
+        string[]
+      ]
+      const presenceMarks = Object.fromEntries(
+        marks
+          .filter((_, i) => i % 2 === 0)
+          .map((token, i) => [token, marks[2 * i + 1]])
+      )
+      return { v: Number(v), heard: namesWithTimes(heard), presenceMarks }
     },
     shout(id, news) {
       // News may get lost.
