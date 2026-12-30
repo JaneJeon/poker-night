@@ -19,3 +19,9 @@
   background: #17181c12;
   pointer-events: none;
 }
+.card-outline[data-over='true'] {
+  border-color: var(--navy);
+  outline: 2px solid var(--navy);
+  outline-offset: 1px;
+  background: #25347c2e;
+}

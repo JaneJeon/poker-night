@@ -1,7 +1,7 @@
 import { useShallow } from 'zustand/react/shallow'
 import { NONE, type Chips } from '../../engine.ts'
 import { ChipOutline } from '../draw/ChipOutline.tsx'
-import { AT_REST, cardSpot, chipSpot, type Spot } from '../layout/spot.ts'
+import { AT_REST, chipSpot, type Spot } from '../layout/spot.ts'
 import { landings } from '../signs/landings.ts'
 import { outlines, type Outline } from '../signs/outlines.ts'
 import type { ChipPlace } from '../things/place.ts'
@@ -9,6 +9,8 @@ import { free, HIGH, isChip, KINDS, type Kind } from '../things/thing.ts'
 import { useLayout, useTable } from './context.ts'
 import { offeredAt } from '../state/target.ts'
 import { paidBy } from '../state/around.ts'
+import { youChoose } from '../signs/lit.ts'
+import { cardPlaces } from '../touch/drop.ts'
 import './outlines.css'
 
 /** What stands where the stacks of somebody without chips stood. */
@@ -60,12 +62,14 @@ export function Outlines() {
           />
         ))
       )}
-      {awaited.some(o => o.of === 'cards') &&
-        [0, 1].map(spot => (
+      {!quiet &&
+        youChoose(table) &&
+        cardPlaces(carrying, layout).map(({ spot, box, isOver }) => (
           <div
             key={spot}
             className="card-outline"
-            style={boxAt(cardSpot(layout, { place: 'spots', spot }, AT_REST))}
+            data-over={isOver}
+            style={boxAt(box)}
           />
         ))}
     </>
