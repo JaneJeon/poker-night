@@ -25,7 +25,8 @@ export function steps(was: Said | null, now: Said): Step[] {
   if (!a || !b || same(was, now)) {
     const collected = stack(was, now)
     const from = collected?.table ?? was
-    const act = aside(from, now)
+    const arrival = satBeforeFirstHand(from, now)
+    const act = arrival ? 'sit' : aside(from, now)
     const out = collected ? [collected] : []
     // When the keeper changes between hands, the deck travels before the next dealer can speak.
     if (between(now) && from.dealer !== now.dealer && act !== 'look') {
@@ -37,6 +38,7 @@ export function steps(was: Said | null, now: Said): Step[] {
         })
       return [...out, step('deck', now, 0), rest()]
     }
+    if (arrival) return [...out, step(act, now, 0), rest()]
     return [...out, rest(act)]
   }
   // More than one thing at once: something was missed, and what was missed isn't played back.
@@ -55,6 +57,18 @@ export function steps(was: Said | null, now: Said): Step[] {
   if (b.over) add(theEnd(last, now))
   else if (b.faceUp && !a.faceUp) add([step('turn', now, 900)])
   return [...out, rest()]
+}
+
+/** A single observed arrival before play starts. Missed arrivals are shown as they now lie. */
+function satBeforeFirstHand(was: Said, now: Said): boolean {
+  return (
+    !was.hands &&
+    !was.hand &&
+    !now.hand &&
+    now.players.length === was.players.length + 1 &&
+    now.news?.k === 'sat' &&
+    now.news.n === (was.news?.n ?? 0) + 1
+  )
 }
 
 /** A transfer from a won heap may collect and lend or exchange in one request.
