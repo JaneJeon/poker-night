@@ -350,7 +350,7 @@ export class Room {
       case 'swap':
         if (m.fromWon !== undefined)
           this.mustBeCurrent(m, 'fromWon', t.hand?.no)
-        return void E.swap(t, me, m.k, m.with, m.fromWon !== undefined)
+        return void E.swap(t, me, m.k, m.with, m.fromWon !== undefined, true)
       case 'lend':
         if (m.fromWon !== undefined)
           this.mustBeCurrent(m, 'fromWon', t.hand?.no)
