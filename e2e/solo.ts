@@ -144,3 +144,27 @@ export async function betOutline(page: Page): Promise<Seen> {
   expect(own.length).toBeGreaterThan(0)
   return own[0]
 }
+
+/** Your turn in round 2, and nobody has bet. */
+export function yourTurn() {
+  const table = E.newTable()
+  for (const [id, name] of PEOPLE) E.sit(table, id, name)
+  E.deal(table, n => n - 1, 0, 'me')
+  for (const seat of table.hand!.seats)
+    E.pick(table, seat.id, seat.down.slice(0, 2))
+  E.nextCard(table)
+  while (!table.hand!.due) check(table)
+  E.nextCard(table)
+  while (current(table) !== 'me') check(table)
+  return table
+}
+export const PEOPLE = [
+  ['me', '~me'],
+  ['~0', '~1'],
+  ['~1', '~2'],
+  ['~2', '~3']
+]
+export const current = (table: E.Table) =>
+  table.hand!.seats[table.hand!.turn].id
+export const check = (table: E.Table) =>
+  E.act(table, current(table), { k: 'check' })

@@ -5,6 +5,10 @@ import * as E from '../src/engine.ts'
 import { hand } from './hand.ts'
 import {
   betOutline,
+  check,
+  current,
+  PEOPLE,
+  yourTurn,
   button,
   expectTheRightChips,
   kept,
@@ -69,28 +73,6 @@ test(
     expect(hands).toBe(HANDS)
   }
 )
-
-/** Your turn in round 2, and nobody has bet. */
-function yourTurn() {
-  const table = E.newTable()
-  for (const [id, name] of PEOPLE) E.sit(table, id, name)
-  E.deal(table, n => n - 1, 0, 'me')
-  for (const seat of table.hand!.seats)
-    E.pick(table, seat.id, seat.down.slice(0, 2))
-  E.nextCard(table)
-  while (!table.hand!.due) check(table)
-  E.nextCard(table)
-  while (current(table) !== 'me') check(table)
-  return table
-}
-const PEOPLE = [
-  ['me', '~me'],
-  ['~0', '~1'],
-  ['~1', '~2'],
-  ['~2', '~3']
-]
-const current = (table: E.Table) => table.hand!.seats[table.hand!.turn].id
-const check = (table: E.Table) => E.act(table, current(table), { k: 'check' })
 
 test(
   'betspot.said-moves-nothing: chips laid out on your bet place stay there when you say the bet',

@@ -592,7 +592,7 @@ export function client() {
       else if (mine && !set) keys = picked().length === 2 ? [button('middle', { is: 'show these two' }, 'choose')] : []
       else { say = slow && wait.length ? T.choosing(wait.join(', ')) : ''; if (late) keys = [skip(late)] }
     } else if (o) {
-      // Only what you could say right now, and each always in the same place: fold on the left, what goes on in the middle, all in
+      // Only what you could say right now, and each always in the same place: fold on the left, what goes on in the middle, the largest wager
       // on the right. You can fold even when it costs nothing to stay: then nobody ever sees your cards.
       const raise = ui.x > o.call, sum = s.bet + ui.x, first1 = S.changes?.[me.has[1] ? 1 : 0] ?? S.changes?.[1] ?? S.changes?.[0]
       if (o.call > worth(ui.fore)) gap = true
@@ -606,7 +606,10 @@ export function client() {
           : short ? button('middle', { is: 'exchange', name: who(short.who) || undefined, give: short.give, get: short.get }, 'swap', `${short.k} ${short.who}`)
           : button('middle', { is: o.call === me.chips ? 'all in' : 'call', n: o.call }, 'call'),
       ]
-      if (!everything && h.street > 1 && o.max && ui.x < o.max - s.bet && o.call < me.chips) keys.push(button('right', { is: 'all in', n: o.max - s.bet }, 'push'))
+      if (!everything && h.street > 1 && o.max && ui.x < o.max - s.bet && o.call < me.chips && exact(me.has, o.max - s.bet)) {
+        const n = o.max - s.bet
+        keys.push(button('right', n === me.chips ? { is: 'all in', n } : h.high ? { is: 'raise', from: h.high, to: o.max } : { is: 'bet', n: o.max }, 'push'))
+      }
       if (o.max && !short && !ui.x && !knows('bet')) hint = o.check ? T.howBet : T.howRaise
     } else {
       say = slow && h.turn && h.turn !== S.me && !h.just ? esc(T.turn(who(h.turn))) : ''
@@ -1485,8 +1488,8 @@ export function client() {
       return tell({ t: 'stack', no: S.hand.no })
     },
     take(k: string) { const col = Object.keys(ui.lift).filter(c => c[0] === k).sort().at(-1); if (col) hold(ui.out, both(ui.lift, { [col]: 1 }, -1)); else go.unfore(k) },
-    // All in, or as much as anyone could still match. It's one thing to say, so it's one press.
-    push() { const s = S.hand.seats.find((s: Any) => s.id === S.me); for (let n = S.options.max - s.bet; n > 0; n--) { const c = exact(mine(), n, black()); if (c) return tell({ t: 'act', move: n > S.options.call ? { k: 'raise', to: s.bet + n, c } : { k: 'call', c }, ...at() }) } },
+    // The largest wager: pay exactly what the right button says.
+    push() { const s = S.hand.seats.find((s: Any) => s.id === S.me), to = S.options.max, c = exact(mine(), to - s.bet, black()); if (to && c) return tell({ t: 'act', move: { k: 'raise', to, c }, ...at() }) },
     raise() { learn('bet'); return tell({ t: 'act', move: { k: 'raise', to: S.hand.seats.find((s: Any) => s.id === S.me).bet + ui.x, c: ui.bag }, ...at() }) },
     swap(what: string) { const [k, who] = what.split(' '); hold({}); return tell({ t: 'swap', k: +k, with: who }) },
     reset: () => tell({ t: 'reset' }), deal: () => tell({ t: 'deal', v: S.v }),

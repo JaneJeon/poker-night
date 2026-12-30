@@ -47,7 +47,7 @@ export function choices(s: Now): Choice[] {
     hears: act(table, { k: 'fold' }),
     side: 'left'
   }
-  return [fold, main(s), allIn(s)].filter(b => b !== null)
+  return [fold, main(s), largestWager(s)].filter(b => b !== null)
 }
 
 /** Somebody has every chip, or you have none and nobody can lend you any. */
@@ -144,11 +144,12 @@ function restOfCall(table: Said, laid: Chips): Choice | null {
   const rest = callRemainder(table, laid, call)
   if (!rest) return null
   const hears = act(table, { k: 'call', c: plus(laid, rest) })
-  return { says: { is: 'call', n: call }, hears, side: 'middle' }
+  const is = call === personOf(table, table.me!)!.chips ? 'all in' : 'call'
+  return { says: { is, n: call }, hears, side: 'middle' }
 }
 
 /** All you have, or as much as anybody else could still match. */
-function allIn(s: Now): Choice | null {
+function largestWager(s: Now): Choice | null {
   const table = s.table!
   const { max, call } = table.options!
   const me = personOf(table, table.me!)!
@@ -158,8 +159,11 @@ function allIn(s: Now): Choice | null {
   const chips = exact(me.has, max - on)
   if (!chips || laid >= max - on) return null
   return {
-    says: { is: 'all in', n: max - on },
-    hears: act(table, { k: 'raise', to: max, c: chips }),
+    ...betChoice(table, {
+      does: 'bet',
+      move: { k: 'raise', to: max, c: chips },
+      chips
+    }),
     side: 'right'
   }
 }
