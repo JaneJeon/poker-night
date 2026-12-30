@@ -76,8 +76,11 @@ function read(e: Element): string[] {
   if (e.matches('.ghost,svg,[hidden]')) return []
   if (e.matches('button,input')) {
     const says =
-      text(e.getAttribute('aria-label') ?? e.textContent) ||
-      text(e.getAttribute('placeholder'))
+      text(
+        e.getAttribute('aria-label') ??
+          e.querySelector('.button-label')?.textContent ??
+          e.textContent
+      ) || text(e.getAttribute('placeholder'))
     return [(e as HTMLButtonElement).disabled ? `(${says})` : `[${says}]`]
   }
   if (e.hasAttribute('aria-label') && !e.matches('[role=radiogroup]'))
