@@ -4,12 +4,13 @@ import {
   changed,
   chipsIn,
   free,
+  HIGH,
   isChip,
   type Chip,
   type Things
 } from './thing.ts'
 
-/** Each chip goes to the spot it came from if that's still free, and otherwise to the lowest free one. */
+/** Each chip goes on top of the stack it came from if there is room, otherwise into the lowest free spot. */
 export function homeward(
   things: Things,
   going: readonly Chip[],
@@ -28,8 +29,14 @@ export function homeward(
   for (const chip of [...going].sort((a, b) => order(a) - order(b))) {
     const place: ChipPlace = `stacks:${whose(chip.place) || me}`
     const spots = spotsOf(place, chip)
-    const back = chip.from !== null && !spots.has(chip.from)
-    const spot = back ? chip.from : free(spots, 1)[0]
+    const base = chip.from === null ? null : Math.floor(chip.from / HIGH) * HIGH
+    const home =
+      base === null
+        ? undefined
+        : Array.from({ length: HIGH }, (_, i) => base + i).find(
+            i => !spots.has(i)
+          )
+    const spot = home ?? free(spots, 1)[0]
     spots.add(spot)
     next.set(chip.id, { ...chip, place, spot, from: null })
   }

@@ -52,7 +52,11 @@ export default defineConfig({
     {
       command: 'npm start',
       url: `http://localhost:${appPort}/`,
-      env: { TABLE_KEY: 'dev', PORT: String(appPort) }
+      env: {
+        TABLE_KEY: 'dev',
+        PORT: String(appPort),
+        RAILWAY_ENVIRONMENT_ID: 'test'
+      }
     },
     // The parts page isn't in a build (e2e/things.spec.ts). A dev server that runs already doesn't get in the way.
     {
