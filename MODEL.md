@@ -210,7 +210,7 @@ On the title, the front chip of each row in the open case and the top card of th
 | Round 1, Round 2, Last round | Nothing on the cloth: the round is about the whole table, so it stands in the strip |
 | Your turn | Your place: it is your lit name |
 | Pick two, Show these two | The two spots and the cards in them |
-| Fold, Check, Call 4, Raise to 12, All in | What you would say. Buttons are your voice, not things |
+| Fold, Check, Call 4, Raise to 12, All in | What you would say. Buttons are your voice, not things. The key for the same act has its own space beside the words. |
 | Deal, Next hand | The deck |
 | Exchange, with the pile, with a person | The chips that would come back, on that stack or the heap |
 | Pair of nines | The lifted cards of that hand, at the end only |

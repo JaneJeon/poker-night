@@ -10,6 +10,7 @@ export interface ButtonProps {
   isDisabled?: boolean
   /** The keyboard's own "go" presses it too, from a field in the same form. */
   isSubmit?: boolean
+  shortcut?: 'Space' | 'F' | 'A'
   children: ReactNode
 }
 
@@ -20,6 +21,7 @@ export function Button({
   look,
   isDisabled,
   isSubmit,
+  shortcut,
   children
 }: ButtonProps) {
   const act = useAct(onPress)
@@ -33,7 +35,16 @@ export function Button({
       onPressStart={onPressStart}
       {...act}
     >
-      {children}
+      {shortcut ? (
+        <>
+          <span className="button-label">{children}</span>
+          <kbd className="button-shortcut" aria-hidden="true">
+            {shortcut}
+          </kbd>
+        </>
+      ) : (
+        children
+      )}
     </AriaButton>
   )
 }
