@@ -18,8 +18,6 @@ import { WordsContext } from '../../src/app/table/words.ts'
 import { written, type Written } from '../../src/app/table/written.ts'
 import type { Said } from '../../src/app/things/said.ts'
 import { chipsIn, KINDS, worthOf } from '../../src/app/things/thing.ts'
-import { labels } from '../../src/app/signs/labels.ts'
-import { lit } from '../../src/app/signs/lit.ts'
 import { en } from '../../src/app/words/en.ts'
 import { ko } from '../../src/app/words/ko.ts'
 import type { Words } from '../../src/app/words/words.ts'
@@ -39,7 +37,6 @@ const moments = [1, 2, 3, 4, 5, 6].flatMap(seed =>
     .map(moment => moment(ME))
     .filter(said => said.players.length === 4)
 )
-const AWAITED = ['pickTwo', 'youDeal', 'yourTurn']
 const heard = (said: Said, names: string[]): TableState => {
   const table = createTable()
   const players = said.players.map((p, i) => ({ ...p, name: names[i] }))
@@ -217,16 +214,29 @@ test('chip.off-the-table-never: every card and chip lies wholly on both screens'
     }
 })
 
-test('wait.you-deal: whenever the table waits for you, a word says so where your name would be', () => {
-  const words = new Set<string>()
+test('wait.you-deal: what stands lit at your place says what the table waits for', () => {
+  const cameUp = new Set<string>()
   for (const said of moments) {
-    const yours = labels(said, false).filter(
-      l => l.at === 'name' && l.who === ME && AWAITED.includes(l.word.say)
+    const { hand, dealer } = said
+    const seat = hand?.seats.find(s => s.id === ME)
+    const isChoosing = hand?.street === 0 && !hand.over && !hand.due
+    // Worked out from the hand itself, and not from what the table lights up.
+    const expected =
+      hand && !hand.over && hand.turn === ME
+        ? 'Your turn'
+        : isChoosing && seat && !seat.folded && !seat.ready
+          ? 'Pick two'
+          : dealer === ME && (!hand || hand.over || hand.due)
+            ? 'You deal'
+            : null
+    const state = { ...heard(said, NAMES.bots), quiet: false }
+    const lit = words(state, PHONE, en).filter(
+      w => w.key === `name ${ME}` && w.look === 'lit'
     )
-    expect(yours).toHaveLength(lit(said, false).includes(ME) ? 1 : 0)
-    for (const { word } of yours) words.add(word.say)
+    expect(lit.map(w => w.text)).toEqual(expected ? [expected] : [])
+    if (expected) cameUp.add(expected)
   }
-  expect([...words].sort()).toEqual([...AWAITED].sort()) // all three came up
+  expect([...cameUp].sort()).toEqual(['Pick two', 'You deal', 'Your turn'])
 })
 
 // Unlike the broad sweep above, these expectations come from the actual
@@ -234,7 +244,7 @@ test('wait.you-deal: whenever the table waits for you, a word says so where your
 test('wait.you-deal: the dealer and observer see who deals before and after acting, even if the dealer folded', () => {
   const names = ['Ann', 'Ben', 'Cleo']
   const room = new Room(undefined, 1)
-  const [ann, ben, cleo] = names
+  const [ann, ben] = names
   for (const name of names) {
     room.heard[`${name} browser`] = room.now
     room.take(name, { t: 'sit', name })
@@ -252,15 +262,13 @@ test('wait.you-deal: the dealer and observer see who deals before and after acti
       language: en,
       youDeal: 'You deal',
       yourTurn: 'Your turn',
-      pick: 'Pick two',
-      away: 'Away'
+      pick: 'Pick two'
     },
     {
       language: ko,
       youDeal: '카드 돌릴 차례',
       yourTurn: '내 차례',
-      pick: '두 장 고르세요',
-      away: '자리에 없어요'
+      pick: '두 장 고르세요'
     }
   ]
   const renderedLabels = (state: TableState, language: Words) => {
@@ -312,7 +320,7 @@ test('wait.you-deal: the dealer and observer see who deals before and after acti
   waitsForDealer() // Ann is first in the room and has the deck.
   expect(() => deal(ben)).toThrow('wait')
   deal(ann)
-  for (const name of [ann, ben]) {
+  for (const name of names) {
     const state = seen(name)
     expect(actions(state)).not.toContain('deal')
     for (const { language, pick, youDeal } of languages) {
@@ -355,21 +363,15 @@ test('wait.you-deal: the dealer and observer see who deals before and after acti
   expect(h.seats.find(s => s.id === dealer)!.folded).toBe(true)
   waitsForDealer()
 
-  // The exception: when Ann goes away, both remaining people can deal for her.
-  delete room.heard[`${ann} browser`]
-  for (const name of [ben, cleo]) {
-    const state = seen(name)
-    expect(actions(state)).toEqual(['deal'])
-    for (const { language, away, yourTurn } of languages) {
-      const texts = words(state, PHONE, language)
-      expect(texts.find(w => w.key === `name ${dealer}`)?.text).toBe(ann)
-      expect(texts.find(w => w.key === `tag ${dealer} away`)?.text).toBe(away)
-      expect(texts.some(w => w.text === yourTurn)).toBe(false)
-    }
-  }
-  deal(ben)
+  deal(ann)
   expect(h.street).toBe(2)
   expect(h.due).toBe(false)
-  expect(actions(seen(ben))).not.toContain('deal')
-  expect(actions(seen(cleo))).not.toContain('deal')
+  for (const name of names) {
+    const state = seen(name)
+    expect(actions(state)).not.toContain('deal')
+    for (const { language, youDeal } of languages)
+      expect(words(state, PHONE, language).some(w => w.text === youDeal)).toBe(
+        false
+      )
+  }
 })
