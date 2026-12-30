@@ -63,7 +63,8 @@ export const en: Words = {
     'more to call': ({ n }) => `${n} more to call`,
     'ten whites make a red': () => '10 whites make a red',
     'one colour at a time': () => 'One colour at a time',
-    'nobody can change it': () => 'No change'
+    'nobody can change it': () => 'No change',
+    'no connection': () => 'No connection. Try again.'
   },
   you: 'You',
   bot: number => `Bot ${number}`,
@@ -90,8 +91,11 @@ export const en: Words = {
     thatsMe: 'Yes, that’s me',
     anotherName: 'Sit down with another name',
     allPlacesTaken: 'All four places are taken.',
+    opening: 'Opening the table',
     connectionLost: 'Connection lost. Trying again',
     noConnection: 'No connection. Try again.',
+    freeThisPlace: 'Free this place',
+    free: 'Free',
     leave: 'Leave',
     itsOver: 'It’s over',
     won: 'Won',

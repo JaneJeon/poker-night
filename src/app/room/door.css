@@ -1,6 +1,3 @@
-[data-k='door'] {
-  width: 100%;
-}
 /* What you're asked before you have a place. On a phone everything pressed reaches from the left line to the right one. */
 .door-questions {
   display: grid;
@@ -22,11 +19,12 @@
   width: 100%;
   height: 58px;
   padding: 0 14px;
+  border: 0;
   border-radius: 5px;
   background: #fff;
   box-shadow: inset 0 0 0 1.5px var(--ink);
+  font: inherit;
   font-size: 22px;
-  font-weight: 500;
   user-select: text;
   -webkit-user-select: text;
 }

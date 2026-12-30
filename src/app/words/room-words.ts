@@ -21,8 +21,13 @@ export interface RoomWords {
   thatsMe: string
   anotherName: string
   allPlacesTaken: string
+  opening: string
   connectionLost: string
   noConnection: string
+  /** For whoever isn't here while somebody new needs a place. */
+  freeThisPlace: string
+  /** Where a name would stand if somebody sat there. */
+  free: string
   leave: string
 
   itsOver: string

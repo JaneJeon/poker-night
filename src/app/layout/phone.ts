@@ -75,7 +75,6 @@ export function phone({ width, height }: Screen, people: string[]): Layout {
       y: ownFloor - deck * CARD_HEIGHT,
       step: 0
     },
-    action: line(left + 90, ownLine),
     why: line(left + 170, ownLine),
     open: row(left, ownCard * 0.44),
     hand: row(handX, (right - ownCard - handX) / 3),
@@ -183,7 +182,7 @@ function besideTheBet(rows: Rows, top: number, high: number): TheirSeat {
       y: bottom - deck * CARD_HEIGHT,
       step: 0
     },
-    action: { ...word, width: right - bet.x },
+    action: { ...word, y: nameY + LINE + 2, height: bottom - nameY - LINE - 6 },
     handName: { inNameUpTo: shownX },
     cards: {
       is: 'row',
@@ -242,7 +241,7 @@ function overTheBet(rows: Rows, top: number, high: number): TheirSeat {
       y: stacks.floor - deck * CARD_HEIGHT,
       step: 0
     },
-    action: word,
+    action: { ...word, y: word.y + LINE, height: bottom - word.y - LINE - 4 },
     handName: { inNameUpTo: cardsX },
     cards: {
       is: 'row',

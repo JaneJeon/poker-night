@@ -13,8 +13,8 @@ import { EMPTY, type TableState } from './state.ts'
 
 export interface PlayedTable {
   store: StoreApi<TableState>
-  /** The table says how it is now. While nobody looks at the page, nothing is played back. */
-  hear: (said: Said, looking?: boolean) => void
+  /** The table says how it is now. While nobody looks at the page, nothing is played back. It may not have heard what you said last. */
+  hear: (said: Said, looking?: boolean, isAnswer?: boolean) => void
   /** What you said doesn't count, so everything goes back to where the table says it lies. */
   refuse: () => void
   /** You let go of the chips you hold, for this exchange. */
@@ -67,6 +67,15 @@ export function createTable(): PlayedTable {
     const carried = answers ? released?.ids : undefined
     begin(step, happen(things, step.table, step.act, carried), answers)
   }
+  /** What the others' hands do counts until the next decision, and a look at hidden cards for the whole hand. */
+  function gestures(next: Said): Partial<TableState> {
+    const now = store.getState().table?.hand
+    const isSameHand = now?.no === next.hand?.no && !next.hand?.over
+    return {
+      ...((!isSameHand || now?.n !== next.hand?.n) && { lifted: null }),
+      ...(!isSameHand && { looks: new Map() })
+    }
+  }
   /** Whether this is the exchange you let go of chips for, or a jump to how things are now. */
   function answersYours({ act, table }: Step) {
     const { news, me } = table
@@ -83,7 +92,7 @@ export function createTable(): PlayedTable {
       ...soundState,
       table: step.table,
       quiet: step.quiet || later.length > 0 || waiting[0]?.act === 'deck',
-      lifted: null,
+      ...gestures(step.table),
       snap
     })
     if (later.length) after(rest, () => begin(step, later, answers))
@@ -95,11 +104,11 @@ export function createTable(): PlayedTable {
     store,
     stop,
     mute: () => contacts.mute(waiting),
-    hear(said, looking = true) {
+    hear(said, looking = true, isAnswer = true) {
       if (!looking) stop()
       waiting.push(...steps(looking ? newest : null, said))
       newest = said
-      store.setState({ said: false })
+      if (isAnswer) store.setState({ said: false })
       if (!playing) next()
     },
     refuse() {

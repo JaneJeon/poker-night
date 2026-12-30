@@ -1,6 +1,6 @@
 // Every word and number on the table: what it says, and exactly where. Worked out without drawing anything, so that a test can hold every
 // one of them against every other and against the chips and cards (test/app/written.test.ts).
-import type { Box, Layout } from '../layout/layout.ts'
+import { isFreePlace, type Box, type Layout } from '../layout/layout.ts'
 import { linesOf, textWidth } from '../layout/text.ts'
 import { labels, type Label } from '../signs/labels.ts'
 import { lit } from '../signs/lit.ts'
@@ -39,6 +39,8 @@ export function written(at: Table): Written[] {
       said.filter(l => l.who === p.id)
     )
   )
+  for (const id of Object.keys(seats).filter(isFreePlace))
+    out.push(line(`name ${id}`, words.room.free, 'name', seats[id].name))
   for (const label of said) {
     if (standsByName(label)) continue
     const word = text(words, label.word)
@@ -101,7 +103,7 @@ function aboutPerson(at: Table, who: string, said: Label[]): Written[] {
   const gap = box.height * 0.25
   const isLit = lit(table, at.quiet).includes(who)
   const instead = said.find(l => FOR_YOUR_NAME.has(l.word.say))
-  const own = who === layout.me ? '' : nameOf(at, who)
+  const own = who === table.me ? '' : nameOf(at, who)
   const called = instead ? text(words, instead.word) : own
   const name = line(`name ${who}`, called, isLit ? 'lit' : 'name', box)
   const count = worth(`stacks:${who}`)

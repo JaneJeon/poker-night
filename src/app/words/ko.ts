@@ -59,7 +59,8 @@ export const ko: Words = {
     'more to call': ({ n }) => `콜 하려면 ${n} 더`,
     'ten whites make a red': () => '흰 칩 10개가 빨간 칩 1개예요',
     'one colour at a time': () => '한 가지 색만 바꿀 수 있어요',
-    'nobody can change it': () => '바꿔 줄 칩이 없어요'
+    'nobody can change it': () => '바꿔 줄 칩이 없어요',
+    'no connection': () => '인터넷 연결이 안 돼요. 다시 해 보세요.'
   },
   you: '나',
   bot: number => `컴퓨터 ${number}`,
@@ -83,8 +84,11 @@ export const ko: Words = {
     thatsMe: '네, 맞아요',
     anotherName: '다른 이름으로 들어가기',
     allPlacesTaken: '자리가 다 찼어요.',
+    opening: '들어가는 중이에요',
     connectionLost: '연결이 끊겼어요. 다시 연결하는 중이에요',
     noConnection: '인터넷 연결이 안 돼요. 다시 해 보세요.',
+    freeThisPlace: '자리 비우기',
+    free: '빈자리',
     leave: '나가기',
     itsOver: '끝났어요',
     won: '딴 칩',

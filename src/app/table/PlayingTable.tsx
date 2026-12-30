@@ -21,11 +21,13 @@ import { seatedAround, Table } from './Table.tsx'
 interface PlayingTableProps {
   /** Where the table is. */
   join: (hears: Hears) => Talk
+  /** The table can't be reached, so there's nothing to say and nothing to take up. What lies there stays. */
+  isLost?: boolean
   /** What's about the table as a whole, and may say something too. */
   children: (say: (say: Say) => Promise<void>) => ReactNode
 }
 /** A table you sit at: you hear what's said there, and your hand and your buttons say something back. */
-export function PlayingTable({ join, children }: PlayingTableProps) {
+export function PlayingTable({ join, isLost, children }: PlayingTableProps) {
   const screen = useScreen()
   const [{ table, arrive, say }] = useState(() => takeSeat(join))
   useEffect(arrive, [arrive])
@@ -60,6 +62,7 @@ export function PlayingTable({ join, children }: PlayingTableProps) {
       screen={screen}
       onPointerDown={e => {
         if (
+          isLost ||
           e.button ||
           (e.target instanceof Element && e.target.closest('button'))
         )
@@ -73,7 +76,7 @@ export function PlayingTable({ join, children }: PlayingTableProps) {
       onLostPointerCapture={e => touch.cancel(e.pointerId)}
       onContextMenu={e => e.preventDefault()}
     >
-      <Choices say={say} />
+      {!isLost && <Choices say={say} />}
       {children(say)}
     </Table>
   )

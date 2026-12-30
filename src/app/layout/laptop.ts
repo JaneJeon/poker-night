@@ -38,9 +38,9 @@ export function laptop({ width, height }: Screen, people: string[]): Layout {
     1: [across],
     2: [atTheLeft, atTheRight],
     3: [atTheLeft, across, atTheRight]
-  }[ids.length]
+  }[Math.min(3, ids.length)]
   const others = Object.fromEntries(
-    ids.map((id, i) => [id, places![i]({ width, s, deck })])
+    ids.slice(0, 3).map((id, i) => [id, places![i]({ width, s, deck })])
   )
 
   const card = 123 * s
@@ -91,12 +91,6 @@ export function laptop({ width, height }: Screen, people: string[]): Layout {
       y: floor - deck * CARD_HEIGHT,
       step: 0
     },
-    action: {
-      x: stacks.x,
-      y: nameY - line - 4 * s,
-      width: right - stacks.x,
-      height: line
-    },
     why: {
       x: stacks.x,
       y: floor + 6 * s,
@@ -112,7 +106,8 @@ export function laptop({ width, height }: Screen, people: string[]): Layout {
     width,
     height,
     me,
-    seats: { ...others, [me]: mine },
+    // Whoever looks in from the door of a full room sees the fourth person where their own place would be.
+    seats: { ...others, [me]: mine, ...(ids[3] && { [ids[3]]: mine }) },
     others,
     mine,
     heap: {
@@ -210,7 +205,7 @@ function atTheSide(
       y: floor - deck * CARD_HEIGHT,
       step: 0
     },
-    action: underCards,
+    action: { ...word, y: betFloor - 46 * s, height: 44 * s },
     handName: underCards,
     cards: {
       is: 'row',
@@ -269,7 +264,7 @@ function across({ width, s, deck }: Side): TheirSeat {
       y: floor - deck * CARD_HEIGHT,
       step: 0
     },
-    action: underStacks,
+    action: { ...word, y: bet.floor - 46 * s, width: 140 * s, height: 44 * s },
     handName: underStacks,
     cards: {
       is: 'row',

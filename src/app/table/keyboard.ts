@@ -42,15 +42,15 @@ export function useTableKeyboard(table: PlayedTable) {
       }
       const side =
         key === ' ' || key === 'enter'
-          ? 'middle'
+          ? ':is([data-side="middle"], [data-side="whole"])'
           : key === 'f'
-            ? 'left'
+            ? '[data-side="left"]'
             : key === 'a'
-              ? 'right'
+              ? '[data-side="right"]'
               : null
       if (side) {
         const button = document.querySelector<HTMLButtonElement>(
-          `.cloth .buttons [data-side="${side}"] button`
+          `.cloth .buttons ${side} button`
         )
         if (
           !button ||
