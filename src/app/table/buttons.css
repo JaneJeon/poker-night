@@ -108,7 +108,10 @@ html[data-drag='fold'] .button-place[data-side='left'] .button {
     width: min(660px, 100%);
   }
   .exchange {
-    font-size: 19px;
+    font-size: min(19px, 0.88em);
+  }
+  .exchange .chips svg {
+    width: min(26px, 1.37em);
   }
 }
 @media (min-width: 900px) and (min-height: 560px) and (max-height: 760px) and (min-aspect-ratio: 1/1) {

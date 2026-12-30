@@ -143,3 +143,51 @@ async function openRoomButtons(page: Page, lang: string) {
   await expect(main.locator('kbd')).toHaveText('Space')
   expect(await shortcutFaults(page, '.bar button')).toEqual([])
 }
+
+/** A call that requires exchanging a chip for smaller ones. */
+function exchangeTable() {
+  const table = E.newTable()
+  for (const [id, name] of PEOPLE) E.sit(table, id, name)
+  E.deal(table, n => n - 1, 0, 'me')
+  for (const seat of table.hand!.seats)
+    E.pick(table, seat.id, seat.down.slice(0, 2))
+  E.nextCard(table)
+  const current = () => table.hand!.seats[table.hand!.turn].id
+  while (!table.hand!.due) E.act(table, current(), { k: 'check' })
+  E.nextCard(table)
+  const own = E.player(table, 'me')
+  const other = E.player(table, '~2')
+  const moved: E.Chips = [0, 0, own.has[2] - 3]
+  own.has = E.plus(own.has, moved, -1)
+  other.has = E.plus(other.has, moved)
+  own.chips = E.worth(own.has)
+  other.chips = E.worth(other.has)
+  if (current() === 'me') E.act(table, current(), { k: 'check' })
+  E.act(table, current(), { k: 'raise', to: 6 })
+  while (current() !== 'me') E.act(table, current(), { k: 'call' })
+  return table
+}
+
+for (const lang of ['en', 'ko']) {
+  test(
+    `word.never-overlaps: the exchange and its chip example fit beside Space in ${lang}`,
+    { tag: '@laptop' },
+    async ({ page }) => {
+      await page.setViewportSize({ width: 900, height: 560 })
+      await page.addInitScript(
+        lang => localStorage.setItem('langme', lang),
+        lang
+      )
+      await openSolo(page, exchangeTable())
+      const exchange = page
+        .locator('.buttons button')
+        .filter({ has: page.locator('.exchange') })
+      await expect(exchange).toHaveCount(1)
+      await expect(exchange.locator('kbd')).toHaveText('Space')
+      expect(await shortcutFaults(page, '.buttons button')).toEqual([])
+      await page.setViewportSize({ width: 1470, height: 800 })
+      await settle(page)
+      expect(await shortcutFaults(page, '.buttons button')).toEqual([])
+    }
+  )
+}
