@@ -161,6 +161,8 @@ The link of a sealed room shows how it ended: the paper, as it was sealed. From 
 
 On a laptop, the people at the sides have their names and stacks together above their cards. Across the table, their cards are on the middle line, beside their stacks. Stack counts lie beside the stacks. Your deck lies to the left of your cards and your stacks to their right. The seat and pot positions use the height of the screen.
 
+The browser tab keeps the name of the game in the chosen language. When the table is waiting for you, the chip icon carries a dot and the name is followed by what is awaited, in parentheses. The dot goes away when the table no longer waits for you.
+
 ## The screens, and every way between them
 
 | From | By | To |
