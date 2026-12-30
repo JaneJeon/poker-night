@@ -74,6 +74,8 @@ These are all the moves there are. Anything else is a fault.
 
 Never: taken from the middle of a stack. Moved by anyone but the owner. Left lying in the heap as this round's bet. Exchanged with a bet spot while the heap or another person could make the change. A stack moving over because its neighbour emptied.
 
+A change made entirely from the loose heap leaves the chips on every bet spot where they lie.
+
 ## Cards
 
 | Place | What it means |
