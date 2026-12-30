@@ -66,7 +66,7 @@ Cheapest first. Do not run a slow check to answer a question a cheap one can ans
 | `npm test` | Wrong rules, chips made or lost | Everything on screen |
 | Stills of the hand-picked moments (both languages) and generated named situations (alternating languages), on laptop and phone (`npx playwright test moments`) | Signs with two meanings, words in the wrong place, overlaps, things off the screen, a moment with nothing to do | Movement, timing, questions the generator has not been asked, and hand actions outside the pictured moments. The four cards in your hand sit low until the pointer is near. |
 | A fresh reader on those stills | What a newcomer actually believes | Movement, feel |
-| The parts page by hand | How taking, carrying and putting down feel | Everything outside that part |
+| Single player by hand | How taking, carrying and putting down feel | Everything outside that part |
 | `npx playwright test play`, in Firefox and WebKit | Chips left hanging, lost, doubled; outlines left behind; a place that moved | Whether it feels right |
 | Two frames, before and after one act | A thing that jumps, vanishes, turns twice, or moves with no cause | Longer stretches |
 | `npx playwright test play`, whole hands | Errors and dead ends over a full hand | Meaning. It passes a table nobody understands |

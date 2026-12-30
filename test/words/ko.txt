@@ -286,11 +286,11 @@
    In the menu: 닫기 · Ann · Mom · Dad · Sis · 링크 보내기 · 족보 · 한국어 · English · 저 아니에요Ann · 다이하고 나가기
 
 41. Dad is away while the hand waits for him
-   Ann: 내 차례 · 299 · 선
-   Mom: Mom · 299
+   Ann: 299 · 선 · 체크
+   Mom: Mom · 299 · 체크
    Dad: Dad · 299 · 자리에 없어요
    Table: 첫 베팅 · 3
-   To press: 다이 · 체크 · 메뉴
+   To press: 메뉴 · Dad 빼고 계속하기
 
 42. Sis sits down during the hand
    Ann: 내 차례 · 299 · 선
@@ -308,7 +308,7 @@
    Table: 첫 베팅 · 3
    To press: 메뉴
 
-44. The others folded for you
+44. The others checked for you
    Ann: 299 · 선 · 체크
    Mom: Mom · 299
    Dad: Dad · 299
@@ -328,7 +328,7 @@
    Mom: Mom · 300
    Dad: Dad · 300
    Sis: Sis · 300
-   To press: 메뉴 · 자리 비우기
+   To press: 카드 돌리기 · 메뉴 · 자리 비우기
 
 47. The room is open, and Dad has borrowed from Mom
    Ann: 300

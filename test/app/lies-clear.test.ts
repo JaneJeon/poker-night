@@ -16,8 +16,6 @@ import { written, type Written } from '../../src/app/table/written.ts'
 import type { Said } from '../../src/app/things/said.ts'
 import { CASE } from '../../src/engine.ts'
 import { chipsIn, KINDS, worthOf } from '../../src/app/things/thing.ts'
-import { labels } from '../../src/app/signs/labels.ts'
-import { lit } from '../../src/app/signs/lit.ts'
 import { en } from '../../src/app/words/en.ts'
 import { ko } from '../../src/app/words/ko.ts'
 import type { Words } from '../../src/app/words/words.ts'
@@ -55,7 +53,6 @@ function inARoom(said: Said, i: number): Said {
   const late = { ...players[0], id: 'late', has: CASE, chips: 300 }
   return { ...said, players: [...players, late] }
 }
-const AWAITED = ['pickTwo', 'youDeal', 'yourTurn']
 const heard = (said: Said, names: string[]): TableState => {
   const table = createTable()
   const players = said.players.map((p, i) => ({ ...p, name: names[i] }))
@@ -248,14 +245,28 @@ test('chip.off-the-table-never: every card and chip lies wholly on both screens'
     }
 })
 
-test('wait.you-deal: whenever the table waits for you, a word says so where your name would be', () => {
-  const words = new Set<string>()
-  for (const said of moments) {
-    const yours = labels(said, false).filter(
-      l => l.at === 'name' && l.who === ME && AWAITED.includes(l.word.say)
+test('wait.you-deal: what stands lit at your place says what the table waits for', () => {
+  const cameUp = new Set<string>()
+  // Alone you have nobody to deal to.
+  for (const said of moments.filter(s => s.players.length > 1)) {
+    const { hand, dealer } = said
+    const seat = hand?.seats.find(s => s.id === ME)
+    const isChoosing = hand?.street === 0 && !hand.over && !hand.due
+    // Worked out from the hand itself, and not from what the table lights up.
+    const expected =
+      hand && !hand.over && hand.turn === ME
+        ? 'Your turn'
+        : isChoosing && seat && !seat.folded && !seat.ready
+          ? 'Pick two'
+          : dealer === ME && (!hand || hand.over || hand.due)
+            ? 'You deal'
+            : null
+    const state = { ...heard(said, NAMES.bots), quiet: false }
+    const lit = words(state, PHONE, en).filter(
+      w => w.key === `name ${ME}` && w.look === 'lit'
     )
-    expect(yours).toHaveLength(lit(said, false).includes(ME) ? 1 : 0)
-    for (const { word } of yours) words.add(word.say)
+    expect(lit.map(w => w.text)).toEqual(expected ? [expected] : [])
+    if (expected) cameUp.add(expected)
   }
-  expect([...words].sort()).toEqual([...AWAITED].sort()) // all three came up
+  expect([...cameUp].sort()).toEqual(['Pick two', 'You deal', 'Your turn'])
 })

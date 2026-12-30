@@ -286,11 +286,11 @@
    In the menu: Close · Ann · Mom · Dad · Sis · Send the link · Order of hands · 한국어 · English · Not meAnn · Fold and leave
 
 41. Dad is away while the hand waits for him
-   Ann: Your turn · 299 · 1st
-   Mom: Mom · 299
+   Ann: 299 · 1st · Checked
+   Mom: Mom · 299 · Checked
    Dad: Dad · 299 · Away
    Table: Round 1 · 3
-   To press: Fold · Check · Menu
+   To press: Menu · Go on without Dad
 
 42. Sis sits down during the hand
    Ann: Your turn · 299 · 1st
@@ -308,7 +308,7 @@
    Table: Round 1 · 3
    To press: Menu
 
-44. The others folded for you
+44. The others checked for you
    Ann: 299 · 1st · Checked
    Mom: Mom · 299
    Dad: Dad · 299
@@ -328,7 +328,7 @@
    Mom: Mom · 300
    Dad: Dad · 300 · Away
    Sis: Sis · 300
-   To press: Menu · Free this place
+   To press: Deal · Menu · Free this place
 
 47. The room is open, and Dad has borrowed from Mom
    Ann: 300
