@@ -115,7 +115,7 @@ const due = (s: TableState, screen: (typeof screens)[number]) =>
     quiet: s.quiet,
     words: en,
     worth: place => worthOf(chipsIn(s.things, place))
-  }).find(w => w.key === `did ${ME}`)!
+  }).find(w => w.key === `did ${ME}`)
 
 test('the amount due labels the Call outline, not a carried raise or an observer’s seat', () => {
   const table = callTable(3)
@@ -136,6 +136,8 @@ test('the amount due labels the Call outline, not a carried raise or an observer
   const visible = visibleOutlines(carrying)
   expect(visible.stacks.get(`bet:${ME}`)).toEqual([0, 1, 0])
   expect(visible.awaited.some(o => o.place === `bet:${ME}`)).toBe(false)
+  const staged = { ...state, things: layOut(carrying.things) }
+  expect(visibleOutlines(staged).stacks.has(`bet:${ME}`)).toBe(false)
   const observer = heard({
     ...E.view(table, null, () => true),
     me: null,
@@ -143,13 +145,10 @@ test('the amount due labels the Call outline, not a carried raise or an observer
   })
   for (const screen of screens) {
     const box = layout(state, screen).mine.word
-    expect(due(state, screen).text).toBe('3')
-    expect(due(state, screen).y).toBeGreaterThan(box.y)
-    expect(due(carrying, screen)).toMatchObject({
-      text: '3',
-      x: box.x,
-      y: box.y
-    })
+    expect(due(state, screen)?.text).toBe('3')
+    expect(due(state, screen)?.y).toBeGreaterThan(box.y)
+    expect(due(carrying, screen)).toBeUndefined()
+    expect(due(staged, screen)).toBeUndefined()
     expect(due(observer, screen)).toMatchObject({
       text: '3',
       x: box.x,
@@ -168,7 +167,7 @@ test('the amount due stays above the tallest outlined stack when all white chips
   expect(visibleOutlines(laid).stacks.get(place)).toEqual([0, 0, 19])
   for (const screen of screens) {
     const l = layout(laid, screen)
-    const label = due(laid, screen)
+    const label = due(laid, screen)!
     const boxes = whites.map((_, spot) =>
       chipSpot(l, { place, kind: 'white', spot }, AT_REST)
     )

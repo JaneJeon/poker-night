@@ -85,15 +85,20 @@ test(
   }
 )
 
+/** Your empty bet spot awaits three white chips. */
+function oweThree() {
+  const table = yourTurn()
+  check(table)
+  E.act(table, current(table), { k: 'raise', to: 3, c: [0, 0, 3] })
+  while (current(table) !== 'me') E.act(table, current(table), { k: 'call' })
+  return table
+}
+
 test(
   'outline.is-where-it-lands: a call lies where its outline stood',
   { tag: EVERYWHERE },
   async ({ page }, info) => {
-    const table = yourTurn()
-    check(table)
-    E.act(table, current(table), { k: 'raise', to: 3, c: [0, 0, 3] })
-    while (current(table) !== 'me') E.act(table, current(table), { k: 'call' })
-    const errors = await openSolo(page, table)
+    const errors = await openSolo(page, oweThree())
     await untilYouAreAsked(page)
     const outline = await betOutline(page)
     const count = page.locator('[data-for="did me"]')
@@ -109,6 +114,35 @@ test(
       Math.abs(label.x + label.width / 2 - awaited.x - awaited.width / 2)
     ).toBeLessThan(1)
     await page.screenshot({ path: info.outputPath('call3-awaited.png') })
+
+    // A red chip offers a raise. The Call count belongs only to the awaited outline.
+    const [red] = await mine(page, 'stacks', 'red')
+    const grip = { x: middleOf(red).x, y: red.top + red.height * 0.3 }
+    await page.mouse.move(grip.x, grip.y)
+    await page.mouse.down()
+    await page.mouse.move(grip.x, red.top - 20, { steps: 4 })
+    await expect(page.locator('.thing[data-at="fingers"]')).toHaveCount(1)
+    const offered = page.locator('.chip-outline[data-place="bet:me"] > svg')
+    await expect(offered.locator('path[stroke="#a51d2a"]')).toHaveCount(1)
+    await expect(count).toHaveCount(0)
+    await page.screenshot({ path: info.outputPath('call3-carrying-red.png') })
+    const cloth = middleOf(await clothOutline(page))
+    await page.mouse.move(cloth.x, cloth.y, { steps: 6 })
+    await page.mouse.up()
+    await settle(page)
+    await expect(button(page, 'Raise to 10')).toBeVisible()
+    await expect(count).toHaveCount(0)
+    await expect(offered).toHaveCount(0)
+    await expect(page.locator('[data-for="cloth"]')).toHaveText('10')
+    const [laid] = await mine(page, 'cloth', 'red')
+    expect(laid.id).toBe(red.id)
+    await page.screenshot({ path: info.outputPath('call3-staged-red.png') })
+    await page.mouse.click(middleOf(laid).x, middleOf(laid).y)
+    await settle(page)
+    await expect(count).toHaveText('3')
+    expect((await count.boundingBox())!.x).toBeCloseTo(label.x, 0)
+    expect((await count.boundingBox())!.y).toBeCloseTo(label.y, 0)
+
     await button(page, 'Call 3').click()
     await finishPaidChips(page)
     const paid = await mine(page, 'bet')
@@ -120,6 +154,33 @@ test(
     expect(errors).toEqual([])
   }
 )
+test(
+  'outline.is-where-it-lands: the red chip commits a raise without a stale Call count',
+  { tag: EVERYWHERE },
+  async ({ page }, info) => {
+    const errors = await openSolo(page, oweThree())
+    await untilYouAreAsked(page)
+    const [red] = await mine(page, 'stacks', 'red')
+    const grip = { x: middleOf(red).x, y: red.top + red.height * 0.3 }
+    await page.mouse.move(grip.x, grip.y)
+    await page.mouse.down()
+    await page.mouse.move(grip.x, red.top - 20, { steps: 4 })
+    const destination = middleOf(await betOutline(page))
+    await page.mouse.move(destination.x, destination.y, { steps: 6 })
+    await expect(page.locator('[data-for="did me"]')).toHaveCount(0)
+    await expect(button(page, 'Raise to 10')).toBeVisible()
+    await page.screenshot({ path: info.outputPath('call3-raise-offer.png') })
+    await page.mouse.up()
+    await finishPaidChips(page)
+    const paid = await mine(page, 'bet')
+    expect(paid.map(c => c.id)).toEqual([red.id])
+    expect(worthOf(paid)).toBe(10)
+    await expect(page.locator('[data-for="did me"]')).not.toHaveText('3')
+    await page.screenshot({ path: info.outputPath('call3-raised.png') })
+    expect(errors).toEqual([])
+  }
+)
+
 test(
   'finger.deeper-brings-more: a finger run down a stack takes what is above it to the bet place',
   { tag: '@finger' },

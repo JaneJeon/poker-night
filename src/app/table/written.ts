@@ -1,5 +1,6 @@
 // Every word and number on the table: what it says, and exactly where. Worked out without drawing anything, so that a test can hold every
 // one of them against every other and against the chips and cards (test/app/written.test.ts).
+import type { Chips } from '../../engine.ts'
 import type { Box, Layout } from '../layout/layout.ts'
 import { linesOf, textWidth } from '../layout/text.ts'
 import { AT_REST, chipSpot } from '../layout/spot.ts'
@@ -78,7 +79,13 @@ export function written(at: Table): Written[] {
     const n = quiet ? 0 : owed(table, p.id)
     if (n && !out.some(w => w.key === `did ${p.id}`)) {
       const count = line(`did ${p.id}`, String(n), 'count', seats[p.id].word)
-      out.push(p.id === me ? byOwnBet(at, count) : count)
+      if (p.id === table.me && !chipsIn(at.things, `bet:${p.id}`).length) {
+        const call = visibleOutlines(at).awaited.find(
+          outline => outline.place === `bet:${p.id}`
+        )
+        // A carried or laid-out raise has no Call outline for this count.
+        if (call?.of === 'chips') out.push(byOwnBet(at, count, call.chips))
+      } else out.push(count)
     }
   }
   const heap = worth('heap')
@@ -92,23 +99,12 @@ export function written(at: Table): Written[] {
 }
 
 /** A word belongs immediately above the paid or awaiting chips it labels. */
-function byOwnBet(at: Table, word: Written): Written {
-  const { layout, table, things } = at
+function byOwnBet(at: Table, word: Written, call?: Chips): Written {
+  const { layout, things } = at
   const place: ChipPlace = `bet:${layout.me}`
   const paid = chipsIn(things, place)
-  const unpaid = !paid.length
-  // Only an empty bet spot's count or a word over paid chips moves.
-  if (unpaid && word.look !== 'count') return word
-  if (!unpaid && word.look === 'count') return word
-  const visible = visibleOutlines(at)
-  let awaiting = visible.stacks.get(place)
-  if (unpaid) {
-    // A carried raise can replace the Call outline. Its chips do not label
-    // the amount still owed, and an observer has no bet of their own.
-    const call = visible.awaited.find(o => o.place === place)
-    if (table.me !== layout.me || call?.of !== 'chips') return word
-    awaiting = call.chips
-  }
+  if (!paid.length && !call) return word
+  const awaiting = call ?? visibleOutlines(at).stacks.get(place)
   const spots = KINDS.flatMap((kind, i) => {
     const there = chipsIn(things, place, kind).map(c => c.spot)
     return [...there, ...free(there, awaiting?.[i] ?? 0)].map(spot =>
@@ -121,9 +117,9 @@ function byOwnBet(at: Table, word: Written): Written {
   // A number for an empty bet spot labels the outlined chips themselves.
   const left = Math.min(...spots.map(spot => spot.x))
   const right = Math.max(...spots.map(spot => spot.x + spot.width))
-  const x = unpaid ? (left + right - word.width) / 2 : word.x
+  const x = call ? (left + right - word.width) / 2 : word.x
   const above = top - word.height - gap
-  return { ...word, x, y: unpaid ? above : Math.max(word.y, above) }
+  return { ...word, x, y: call ? above : Math.max(word.y, above) }
 }
 
 /** What somebody's bet comes to once they've called, or 0 when they owe nothing. What they said before the raise doesn't count any more. */
