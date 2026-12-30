@@ -11,7 +11,8 @@ import { readGrip } from './grip.ts'
 import { island } from './app/island.tsx'
 import { Door } from './app/room/Door.tsx'
 import { LanguageSwitch } from './app/room/Language.tsx'
-import { Menu } from './app/room/Menu.tsx'
+import { RoomStrip, Round } from './app/room/RoomStrip.tsx'
+import { wordsIn } from './app/table/words.ts'
 import type { PaperLine } from './app/room/Paper.tsx'
 import { Sealed } from './app/room/Sealed.tsx'
 import { TitleScreen } from './app/room/TitleScreen.tsx'
@@ -43,7 +44,7 @@ export function client() {
   const R = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A']
   const W: Any = {
     en: {
-      rounds: ['', 'Round 1', 'Round 2', 'Last round'], first: 'Starts the betting', start: '1st', left: (n: Any, x: Any) => `${n} only has ${x} left`, ten: '10 whites make a red', title: 'Poker night', pot: 'Pot', opening: 'Opening the table', lost: 'Connection lost. Trying again', me: 'You', bot: (n: Any) => 'Bot ' + n,
+      first: 'Starts the betting', start: '1st', left: (n: Any, x: Any) => `${n} only has ${x} left`, ten: '10 whites make a red', title: 'Poker night', pot: 'Pot', opening: 'Opening the table', lost: 'Connection lost. Trying again', me: 'You', bot: (n: Any) => 'Bot ' + n,
       yourTurn: 'Your turn', youDeal: 'You deal', turn: (n: Any) => `${n}’s turn`, choose: 'Pick two',
       change: 'Exchange', gives: (x: Any) => `Gives ${x}`, noChange: 'No change', oneKind: 'One colour at a time', lend: (x: Any) => `Lend ${x}`, lendMe: 'Someone can lend you some: they drag chips over to you', short: (x: Any) => `${x} more to call`,
       backs: (x: Any) => `You get ${x} back`, howBet: 'Take chips to bet', howRaise: 'Take chips to raise', allMine: 'You have every chip',
@@ -54,7 +55,7 @@ export function client() {
       deal: 'Deal', next: (n: Any) => `${n} deals`, won: (k: Any) => `Won ${k}`, again0: 'Next hand',
       away: 'Away', broke: 'Out of chips',
       free: 'Free',
-      noNet: 'No connection. Try again.', needChips: 'Someone needs more chips first', invite: 'Send the link', invite1: 'Send the invite link', later: 'Next hand', copied: 'Link copied',
+      noNet: 'No connection. Try again.', needChips: 'Someone needs more chips first', later: 'Next hand',
       free1: 'Free this place',
       news: { sat: (n: Any) => `${n} sat down`, skip: (n: Any) => `Moved on without ${n}` },
       hand(b: Any) {
@@ -67,7 +68,7 @@ export function client() {
       suitName: ['clubs', 'hearts', 'diamonds', 'spades'], card: (r: Any, s: Any) => `${r} of ${s}`,
     },
     ko: {
-      rounds: ['', '첫 베팅', '두 번째 베팅', '마지막 베팅'], first: '선', start: '선', left: (n: Any, x: Any) => `${n} 칩이 ${x}밖에 안 남았어요`, ten: '흰 칩 10개가 빨간 칩 1개예요', title: '포커 한판', pot: '판돈', opening: '들어가는 중이에요', lost: '연결이 끊겼어요. 다시 연결하는 중이에요', me: '나', bot: (n: Any) => '컴퓨터 ' + n,
+      first: '선', start: '선', left: (n: Any, x: Any) => `${n} 칩이 ${x}밖에 안 남았어요`, ten: '흰 칩 10개가 빨간 칩 1개예요', title: '포커 한판', pot: '판돈', opening: '들어가는 중이에요', lost: '연결이 끊겼어요. 다시 연결하는 중이에요', me: '나', bot: (n: Any) => '컴퓨터 ' + n,
       yourTurn: '내 차례', youDeal: '카드 돌릴 차례', turn: (n: Any) => `${n} 차례예요`, choose: '두 장 고르세요',
       change: '바꾸기', gives: (x: Any) => `${x}로 바꿔요`, noChange: '바꿔 줄 칩이 없어요', oneKind: '한 가지 색만 바꿀 수 있어요', lend: (x: Any) => `${x} 빌려주기`, lendMe: '누가 칩을 끌어다 주면 다시 할 수 있어요', short: (x: Any) => `콜 하려면 ${x} 더`,
       backs: (x: Any) => `${x} 거슬러 받아요`, howBet: '칩을 집으면 베팅', howRaise: '칩을 집으면 레이즈', allMine: '칩을 다 땄어요!',
@@ -78,7 +79,7 @@ export function client() {
       deal: '카드 돌리기', next: (n: Any) => `카드 돌리는 건 ${n} 차례예요`, won: (k: Any) => `${k} 땄어요`, again0: '다음 판',
       away: '자리에 없어요', broke: '칩 없음',
       free: '빈자리',
-      noNet: '인터넷 연결이 안 돼요. 다시 해 보세요.', needChips: '칩 떨어진 분이 칩을 더 받아야 시작해요', invite: '링크 보내기', invite1: '초대 링크 보내기', later: '다음 판부터', copied: '링크 복사했어요',
+      noNet: '인터넷 연결이 안 돼요. 다시 해 보세요.', needChips: '칩 떨어진 분이 칩을 더 받아야 시작해요', later: '다음 판부터',
       free1: '자리 비우기',
       news: { sat: (n: Any) => `${n}님이 들어왔어요`, skip: (n: Any) => `${n}님 빼고 계속해요` },
       hand(b: Any) {
@@ -461,14 +462,9 @@ export function client() {
   const picked = () => ui.sel.filter((x: Any) => x != null) as number[]
   const deckReady = () => !S.landing && (between() ? ready() : S.hand.due)
   const deck = `<i class="deck" data-k="deck" aria-hidden="true"><svg viewBox="0 0 122 170"><path d="M6 144L20 166H118V24L104 6V140Z" fill="#e9e8e1"/>${Array.from({ length: 9 }, (_, i) => `<path d="M${5 + i * 1.7} ${142 + i * 2.6}H${103 + i * 1.7}V${8 + i * 2.2}" fill="none" stroke="#8d8c84" stroke-width=".8"/>`).join('')}<path d="M4 140L18.500 166.500H118.500V22L103 4" fill="none" stroke="#17181c" stroke-opacity=".5" stroke-width="1"/><svg x="2" y="2" width="102" height="142.800" viewBox="0 0 100 140"><rect width="100" height="140" rx="5" fill="#fff"/><use href="#back"/></svg><g class="next0"><path d="M3 5h102v142h-102z" fill="#000" fill-opacity=".28" transform="translate(5 4)"/><svg x="2" y="2" width="102" height="142.800" viewBox="0 0 100 140"><rect width="100" height="140" rx="5" fill="#fff"/><use href="#back"/></svg></g></svg></i>`.replace(/(\.\d*?[1-9])0+(?=\D)/g, '$1')
-  // What's about the table and doesn't lie on it: the round, the room's link for as long as somebody else could come in, and its menu.
-  // On a laptop the round stands under the pile.
-  const round = () => (S.hand?.street && !S.hand.over ? `<p class="round" data-k="round">${T.rounds[S.hand.street]}</p>` : '')
-  function strip() {
-    const open = S.me && S.players.length > 1 && S.players.length < 4 && between() && !lost()
-    const link = open ? btn('invite', ui.copied ? T.copied : T.invite, 'send') : ''
-    return `<header class="strip" data-k="strip">${wide.matches ? '' : round()}${link}<div data-k="menu"></div></header>`
-  }
+  // The strip's contents are React's. On a laptop the round stands under the pile.
+  const strip = () => '<header class="strip" data-k="strip"></header>'
+  const round = () => S.hand?.street && !S.hand.over ? S.hand.street : undefined
   // Everyone else's place, from the one on your left on. Before the first hand there are four places, taken or not, and
   // nobody moves when somebody sits down. From then on there are only the people who play. Without a place of your own yet, you'd get
   // the next free one, so sitting down changes nothing but your own side.
@@ -490,7 +486,7 @@ export function client() {
     // The number is what lies in the heap: the bets of this round are with their owners until the next card.
     const sum = worth(low)
     return `<section data-k="pot" class="patch pot ${live ? '' : 'idle'}">${!live && !dealing() ? deck : ''}${around}<div class="heap" data-k="heap" style="--hw:${live ? spread(low) : 0}em">${live ? heap(low) : ''}</div>
-      <div class="words"><p class="status" role="status">${status || (live ? `<b class="sum" aria-label="${T.pot} ${worth(pot)}"><span>${sum}</span></b>` : '')}</p>${wide.matches ? round() : ''}<p class="small">${esc(ui.note)}</p></div></section>`
+      <div class="words"><p class="status" role="status">${status || (live ? `<b class="sum" aria-label="${T.pot} ${worth(pot)}"><span>${sum}</span></b>` : '')}</p>${wide.matches && round() ? '<div data-k="round"></div>' : ''}<p class="small">${esc(ui.note)}</p></div></section>`
   }
   // One of the buttons at the bottom. A touch there also takes back why something couldn't be done, and puts the paper away.
   const button = (side: TableButton['side'], says: TableButton['says'], act: string, arg = ''): TableButton => ({ side, says, onPress() { ui.why = ''; return go[act](arg) } })
@@ -658,7 +654,8 @@ export function client() {
   // What React draws, in the places left for it above.
   function islands(within: Element) {
     for (const at of within.querySelectorAll('[data-k=langs]')) island(at, createElement(LanguageSwitch, { language: lang, onLanguage: go.lang }))
-    for (const at of within.querySelectorAll('[data-k=menu]')) island(at, menu())
+    for (const at of within.querySelectorAll('[data-k=strip]')) island(at, roomStrip())
+    for (const at of within.querySelectorAll('[data-k=round]')) island(at, createElement(Round, { round: round() }))
     // Whoever lost a place to another browser can take it back, also while that one is there.
     for (const at of within.querySelectorAll('[data-k=door]')) island(at, createElement(Door, { away: S.players.filter((p: Any) => !p.on || p.id === S.was), isFull: S.players.length > 3, isLost: lost(), refusal: ui.err, rememberedName: ui.draft, onSitDown: go.sit, onThatsMe: go.claim, onLeave: go.leave }))
     for (const at of within.querySelectorAll('[data-k=sealed]')) island(at, createElement(Sealed, { lines: S.sealed, isLost: lost(), refusal: ui.err, language: lang, onLanguage: go.lang, onPlayAgain: go.again, onLeave: go.leave }))
@@ -674,18 +671,23 @@ export function client() {
     }
     return S.paper.map((l: Any) => ({ name: l.name, net: l.net, chips: l.chips, place: place(l), borrowed: S.loans.filter((loan: Any) => loan.to === l.name) }))
   }
-  function menu() {
-    const seated = !!S.me
-    return createElement(Menu, {
-      lines: paper(),
-      yourName: seated ? S.players.find((p: Any) => p.id === S.me).name : undefined,
-      onNotMe: go.notme,
-      onSendLink: seated ? go.invite : undefined,
-      linkCopied: !!ui.copied,
-      language: lang,
-      onLanguage: seated ? go.lang : undefined,
-      holdsCards: !!S.needed,
-      onLeave: () => go.leave(S.needed ? 'fold' : ''),
+  function roomStrip() {
+    const me = S.players.find((p: Any) => p.id === S.me)
+    const canInvite = me && S.players.length > 1 && S.players.length < 4 && between() && !lost()
+    return createElement(RoomStrip, {
+      round: me && !wide.matches ? round() : undefined,
+      onInvite: canInvite ? () => { if (ui.why) { ui.why = ''; draw() } return go.invite() } : undefined,
+      menu: {
+        lines: paper(),
+        yourName: me?.name,
+        onNotMe: go.notme,
+        onSendLink: me ? go.invite : undefined,
+        linkCopied: !!ui.copied,
+        language: lang,
+        onLanguage: me ? go.lang : undefined,
+        holdsCards: !!S.needed,
+        onLeave: () => go.leave(S.needed ? 'fold' : ''),
+      },
     })
   }
 
@@ -1462,7 +1464,7 @@ export function client() {
     async invite() {
       const url = location.origin + '/t/' + key
       if (navigator.share && matchMedia('(pointer:coarse)').matches) try { return await navigator.share({ title: T.title, url }) } catch (e) { if ((e as Error).name === 'AbortError') return }
-      if (await copy(url)) soft('copied', '1', 2400); else prompt(T.invite, url)
+      if (await copy(url)) soft('copied', '1', 2400); else prompt(wordsIn(lang).room.sendLink, url)
     },
     notme: () => tell({ t: 'notme' }),
     leave(how: string) {
@@ -1512,7 +1514,7 @@ export function client() {
   // nothing was done. Let go on it, and it stays down until what it does is there to see. How each kind of thing looks when it's down is
   // in the styles, under .pressed, and never under :active: an iPhone may not show that on a tap.
   const PRESSABLE = 'button,a[href],[data-do]'
-  const ANYTIME = /^(invite|leave|who|peek)$/ // possible whatever the table is doing
+  const ANYTIME = /^(leave|who|peek)$/ // possible whatever the table is doing
   const down = new Set<Any>()
   let finger: { id: number; on: Any; taken: boolean; up?: boolean } | null = null // or the mouse button
   const pressable = (e: Any) => (e?.closest?.('[data-island]') ? null : e?.closest?.(PRESSABLE) ?? null) // React's own parts see to that themselves

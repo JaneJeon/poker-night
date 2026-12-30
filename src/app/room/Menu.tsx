@@ -15,7 +15,7 @@ import { Paper, type PaperLine } from './Paper.tsx'
 import './menu.css'
 
 /** What isn't there to do has no act, and isn't in the menu. */
-interface MenuProps {
+export interface MenuProps {
   /** The room's paper. Single player has none. */
   lines?: PaperLine[]
   onSendLink?: Act
