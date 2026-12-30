@@ -65,7 +65,8 @@ const HANGUL = 1
 export function textWidth(text: string, size = 1): number {
   const letters = [...text].map(letter => {
     if (/\d/.test(letter)) return DIGIT
-    return WIDTHS[letter] ?? HANGUL
+    // Leave room for Latin glyph rounding across browser engines.
+    return WIDTHS[letter] === undefined ? HANGUL : 1.03 * WIDTHS[letter]
   })
   return size * letters.reduce((sum, width) => sum + width, 0)
 }

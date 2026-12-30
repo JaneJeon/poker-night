@@ -1,6 +1,7 @@
 /* A block that stands a little off the cloth, and lies flat while it's down. It's one piece: one face, with the same edge all round. */
 .button {
   --edge: var(--navy);
+  --depth: 3px;
   --side: #16204d;
   display: flex;
   align-items: center;
@@ -12,9 +13,8 @@
   padding: 0.2em 8px 0; /* this font's capitals stand high in their line */
   border: 2px solid var(--edge);
   border-radius: 6px;
-  box-shadow:
-    0 3px 0 var(--side),
-    0 6px 9px -2px #0007;
+  --shadow: 0 var(--depth) 0 var(--side), 0 6px 9px -2px #0007;
+  box-shadow: var(--shadow);
   color: var(--ink);
   font: inherit;
   font-weight: 700;
@@ -39,17 +39,19 @@
   color: var(--navy);
 }
 .button:is([data-pressed], [data-pending]) {
-  transform: translateY(3px);
-  box-shadow: inset 0 0 0 99px #0002; /* darkens the face and leaves the edge as it is */
+  transform: translateY(var(--depth));
+  --shadow: inset 0 0 0 99px #0002; /* darkens the face and leaves the edge as it is */
 }
 .button[data-disabled] {
   opacity: 0.45;
   transition-delay: 0.3s; /* an answer that comes at once dims nothing */
-  box-shadow: 0 3px 0 var(--side);
+  --shadow: 0 var(--depth) 0 var(--side);
   pointer-events: none; /* React Aria never ends a touch that began on a disabled button, and then hears no other */
 }
 .button[data-focus-visible] {
   outline: 3px solid #fff;
   outline-offset: 0;
-  box-shadow: 0 0 0 6px var(--navy);
+  box-shadow:
+    0 0 0 6px var(--navy),
+    var(--shadow);
 }

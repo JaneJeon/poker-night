@@ -50,6 +50,15 @@ test(
     const before = await kept(page)
     expect(worthOf(paid)).toBe(2)
     await expect(button(page, 'Call 11')).toBeVisible()
+    await page.evaluate(() => document.fonts.ready)
+    const clipped = await page
+      .locator('[data-for^="name "], [data-for^="did "]')
+      .evaluateAll(labels =>
+        labels
+          .filter(label => label.scrollWidth > label.clientWidth)
+          .map(label => label.textContent)
+      )
+    expect(clipped).toEqual([])
     await page.screenshot({ path: info.outputPath('before-call.png') })
     const red = await dragToCloth(page, 'red')
     const white = await dragToCloth(page, 'white')

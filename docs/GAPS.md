@@ -32,11 +32,13 @@ An action such as “Pick two” used to replace the game’s name in the tab. B
 
 10. **A chip returned from the cloth can float above its own stack.** After three whites are laid out from a full stack, taking one back places it at the old top, leaving two empty levels below it. Breaks `chip.moves-from-where-it-is` and `stack.keeps-its-spot`. The local React candidate returns it to the first free level in its source stack. The regression checks that returning each chip leaves the other stack and every other chip in place. Live verification remains open.
 
+11. **Keyboard focus can hide the press on Call.** In a room, tabbing to Call draws a second edge inside the button. The focus style also replaces the shade that shows a press while the table answers. Breaks `press.down-at-once-and-until-done`. The candidate keeps focus outside the button and the shade on its face. The selected language also needs a visible ring. Its text matches the background around it, so the ring uses the colour of the switch’s border.
+
 ## How the React table lies on the screen
 
 `test/app/lies-clear.test.ts` holds every resting moment of six evenings with four people against a phone and two laptop screen sizes. Open:
 
-- **The React migration scattered the laptop table.** The candidate restores the grouped seats, counts beside stacks, wider card rows, and positions that follow the screen height. Legacy and React stills of the same hand cover 1470×800 and 1490×1040. Live verification remains open. Breaks `others.as-big-as-the-room-allows`.
+- **The React migration scattered the laptop table.** The candidate restores the grouped seats, counts beside stacks, wider card rows, and positions that follow the screen height. Legacy and React stills of the same hand cover 1470×800 and 1490×1040. Browser glyph rounding no longer cuts short names and betting words. Live verification remains open. Breaks `others.as-big-as-the-room-allows`.
 - **The first-bettor label can stay after betting is over for the hand.** Issue #32 was fixed in the legacy client in #44. React now has the same check in the candidate, covered by a test of `first.label-by-name` for equal and unequal all-in stacks. Browser and live verification remain open.
 - **The React table's unsaid and paid chips shared a place.** The single-player table now gives the cloth its own fixed ground and count. The same chips travel to the bet spot when said. A Call outline stands on the paid spot and shows the actual chips that would arrive. Its count stands just above the outline. Checked on phone and laptop WebKit with two already paid, eleven laid out, a return, an ordinary Call and a drag that says a raise. Other players' browser previews in rooms remain to be checked when this table moves to multiplayer.
 - **Two and three people haven't been checked.** Their rows on a phone have a layout of their own that no picture and no test covers.
