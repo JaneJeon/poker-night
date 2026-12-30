@@ -23,7 +23,8 @@
     "prepare": "husky",
     "gallery": "storybook dev --port 6006",
     "gallery:build": "storybook build --output-dir dist-gallery",
-    "test:gallery": "vitest run --config vitest.gallery.config.ts"
+    "test:gallery": "vitest run --config vitest.gallery.config.ts",
+    "gallery:compare": "bash scripts/gallery-compare.sh"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.12",
