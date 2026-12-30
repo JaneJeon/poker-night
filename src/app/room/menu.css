@@ -53,11 +53,6 @@
 }
 
 /* Plain writing, so that nobody takes it for something to press. */
-.menu-sheet header span {
-  font-size: 15px;
-  line-height: 26px;
-  color: var(--soft);
-}
 .paper {
   width: 100%;
   border-collapse: collapse;
@@ -67,16 +62,32 @@
 .paper th {
   font-weight: 500;
   text-align: left;
+  vertical-align: top;
+}
+.paper thead th {
+  width: 1%;
+  text-align: right;
+  font-size: 15px;
+  color: var(--soft);
+  white-space: nowrap;
+}
+.paper :is(thead th, tbody td) {
+  padding-left: 12px;
 }
 .paper td {
   text-align: right;
   vertical-align: top;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 .paper small {
-  margin-left: 10px;
+  display: block;
   font-size: 15px;
+  line-height: 20px;
   color: var(--soft);
+}
+.paper tbody th {
+  overflow-wrap: anywhere;
 }
 .paper :is([data-place='away'], [data-place='got up']) th {
   color: #74777d;

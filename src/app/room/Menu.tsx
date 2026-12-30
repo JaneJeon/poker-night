@@ -125,10 +125,7 @@ function Contents({
     )
   return (
     <>
-      <header>
-        {lines?.some(line => line.net) && <span>{words.wonSoFar}</span>}
-        {cross}
-      </header>
+      <header>{cross}</header>
       {!!lines?.length && (
         <div className="scrolls">
           <Paper lines={lines} />

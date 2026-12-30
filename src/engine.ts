@@ -357,7 +357,7 @@ export function abandon(t: Table) {
   t.hand = null
 }
 // One line for everybody who took chips out of the case, here or not: what they have, and how far they're up or down with what they've
-// lent. What they have in the pile is still counted as theirs until somebody wins it, so the lines always add up to nothing.
+// lent. What they have in the pile counts towards net until somebody wins it.
 export function paper(t: Table) {
   const inPile = (id: string) =>
     (playing(t) && t.hand!.seats.find(s => s.id === id)?.paid) || 0
@@ -365,10 +365,10 @@ export function paper(t: Table) {
     name,
     id,
     chips,
-    net: chips + lent - STACK
+    net: chips + (id === null ? 0 : inPile(id)) + lent - STACK
   })
   return [
-    ...t.players.map(p => line(p.name, p.id, p.chips + inPile(p.id), p.lent)),
+    ...t.players.map(p => line(p.name, p.id, p.chips, p.lent)),
     ...t.putAway.map(p => line(p.name, null, worth(p.has), p.lent))
   ]
 }

@@ -26,6 +26,8 @@ This page names observed breaks in the live app and the status of candidate corr
 
 10. **A chip returned from the cloth can float above its own stack.** After three whites are laid out from a full stack, taking one back places it at the old top, leaving two empty levels below it. Breaks `chip.moves-from-where-it-is` and `stack.keeps-its-spot`. The local React candidate returns it to the first free level in its source stack. The regression checks that returning each chip leaves the other stack and every other chip in place. Live verification remains open.
 
+11. **The paper hides current holdings and zero scores.** The shared room and practice menu shows the chips won or lost only when somebody is up or down. The candidate keeps both amounts visible, includes loans on both lines, and distinguishes chips someone took away. Breaks `paper.line-says` and `paper.live-in-corner`. See #136.
+
 ## How the React table lies on the screen
 
 `test/app/lies-clear.test.ts` holds every resting moment of six evenings with four people against a phone and a laptop. Open:

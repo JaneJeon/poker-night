@@ -689,7 +689,7 @@ export function client() {
       if (!p.on) return 'away'
       return h && !h.over && !h.seats.some((s: Any) => s.id === p.id) ? 'next hand' : 'here'
     }
-    return S.paper.map((l: Any) => ({ name: l.name, net: l.net, chips: l.chips, place: place(l), borrowed: S.loans.filter((loan: Any) => loan.to === l.name) }))
+    return S.paper.map((l: Any) => ({ name: l.name, net: l.net, chips: l.chips, place: place(l), borrowed: S.loans.filter((loan: Any) => loan.to === l.name), lent: S.loans.filter((loan: Any) => loan.from === l.name) }))
   }
   function menu() {
     const seated = !!S.me

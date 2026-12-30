@@ -34,11 +34,14 @@ export interface RoomWords {
   close: string
   /** From the order of hands to the rest of the menu. */
   back: string
-  wonSoFar: string
+  scores: string
+  chipsNow: string
+  wonOrLost: string
   away: string
   nextHand: string
   gotUpWith: (n: number) => string
   borrowed: (from: string, n: number) => string
+  lent: (to: string, n: number) => string
   notMe: string
   sendLink: string
   linkCopied: string

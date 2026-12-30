@@ -106,7 +106,7 @@ At home there is a case, a table and a piece of paper. The app has the same thre
 | Thing | What it is |
 |---|---|
 | **Room** | One session of play: a link, four places and one paper. It is open, and then it is sealed. No room touches another |
-| **Paper** | One line per person: took 300, lent or borrowed, has now, or "got up with 420" if their chips were put back. Up or down is has, plus lent, less 300 |
+| **Paper** | One line per person: took 300, lent or borrowed, has now, or "got up with 420" if their chips were put back. Up or down is has, plus lent, less 300. During a hand, chips already paid into the pile count towards up or down until the hand is decided. The chips held now exclude those paid chips. Both amounts are shown, even when nobody is up or down |
 | **Person** | A name on the room's paper. A device only remembers which name is you |
 | **Place** | One of four sides of the table. It holds one person's chips and cards, and is theirs until it is freed or the room is sealed |
 
@@ -141,7 +141,7 @@ A person is **here** or **not here**. The browser's back, closing the page and a
 
 Never: a second 300 in one room. Chips or a line passed on to another person. Anything carried from one room into another. A paper that does not add up. A sealed room that changes.
 
-- Single player is not a room. It is the same table in your own browser, with three bots, no link or room paper, and nobody else can come to it. The corner shows how far you and each bot are up or down.
+- Single player is not a room. It is the same table in your own browser, with three bots, no link or room paper, and nobody else can come to it. The corner shows the chips you and each bot have, the loans, and how far each is up or down.
 - A free place shows as the outline of the chips that will stand there, until the first hand is dealt.
 - Nobody owes anybody outside their line: a loan is part of up or down, and is settled when the room is sealed.
 

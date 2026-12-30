@@ -227,6 +227,19 @@ describe('one table over two servers', () => {
     expect(reload.table.players.find((p: any) => p.id === loser.me).chips).toBe(
       50
     )
+    expect(reload.table.paper).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: winner.me, chips: 550, net: 300 }),
+        expect.objectContaining({ id: loser.me, chips: 50, net: -300 })
+      ])
+    )
+    expect(reload.table.loans).toEqual([
+      {
+        from: winner.table.players.find((p: any) => p.id === winner.me).name,
+        to: loser.table.players.find((p: any) => p.id === loser.me).name,
+        n: 50
+      }
+    ])
     expect(chipsOnTable(reload.table)).toBe(600)
   })
   test('whole hands: no chip is made or lost, and hidden cards stay hidden', async () => {
