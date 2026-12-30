@@ -40,6 +40,7 @@ True at every moment, on every screen.
 | `word.stands-by-its-thing` | Every word and number stands by the thing it labels, as in the word table of `MODEL.md`. | both | |
 | `word.never-overlaps` | No word or number overlaps a thing or another word, is cut off by the screen, or runs out of its button. | both | |
 | `word.own-language` | Each person reads the table in Korean or English, as they chose at the door. | both | |
+| `tab.names-the-game` | The browser tab keeps the game’s name in your language. It adds a dot to the icon and the awaited action to the title only while the table waits for you. | both | D |
 | `word.no-explaining` | No sentence on the table explains how the app works. | both | |
 | `sign.outline-only-awaited` | A dashed outline appears only where exactly that thing is awaited or could land now. | both | |
 | `sign.lit-only-waited-for` | A name is lit only while the table waits for that person, and no name is lit while something is moving. | both | |
@@ -148,7 +149,7 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 | `deal.by-pulling` | The dealer pulling the top card off the deck deals that round, the same as "Deal". | both | D |
 | `deal.waits-for-dealer` | When the betting is done, the dealer's name is lit and the deck is loose, so everyone sees why it has stopped. | both | |
 | `bet.joins-heap-at-deal` | When the next card is dealt, the chips on every bet spot go into the heap by themselves, and the heap's number grows by exactly that. | both | |
-| `first.label-by-name` | A flat "1st" stands by the name of whoever starts the betting, from the card landing until the next deal. | both | |
+| `first.label-by-name` | A flat "1st" stands by the name of whoever starts the betting, from the card landing until the next deal or the hand ends. It goes early if the remaining hands turn face up because nobody can bet any more. | both | |
 | `first.no-object` | Nothing that looks like an object marks who is first. | both | |
 | `round.shows-in-cards` | Three open cards mean the first round, four the second, and a third hidden card the last. | both | |
 | `round.word-in-strip` | The word for the round stands in the strip and reads as easily on a phone as on a laptop. | both | |

@@ -54,7 +54,7 @@ function ofSeat(hand: HandSaid, seat: SeatSaid): Label[] {
   return [{ at: 'bet', who, word: { say, n: said.n } }]
 }
 
-/** The round, and who starts its betting: from the card landing until the hand is over. */
+/** The round, and who starts its betting while betting is still part of the hand. */
 function ofRound(hand: HandSaid): Label[] {
   if (hand.over || hand.street === 0) return []
   const round: Label = {
@@ -62,7 +62,7 @@ function ofRound(hand: HandSaid): Label[] {
     who: null,
     word: { say: 'round', round: hand.street }
   }
-  if (!hand.lead) return [round]
+  if (hand.faceUp || !hand.lead) return [round]
   return [round, { at: 'name', who: hand.lead, word: { say: 'first' } }]
 }
 

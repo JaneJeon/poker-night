@@ -8,6 +8,7 @@ import type { PlayedTable } from '../state/play.ts'
 import type { TableState } from '../state/state.ts'
 import { isYourTurn } from '../things/said.ts'
 import { useWords } from './words.ts'
+import { nameTab } from '../room/tab.ts'
 
 /** For whoever isn't looking at the table: the name of the tab says when it waits for you, a phone buzzes once, and the screen stays on. */
 export function useAttention(table: PlayedTable) {
@@ -16,7 +17,7 @@ export function useAttention(table: PlayedTable) {
   const isAwaited = !!awaited
   useEffect(() => {
     document.documentElement.lang = words.language
-    document.title = awaited ? `● ${awaited}` : words.room.title
+    nameTab(words.room.title, awaited)
   }, [awaited, words])
   useEffect(() => {
     if (isAwaited && navigator.userActivation?.hasBeenActive)
