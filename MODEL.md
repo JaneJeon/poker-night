@@ -97,7 +97,7 @@ Never: taken from the middle of a stack. Moved by anyone but the owner. Left lyi
 
 Never: turned twice for one act. Reordered. Lifted during play for any reason but being held. Shown to others before it is said.
 
-The deck lies with the dealer for the whole hand, then goes to the winner. It is one size and always wholly on the cloth.
+The deck lies with the dealer for the whole hand, then goes to the winner. It is one size and always wholly on the cloth. If the dealer is away, another person in the hand may deal from that deck. Nobody's name is lit for the available deal, and the people who can do it are told so.
 
 ## The room and its paper
 

@@ -5,6 +5,16 @@
 import { readFileSync } from 'node:fs'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { moments, type Moment } from '../e2e/moments.ts'
+import * as E from '../src/engine.ts'
+import { Room } from '../src/room.ts'
+import { type Said } from '../src/app/things/said.ts'
+import { layoutFor } from '../src/app/layout/layout.ts'
+import { textWidth } from '../src/app/layout/text.ts'
+import { seatedAround } from '../src/app/table/Table.tsx'
+import { written } from '../src/app/table/written.ts'
+import { choices } from '../src/app/signs/choices.ts'
+import { wordsIn } from '../src/app/table/words.ts'
+import { lit } from '../src/app/signs/lit.ts'
 
 const NO_SUCH_ROOM = 4404
 // A person's place, the pot, the buttons, and the drawer on the title screen.
@@ -131,3 +141,106 @@ test('what React has drawn stays when the old client draws the page anew', async
   expect(korean.isConnected).toBe(true)
   expect(korean.getAttribute('aria-checked')).toBe('true')
 })
+
+for (const lang of ['en', 'ko'] as const)
+  test(`lost.anyone-can-deal: the away dealer keeps the deck and other players can deal (${lang})`, async () => {
+    const room = new Room(undefined, 1e9)
+    const sit = (id: string) => {
+      E.sit(room.t, id, id[0].toUpperCase() + id.slice(1))
+      room.playerOf[id] = id
+      room.heard[`${id} line`] = room.now
+    }
+    for (const id of ['ann', 'ben', 'cleo']) sit(id)
+    E.deal(room.t, () => 0, room.now, 'ann')
+    const hand = room.t.hand!
+    for (const seat of hand.seats)
+      room.take(seat.id, {
+        t: 'pick',
+        no: hand.no,
+        cards: seat.down.slice(0, 2)
+      })
+    room.take('ann', { t: 'deal', v: room.t.v })
+    while (!hand.due) {
+      const who = hand.seats[hand.turn].id
+      room.take(who, {
+        t: 'act',
+        no: hand.no,
+        n: hand.n,
+        move: { k: who === 'ann' ? 'fold' : 'check' }
+      })
+    }
+    expect(hand.seats.find(s => s.id === 'ann')?.folded).toBe(true)
+    sit('dan') // Sat down after this hand began.
+    const words = wordsIn(lang)
+    const show = async (who: string) => {
+      const view = room.view(who) as Said
+      document.body.innerHTML = shell
+      vi.resetModules()
+      await open({ name: who, ask: '', view }, lang)
+      vi.clearAllTimers()
+      const shown = written({
+        layout: layoutFor({ width: 402, height: 681 }, seatedAround(view)),
+        table: view,
+        quiet: false,
+        words,
+        worth: place =>
+          E.worth(
+            view.players.find(p => place === `stacks:${p.id}`)?.has ?? E.NONE
+          )
+      })
+      return {
+        view,
+        shown,
+        deal: [...document.querySelectorAll('.bar button')].some(
+          b => b.textContent?.trim() === words.button.deal({ is: 'deal' })
+        )
+      }
+    }
+
+    // Having folded does not stop a present dealer dealing.
+    let screen = await show('ben')
+    expect(lit(screen.view, false)).toEqual(['ann'])
+    expect(document.querySelector('[data-id="ann"].on')).not.toBeNull()
+    expect(screen.view.deal).toBe(false)
+    expect(screen.deal).toBe(false)
+    screen = await show('ann')
+    expect(screen.view.deal).toBe(true)
+    expect(screen.deal).toBe(true)
+    expect(document.title).toBe(`● ${words.youDeal({ say: 'youDeal' })}`)
+
+    delete room.heard['ann line']
+    for (const who of ['ben', 'cleo', 'dan']) {
+      screen = await show(who)
+      const allowed = who !== 'dan'
+      const cue = allowed
+        ? words.youCanDeal({ say: 'youCanDeal' })
+        : words.anotherCanDeal({ say: 'anotherCanDeal' })
+      expect(screen.view.dealer).toBe('ann')
+      expect(document.querySelector('[data-id="ann"] .deck')).not.toBeNull()
+      expect(document.querySelector('[data-id="ann"].on')).toBeNull()
+      expect(document.querySelector('.me .say .by > b')?.textContent).toBe(cue)
+      expect(document.title).toBe(allowed ? cue : words.room.title)
+      expect(screen.deal).toBe(allowed)
+      expect(screen.view.deal).toBe(allowed)
+      expect(
+        choices({ table: screen.view, quiet: false, things: [] }).some(
+          c => c.says.is === 'deal'
+        )
+      ).toBe(allowed)
+      expect(lit(screen.view, false)).toEqual([])
+      const name = screen.shown.find(w => w.text === cue && w.look === 'name')
+      expect(name).toBeDefined()
+      expect(name!.width + 1).toBeGreaterThanOrEqual(textWidth(cue, name!.size))
+    }
+    expect(() => room.take('dan', { t: 'deal', v: room.t.v })).toThrow('wait')
+    room.take('ben', { t: 'deal', v: room.t.v })
+    screen = await show('ben')
+    expect(screen.view.dealer).toBe('ann')
+    expect(screen.view.hand?.street).toBe(2)
+    expect(screen.view.hand?.due).toBe(false)
+    expect(screen.deal).toBe(false)
+    expect(document.title).not.toBe(words.youCanDeal({ say: 'youCanDeal' }))
+    expect(document.querySelector('.me .say')?.textContent).not.toContain(
+      words.youCanDeal({ say: 'youCanDeal' })
+    )
+  })
