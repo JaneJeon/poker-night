@@ -12,6 +12,10 @@ This page names observed breaks in the live app and the status of candidate corr
 
 An action such as “Pick two” used to replace the game’s name in the tab. Both clients now keep the name and mark the chip icon when they ask you to act. A player who can deal may still miss that cue after a bot wins or when the dealer is away. These cases remain open under `tab.names-the-game` (#27, #123).
 
+## Chips for returning players
+
+**A free place can cost more chips than the case holds.** After a late player leaves, the table can already hold all 80 whites. The old buy-in issues another 20. Breaks `place.case-reserves-returns`. The room now checks each colour and every saved amount before seating anyone. Older rooms keep their balances even when the case cannot cover them. An unpaid amount stays on the paper.
+
 ## The paper
 
 **The paper hides current holdings and zero scores.** The shared room and practice menu shows the chips won or lost only when somebody is up or down. The candidate keeps both amounts visible, includes loans on both lines, and distinguishes chips someone took away. Longer papers scroll above the player’s place with the headings and controls visible. Breaks `paper.line-says` and `paper.live-in-corner`. See #136.

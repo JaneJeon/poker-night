@@ -294,7 +294,9 @@ test(
     E.swap(table, 'a', 2, 'b')
     E.swap(table, 'a', 2, 'b')
     E.leave(table, 'a')
-    E.sit(table, 'e', 'e')
+    // Older rooms could issue the usual stack after all 80 whites were in play.
+    // Recreate that saved holding so the test still exercises the 84-chip drawing limit.
+    table.players.push({ id: 'e', name: 'e', has: [4, 8, 20], chips: 300 })
     E.deal(table, () => 0)
     const hand = table.hand!
     for (const seat of hand.seats) E.pick(table, seat.id, seat.down.slice(0, 2))

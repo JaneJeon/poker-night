@@ -40,10 +40,9 @@ const own = (p: E.Player, n: number) => {
 } // all in whites, so any amount can be paid
 const table = (chips: number[], rng = seeded(1)) => {
   const t = E.newTable()
-  chips.forEach((n, i) => {
-    E.sit(t, 'p' + i, 'P' + i)
-    own(t.players[i], n)
-  })
+  // Seat everyone before replacing the real chips with the all-white fixture.
+  chips.forEach((_, i) => E.sit(t, 'p' + i, 'P' + i))
+  chips.forEach((n, i) => own(t.players[i], n))
   t.dealer = 'p0'
   deal(
     t,
@@ -515,7 +514,10 @@ describe('all in', () => {
     expect(h.over).toEqual({ ...over, stacked: ['p0'] })
     expect(E.stacks(t, 'p0')).toEqual([0, 0, 25])
     expect(E.stacks(t, 'p1')).toEqual(E.NONE)
-    E.sit(t, 'p3', 'P3')
+    // The all-white fixture already exceeds the case, so supply the fourth stack separately.
+    const late = E.newTable()
+    E.sit(late, 'p3', 'P3')
+    t.players.push(late.players[0])
     nope(() => E.swap(t, 'p3', 1, 'p1'), 'none')
     expect(h.over).toEqual({ ...over, stacked: ['p0'] })
     E.stackWinnings(t, 'p1')
@@ -616,12 +618,25 @@ test('an abandoned hand gives everyone their chips back', () => {
   ])
 })
 
+function trySeat(t: E.Table, id: string, name: string) {
+  const snapshot = structuredClone(t)
+  try {
+    E.sit(t, id, name)
+    return true
+  } catch (e) {
+    if (!(e instanceof E.Nope) || e.message !== 'case') throw e
+    expect(t).toEqual(snapshot)
+    return false
+  }
+}
+
 // What must always be true, whatever anybody does. `want` is every chip there should be, by colour.
 const on1 = () => true
 function sound(t: E.Table, want: E.Chips) {
   const bad = (why: string) => {
     throw new Error(why + ' ' + JSON.stringify(t))
   }
+  if (want.some((n, i) => n > E.CASE_CAPACITY[i])) bad('case capacity')
   if (E.total(t).some((n, i) => n !== want[i]))
     bad(
       `there should be ${want.join()} chips and there are ${E.total(t).join()}`
@@ -812,10 +827,11 @@ test(`${HANDS} random hands: every colour adds up after every step, nobody is ev
       }
       if (rng(40) === 0 && t.players.length < 4) {
         const was = E.total(t)
-        E.sit(t, 'p' + name, 'P' + name++)
-        note('sat')
-        want = E.total(t)
-        expect(E.worth(E.plus(want, was, -1))).toBe(300)
+        if (trySeat(t, 'p' + name, 'P' + name++)) {
+          note('sat')
+          want = E.total(t)
+          expect(E.worth(E.plus(want, was, -1))).toBe(300)
+        }
         ok()
       }
     }
@@ -1707,8 +1723,7 @@ describe('the paper', () => {
           t.players.some(p => p.name === name)
         )
           return
-        E.sit(t, `${name}${rng(1e9)}`, name)
-        came.add(name)
+        if (trySeat(t, `${name}${rng(1e9)}`, name)) came.add(name)
       }
       sitDown('A')
       sitDown('B')
@@ -1718,7 +1733,9 @@ describe('the paper', () => {
         const inCase = t.putAway.reduce((sum, p) => sum + E.worth(p.has), 0)
         expect(sum(t)).toBe(0)
         expect(E.paper(t).length).toBe(came.size)
-        expect(E.worth(E.total(t)) + inCase).toBe(E.STACK * came.size)
+        const out = E.total(t)
+        expect(out.every((n, i) => n <= E.CASE_CAPACITY[i])).toBe(true)
+        expect(E.worth(out) + inCase).toBe(E.STACK * came.size)
       }
     }
   })

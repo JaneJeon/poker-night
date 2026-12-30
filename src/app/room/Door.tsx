@@ -14,6 +14,8 @@ interface DoorProps extends TroubleProps {
   /** Who has a place in the room and isn't here. One of them may be standing at the door with another phone. */
   away: { id: string; name: string }[]
   isFull: boolean
+  /** A previous player can still take back their chips when a new 300 won't fit. */
+  newBuyIn?: boolean
   /** The name this device remembers. */
   rememberedName: string
   onSitDown: (name: string) => void | Promise<void>
@@ -67,6 +69,9 @@ export function Door(props: DoorProps) {
     <div className="door-questions">
       <Trouble isLost={isLost} refusal={refusal} />
       {isFull && <p>{words.allPlacesTaken}</p>}
+      {!isFull && props.newBuyIn === false && !refusal && !isLost && (
+        <p>{words.noNewBuyIn}</p>
+      )}
       {isAskedForName ? (
         <>
           <Form onSubmit={event => event.preventDefault()}>

@@ -84,6 +84,8 @@ export const ko: Words = {
     thatsMe: '네, 맞아요',
     anotherName: '다른 이름으로 들어가기',
     allPlacesTaken: '자리가 다 찼어요.',
+    noNewBuyIn: '새로 오신 분께 드릴 칩이 부족해요.',
+    notEnoughChips: '케이스에 칩이 부족해요.',
     connectionLost: '연결이 끊겼어요. 다시 연결하는 중이에요',
     noConnection: '인터넷 연결이 안 돼요. 다시 해 보세요.',
     leave: '나가기',

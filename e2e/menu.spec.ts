@@ -319,7 +319,7 @@ test(
   async ({ page }) => {
     const table = E.newTable()
     E.sit(table, 'a', 'Alex')
-    for (let n = 1; n <= 10; n++) {
+    for (let n = 1; n <= 6; n++) {
       E.sit(table, 'b' + n, 'Player ' + n)
       E.leave(table, 'b' + n)
     }
@@ -356,10 +356,10 @@ test(
       .poll(() => scrolls.evaluate(e => e.scrollHeight > e.clientHeight))
       .toBe(true)
     await paper
-      .getByRole('rowheader', { name: /Player 10/ })
+      .getByRole('rowheader', { name: /Player 6/ })
       .scrollIntoViewIfNeeded()
     await expect(
-      paper.getByRole('rowheader', { name: /Player 10/ })
+      paper.getByRole('rowheader', { name: /Player 6/ })
     ).toBeInViewport()
     await expect(
       paper.getByRole('columnheader', { name: 'Chips now' })
