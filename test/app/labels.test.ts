@@ -1,6 +1,10 @@
 import { expect, test } from 'vitest'
 import * as E from '../../src/engine.ts'
 import { labels } from '../../src/app/signs/labels.ts'
+import { lit } from '../../src/app/signs/lit.ts'
+import { choices } from '../../src/app/signs/choices.ts'
+import type { Said } from '../../src/app/things/said.ts'
+import { moments } from '../../e2e/moments.ts'
 import { dice, saidTo } from './evening.ts'
 
 const turn = (table: E.Table) => table.hand!.seats[table.hand!.turn].id
@@ -58,3 +62,42 @@ test.each([300, 60])(
     expectLabels(false) // The finished hand has no first bettor either.
   }
 )
+
+test('a claimed seat with unseen cards is neither lit nor offered a choice', () => {
+  const said = moments.find(m => m.name === 'Choose two to show')!.view as Said
+  const other = said.hand!.seats.find(s => s.id !== said.me)!.id
+  const waiting = { ...said, skipIn: { [other]: 0 } }
+  expect(lit(waiting, false)).not.toContain(other)
+  expect(lit({ ...waiting, skipIn: {} }, false)).toContain(other)
+  const own = {
+    ...said,
+    hand: {
+      ...said.hand!,
+      seats: said.hand!.seats.map(s =>
+        s.id === said.me ? { ...s, down: [null, null, null, null] } : s
+      )
+    }
+  }
+  expect(lit(own, false)).not.toContain(said.me)
+})
+
+test('button.each-is-sayable: a capped maximum bet shows Bet or Raise and only an empty stack shows All in', () => {
+  const said = structuredClone(
+    moments.find(m => m.name === 'Round 2, your turn, nobody has bet')!
+      .view as Said
+  )
+  const me = said.players.find(p => p.id === said.me)!
+  me.has = [8, 16, 21]
+  me.chips = 581
+  said.options!.max = 299
+  const right = () =>
+    choices({ table: said, quiet: false, things: [] }).find(
+      c => c.side === 'right'
+    )!.says
+  expect(right()).toEqual({ is: 'bet', n: 299 })
+  said.hand!.high = 10
+  said.options!.call = 10
+  expect(right()).toEqual({ is: 'raise', from: 10, to: 299 })
+  said.options!.max = 581
+  expect(right()).toEqual({ is: 'all in', n: 581 })
+})

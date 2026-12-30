@@ -237,6 +237,45 @@ test.describe('two people', { tag: '@phone' }, () => {
     await context.close()
   })
 
+  test('back.private-cards: a newly claimed browser cannot choose unseen cards', async ({
+    page,
+    laptop,
+    browser
+  }) => {
+    const link = await bothSit(page, laptop)
+    await playUntilDadChooses(page, laptop)
+    await laptop.close()
+    await expect(table(page)).toContainText('자리에 없어요')
+    const context = await browser.newContext({
+      locale: 'en-US',
+      viewport: { width: 1470, height: 800 }
+    })
+    try {
+      const fresh = await context.newPage()
+      await fresh.goto(link)
+      await fresh.getByRole('button', { name: /that’s me|that's me/i }).click()
+      const backs = fresh.locator(
+        '.thing[data-at=hand]:has(.card[data-side=back])'
+      )
+      await expect(backs).toHaveCount(8)
+      await expect(fresh.locator('.thing[data-at=hand] .face')).toHaveCount(0)
+      const own = backs.filter({ has: fresh.locator('.back') })
+      const positions = await own.evaluateAll(cards =>
+        cards
+          .map(card => card.getBoundingClientRect().toJSON())
+          .sort((a, b) => b.y - a.y)
+      )
+      for (const card of positions.slice(0, 2))
+        await fresh.mouse.click(card.x + 8, card.y + 24)
+      await expect(fresh.locator('.thing[data-at=spots]')).toHaveCount(0)
+      await expect(
+        fresh.getByRole('button', { name: 'Show these two' })
+      ).toHaveCount(0)
+    } finally {
+      await context.close()
+    }
+  })
+
   test('one makes a second room and goes back to the first', async ({
     page,
     laptop

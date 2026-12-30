@@ -10,9 +10,27 @@ export function lit(said: Said, quiet: boolean): string[] {
     return said.players.filter(p => p.on && p.chips > 0).length > 1
       ? dealer
       : []
-  if (hand.due) return dealer
-  if (hand.street === 0) return hand.seats.filter(choosing).map(s => s.id)
+  if (hand.due) return dealerAway(said) ? [] : dealer
+  if (hand.street === 0)
+    return hand.seats
+      .filter(seat => choosing(seat) && !cannotChoose(said, seat.id))
+      .map(s => s.id)
   return hand.turn ? [hand.turn] : []
+}
+/** A present seat whose private cards belong to another browser cannot choose. A genuinely away player may still return. */
+export function cannotChoose(said: Said, who: string): boolean {
+  if (said.hand?.street !== 0) return false
+  if (who === said.me) return !!seatOf(said, who)?.down?.includes(null)
+  return !!said.players.find(p => p.id === who)?.on && said.skipIn?.[who] === 0
+}
+
+/** An absent dealer keeps the deck, but any seat in the current hand may deal. */
+export function dealerAway(said: Said): boolean {
+  return (
+    !!said.hand?.due &&
+    !said.hand.over &&
+    said.players.some(p => p.id === said.dealer && !p.on)
+  )
 }
 const choosing = (seat: { folded: boolean; ready: boolean }) =>
   !seat.folded && !seat.ready

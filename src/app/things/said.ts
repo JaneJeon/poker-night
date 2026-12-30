@@ -22,6 +22,8 @@ export interface Said extends Omit<View, 'hand'> {
   me: string | null
   /** Whether you may deal now. */
   deal: boolean
+  /** In a room, who may be passed over, and in how long. */
+  skipIn?: Record<string, number>
   /** The others are bots, so without chips you're out for good. */
   nobodyLends?: true
 }

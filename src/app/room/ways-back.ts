@@ -5,6 +5,8 @@ interface Step {
   via?: number
   /** You have a place at the table. That's one step further than the page it's on. */
   seat?: number
+  /** A visitor opened an invite directly, with no title in their history. */
+  door?: number
   /** Something lies over the page (back.ts), and that's a step of its own. */
   covered?: boolean
 }
@@ -29,6 +31,22 @@ export function rememberTheWayHere() {
 
 let isGoing = false
 
+/** A direct invitation has one step for its door, just like an invitation reached through the title. */
+export function stepUpToTheDoor(leave: () => void) {
+  const { via, seat, covered, door } = step()
+  if (!via && !seat && !covered && !door) history.pushState({ door: 1 }, '')
+  addEventListener('popstate', () => {
+    if (
+      !isGoing &&
+      !step().via &&
+      !step().door &&
+      !step().seat &&
+      !step().covered
+    )
+      leave()
+  })
+}
+
 /** From here on the browser's way back means that you're not at the table any more, and `leave` is called. */
 export function stepUpToTheTable(leave: () => void) {
   if (!step().seat) history.pushState({ seat: 1 }, '')
@@ -41,8 +59,8 @@ export function stepUpToTheTable(leave: () => void) {
 export function goToTitle() {
   if (isGoing) return
   isGoing = true
-  const { seat, covered } = step()
-  const further = (seat ? 1 : 0) + (covered ? 1 : 0)
+  const { seat, door, covered } = step()
+  const further = (seat ? 1 : 0) + (door ? 1 : 0) + (covered ? 1 : 0)
   if (!further) return leavePage()
   // Firefox is only there once the event is over.
   addEventListener('popstate', () => setTimeout(leavePage), { once: true })

@@ -161,7 +161,12 @@ function allIn(s: Now): Choice | null {
   const chips = exact(me.has, max - on)
   if (!chips || laid >= max - on) return null
   return {
-    says: { is: 'all in', n: max - on },
+    says:
+      max - on === me.chips
+        ? { is: 'all in', n: max - on }
+        : table.hand!.high
+          ? { is: 'raise', from: table.hand!.high, to: max }
+          : { is: 'bet', n: max },
     hears: act(table, { k: 'raise', to: max, c: chips }),
     side: 'right'
   }

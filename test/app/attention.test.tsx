@@ -59,5 +59,17 @@ test('tab.names-the-game: single player marks an awaited action and clears it wh
   await check('포커 한판 (내 차례)', markedChip)
   show('You have chosen, Mom hasn’t')
   await check('포커 한판', chip)
+  const due = moments.find(m => m.name === 'Everyone’s two are up')!
+    .view as Said
+  const away = {
+    ...due,
+    players: due.players.map(p =>
+      p.id === due.dealer ? { ...p, on: false } : p
+    )
+  }
+  table.store.setState({ table: { ...away, deal: true }, quiet: false })
+  await check('포커 한판 (카드를 돌릴 수 있어요)', chip)
+  table.store.setState({ table: { ...away, deal: false } })
+  await check('포커 한판', chip)
   root.unmount()
 })

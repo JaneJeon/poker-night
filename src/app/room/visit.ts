@@ -15,7 +15,12 @@ import {
   yourName,
   yourToken
 } from './remembered.ts'
-import { goToTitle, stepUpToTheTable, wasTold } from './ways-back.ts'
+import {
+  goToTitle,
+  stepUpToTheDoor,
+  stepUpToTheTable,
+  wasTold
+} from './ways-back.ts'
 
 export interface VisitState {
   /** The room, or null until it's known. */
@@ -35,6 +40,7 @@ export function visit(key: string) {
   // Whoever has just made this room and gave a name before sits there at once.
   let sitsDown = wasTold('sit')
   let hasPlace = false
+  stepUpToTheDoor(() => void leave())
 
   const scheme = location.protocol === 'http:' ? 'ws' : 'wss'
   const address = `${scheme}://${location.host}/ws/${key}?me=${yourToken()}`

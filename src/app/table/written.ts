@@ -141,12 +141,20 @@ const BY_NAME = new Set([
   'hand',
   'yourTurn',
   'pickTwo',
-  'youDeal'
+  'youDeal',
+  'youCanDeal',
+  'anotherCanDeal'
 ])
 const standsByName = (l: Label) => BY_NAME.has(l.word.say)
 const TAGS = new Set(['first', 'away', 'nextHand'])
 /** You have no name on your own screen. These stand where it would. */
-const FOR_YOUR_NAME = new Set(['yourTurn', 'pickTwo', 'youDeal'])
+const FOR_YOUR_NAME = new Set([
+  'yourTurn',
+  'pickTwo',
+  'youDeal',
+  'youCanDeal',
+  'anotherCanDeal'
+])
 
 const COUNT = 0.83 // how high a number is in its line
 const WORD = 0.72
@@ -186,7 +194,13 @@ function aboutPerson(at: Table, who: string, said: Label[]): Written[] {
 
   const out: Written[] = []
   let x = box.x
-  for (const w of [cut(name, room), number, ...beside]) {
+  for (const w of [
+    instead && ['youCanDeal', 'anotherCanDeal'].includes(instead.word.say)
+      ? fitted(name, room)
+      : cut(name, room),
+    number,
+    ...beside
+  ]) {
     if (!w.text) continue
     out.push({ ...w, x })
     x += w.width + gap

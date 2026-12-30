@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { useStore } from 'zustand'
 import { onButton } from '../words/button-words.ts'
 import { text, type Words } from '../words/words.ts'
-import { lit, youChoose } from '../signs/lit.ts'
+import { dealerAway, lit, youChoose } from '../signs/lit.ts'
 import { choices } from '../signs/choices.ts'
 import type { PlayedTable } from '../state/play.ts'
 import type { TableState } from '../state/state.ts'
@@ -14,11 +14,19 @@ import { nameTab } from '../room/tab.ts'
 export function useAttention(table: PlayedTable) {
   const words = useWords()
   const awaited = useStore(table.store, s => awaitedOfYou(s, words))
+  const available = useStore(
+    table.store,
+    s => !s.quiet && !!s.table?.deal && dealerAway(s.table)
+  )
   const isAwaited = !!awaited
   useEffect(() => {
     document.documentElement.lang = words.language
-    nameTab(words.room.title, awaited)
-  }, [awaited, words])
+    nameTab(
+      words.room.title,
+      awaited,
+      available ? text(words, { say: 'youCanDeal' }) : null
+    )
+  }, [awaited, available, words])
   useEffect(() => {
     if (isAwaited && navigator.userActivation?.hasBeenActive)
       navigator.vibrate?.(60)
