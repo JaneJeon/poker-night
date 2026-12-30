@@ -8,7 +8,7 @@ import { button } from './buttons.ts'
 
 const FOUR = moments.find(m => m.name === 'Choose two to show')!
 
-// The screen sizes that exposed the clipped hand in #22.
+// The original layout check used these screen sizes when it caught #22.
 const choiceScreens = [
   [440, 728],
   [402, 666],
@@ -31,7 +31,8 @@ for (const [width, height] of choiceScreens)
       async ({ page }) => {
         await page.setViewportSize({ width, height })
         await open(page, FOUR, lang)
-        const cards = page.locator('.me .fan button.card')
+        const fan = page.locator('.me .fan')
+        const cards = fan.locator('button.card')
         await expect(cards).toHaveCount(4)
         for (const card of await cards.all()) {
           await expect(card).toBeVisible()
@@ -40,19 +41,45 @@ for (const [width, height] of choiceScreens)
           expect(box.y).toBeGreaterThanOrEqual(0)
           expect(box.x + box.width).toBeLessThanOrEqual(width)
           expect(box.y + box.height).toBeLessThanOrEqual(height)
-          // The first two SVG shapes draw the rank and suit in the top-left corner.
-          const cornerIsVisible = await card.evaluate(card =>
-            [...card.querySelector('svg')!.children].slice(0, 2).every(sign => {
+          // Both decks draw the rank and suit first in the top-left corner.
+          const cornerIsClear = await card.evaluate(card => {
+            const rank = card.querySelector('svg > path:first-child')
+            const suit = card.querySelector('svg > use:nth-child(2)')
+            if (!rank || !suit) return false
+            return [rank, suit].every(sign => {
               const { left, top, width, height } = sign.getBoundingClientRect()
               return (
+                width > 0 &&
+                height > 0 &&
                 document
                   .elementFromPoint(left + width / 2, top + height / 2)
                   ?.closest('button.card') === card
               )
             })
-          )
-          expect(cornerIsVisible).toBe(true)
+          })
+          expect(cornerIsClear, 'rank and suit under the pointer').toBe(true)
         }
+
+        // A layer can hide a card and still let the pointer through. Bring the
+        // whole fan forward without changing how the cards overlap each other.
+        const clip = await fan.evaluate(hand => {
+          const range = document.createRange()
+          range.selectNodeContents(hand)
+          const { x, y, width, height } = range.getBoundingClientRect()
+          return { x, y, width, height }
+        })
+        const atRest = await page.screenshot({ clip })
+        const inFront = await page.screenshot({
+          clip,
+          style: `
+            .cloth, .me, .me .hand, .me .fan { z-index: 2147483647 !important }
+            .me .fan, .me .fan li, .me .fan button.card, .me .fan button.card * {
+              visibility: visible !important;
+              opacity: 1 !important;
+            }
+          `
+        })
+        expect(atRest.equals(inFront), 'nothing covers the fan').toBe(true)
       }
     )
 
