@@ -68,7 +68,7 @@ async function sitDown(page: Page, name: string) {
 async function makeRoom(page: Page, home = '/') {
   await page.goto(home)
   await expect(page.locator('.ways button')).toHaveCount(2) // it knows no room yet
-  await pressNewRoom(page, page.locator('[data-do=fresh]'))
+  await pressNewRoom(page)
   await sitDown(page, '엄마')
   expect(page.url()).toMatch(/\/t\/[\w-]{22}$/)
   return page.url()
@@ -139,7 +139,7 @@ test.describe('two people', { tag: '@phone' }, () => {
     await laptop.goBack().catch(() => {}) // there may be nothing to go back to
     expect(laptop.url()).not.toContain('/t/')
     await laptop.goto('/')
-    await laptop.locator('[data-do=room]').click()
+    await laptop.getByRole('button', { name: 'Back to' }).click()
     await expect(mySeat(laptop)).toBeVisible()
     await expect(table(page)).not.toContainText('자리에 없어요')
   })
@@ -153,7 +153,7 @@ test.describe('two people', { tag: '@phone' }, () => {
     const cards = await playUntilDadChooses(page, laptop)
     await laptop.goBack()
     await expect(table(page)).toContainText('자리에 없어요')
-    await laptop.locator('[data-do=room]').click()
+    await laptop.getByRole('button', { name: 'Back to' }).click()
     await expect(cards).toBeVisible()
   })
 
@@ -189,11 +189,11 @@ test.describe('two people', { tag: '@phone' }, () => {
     await bothSit(page, laptop)
     await page.goBack()
     await expect(table(laptop)).toContainText('Away')
-    await pressNewRoom(page, page.locator('[data-do=fresh]'))
+    await pressNewRoom(page)
     await expect(mySeat(page)).toBeVisible() // the name is known by now
     await page.goBack()
     await expect(table(page)).toContainText('만들어 둔 방')
-    await page.locator('[data-do=room]', { hasText: 'Dad' }).click()
+    await page.getByRole('button', { name: 'Dad' }).click()
     await expect(mySeat(page)).toBeVisible()
     await expect(table(page)).toContainText('Dad')
   })

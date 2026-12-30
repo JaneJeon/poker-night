@@ -4,10 +4,15 @@
   max-width: 480px;
 }
 .ways .button {
-  min-height: 55px;
+  min-height: 52px;
   padding-inline: 22px;
   font-size: 21px;
   line-height: 1.15;
   text-wrap: balance;
   white-space: normal;
+}
+.ways .text-button {
+  justify-self: start;
+  color: var(--soft);
+  font-weight: 500;
 }

@@ -673,7 +673,7 @@ export function client() {
   // The title screen. What you most likely want comes first: the room you were in last.
   function title() {
     const { back, past } = ways()
-    return `<main class="cloth door" style="--k:${back.length + 2 + past.length + (ui.err ? 0.5 : 0)}"><section class="case"><h1>${T.title}</h1>${tongues}${box0()}</section>
+    return `<main class="cloth door" style="--k:${back.length + 2 + past.length * 0.8 + (ui.err ? 0.5 : 0)}"><section class="case"><h1>${T.title}</h1>${tongues}${box0()}</section>
       <section class="patch form"><p class="err" role="alert">${T[({ gone: 'noRoom', many: 'many', full: 'noMore', net: 'noNet' } as Any)[ui.err]] ?? ''}</p><div data-k="ways"></div></section></main>`
   }
   // As many of the older rooms as there's room for, so that nothing lies below the edge.
