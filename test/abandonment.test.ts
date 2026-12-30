@@ -1,4 +1,6 @@
-import { expect, test } from 'vitest'
+import { afterEach, expect, test, vi } from 'vitest'
+import { Hub, type Connection } from '../src/hub.ts'
+import { Memory } from '../src/store.ts'
 import { Room } from '../src/room.ts'
 
 const HOUR = 3600_000
@@ -29,3 +31,53 @@ test('a seated player’s latest presence delays sealing', () => {
   room.now = START + 2 * HOUR
   expect(room.isAbandoned()).toBe(true)
 })
+
+afterEach(() => vi.useRealTimers())
+
+async function waitingRoom(token: string) {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(START)
+  const room = playedRoom()
+  const store = new Memory()
+  await store.save('room', 0, room.text())
+  await store.hear('room', 'ann 1')
+  await store.hear('room', 'ben 1')
+  const hub = new Hub(store)
+  type Reply = { sealed?: unknown; no?: string }
+  const views: Reply[] = []
+  const connection: Connection = {
+    room: 'room',
+    token,
+    name: '2',
+    send(text) {
+      views.push(JSON.parse(text) as Reply)
+    },
+    close() {}
+  }
+  await hub.enter(connection)
+  vi.setSystemTime(START + HOUR)
+  return { room, hub, connection, views }
+}
+
+test.each(['sit', 'claim'])(
+  'a waiting door cannot %s after the deadline',
+  async t => {
+    const { hub, room, connection, views } = await waitingRoom('visitor')
+    expect((await hub.look('room'))!.isOver()).toBe(true)
+    const message = { t, name: 'Visitor', id: room.playerOf.ann }
+    await hub.receive(connection, JSON.stringify(message))
+    expect((await hub.look('room'))!.sealed).toHaveLength(2)
+    expect(views.some(view => view.sealed)).toBe(true)
+    expect(views.some(view => view.no === 'sealed')).toBe(true)
+  }
+)
+
+test.each(['hi', 'exit'])(
+  'a silent seated connection cannot reopen a room by %s',
+  async event => {
+    const { hub, connection } = await waitingRoom('ann')
+    if (event === 'hi') await hub.receive(connection, '{"t":"hi"}')
+    else await hub.exit(connection)
+    expect((await hub.look('room'))!.sealed).toHaveLength(2)
+  }
+)

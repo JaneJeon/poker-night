@@ -46,13 +46,15 @@ async function rewrite(key: string, edit: (table: any) => void) {
 }
 
 // For this room it is just over an hour later.
-async function anHourPasses(key: string) {
+async function anHourPasses(key: string, stillHere?: string) {
   const heard = `poker:here:${roomId(key)}`
   await rewrite(key, table => {
     table.at -= JUST_OVER_AN_HOUR
   })
-  for (const line of await redis.zRange(heard, 0, -1))
-    await redis.zIncrBy(heard, -JUST_OVER_AN_HOUR, line)
+  for (const line of await redis.zRange(heard, 0, -1)) {
+    if (line.split(' ')[0] !== stillHere)
+      await redis.zIncrBy(heard, -JUST_OVER_AN_HOUR, line)
+  }
 }
 
 async function giveEverythingTo(name: string, key: string) {
@@ -105,6 +107,7 @@ describe('when a room is sealed', () => {
     expect(await stateOf(key, 'nothing-here')).toEqual(['open', 'gone'])
     await leaveAndLetAnHourPass(key, ann, ben)
     expect(await stateOf(key)).toEqual(['over'])
+    expect(JSON.parse(await textOf(key)).sealed).toHaveLength(2)
     await ann.open(two)
     expect(ann.me).toBe(null as never)
     expect(netOf(ann).sort()).toEqual([-1, 1])
@@ -112,7 +115,7 @@ describe('when a room is sealed', () => {
 
   test('not while somebody is still there', async () => {
     const { key, ann, ben } = await playedRoom()
-    await anHourPasses(key)
+    await anHourPasses(key, ann.token)
     ann.say({ t: 'hi' })
     ben.close()
     await sleep(100)
