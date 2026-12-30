@@ -408,16 +408,21 @@ const barred = (t: Table, id: string) =>
   t.hand!.street < 2 && t.players.some(q => q.id !== id && gives(q.has, 0))
 // What lies in the middle and isn't somebody's bet of this round. Bets stand on their owner's side until the next card, and nobody
 // takes change out of another person's bet.
-function loose(h: Hand): Chips {
+function splitBets(h: Hand) {
   let left = h.pot
+  let complete = true
+  const side: Record<string, Chips> = {}
   for (const s of h.seats)
     if (s.bet > 0) {
       const p = s.put ?? NONE
       const lies = p.every((n, i) => n >= 0 && n <= left[i])
       const own = lies && worth(p) === s.bet ? p : exact(left, s.bet)
-      if (own) left = plus(left, own, -1)
+      if (own) {
+        side[s.id] = own
+        left = plus(left, own, -1)
+      } else complete = false
     }
-  return left
+  return { left, complete, side }
 }
 function offer(t: Table, id: string, k: number, who: string): Change | null {
   const [give] = SWAPS[k]
@@ -429,7 +434,7 @@ function offer(t: Table, id: string, k: number, who: string): Change | null {
   const nobodyElse =
     pile && !t.players.some(q => q.id !== id && gives(q.has, k))
   const get =
-    gives(pile ? loose(t.hand!) : stacks(t, who), k) ??
+    gives(pile ? splitBets(t.hand!).left : stacks(t, who), k) ??
     (nobodyElse ? gives(t.hand!.pot, k) : null)
   return get && { k, who, give, get }
 }
@@ -454,7 +459,8 @@ export function swap(
   id: string,
   k: number,
   who?: string,
-  fromWon = false
+  fromWon = false,
+  preservePaidBets = false
 ): Change {
   must(
     Number.isInteger(k) && SWAPS[k] && theirs(player(t, id).has, SWAPS[k][0]),
@@ -463,6 +469,13 @@ export function swap(
   const c = who ? offer(t, id, k, who) : changer(t, id, k)
   must(c, 'none')
   if (fromWon || !theirs(stacks(t, id), c!.give)) stackWinnings(t, id)
+  if (preservePaidBets && c!.who === 'pot') {
+    const h = t.hand!
+    const paid = splitBets(h)
+    // Keep the visible paid mixes when every returned chip comes from the loose heap.
+    if (paid.complete && theirs(paid.left, c!.get))
+      for (const s of h.seats) if (paid.side[s.id]) s.put = paid.side[s.id]
+  }
   trade(t, id, c!.who, c!.give, c!.get)
   say(t, 'swap', id, { to: c!.who, c: c!.give, back: c!.get })
   return c!

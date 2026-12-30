@@ -15,6 +15,7 @@ import { Menu } from './app/room/Menu.tsx'
 import type { PaperLine } from './app/room/Paper.tsx'
 import { Sealed } from './app/room/Sealed.tsx'
 import { TitleScreen } from './app/room/TitleScreen.tsx'
+import { nameTab } from './app/room/tab.ts'
 import { Buttons } from './app/table/Buttons.tsx'
 import type { TableButton } from './app/signs/buttons.ts'
 import { STACK_HEIGHT, addStacks, chooseStacks, countAt, removeStacks, stackLayout, type StackLayout } from './stack-layout.ts'
@@ -1061,8 +1062,8 @@ export function client() {
     if (peel) bend(peel.p)
     restoreWonOffer()
     settled()
-    const live = !!(seated && !S.hand?.just && waiting().includes(S.me))
-    doc.title = live ? '● ' + task() : T.title
+    const live = !!(seated && !S.sealed && !S.hand?.just && waiting().includes(S.me))
+    nameTab(T.title, live ? task() : null)
     if (live && !wasMine) navigator.vibrate?.(60) // silent: nothing rings at a real table when it's your turn
     wasMine = live
     // What was asked has been answered, and now the answer is there to see.
