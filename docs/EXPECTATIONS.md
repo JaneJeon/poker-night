@@ -303,6 +303,7 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 | `out.outline-of-a-stack` | Where the stacks of someone with no chips stood, the outline of a stack stands, and no words say they are out. | both | |
 | `out.name-not-grey` | The name of someone out of chips looks like every other name. | both | |
 | `out.lend-by-carrying` | Someone with chips who is not in a hand can carry chips onto that outline, and that is lending. | both | |
+| `out.lend-cue` | Someone who can lend sees "Lend chips" beside each empty recipient stack at rest; the word on the carried chips names the exact loan. | both | |
 | `out.lender-keeps-some` | Carrying everything you have onto the outline sends the chips back. | both | |
 | `out.not-dealt-in` | Someone with no chips gets no cards and puts in no ante. | both | |
 | `out.one-has-everything` | When one person has every chip, the outlines at the other places and "Start over" are what there is to do, and no sentence says who has everything. | both | |

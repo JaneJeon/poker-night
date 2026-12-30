@@ -45,7 +45,7 @@ export function client() {
     en: {
       rounds: ['', 'Round 1', 'Round 2', 'Last round'], first: 'Starts the betting', start: '1st', left: (n: Any, x: Any) => `${n} only has ${x} left`, ten: '10 whites make a red', title: 'Poker night', pot: 'Pot', opening: 'Opening the table', lost: 'Connection lost. Trying again', me: 'You', bot: (n: Any) => 'Bot ' + n,
       yourTurn: 'Your turn', youDeal: 'You deal', turn: (n: Any) => `${n}’s turn`, choose: 'Pick two',
-      change: 'Exchange', gives: (x: Any) => `Gives ${x}`, noChange: 'No change', oneKind: 'One colour at a time', lend: (x: Any) => `Lend ${x}`, short: (x: Any) => `${x} more to call`,
+      change: 'Exchange', gives: (x: Any) => `Gives ${x}`, noChange: 'No change', oneKind: 'One colour at a time', lend: (x: Any) => `Lend ${x}`, chipName: 'chips', short: (x: Any) => `${x} more to call`,
       backs: (x: Any) => `You get ${x} back`, howBet: 'Take chips to bet', howRaise: 'Take chips to raise',
       wait: (n: Any) => `Waiting for ${n}`, choosing: (n: Any) => `Waiting for ${n}`, 
       allin: 'All in', cap: '4 at most to open round 1',
@@ -69,7 +69,7 @@ export function client() {
     ko: {
       rounds: ['', '첫 베팅', '두 번째 베팅', '마지막 베팅'], first: '선', start: '선', left: (n: Any, x: Any) => `${n} 칩이 ${x}밖에 안 남았어요`, ten: '흰 칩 10개가 빨간 칩 1개예요', title: '포커 한판', pot: '판돈', opening: '들어가는 중이에요', lost: '연결이 끊겼어요. 다시 연결하는 중이에요', me: '나', bot: (n: Any) => '컴퓨터 ' + n,
       yourTurn: '내 차례', youDeal: '카드 돌릴 차례', turn: (n: Any) => `${n} 차례예요`, choose: '두 장 고르세요',
-      change: '바꾸기', gives: (x: Any) => `${x}로 바꿔요`, noChange: '바꿔 줄 칩이 없어요', oneKind: '한 가지 색만 바꿀 수 있어요', lend: (x: Any) => `${x} 빌려주기`, short: (x: Any) => `콜 하려면 ${x} 더`,
+      change: '바꾸기', gives: (x: Any) => `${x}로 바꿔요`, noChange: '바꿔 줄 칩이 없어요', oneKind: '한 가지 색만 바꿀 수 있어요', lend: (x: Any) => `${x} 빌려주기`, chipName: '칩', short: (x: Any) => `콜 하려면 ${x} 더`,
       backs: (x: Any) => `${x} 거슬러 받아요`, howBet: '칩을 집으면 베팅', howRaise: '칩을 집으면 레이즈',
       wait: (n: Any) => `${n}님이 돌아오면 다시 시작해요`, choosing: (n: Any) => `${n} 고르는 중이에요`, 
       allin: '올인', cap: '첫 베팅은 4개까지예요',
@@ -432,7 +432,14 @@ export function client() {
   // Chips someone has picked up and not put in yet are still theirs: they stand apart from their stack, for everyone to see.
   const lifting = (id: string): Mix => { const h = S?.hand, x = ui.held; return id === S?.me ? ui.bag : h && x?.id === id && x.no === h.no && x.n === h.n && h.turn === id ? x.x : NONE }
   // A free place waits for the starting stacks. A person without chips waits for a loan of any size.
-  const LOAN = () => `<i class="col loan-outline" role="img" aria-label="${T.broke}"><svg class="stack shell" viewBox="0 0 100 69" aria-hidden="true">${stackOutline(10, 10)}</svg></i>`
+  const canLend = () => {
+    const me = S.players.find((p: Any) => p.id === S.me), seat = S.hand?.seats.find((s: Any) => s.id === S.me)
+    return !!me && (between() || !seat || seat.folded) && me.has.reduce((n: number, count: number) => n + count, 0) > 1
+  }
+  const LOAN = (offer = false) => {
+    const action = offer ? T.lend(T.chipName) : ''
+    return `<i class="col loan-outline" role="img" aria-label="${T.broke}${action ? `, ${action}` : ''}"><svg class="stack shell" viewBox="0 0 100 69" aria-hidden="true">${stackOutline(10, 10)}</svg>${action ? `<span class="did loan-word">${action}</span>` : ''}</i>`
+  }
   const EMPTY = () => ([['k', 4], ['r', 8], ['w', 10], ['w', 10]] as const).map(([k, n]) => `<i class="col">${partly(k, 0, n)}</i>`).join('')
   const foldedPile = () => `<div class="folded-hand" data-k="folded-hand"><ul class="cards folded-cards" data-k="folded-cards" style="--us:0;--bs:0"><li data-k="folded"><span class="card back">${back}</span></li></ul><em class="did">${T.did.fold}</em></div>`
   // Somebody is away, has no cards in this hand, and there's no other free place: touch their name, and somebody new can have it.
@@ -449,7 +456,7 @@ export function client() {
     // On a phone what they did or have stands in one place, over the place for their bet.
     const line = wide.matches || !s ? state : over ? said(s, h, p.chips) || state : state || what || aside(s, h, p.chips)
     return `<article data-k="${p.id}" data-id="${p.id}" class="patch rival ${waiting().includes(p.id) ? 'on' : ''} ${gone ? 'out' : ''} ${!p.on ? 'absent' : ''}">
-      <div class="who"><div class="id" data-k="id"><span class="nm" data-k="nm"><h2>${idle(p) ? `<button data-do="who" data-arg="${p.id}" aria-expanded="${ui.who === p.id}">${esc(nm(p))}</button>` : esc(nm(p))}</h2><span class="by" data-k="by">${first(s, h) ? starts() : ''}${!wide.matches ? '' : state || (s && !over ? aside(s, h, p.chips) : '')}</span></span>${wide.matches || !line ? '' : `<span class="line" data-k="line">${line}</span>`}</div>${dealing() === p.id ? (deckReady() ? deck.replace('class="deck"', 'class="deck soon"') : deck) : ''}<p class="own" data-k="own"><span class="stock ${heaped(has) ? 'deep' : ''}" data-k="stock" style="${rows(broke ? NONE : has, wide.matches ? 5 : 3)}">${broke ? LOAN() : stock(has, lifts(has, lifting(p.id)))}</span>${worth(has) ? `<i class="cnt n" data-k="n">${worth(has)}</i>` : ''}</p></div>
+      <div class="who"><div class="id" data-k="id"><span class="nm" data-k="nm"><h2>${idle(p) ? `<button data-do="who" data-arg="${p.id}" aria-expanded="${ui.who === p.id}">${esc(nm(p))}</button>` : esc(nm(p))}</h2><span class="by" data-k="by">${first(s, h) ? starts() : ''}${!wide.matches ? '' : state || (s && !over ? aside(s, h, p.chips) : '')}</span></span>${wide.matches || !line ? '' : `<span class="line" data-k="line">${line}</span>`}</div>${dealing() === p.id ? (deckReady() ? deck.replace('class="deck"', 'class="deck soon"') : deck) : ''}<p class="own" data-k="own"><span class="stock ${heaped(has) ? 'deep' : ''}" data-k="stock" style="${rows(broke ? NONE : has, wide.matches ? 5 : 3)}">${broke ? LOAN(canLend()) : stock(has, lifts(has, lifting(p.id)))}</span>${worth(has) ? `<i class="cnt n" data-k="n">${worth(has)}</i>` : ''}</p></div>
       <div class="lane"><div class="put" data-k="put">${!s ? '' : over ? (wide.matches ? said(s, h, p.chips) : '') + won(p.id) : on}</div></div>
       <div class="hand">${s?.folded ? foldedPile() : `<ul class="cards ${open ? 'open' : ''} ${end ? 'told' : ''}"${best && open ? ` aria-label="${esc(T.hand(best))}"` : ''} style="--us:${s ? Math.max(0, s.up.length + (open ? s.down.length : 0) - 1) : 0};--bs:${s && !open ? s.hidden - (s.up.length ? 0 : 1) : 0}">${cards}</ul>`}</div></article>`
   }
@@ -1676,7 +1683,7 @@ export function client() {
     }
     const why = c.filter(n => n).length > 1 ? T.oneKind : c[2] % 10 ? T.ten : T.noChange
     const out: Offer[] = S.players.filter((p: Any) => p.id !== S.me).map((p: Any) => {
-      if (p.chips < 1 && (between() || !h.seats.some((x: Any) => x.id === p.id && !x.folded))) return (!h || h.over || !s || s.folded) && sum < me.chips ? { at: p.id, ok: true, say: T.lend(sum + U), act: () => tell({ t: 'lend', to: p.id, c, fromWon }) } : { at: p.id, ok: false, say: '' }
+      if (p.chips < 1 && (between() || !h.seats.some((x: Any) => x.id === p.id && !x.folded))) return canLend() && sum < me.chips ? { at: p.id, ok: true, say: T.lend(sum + U), act: () => tell({ t: 'lend', to: p.id, c, fromWon }) } : { at: p.id, ok: false, say: '' }
       return swap(p.id, plus(p.has, wonBy(p.id), -1), p.id) ?? { at: p.id, ok: false, say: '', why }
     })
     let pot: Offer | null = null
@@ -1719,7 +1726,7 @@ export function client() {
       const o = l.find(o => o.at === p.id && o.ok), box = p.id === S.me ? root.querySelector('.purse .stock') : placeOf(p.id)?.querySelector('.own .stock')
       if (!box) continue
       if (p.id === S.me) coming(box, over && to?.get && !to.uncertainReturn ? to.get : null)
-      else if (o || g.shown) { const on = over && to === o, has = plus(p.has, wonBy(p.id), -1); const empty = !p.chips && (between() || !S.hand.seats.some((s: Any) => s.id === p.id && !s.folded)); box.innerHTML = empty && !(over && o) ? LOAN() : stock(has, on && o?.get ? lifts(has, o.get) : {}, false, over && o ? g.c : NONE); box.classList.toggle('here', !!on) }
+      else if (o || g.shown) { const on = over && to === o, has = plus(p.has, wonBy(p.id), -1); const empty = !p.chips && (between() || !S.hand.seats.some((s: Any) => s.id === p.id && !s.folded)); box.innerHTML = empty && !(over && o) ? LOAN(!over && canLend()) : stock(has, on && o?.get ? lifts(has, o.get) : {}, false, over && o ? g.c : NONE); box.classList.toggle('here', !!on) }
     }
     const pot = l.find(o => o.at === 'pot' && o.ok), h = root.querySelector('.pot .heap') as Any, mine = S.options && root.querySelector(`[data-k="side${S.me}"]`) as Any
     if (mine) { const s = S.hand.seats.find((s: Any) => s.id === S.me), at = ui.bag, x = ui.x; if (over && pot) { ui.bag = g.all; ui.x = worth(g.all) } mine.innerHTML = staked(s, S.hand, 1e9).replaceAll('class="ghost"', over ? 'class="ghost" data-aim' : 'class="ghost"'); ui.bag = at; ui.x = x; mine.classList.toggle('here', !!(over && to && to === pot)) }

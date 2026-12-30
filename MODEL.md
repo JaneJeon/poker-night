@@ -72,6 +72,8 @@ These are all the moves there are. Anything else is a fault.
 | Won heap to its owner's stacks | The winner touches it, or the next deal. Pulling a chip off the heap takes that chip along, and the rest goes into the stacks. Everyone sees the new place of the chips, also after coming back. |
 | Stacks to case | A place is freed, or the room is sealed |
 
+When a loan is possible, "Lend chips" stands beside the recipient’s empty stack outline. While chips are carried, the exact loan amount stands on the held chips.
+
 Never: taken from the middle of a stack. Moved by anyone but the owner. Left lying in the heap as this round's bet. Exchanged with a bet spot while the heap or another person could make the change. A stack moving over because its neighbour emptied.
 
 ## Cards

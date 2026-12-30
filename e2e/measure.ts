@@ -39,7 +39,14 @@ export function measure() {
       .map(e => ({ kind: 'card', e, r: e.getBoundingClientRect() })),
     ...all('.stock .stack,.bets .stack,.heap .stack')
       .filter(seen)
-      .map(e => ({ kind: 'chips', e, r: e.getBoundingClientRect() }))
+      .map(e => ({
+        kind: 'chips',
+        e,
+        r: (e.closest('.loan-outline')
+          ? e.querySelector('path')!
+          : e
+        ).getBoundingClientRect()
+      }))
   ]
   const words = all(
     'h1,h2,.cnt,.word,.cost,.say b,.say small,.sum,.round,.did,.lead,.bar button,.send,.icon-button,.small,.seat :is(p:not(.own),label,input,button),.door :is(p.trouble,button),.people :is(b,small),.over1'

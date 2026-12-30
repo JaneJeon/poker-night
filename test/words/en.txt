@@ -265,15 +265,15 @@
    [Back to the room with Mom and Dad] · [New room] · [Single player] · [아빠, Sis, Kate · It’s over]
 
 51. You have won every chip
-   Ann · Pair of twos · Out of chips · Pair of twos
-   Mom · Pair of fives · Out of chips · Pair of fives
-   Dad · Ace high · Out of chips · Ace high
+   Ann · Pair of twos · Out of chips, Lend chips · Pair of twos
+   Mom · Pair of fives · Out of chips, Lend chips · Pair of fives
+   Dad · Ace high · Out of chips, Lend chips · Ace high
    Straight to the nine · [Won 1200] · Straight to the nine · 7 of diamonds · 7 of hearts · 5 of spades
    [Start over]
 
 52. You have stacked every chip
-   Ann · Pair of twos · Out of chips · Pair of twos
-   Mom · Pair of fives · Out of chips · Pair of fives
-   Dad · Ace high · Out of chips · Ace high
+   Ann · Pair of twos · Out of chips, Lend chips · Pair of twos
+   Mom · Pair of fives · Out of chips, Lend chips · Pair of fives
+   Dad · Ace high · Out of chips, Lend chips · Ace high
    Straight to the nine · Won 1200 · Straight to the nine · 7 of diamonds · 7 of hearts · 5 of spades · [Black 50, ×10] · [Black 50, ×6] · [Red 10, ×10] · [Red 10, ×10] · [Red 10, ×10] · [Red 10, ×2] · [White 1, ×10] · [White 1, ×10] · [White 1, ×10] · [White 1, ×10] · [White 1, ×10] · [White 1, ×10] · [White 1, ×10] · [White 1, ×10] · 1200
    [Start over]

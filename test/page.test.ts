@@ -150,10 +150,18 @@ for (const name of [
       '.patch:not(.free) .stock .loan-outline'
     )
     expect(empty.length).toBe(all ? 3 : 1)
+    const canLend =
+      name === 'You have won every chip' ||
+      name === 'You have stacked every chip'
     for (const target of empty) {
       expect(target.querySelectorAll('.ghost, g.c')).toHaveLength(0)
       expect(target.getAttribute('role')).toBe('img')
-      expect(target.getAttribute('aria-label')).toBe('Out of chips')
+      expect(target.getAttribute('aria-label')).toBe(
+        canLend ? 'Out of chips, Lend chips' : 'Out of chips'
+      )
+      expect(target.querySelector('.loan-word')?.textContent).toBe(
+        canLend ? 'Lend chips' : undefined
+      )
     }
     expect(document.querySelectorAll('.rival.absent')).toHaveLength(0)
     const words = document.querySelector('.cloth')!.textContent
