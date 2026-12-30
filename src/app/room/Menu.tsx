@@ -32,6 +32,12 @@ interface MenuProps {
   onLeave: Act
 }
 
+/** The sheet lies over the lines that open it, so that "Close" is where they were and what's on it ends where they do. */
+const EDGE = 4
+const PADDING = 10
+const corner = (lines: Element) =>
+  new DOMRect(lines.getBoundingClientRect().right + PADDING, EDGE, 0, 0)
+
 /** Three lines, and the sheet of paper they open. A press beside the sheet puts it away and does what it does. */
 export function Menu({ maxHeight, ...contents }: MenuProps) {
   const words = useWords().room
@@ -60,8 +66,13 @@ export function Menu({ maxHeight, ...contents }: MenuProps) {
         <Popover
           ref={sheet}
           className="menu-sheet"
+          style={{ paddingInline: PADDING }}
           isNonModal
-          style={{ ...PLACED_BY_THE_STYLES, maxHeight }}
+          placement="bottom end"
+          getTargetRect={corner}
+          offset={0}
+          containerPadding={EDGE}
+          maxHeight={maxHeight}
           restoreFocus={({ modality, defaultTarget }) =>
             // After a finger or a mouse the space bar is for the table again, not for the lines.
             modality === 'pointer' ? document.body : defaultTarget
@@ -74,16 +85,6 @@ export function Menu({ maxHeight, ...contents }: MenuProps) {
       </UNSAFE_PortalProvider>
     </DialogTrigger>
   )
-}
-
-/** The sheet lies over the lines and keeps to the edges of the table, whatever a popover would work out for itself. */
-const PLACED_BY_THE_STYLES = {
-  position: undefined,
-  zIndex: undefined,
-  top: undefined,
-  right: undefined,
-  bottom: undefined,
-  left: undefined
 }
 
 /** What everybody here shares, what is only on your own screen, and the way out, each apart from the others. */
@@ -113,32 +114,37 @@ function Contents({
         </Button>
       </div>
       <div className="scrolls">
-        <section className="shared">
-          {lines && (
-            <Paper lines={lines} onNotMe={onNotMe && thenClose(onNotMe)} />
-          )}
-          {onSendLink && (
-            <Button look="plain" onPress={onSendLink}>
-              {linkCopied ? words.linkCopied : words.sendLink}
-            </Button>
-          )}
-          {onStartOver && (
-            <Button look="plain" onPress={thenClose(onStartOver)}>
-              {words.startOver}
-            </Button>
-          )}
-        </section>
+        {(!!lines?.length || onSendLink || onStartOver) && (
+          <section className="shared">
+            {lines && (
+              <Paper lines={lines} onNotMe={onNotMe && thenClose(onNotMe)} />
+            )}
+            {onSendLink && (
+              <Button look="plain" onPress={onSendLink}>
+                {linkCopied ? words.linkCopied : words.sendLink}
+              </Button>
+            )}
+            {onStartOver && (
+              <Button look="plain" onPress={thenClose(onStartOver)}>
+                {words.startOver}
+              </Button>
+            )}
+          </section>
+        )}
         <section className="yours">
-          <Button
-            look="plain"
-            isExpanded={showsOrder}
-            onPress={() => setShowsOrder(!showsOrder)}
-          >
-            {words.orderOfHands}
-          </Button>
-          {onLanguage && (
-            <LanguageSwitch language={language} onLanguage={onLanguage} />
-          )}
+          <div className="first-line">
+            {' '}
+            <Button
+              look="plain"
+              isExpanded={showsOrder}
+              onPress={() => setShowsOrder(!showsOrder)}
+            >
+              {words.orderOfHands}
+            </Button>
+            {onLanguage && (
+              <LanguageSwitch language={language} onLanguage={onLanguage} />
+            )}
+          </div>
           {showsOrder && <OrderOfHands />}
         </section>
       </div>

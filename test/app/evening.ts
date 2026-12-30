@@ -1,5 +1,4 @@
-// Plays whole evenings with the real rules and the real bots, and says after every change how the table looks to somebody. The tests
-// take their tables from here, so none of them shows something that can't happen.
+// Plays whole evenings with the real rules and the real bots, and says after every change how the table looks to somebody.
 import { carry, choose, decide, STYLES } from '../../src/bot.ts'
 import * as E from '../../src/engine.ts'
 import { SWAPS } from '../../src/exchange.ts'
@@ -29,8 +28,7 @@ export function saidTo(me: string, table: E.Table): Said {
     ...E.view(table, me, () => true),
     dealer,
     me,
-    deal: waitsForDeal && me === dealer,
-    skipIn: {}
+    deal: waitsForDeal && me === dealer
   })
 }
 

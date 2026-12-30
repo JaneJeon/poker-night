@@ -39,7 +39,8 @@
 }
 .button[data-look='plain'] {
   justify-content: flex-start;
-  padding: 0;
+  min-width: 0;
+  padding-inline: 0;
   border: 0;
   border-radius: 0;
   background: none;
