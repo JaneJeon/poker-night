@@ -69,7 +69,11 @@ for (const [width, height] of choiceScreens)
           return { x, y, width, height }
         })
         const facesOnly = `
-          .cloth, .me, .me .hand, .me .fan { z-index: 2147483647 !important }
+          .cloth, .me, .me .hand, .me .fan {
+            z-index: 2147483647 !important;
+            opacity: 1 !important;
+            filter: none !important;
+          }
           .me .fan *, :is(.fan, .fan *)::before, :is(.fan, .fan *)::after {
             visibility: hidden !important;
           }
@@ -77,6 +81,7 @@ for (const [width, height] of choiceScreens)
           .me .fan button.card > svg, .me .fan button.card > svg * {
             visibility: visible !important;
             opacity: 1 !important;
+            filter: none !important;
           }
         `
         // The browser can finish painting between shots. Compare a fresh pair
