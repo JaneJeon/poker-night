@@ -284,7 +284,10 @@ test(
     E.lend(table, 'me', '~0', [1, 0, 0])
     await page.evaluate(
       table =>
-        localStorage.setItem('solo', JSON.stringify({ table, wants: null })),
+        localStorage.setItem(
+          'react-solo',
+          JSON.stringify({ table, wants: null })
+        ),
       table
     )
     await page.reload()
