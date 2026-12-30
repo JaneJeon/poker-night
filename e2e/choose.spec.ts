@@ -28,7 +28,7 @@ for (const [width, height] of choiceScreens)
     test(
       `thing.all-on-screen: all four choice cards fit at rest (${width}x${height} ${lang})`,
       { tag: width > height ? '@laptop' : '@phone' },
-      async ({ page }) => {
+      async ({ page }, info) => {
         await page.setViewportSize({ width, height })
         await open(page, FOUR, lang)
         const fan = page.locator('.me .fan')
@@ -68,22 +68,33 @@ for (const [width, height] of choiceScreens)
           const { x, y, width, height } = range.getBoundingClientRect()
           return { x, y, width, height }
         })
-        const atRest = await page.screenshot({ clip })
-        const inFront = await page.screenshot({
-          clip,
-          style: `
-            .cloth, .me, .me .hand, .me .fan { z-index: 2147483647 !important }
-            .me .fan *, :is(.fan, .fan *)::before, :is(.fan, .fan *)::after {
-              visibility: hidden !important;
-            }
-            .me .fan, .me .fan > li, .me .fan button.card,
-            .me .fan button.card > svg, .me .fan button.card > svg * {
-              visibility: visible !important;
-              opacity: 1 !important;
-            }
-          `
-        })
-        expect(atRest.equals(inFront), 'nothing covers the fan').toBe(true)
+        const facesOnly = `
+          .cloth, .me, .me .hand, .me .fan { z-index: 2147483647 !important }
+          .me .fan *, :is(.fan, .fan *)::before, :is(.fan, .fan *)::after {
+            visibility: hidden !important;
+          }
+          .me .fan, .me .fan > li, .me .fan button.card,
+          .me .fan button.card > svg, .me .fan button.card > svg * {
+            visibility: visible !important;
+            opacity: 1 !important;
+          }
+        `
+        // The browser can finish painting between shots. Compare a fresh pair
+        // in that case, keeping the first mismatch available in the report.
+        let saved = false
+        const uncovered = async () => {
+          const atRest = await page.screenshot({ clip })
+          const inFront = await page.screenshot({ clip, style: facesOnly })
+          if (atRest.equals(inFront)) return true
+          if (!saved) {
+            const contentType = 'image/png'
+            await info.attach('At rest', { body: atRest, contentType })
+            await info.attach('Faces only', { body: inFront, contentType })
+            saved = true
+          }
+          return false
+        }
+        await expect.poll(uncovered, 'nothing covers the fan').toBe(true)
       }
     )
 
