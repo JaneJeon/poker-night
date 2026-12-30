@@ -679,7 +679,6 @@ export function client() {
   function menu() {
     const seated = !solo && !!S.me
     return createElement(Menu, {
-      maxHeight: root.querySelector('[data-k=me]')!.getBoundingClientRect().top - 8,
       lines: solo ? undefined : paper(),
       yourName: seated ? S.players.find((p: Any) => p.id === S.me).name : undefined,
       onNotMe: go.notme,
