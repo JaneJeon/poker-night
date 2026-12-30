@@ -1,11 +1,14 @@
 // Every word and number on the table: what it says, and exactly where. Worked out without drawing anything, so that a test can hold every
 // one of them against every other and against the chips and cards (test/app/written.test.ts).
+import { worth as chipWorth } from '../../engine.ts'
 import type { Box, Layout } from '../layout/layout.ts'
 import { linesOf, textWidth } from '../layout/text.ts'
 import { labels, type Label } from '../signs/labels.ts'
 import { lit } from '../signs/lit.ts'
+import { outlines } from '../signs/outlines.ts'
 import type { ChipPlace } from '../things/place.ts'
 import { personOf, type Said } from '../things/said.ts'
+import type { Things } from '../things/thing.ts'
 import { displayName, text, type Words } from '../words/words.ts'
 
 export type Look = 'name' | 'lit' | 'count' | 'tag' | 'said'
@@ -24,6 +27,7 @@ interface Table {
   /** Something is still on its way, so nobody is waited for. */
   quiet: boolean
   words: Words
+  things: Things
   /** What the chips that have landed in a place are worth. */
   worth: (place: ChipPlace) => number
 }
@@ -32,6 +36,7 @@ export function written(at: Table): Written[] {
   const { layout, table, quiet, words, worth } = at
   const { seats, me, strip, heapCount } = layout
   const said = labels(table, quiet)
+  const awaited = quiet ? [] : outlines(table, at.things)
   const out = table.players.flatMap(p =>
     aboutPerson(
       at,
@@ -50,17 +55,49 @@ export function written(at: Table): Written[] {
           seats[label.who].wonWord.width
         )
       )
-    else if (!owed(table, label.who))
+    else if (label.at !== 'bet')
       out.push(inLines(`did ${label.who}`, word, seats[label.who].word))
   }
-  // Where chips are awaited stands what will lie there then: of yours, never less than you've put down.
-  const laid = worth('cloth')
   for (const p of table.players) {
-    const own = p.id === me ? laid : 0
-    const bet = worth(`bet:${p.id}`) + own
-    const n = Math.max(quiet ? 0 : owed(table, p.id), own && bet)
-    if (n && !out.some(w => w.key === `did ${p.id}` && !own))
-      out.push(line(`did ${p.id}`, String(n), 'count', seats[p.id].word))
+    const place = `bet:${p.id}` as const
+    const own = p.id === me
+    const box = seats[p.id].word
+    const act = said.find(l => l.at === 'bet' && l.who === p.id)
+    const laid = own ? worth('cloth') : 0
+    const due = awaited.find(
+      o => o.of === 'chips' && o.place === (own ? 'cloth' : place)
+    )
+    const missing = due?.of === 'chips' ? chipWorth(due.chips) : 0
+    const wordsHere: Written[] = []
+    if (act)
+      wordsHere.push(line(`did ${p.id}`, text(words, act.word), 'said', box))
+    if (laid) wordsHere.push(line('cloth', String(laid), 'count', box))
+    if (missing) {
+      const n = act || laid ? `+${missing}` : String(missing)
+      wordsHere.push(line(`owe ${p.id}`, n, 'count', box))
+    }
+    if (wordsHere.length === 1 && act) {
+      out.push(inLines(`did ${p.id}`, text(words, act.word), box))
+    } else if (wordsHere.length) {
+      // Keep each label on the bet's existing line, with room between their letters.
+      const gap = box.height * 0.25
+      const wide = wordsHere.reduce((sum, w) => sum + w.width, 0)
+      const scale = Math.min(
+        1,
+        (box.width - gap * (wordsHere.length - 1)) / wide
+      )
+      let x = box.x
+      for (const w of wordsHere) {
+        const fittedWord = {
+          ...w,
+          x,
+          width: w.width * scale,
+          size: w.size * scale
+        }
+        out.push(fittedWord)
+        x += fittedWord.width + gap
+      }
+    }
   }
   const heap = worth('heap')
   if (heap) {
@@ -70,16 +107,6 @@ export function written(at: Table): Written[] {
     out.push({ ...count, x })
   }
   return out.filter((w, i) => out.findLastIndex(o => o.key === w.key) === i)
-}
-
-/** What somebody's bet comes to once they've called, or 0 when they owe nothing. What they said before the raise doesn't count any more. */
-function owed(table: Said, who: string): number {
-  const { hand } = table
-  const seat = hand?.seats.find(s => s.id === who)
-  const chips = personOf(table, who)?.chips ?? 0
-  if (!hand || !seat || hand.over || hand.due || !hand.street) return 0
-  if (seat.folded || seat.bet >= hand.high || !chips) return 0
-  return Math.min(hand.high, seat.bet + chips)
 }
 
 /** Who starts, who is away and what somebody's cards make are about the person and about no chip. */

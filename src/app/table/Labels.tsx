@@ -23,6 +23,7 @@ export function Labels() {
     table,
     quiet,
     words,
+    things,
     // A number counts the chips that have landed there.
     worth: place =>
       worthOf(chipsIn(things, place).filter(c => !trips.has(c.id)))
@@ -33,6 +34,7 @@ export function Labels() {
         <span
           key={key}
           className={`label ${look}`}
+          data-label={key}
           style={{
             left: x,
             top: y,

@@ -80,6 +80,7 @@ const words = (s: TableState, screen: typeof PHONE, language: Words) =>
     table: s.table!,
     quiet: s.quiet,
     words: language,
+    things: s.things,
     worth: place => worthOf(chipsIn(s.things, place))
   })
 
