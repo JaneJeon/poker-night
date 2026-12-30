@@ -271,6 +271,12 @@ function across({ width, s, deck, extraHeight }: Side): TheirSeat {
     stands: FOUR_WIDE
   }
   const underStacks = { x, y: floor + 8 * s, width: 220 * s, height: line }
+  const underCards = {
+    x: cardsX,
+    y: top + card * CARD_HEIGHT + 6 * s,
+    width: middle - 54 * s - cardsX,
+    height: line
+  }
   const bet = {
     ...stacks,
     size: 44 * s,
@@ -300,7 +306,7 @@ function across({ width, s, deck, extraHeight }: Side): TheirSeat {
       step: 0
     },
     action: underStacks,
-    handName: underStacks,
+    handName: underCards,
     cards: {
       is: 'row',
       size: card,

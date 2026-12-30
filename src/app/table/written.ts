@@ -44,10 +44,18 @@ export function written(at: Table): Written[] {
     )
   )
   for (const label of said) {
-    if (standsByName(label)) continue
+    if (
+      standsByName(label) ||
+      (!layout.bigLetters && label.word.say === 'checked')
+    )
+      continue
     const word = text(words, label.word)
     if (!label.who) out.push(line('round', word, 'said', strip, 0.7))
-    else if (label.at === 'won' || label.at === 'result')
+    else if (label.word.say === 'folded' && !layout.bigLetters) {
+      const cards = layout.others[label.who]?.handName
+      const box = cards && 'width' in cards ? cards : layout.mine.why
+      out.push(fitted(line(`did ${label.who}`, word, 'said', box), box.width))
+    } else if (label.at === 'won' || label.at === 'result')
       out.push(
         fitted(
           line(`won ${label.who}`, word, 'said', seats[label.who].wonWord),
@@ -142,8 +150,12 @@ const PAD = 0.3 // beside the letters of a lit name and of a tag
  * never the number. A tag that has no room beside them goes under the name. */
 function aboutPerson(at: Table, who: string, said: Label[]): Written[] {
   const { layout, table, words, worth } = at
-  const { name: box, stackCount } = layout.seats[who]
-  const gap = box.height * 0.25
+  const { name: nameBox, stackCount } = layout.seats[who]
+  const gap = nameBox.height * 0.25
+  const box =
+    stackCount && who === layout.me && said.some(l => l.word.say === 'checked')
+      ? { ...nameBox, width: layout.mine.bet.x - nameBox.x - gap }
+      : nameBox
   const isLit = lit(table, at.quiet).includes(who)
   const instead = said.find(l => FOR_YOUR_NAME.has(l.word.say))
   const own = who === layout.me ? '' : nameOf(at, who)
@@ -157,8 +169,17 @@ function aboutPerson(at: Table, who: string, said: Label[]): Written[] {
     stackCount ?? box
   )
   const tags = said
-    .filter(l => l.word.say === 'first' || l.word.say === 'away')
-    .map(l => line(`tag ${who} ${l.word.say}`, text(words, l.word), 'tag', box))
+    .filter(
+      l =>
+        l.word.say === 'first' ||
+        l.word.say === 'away' ||
+        (stackCount && l.word.say === 'checked')
+    )
+    .map(l =>
+      l.word.say === 'checked'
+        ? line(`did ${who}`, text(words, l.word), 'said', box)
+        : line(`tag ${who} ${l.word.say}`, text(words, l.word), 'tag', box)
+    )
   const best = said.find(l => l.word.say === 'hand')
   const hand = best && handName(at, who, text(words, best.word))
 
