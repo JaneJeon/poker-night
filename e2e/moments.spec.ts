@@ -11,10 +11,10 @@ test.use({ trace: 'off' })
 
 const moments = everyMoment()
 
-/** Words that don't fit where they stand, in the real letters. That nothing lies on anything is worked out in test/app/lies-clear.test.ts. */
+/** Words that don't fit where they stand, in the real letters. Only a long name may be cut. That nothing lies on anything is worked out in test/app/lies-clear.test.ts. */
 const cutOff = (page: Page) =>
   page
-    .locator('.label, .button, .text-button, .menu-row')
+    .locator('.label:not([data-of^="name "]), .button, .text-button, .menu-row')
     .evaluateAll(all =>
       all
         .filter(e => e.scrollWidth > e.clientWidth + 1)
