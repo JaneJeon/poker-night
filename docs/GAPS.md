@@ -4,6 +4,10 @@ The model is `MODEL.md`. Each break names the line of `docs/EXPECTATIONS.md` it 
 
 This page names observed breaks in the live app and the status of candidate corrections. Issues use the same names from the expectations.
 
+## Browser tab
+
+An action such as “Pick two” used to replace the game’s name in the tab. Both clients now keep the name and mark the chip icon when they ask you to act. A player who can deal may still miss that cue after a bot wins or when the dealer is away. These cases remain open under `tab.names-the-game` (#27, #123).
+
 ## Read off the code
 
 1. **A wrong name can't be put right after the first hand.** "Not me" in the menu gives the place up (`giveBack` in `src/room.ts`). Somebody who has played keeps the name they typed. Breaks `name.can-be-put-right`.
@@ -28,7 +32,7 @@ This page names observed breaks in the live app and the status of candidate corr
 
 10. **A chip returned from the cloth can float above its own stack.** After three whites are laid out from a full stack, taking one back places it at the old top, leaving two empty levels below it. Breaks `chip.moves-from-where-it-is` and `stack.keeps-its-spot`. The local React candidate returns it to the first free level in its source stack. The regression checks that returning each chip leaves the other stack and every other chip in place. Live verification remains open.
 
-11. **A card can shift away from the pointer when you start dragging it, and land in a spot even when you let go far to its side.** Breaks `pick.card-under-finger`, `pick.spot-answers`, `pick.back-to-own-place` and `pick.others-hold-still`. The room candidate keeps the angle and offset at which the card was held, and accepts a drop only within a free spot or the spot that same card just left. The React practice table also answers only the free spot under the carried card, including the spot it just left. Both built clients were tested with a mouse and a finger. Live verification remains open.
+11. **Keyboard focus can hide the press on Call.** In a room, tabbing to Call draws a second edge inside the button. The focus style also replaces the shade that shows a press while the table answers. Breaks `press.down-at-once-and-until-done`. The candidate keeps focus outside the button and the shade on its face. The selected language also needs a visible ring. Its text matches the background around it, so the ring uses the colour of the switch’s border.
 
 ## How the React table lies on the screen
 
@@ -56,3 +60,7 @@ The expectations were written from stills of 29 December and from the model. Sin
 - `drag.is-the-thing` and `drag.never-a-signal`: they need two frames in the middle of a drag, the place the thing left and the hand.
 - `end.read-before-chips`, `exchange.both-halves-move`, `chip.outline-where-it-can-go`, `pick.others-hold-still`: each needs two frames, before and after one act.
 - `pile.outline-says-which`: on your turn chips put on the pile are a bet, off turn an exchange, and the place has to show which.
+
+## Choosing cards
+
+**A card can shift away from the pointer when you start dragging it, and land in a spot even when you let go far to its side.** Breaks `pick.card-under-finger`, `pick.spot-answers`, `pick.back-to-own-place` and `pick.others-hold-still`. The room candidate keeps the angle and offset at which the card was held, and accepts a drop only within a free spot or the spot that same card just left. The React practice table also answers only the free spot under the carried card, including the spot it just left. Both built clients were tested with a mouse and a finger. Live verification remains open.
