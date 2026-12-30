@@ -131,8 +131,14 @@ jobs:
           - name: Presses, grips, and carried chips
             tests: press grip carry
             minutes: 4
+          - name: Button layout and feedback
+            tests: e2e/buttons.spec.ts
+            minutes: 4
           - name: Menu controls
             tests: e2e/menu.spec.ts
+            minutes: 4
+          - name: Mobile table sounds
+            tests: e2e/sound.spec.ts --project phone
             minutes: 4
           - name: Chips and cards in motion
             tests: things
