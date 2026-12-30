@@ -13,8 +13,8 @@ declare global {
 }
 
 async function sit(page: Page, name: string) {
-  await page.locator('#name').fill(name)
-  await page.locator('.seat form button').click()
+  await page.getByRole('textbox').fill(name)
+  await page.getByRole('button', { name: /^(Sit down|들어가기)$/ }).click()
   await expect(page.locator('.me .purse')).toBeVisible()
 }
 
@@ -107,7 +107,7 @@ test(
     })
     try {
       await page.goto('/')
-      await pressNewRoom(page, page.locator('[data-do=fresh]'))
+      await pressNewRoom(page)
       await sit(page, 'First')
       for (const [other, name] of [
         [peer, 'Second'],

@@ -60,15 +60,15 @@ const table = (page: Page) => page.locator('#app')
 const mySeat = (page: Page) => page.locator('.me .purse')
 
 async function sitDown(page: Page, name: string) {
-  await page.locator('#name').fill(name)
-  await page.locator('.seat form button').click()
+  await page.getByRole('textbox').fill(name)
+  await page.getByRole('button', { name: /^(Sit down|들어가기)$/ }).click()
   await expect(mySeat(page)).toBeVisible()
 }
 
 async function makeRoom(page: Page, home = '/') {
   await page.goto(home)
   await expect(page.locator('.ways button')).toHaveCount(2) // it knows no room yet
-  await pressNewRoom(page, page.locator('[data-do=fresh]'))
+  await pressNewRoom(page)
   await sitDown(page, '엄마')
   expect(page.url()).toMatch(/\/t\/[\w-]{22}$/)
   return page.url()
@@ -139,7 +139,7 @@ test.describe('two people', { tag: '@phone' }, () => {
     await laptop.goBack().catch(() => {}) // there may be nothing to go back to
     expect(laptop.url()).not.toContain('/t/')
     await laptop.goto('/')
-    await laptop.locator('[data-do=room]').click()
+    await laptop.getByRole('button', { name: 'Back to' }).click()
     await expect(mySeat(laptop)).toBeVisible()
     await expect(table(page)).not.toContainText('자리에 없어요')
   })
@@ -153,7 +153,7 @@ test.describe('two people', { tag: '@phone' }, () => {
     const cards = await playUntilDadChooses(page, laptop)
     await laptop.goBack()
     await expect(table(page)).toContainText('자리에 없어요')
-    await laptop.locator('[data-do=room]').click()
+    await laptop.getByRole('button', { name: 'Back to' }).click()
     await expect(cards).toBeVisible()
   })
 
@@ -173,11 +173,11 @@ test.describe('two people', { tag: '@phone' }, () => {
     const other = await context.newPage()
     await other.goto(link)
     await expect(table(other)).toContainText('엄마 맞으세요?')
-    await other.locator('[data-do=other]').click()
-    await other.locator('#name').fill('엄마')
-    await other.locator('.seat form button').click()
+    await other.getByRole('button', { name: '다른 이름으로 들어가기' }).click()
+    await other.getByRole('textbox', { name: '이름' }).fill('엄마')
+    await other.getByRole('button', { name: '들어가기', exact: true }).click()
     await expect(table(other)).toContainText('엄마 맞으세요?')
-    await other.locator('[data-do=claim]').click()
+    await other.getByRole('button', { name: '네, 맞아요' }).click()
     await expect(mySeat(other)).toBeVisible()
     await context.close()
   })
@@ -208,11 +208,11 @@ test.describe('two people', { tag: '@phone' }, () => {
     await bothSit(page, laptop)
     await page.goBack()
     await expect(table(laptop)).toContainText('Away')
-    await pressNewRoom(page, page.locator('[data-do=fresh]'))
+    await pressNewRoom(page)
     await expect(mySeat(page)).toBeVisible() // the name is known by now
     await page.goBack()
     await expect(table(page)).toContainText('만들어 둔 방')
-    await page.locator('[data-do=room]', { hasText: 'Dad' }).click()
+    await page.getByRole('button', { name: 'Dad' }).click()
     await expect(mySeat(page)).toBeVisible()
     await expect(table(page)).toContainText('Dad')
   })

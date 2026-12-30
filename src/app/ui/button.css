@@ -1,0 +1,53 @@
+/* A block that stands a little off the cloth, and lies flat while it's down. It's one piece: one face, with the same edge all round. */
+.button {
+  --edge: var(--navy);
+  --side: #16204d;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.2em 8px 0; /* this font's capitals stand high in their line */
+  border: 2px solid var(--edge);
+  border-radius: 6px;
+  box-shadow:
+    0 3px 0 var(--side),
+    0 6px 9px -2px #0007;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.button[data-look='goes on'] {
+  background: var(--ivory);
+}
+.button[data-look='dark'] {
+  --edge: #34363e;
+  --side: #1d1e23;
+  background: #34363e;
+  color: #fff;
+}
+.button[data-look='light'] {
+  background: #fff;
+  color: var(--navy);
+}
+.button:is([data-pressed], [data-pending]) {
+  transform: translateY(3px);
+  box-shadow: inset 0 0 0 99px #0002; /* darkens the face and leaves the edge as it is */
+}
+.button[data-disabled] {
+  opacity: 0.45;
+  box-shadow: 0 3px 0 var(--side);
+  cursor: default;
+}
+.button[data-focus-visible] {
+  outline: 3px solid #fff;
+  outline-offset: 0;
+  box-shadow: 0 0 0 6px var(--navy);
+}

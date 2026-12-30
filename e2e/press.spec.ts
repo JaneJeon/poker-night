@@ -42,6 +42,8 @@ const appearance = (button: Locator) =>
     }
   })
 
+const isDown = (button: Element) => button.matches('.pressed, [data-pressed]')
+
 async function slideOff(page: Page, button: Locator, touch: boolean) {
   const pointer = await hand(page, touch)
   await expect(button).toBeVisible()
@@ -49,14 +51,12 @@ async function slideOff(page: Page, button: Locator, touch: boolean) {
   const before = await appearance(button)
   await pointer.down(at)
   // Measure the down state before releasing, without relying on :active or waiting for a click.
-  expect(await button.evaluate(e => e.classList.contains('pressed'))).toBe(true)
+  expect(await button.evaluate(isDown)).toBe(true)
   expect(await appearance(button)).not.toEqual(before)
   const box = (await button.boundingBox())!
   const y = box.y >= 35 ? box.y - 30 : box.y + box.height + 30
   await pointer.move({ x: at.x, y })
-  expect(await button.evaluate(e => e.classList.contains('pressed'))).toBe(
-    false
-  )
+  expect(await button.evaluate(isDown)).toBe(false)
   expect(await appearance(button)).toEqual(before)
   await pointer.up()
   await page.waitForTimeout(350)
@@ -72,9 +72,17 @@ test(
       return route.fulfill({ json: { no: 'net' } })
     })
     await page.goto('/?lang=en')
-    await slideOff(page, page.locator('[data-do=fresh]'), isMobile)
-    await slideOff(page, page.locator('[data-do=solo]'), isMobile)
-    await slideOff(page, page.locator('[data-do=lang][data-arg=ko]'), isMobile)
+    await slideOff(
+      page,
+      page.getByRole('button', { name: 'New room' }),
+      isMobile
+    )
+    await slideOff(
+      page,
+      page.getByRole('button', { name: 'Single player' }),
+      isMobile
+    )
+    await slideOff(page, page.getByRole('radio', { name: '한국어' }), isMobile)
     expect(requests).toEqual([])
     expect(new URL(page.url()).pathname).toBe('/')
   }
@@ -85,8 +93,12 @@ test(
   { tag },
   async ({ page, isMobile }) => {
     const connection = await table(page, door)
-    await page.locator('#name').fill('Player')
-    await slideOff(page, page.locator('.seat form button'), isMobile)
+    await page.getByRole('textbox', { name: 'Your name' }).fill('Player')
+    await slideOff(
+      page,
+      page.getByRole('button', { name: 'Sit down' }),
+      isMobile
+    )
     expect(connection.asked).toEqual([])
   }
 )

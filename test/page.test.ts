@@ -70,7 +70,8 @@ function read(e: Element): string[] {
       text(e.getAttribute('placeholder'))
     return [(e as HTMLButtonElement).disabled ? `(${says})` : `[${says}]`]
   }
-  if (e.hasAttribute('aria-label')) return [text(e.getAttribute('aria-label'))]
+  if (e.hasAttribute('aria-label') && !e.matches('[role=radiogroup]'))
+    return [text(e.getAttribute('aria-label'))]
   return [...e.childNodes].flatMap(n =>
     n instanceof Element
       ? read(n)
@@ -101,3 +102,26 @@ for (const lang of ['en', 'ko'])
       `words/${lang}.txt`
     )
   })
+
+test('what React has drawn stays when the old client draws the page anew', async () => {
+  vi.stubGlobal(
+    'AudioContext',
+    class {
+      close = () => Promise.resolve()
+      resume = () => Promise.resolve()
+    }
+  )
+  await open(
+    moments.find(m => m.name === 'The title screen, first time')!,
+    'en'
+  )
+  const [korean] = document.querySelectorAll<HTMLElement>('[role=radio]')
+  const [make] = document.querySelectorAll('.ways button')
+  expect(make.textContent).toBe('New room')
+  korean.click() // which has the whole page drawn in the other language
+  expect(document.querySelector('h1')?.textContent).toBe('포커 한판')
+  expect(make.isConnected).toBe(true)
+  expect(make.textContent).toBe('방 만들기')
+  expect(korean.isConnected).toBe(true)
+  expect(korean.getAttribute('aria-checked')).toBe('true')
+})
