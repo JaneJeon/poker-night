@@ -134,9 +134,18 @@ jobs:
           - name: Menu controls
             tests: e2e/menu.spec.ts
             minutes: 4
-          - name: Hands, drags, and rooms
-            tests: things drag play together
-            minutes: 6 # Let the whole hands finish and their reports upload.
+          - name: Chips and cards in motion
+            tests: things
+            minutes: 5
+          - name: Chip drags
+            tests: drag
+            minutes: 4
+          - name: Hands against the bots
+            tests: play
+            minutes: 4
+          - name: Playing together and reconnecting
+            tests: together
+            minutes: 4
     services:
       redis: *redis
     env:
