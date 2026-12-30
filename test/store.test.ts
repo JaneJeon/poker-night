@@ -1,5 +1,5 @@
 // Memory and Redis have to behave the same.
-import { afterAll, beforeAll, describe, expect, test } from 'vitest'
+import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest'
 import * as inRedis from '../src/redis.ts'
 import { Memory, ROOMS_PER_HOUR, type News, type Store } from '../src/store.ts'
 import { closeEverything, newToken, openRedis, until } from './table.ts'
@@ -40,6 +40,31 @@ for (const [kind, open] of Object.entries(kinds)) {
       expect(Object.keys(both!.heard).sort()).toEqual(['ann 1', 'ben 2'])
       const ended = await store.hear(id, 'ann 1', true)
       expect(Object.keys(ended!.heard).sort()).toEqual(['ann', 'ben 2'])
+    })
+
+    test('an absence proof never survives reconnect and exit in the same millisecond', async () => {
+      id = newToken()
+      const now = Date.now()
+      const clock = vi.spyOn(Date, 'now').mockReturnValue(now)
+      try {
+        await store.save(id, 0, 'room')
+        await store.hear(id, 'ann 1')
+        const old = (await store.hear(id, 'ann 1', true))!
+        const witness = {
+          tokens: ['ann'],
+          seen: old.heard.ann,
+          observedAt: now
+        }
+        await store.hear(id, 'ann 2')
+        const away = (await store.hear(id, 'ann 2', true))!
+        expect(away.heard.ann).toBeGreaterThan(witness.seen)
+        expect(await store.save(id, 1, 'obsolete', witness)).toBe(false)
+        expect(
+          await store.save(id, 1, 'fresh', { ...witness, seen: away.heard.ann })
+        ).toBe(true)
+      } finally {
+        clock.mockRestore()
+      }
     })
 
     test('tells everyone what changed and what was said', async () => {

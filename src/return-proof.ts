@@ -1,0 +1,90 @@
+// A return refers to the room and the place as someone last saw them.
+import { Nope, player, leave, STACK, MAX_PLAYERS } from './engine.ts'
+import type { Message, Room } from './room.ts'
+
+export const HEARD_FOR = 24 * 3600_000
+
+export interface AwayWitness {
+  tokens: string[]
+  seen: number
+  observedAt: number
+}
+
+type Authority = Pick<
+  Room,
+  'v' | 't' | 'playerOf' | 'online' | 'lastSeen' | 'now'
+>
+
+export function returnProofView(room: Authority) {
+  return {
+    roomRevision: room.v,
+    returnAway: Object.fromEntries(
+      room.t.players
+        .filter(p => !room.online(p.id))
+        .map(p => [p.id, room.lastSeen(p.id)])
+    ),
+    returnObservedAt: room.now
+  }
+}
+
+export function checkReturn(
+  room: Authority,
+  m: Message,
+  me: string | undefined
+) {
+  const freeing = m.t === 'remove'
+  if (
+    !Number.isSafeInteger(m.roomRevision) ||
+    typeof m.from !== 'string' ||
+    (freeing &&
+      (!Number.isSafeInteger(m.awaySince) ||
+        !Number.isSafeInteger(m.awayObservedAt) ||
+        typeof m.id !== 'string'))
+  )
+    throw new Nope('returnrefresh')
+  if (
+    !me ||
+    m.from !== me ||
+    m.roomRevision !== room.v ||
+    (freeing &&
+      (!room.t.players.some(p => p.id === m.id) ||
+        m.awaySince !== room.lastSeen(String(m.id)) ||
+        Number(m.awayObservedAt) > room.now ||
+        room.now - Number(m.awayObservedAt) >= HEARD_FOR))
+  )
+    throw new Nope('returnstale')
+}
+
+function awayWitness(
+  room: Authority,
+  id: string,
+  observedAt: number
+): AwayWitness {
+  return {
+    tokens: Object.keys(room.playerOf).filter(
+      token => room.playerOf[token] === id
+    ),
+    seen: room.lastSeen(id),
+    observedAt
+  }
+}
+
+// An unused place can go back to the case. A played place waits for its owner.
+export function returnSeat(room: Room, token: string, id: string) {
+  const { name, chips, lent } = player(room.t, id)
+  const played =
+    chips !== STACK || !!lent || !!room.t.hand?.seats.some(s => s.id === id)
+  if (!played) {
+    leave(room.t, id)
+    room.t.putAway = room.t.putAway.filter(p => p.name !== name)
+  }
+  delete room.playerOf[token]
+}
+
+export function freeSeat(room: Room, id: string, observedAt: number) {
+  if (room.t.players.length !== MAX_PLAYERS || room.online(id))
+    throw new Nope('taken')
+  const witness = awayWitness(room, id, observedAt)
+  leave(room.t, id)
+  room.returningAway = witness
+}

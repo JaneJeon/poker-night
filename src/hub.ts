@@ -72,7 +72,7 @@ export class Hub {
     for (let attempt = 0; attempt < GIVE_UP_AFTER; attempt++) {
       const room = await this.look(id)
       if (!room || !edit(room)) return room
-      if (await this.store.save(id, room.v, room.text())) {
+      if (await this.store.save(id, room.v, room.text(), room.returningAway)) {
         room.v++
         this.tellAll(id, room)
         return room
@@ -217,11 +217,42 @@ export class Hub {
 
   private async onAct(connection: Connection, message: Message) {
     let changed = false
+    let refusal: Nope | undefined
     const room = await this.change(connection.room, room => {
-      changed = room.take(connection.token, message)
-      return changed
+      refusal = undefined
+      const returning = message.t === 'remove' || message.t === 'notme'
+      const complete =
+        message.t !== 'remove' ||
+        (typeof message.id === 'string' &&
+          room.t.players.some(p => p.id === message.id) &&
+          Number.isSafeInteger(message.awaySince) &&
+          Number.isSafeInteger(message.awayObservedAt))
+      const before = returning ? room.text() : undefined
+      try {
+        changed = room.take(connection.token, message)
+        return changed
+      } catch (error) {
+        if (
+          !(error instanceof Nope) ||
+          !returning ||
+          !complete ||
+          room.sealed ||
+          message.roomRevision !== room.v ||
+          !message.from ||
+          message.from !== room.playerOf[connection.token]
+        )
+          throw error
+        // A refusal against the current revision must retire that proof too.
+        // Another server's clock may disagree about whether an absence is old enough.
+        // Save only the unchanged room before returning the refusal to the browser.
+        if (room.text() !== before)
+          throw new Error('A refused return changed the room', { cause: error })
+        refusal = error
+        return true
+      }
     })
     if (!room) return connection.close(NO_SUCH_ROOM, 'no such room')
+    if (refusal) throw refusal
     if (!changed) this.tell(connection, room) // it was heard twice, and still wants an answer
   }
 

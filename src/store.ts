@@ -1,10 +1,10 @@
 // Where rooms are kept. The server keeps nothing itself, so any number of them can share the rooms and any of them can stop.
-import type { Heard, StoredRoom } from './room.ts'
+import { SILENT_AFTER, type Heard, type StoredRoom } from './room.ts'
+import { HEARD_FOR, type AwayWitness } from './return-proof.ts'
 
 export const MOST_ROOMS = 200
 export const ROOMS_PER_HOUR = 10 // from one address
 const HOUR = 3600_000
-const DAY = 24 * HOUR
 
 // What the servers tell each other about a room. `v`: this version is there now. `say`: pass this on to everyone but the person it
 // comes from. Neither: somebody came or went. News may get lost, and nothing may depend on it.
@@ -19,7 +19,12 @@ export type Refusal = '' | 'full' | 'many'
 export interface Store {
   load(id: string): Promise<StoredRoom | null>
   // Replaces version `was`. False, and nothing happens, if somebody else has replaced it already. 0 makes a new room.
-  save(id: string, was: number, text: string): Promise<boolean>
+  save(
+    id: string,
+    was: number,
+    text: string,
+    away?: AwayWitness
+  ): Promise<boolean>
   // A connection says that it is still there, or that it is ending. Null if there is no such room.
   hear(
     id: string,
@@ -45,9 +50,24 @@ export class Memory implements Store {
     return { ...room, heard: { ...this.heard.get(id) } }
   }
 
-  async save(id: string, was: number, text: string) {
+  async save(id: string, was: number, text: string, away?: AwayWitness) {
     const current = this.rooms.get(id)?.v ?? 0
     if (current !== was) return false
+    if (away) {
+      const lines = Object.entries(this.heard.get(id) ?? {}).filter(([line]) =>
+        away.tokens.includes(line.split(' ')[0])
+      )
+      const now = Date.now()
+      if (
+        away.observedAt > now ||
+        now - away.observedAt >= HEARD_FOR ||
+        Math.max(0, ...lines.map(([, at]) => at)) !== away.seen ||
+        lines.some(
+          ([line, at]) => line.includes(' ') && now - at < SILENT_AFTER
+        )
+      )
+        return false
+    }
     this.rooms.set(id, { v: was + 1, text })
     this.shout(id, { v: was + 1 })
     return true
@@ -58,11 +78,23 @@ export class Memory implements Store {
     if (!room) return null
     const now = Date.now()
     const recent = Object.entries(this.heard.get(id) ?? {}).filter(
-      ([, at]) => now - at < DAY
+      ([, at]) => now - at < HEARD_FOR
     )
     const heard = Object.fromEntries(recent)
+    const token = line.split(' ')[0]
+    // A reconnect and departure in the same millisecond must be a new absence.
+    const at = Math.max(
+      now,
+      1 +
+        Math.max(
+          0,
+          ...recent
+            .filter(([key]) => key.split(' ')[0] === token)
+            .map(([, at]) => at)
+        )
+    )
     if (ending) delete heard[line]
-    heard[ending ? line.split(' ')[0] : line] = now
+    heard[ending ? token : line] = at
     this.heard.set(id, heard)
     return { v: room.v, heard: { ...heard } }
   }

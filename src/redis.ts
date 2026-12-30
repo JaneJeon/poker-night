@@ -1,5 +1,7 @@
 // Rooms in Redis. Every step is one script, so it happens whole or not at all, whichever server it comes from.
 import { createClient } from '@redis/client'
+import { SILENT_AFTER } from './room.ts'
+import { HEARD_FOR } from './return-proof.ts'
 import {
   MOST_ROOMS,
   ROOMS_PER_HOUR,
@@ -26,6 +28,26 @@ const RENEW = `
 
 const SAVE = `${RENEW}
   if (redis.call('HGET', KEYS[1], 'v') or '0') ~= ARGV[4] then return 0 end
+  if ARGV[6] then
+    if tonumber(ARGV[9]) > tonumber(ARGV[2]) or tonumber(ARGV[2]) - tonumber(ARGV[9]) >= ${HEARD_FOR} then return 0 end
+    local seen = 0
+    local tokens = cjson.decode(ARGV[7])
+    local lines = redis.call('ZRANGE', KEYS[2], 0, -1, 'WITHSCORES')
+    for i = 1, #lines, 2 do
+      local line = lines[i]
+      local token = string.match(line, '^%S+')
+      for _, wanted in ipairs(tokens) do
+        if token == wanted then
+          local at = tonumber(lines[i+1])
+          seen = math.max(seen, at)
+          if string.find(line, ' ', 1, true) and tonumber(ARGV[2]) - at < tonumber(ARGV[8]) then
+            return 0
+          end
+        end
+      end
+    end
+    if seen ~= tonumber(ARGV[6]) then return 0 end
+  end
   local v = tonumber(ARGV[4]) + 1
   redis.call('HSET', KEYS[1], 'v', v, 'text', ARGV[5])
   renew()
@@ -35,14 +57,22 @@ const SAVE = `${RENEW}
 const HEAR = `${RENEW}
   local v = redis.call('HGET', KEYS[1], 'v')
   if not v then return false end
+  local token = string.match(ARGV[4], '^%S+')
+  local at = tonumber(ARGV[2])
+  local recent = redis.call('ZRANGE', KEYS[2], 0, -1, 'WITHSCORES')
+  for i = 1, #recent, 2 do
+    if string.match(recent[i], '^%S+') == token then
+      at = math.max(at, tonumber(recent[i+1]) + 1)
+    end
+  end
   if ARGV[5] == '1' then
     redis.call('ZREM', KEYS[2], ARGV[4])
-    redis.call('ZADD', KEYS[2], ARGV[2], string.match(ARGV[4], '^%S+'))
+    redis.call('ZADD', KEYS[2], at, token)
   else
-    redis.call('ZADD', KEYS[2], ARGV[2], ARGV[4])
+    redis.call('ZADD', KEYS[2], at, ARGV[4])
   end
-  redis.call('ZREMRANGEBYSCORE', KEYS[2], '-inf', ARGV[2] - 86400000)
-  redis.call('EXPIRE', KEYS[2], 86400)
+  redis.call('ZREMRANGEBYSCORE', KEYS[2], '-inf', ARGV[2] - ${HEARD_FOR})
+  redis.call('EXPIRE', KEYS[2], ${HEARD_FOR / 1000})
   renew()
   return {v, redis.call('ZRANGE', KEYS[2], 0, -1, 'WITHSCORES')}`
 
@@ -103,9 +133,29 @@ export async function openRedis(
       const times = heard.map(({ value, score }) => [value, score] as const)
       return { v: Number(v), text, heard: Object.fromEntries(times) }
     },
-    async save(id, was, text) {
-      const args = [lifeOf(id), Date.now(), id, was, text]
-      return (await run(SAVE, [roomKey(id)], args)) === 1
+    async save(id, was, text, away) {
+      const args = [
+        lifeOf(id),
+        Date.now(),
+        id,
+        was,
+        text,
+        ...(away
+          ? [
+              away.seen,
+              JSON.stringify(away.tokens),
+              SILENT_AFTER,
+              away.observedAt
+            ]
+          : [])
+      ]
+      return (
+        (await run(
+          SAVE,
+          away ? [roomKey(id), heardKey(id)] : [roomKey(id)],
+          args
+        )) === 1
+      )
     },
     async hear(id, line, ending = false) {
       const args = [lifeOf(id), Date.now(), id, line, ending ? 1 : 0]

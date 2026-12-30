@@ -488,7 +488,13 @@ describe('whose place it is', () => {
 
   test('“not me” right after sitting down leaves nothing behind', async () => {
     const { ann } = await annAndBen()
-    expect(await ann.ask({ t: 'notme' })).toBe('done')
+    expect(
+      await ann.ask({
+        t: 'notme',
+        roomRevision: ann.table.roomRevision,
+        from: ann.me
+      })
+    ).toBe('done')
     expect(ann.names()).toEqual(['Ben'])
     expect(await ann.ask({ t: 'sit', name: 'Anna' })).toBe('done')
     expect(ann.table.paper.length).toBe(2)
@@ -498,21 +504,38 @@ describe('whose place it is', () => {
     const { ann, ben } = await annAndBen()
     await playUntil([ann, ben], table => !!table.hand?.over)
     const id = ann.me
-    expect(await ann.ask({ t: 'notme' })).toBe('done')
+    expect(
+      await ann.ask({
+        t: 'notme',
+        roomRevision: ann.table.roomRevision,
+        from: ann.me
+      })
+    ).toBe('done')
     expect(ann.me).toBe(null as never)
     await until(() => !ben.player('Ann').on)
     expect(await ann.ask({ t: 'claim', id })).toBe('done')
   })
+
+  const remove = (phone: Phone, id: string) =>
+    phone.ask({
+      t: 'remove',
+      id,
+      roomRevision: phone.table.roomRevision,
+      from: phone.me,
+      awaySince: phone.table.returnAway?.[id],
+      awayObservedAt: phone.table.returnObservedAt
+    })
 
   test('a place is freed only when its person is away and no other is free', async () => {
     const { key, ann, ben } = await annBenAndCat()
     const id = ann.me
     ann.close()
     await until(() => !ben.player('Ann').on)
-    expect(await ben.ask({ t: 'remove', id })).toBe('taken')
+    expect(await remove(ben, id)).toBe('taken')
     const dan = await sitDown(two, key, 'Dan')
-    expect(await ben.ask({ t: 'remove', id: dan.me })).toBe('taken')
-    expect(await ben.ask({ t: 'remove', id })).toBe('done')
+    await until(() => ben.table.players.length === 4)
+    expect(await remove(ben, dan.me)).toBe('returnrefresh')
+    expect(await remove(ben, id)).toBe('done')
     expect(ben.names()).toEqual(['Ben', 'Cat', 'Dan'])
   })
 
@@ -523,7 +546,7 @@ describe('whose place it is', () => {
     await playUntil([ann, ben, cat, dan], table => !!table.hand)
     ann.close()
     await until(() => !ben.player('Ann').on)
-    expect(await ben.ask({ t: 'remove', id: ann.me })).toBe('busy')
+    expect(await remove(ben, ann.me)).toBe('busy')
   })
 
   test('the line of somebody whose place was freed stays, and is theirs again when they come back', async () => {
@@ -531,7 +554,7 @@ describe('whose place it is', () => {
     await sitDown(two, key, 'Dan')
     ann.close()
     await until(() => !ben.player('Ann').on)
-    await ben.ask({ t: 'remove', id: ann.me })
+    await remove(ben, ann.me)
     expect(ben.table.paper.length).toBe(4)
     await ann.open(one)
     expect(ann.me).toBe(null as never)

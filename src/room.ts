@@ -1,10 +1,18 @@
 // One room at one moment. It is made from what the store holds, changed, and put back.
 // It knows nothing of networks, stores or timers, so the server and single player run the same code.
 import * as E from './engine.ts'
+import {
+  freeSeat,
+  returnSeat,
+  checkReturn,
+  returnProofView,
+  HEARD_FOR,
+  type AwayWitness
+} from './return-proof.ts'
 
 const SEALED_AFTER = 6 * 3600_000
 const SKIPPED_AFTER = 4_000
-const SILENT_AFTER = 10_000 // browsers say hello every four seconds
+export const SILENT_AFTER = 10_000 // browsers say hello every four seconds
 const LONGEST_NAME = 14
 const CHANGES_THE_HAND = ['deal', 'pick', 'act', 'skip']
 
@@ -52,6 +60,7 @@ export class Room {
   sealed: { name: string; net: number }[] | null = null // how it ended for everybody
   v = 0
   heard: Heard = {}
+  returningAway?: AwayWitness
   now: number
 
   constructor(stored?: StoredRoom, now = Date.now()) {
@@ -94,13 +103,15 @@ export class Room {
     )
   }
 
-  private lastSeen(player: string) {
+  lastSeen(player: string) {
     return Math.max(0, ...this.connectionsOf(player).map(([, at]) => at))
   }
 
   // Changes whenever somebody comes or goes.
   presence() {
-    return this.t.players.map(p => Number(this.online(p.id))).join('')
+    return this.t.players
+      .map(p => (this.online(p.id) ? 'here' : String(this.lastSeen(p.id))))
+      .join(' ')
   }
 
   waitingFor() {
@@ -181,6 +192,7 @@ export class Room {
     const { [me ?? '']: _, ...skipIn } = this.skippableIn()
     return {
       ...table,
+      ...returnProofView(this),
       hand: this.withoutUnseen(table.hand, token),
       dealer: this.keeper(),
       me,
@@ -268,9 +280,12 @@ export class Room {
 
   // Says whether anything changed.
   take(token: string, message: Message) {
+    this.returningAway = undefined
     if (this.sealed) throw new E.Nope('sealed')
     if (message.i && this.lastRequestOf[token] === message.i) return false
     const me = this.playerOf[token]
+    if (message.t === 'remove' || message.t === 'notme')
+      checkReturn(this, message, me)
     if (message.t === 'sit' && !me) this.sit(token, message.name)
     else if (message.t === 'claim' && !me) this.claim(token, message.id)
     else if (!me) throw new E.Nope('seat')
@@ -345,9 +360,9 @@ export class Room {
       case 'leave':
         return this.foldAndGo(me)
       case 'notme':
-        return this.giveBack(token, me)
+        return returnSeat(this, token, me)
       case 'remove':
-        return this.free(m.id)
+        return freeSeat(this, String(m.id), Number(m.awayObservedAt))
       default:
         throw new E.Nope('bad')
     }
@@ -364,26 +379,6 @@ export class Room {
     E.deal(this.t, randomBelow, this.now, this.keeper(), players)
   }
 
-  // The wrong person took this place, or the name came out wrong. Once it has been played from, it waits for its owner.
-  private giveBack(token: string, player: string) {
-    const { name, chips, lent } = E.player(this.t, player)
-    const played =
-      chips !== E.STACK ||
-      !!lent ||
-      !!this.t.hand?.seats.some(s => s.id === player)
-    delete this.playerOf[token]
-    if (played) return
-    E.leave(this.t, player)
-    this.t.putAway = this.t.putAway.filter(p => p.name !== name)
-  }
-
-  // Only when somebody new needs it. Until then the chips of whoever is away stay where they are.
-  private free(player: string) {
-    const needed = this.t.players.length === E.MAX_PLAYERS
-    if (!needed || this.online(player)) throw new E.Nope('taken')
-    E.leave(this.t, player)
-  }
-
   // Going without folding needs no message: the connection ends, and that is all the others see.
   private foldAndGo(me: string) {
     if (!E.needed(this.t, me)) return
@@ -398,8 +393,18 @@ export class Room {
       for (const token of Object.keys(tokens))
         if (!hasPlace(tokens[token])) delete tokens[token]
     }
+    // A browser at the door may still be waiting for its Not me answer.
+    const recentlyHeard = new Set(
+      Object.entries(this.heard)
+        .filter(([, at]) => this.now - at < HEARD_FOR)
+        .map(([line]) => line.split(' ')[0])
+    )
     for (const token of Object.keys(this.lastRequestOf))
-      if (!this.playerOf[token] && token !== asking)
+      if (
+        !this.playerOf[token] &&
+        token !== asking &&
+        !recentlyHeard.has(token)
+      )
         delete this.lastRequestOf[token]
   }
 
