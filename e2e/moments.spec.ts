@@ -1,7 +1,5 @@
 // A still of every moment (moments.ts), and a measurement of it on a phone and on a laptop: nothing is cut off and nothing lies on something else.
 // The stills are in the report (npx playwright show-report) and in shots/.
-// known.txt lists today's faults, and only a new one fails. After a repair: npm run test:known
-import fs from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { measure } from './measure.ts'
 import { everyMoment, layoutMoments } from './moments.ts'
@@ -9,9 +7,6 @@ import { about, type View } from './situations/questions.ts'
 import { shown } from './situations/index.ts'
 import { open } from './table.ts'
 import { MAIN } from './buttons.ts'
-
-const LIST = 'e2e/known.txt'
-const known = new Set(fs.readFileSync(LIST, 'utf8').split('\n'))
 
 // The stills show what was wrong, and a trace of every step would take longer than the test itself.
 test.use({ trace: 'off' })
@@ -136,9 +131,7 @@ for (const device of ['phone', 'laptop'])
           )
             await expect(page.locator('.me .touch')).toBeVisible()
 
-          if (process.env.KNOWN === 'write')
-            fs.appendFileSync(LIST, wrong.map(w => w + '\n').join(''))
-          else expect(wrong.filter(w => !known.has(w))).toEqual([])
+          expect(wrong).toEqual([])
         })
       }
     })
