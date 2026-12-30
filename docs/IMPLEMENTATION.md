@@ -19,7 +19,7 @@ Why this way: there is one source of truth, a late or lost message cannot leave 
 
 - **After a save the room's name and version are published.** Every server that has somebody in that room loads it and sends each person their view.
 - **Published news may get lost, so nothing depends on it.** Every phone says hello every four seconds. The answer to that compares the version and who is there with what this phone was told last, and sends the table if either is different.
-- **Who is there** is in Redis too: when each connection was last heard. Silent for ten seconds means gone. Nothing is counted down anywhere. "Gone long enough to be passed over" and "nobody has been here for six hours" are worked out from times in the state, when somebody asks.
+- **Who is there** is in Redis too: when each connection was last heard. Silent for ten seconds means gone. Nothing is counted down anywhere. "Gone long enough to be passed over" and "nobody has been here for one hour" are worked out from times in the state, when somebody asks.
 - **Every act has a name of its own** (`i`), and the room remembers the last one of each browser (`lastRequestOf`). If the line breaks before the answer, the browser says it again on the next line, and it still counts once.
 - **A sealed room refuses every act** in one place, `take` in `src/room.ts`, and is never written again. The link of the next room is worked out from its own link (`keyAfter` in `src/links.ts`), so every server leads to the same one and none of them has to store it.
 - **When a server stops** it closes its lines with 1012 and doesn't mark anybody as gone. Browsers come straight back. Only a gap of more than two seconds is mentioned to anyone.
@@ -33,7 +33,7 @@ Why this way: there is one source of truth, a late or lost message cannot leave 
 | `src/room.ts` | One room at one moment: who sits where, who is there, who may deal, what each may see, and what each act does. No network, no store, no timers. |
 | `src/store.ts`, `src/redis.ts` | Where rooms are kept: one small interface, in memory (or the browser's storage) and in Redis. |
 | `src/hub.ts` | Joins connections to rooms: load, change, save, tell everyone. |
-| `src/ending.ts` | Sealing a room nobody has been in for six hours, and leading people to the next one. |
+| `src/ending.ts` | Sealing a room nobody has been in for one hour, and leading people to the next one. |
 | `src/links.ts` | Links: a new one, the room it belongs to, and the one after it. |
 | `src/server.ts` | HTTP: the page, new rooms and their limits, headers, connections, stopping. |
 | `solo.html`, `src/app/solo.tsx` | The page of single player. |
@@ -43,13 +43,38 @@ Why this way: there is one source of truth, a late or lost message cannot leave 
 | `src/client.ts` | One function, `client()`, that is everything at a room's door and at a table: words in both languages, drawing, movement, sound, pacing, taking hold of things. |
 | `src/app/` | What React draws: all of the title (`room/TitleScreen.tsx`), where `client()` doesn't run, and parts of the other pages. For those `src/client.ts` leaves an empty element for each part and fills it with `island` (`src/app/island.tsx`). `ui/` holds everything to press that isn't a chip or a card, `words/` its words in both languages. |
 | `index.html`, `src/main.ts` | The page shell, and what starts the title or the client in it. |
-| `src/style.css` | All styles. |
+| `src/style.css` | Room layout and styles. It imports the same `src/app/base.css` as single player. React components import their own styles. |
 | `src/sprite.ts` | The chip face, the card back and the suits, drawn once and used everywhere. |
 | `vite.config.ts` | How all of that becomes `dist/`. |
 
+## Choosing a control
+
+When you owe four whites, the dashed chips show what is missing. You can put the chips on your bet spot or press “Call 4” (“콜 4”). “Called” labels the chips you put in. A check moves no chips, so “Checked” stands by the name.
+
+On the [React table](../src/app/table/Table.tsx), keep the same chip or card as it moves. [Places](../src/app/things/place.ts) distinguish chips you can still take back on the cloth from chips you bet. [Moves](../src/app/things/moves.ts) list the paths and [flow](../src/app/things/flow.ts) picks the chips that travel. Use [labels](../src/app/signs/labels.ts) for words beside a person or a thing. Reserve dashed outlines for [what is awaited](../src/app/signs/outlines.ts) or [where carried chips can land](../src/app/signs/landings.ts).
+
+For what a player can say or open, use the [React Aria controls](../src/app/ui/). Both pages share [one palette](../src/app/base.css). Keep each control’s appearance and feedback in its own stylesheet. Size and place it on the screen that uses it.
+
+| Control | Where it belongs |
+|---|---|
+| `Button look="goes on"` | Cream with a 2px navy edge all round. On the title, return to the newest open room or make one if none is listed. At the door, sit down or reclaim a place. After sealing, Play again leads to the next room. |
+| `Button look="dark"` | Another way in, such as Single player or using another name. At the table, Fold stays on the left. |
+| `Button look="light"` | White. The separate All in option stays on the right when available. |
+| `TextButton` | An underlined alternative, such as leaving the final scores. |
+| `IconButton` | Give the icon a spoken name. The X replaces the three lines in the same corner. Back changes what the open sheet shows. |
+| `MenuRow` | One action across the sheet. Use `about` for its subject. Set `costs` to show in red that leaving will fold your cards. |
+
+Rooms supply actions from [the room client](../src/client.ts). Single player skips the door and gets them from [choices](../src/app/signs/choices.ts). Both use [Buttons](../src/app/table/Buttons.tsx) to pick the look by position. Deal, Show these two, Check or Call, and Next hand use the same cream button position in the middle. A long action can span the bar when it stands alone. Omit impossible moves, such as Show these two before both spots fill.
+
+A press lowers a button, fades an underlined word or icon, or darkens a row. Sliding off cancels the press. Keyboard focus stays visible during a press.
+
+For `Button`, `TextButton` and `MenuRow`, return the action’s promise from `onPress`. [useAct](../src/app/ui/act.ts) keeps the pressed appearance while React Aria blocks repeats. A disabled button ignores presses and dims after a short delay. To prevent stray taps, a new [button place](../src/app/signs/buttons.ts) briefly ignores presses. Changing Check to Bet in the same place does not restart the delay. In a room, a pending bet stays down while the other actions are disabled.
+
+Check [the expectations](EXPECTATIONS.md) for `button.keeps-its-place` and `press.down-at-once-and-until-done`. After `npm run build`, run `npx playwright test e2e/buttons.spec.ts --project=laptop -g 'cream face|keyboard focus'` to check the colours, edges and keyboard feedback in the built pages.
+
 ## Things in the code, and where each is drawn
 
-| Thing in `MODEL.md` | In the engine | Drawn by (in `src/client.ts`) |
+| Thing in `MODEL.md` | In the engine | Drawn by (in `src/client.ts` unless a path is given) |
 |---|---|---|
 | Chips someone has | `player.has`, a mix | `stock`, `stack`, `coin` |
 | The pile | `hand.pot`, a mix | `heap`, inside `middle` |
@@ -62,7 +87,7 @@ Why this way: there is one source of truth, a late or lost message cannot leave 
 | Who starts the betting | `hand.lead` | a label by the name |
 | The end of a hand | `hand.over` | `told` for the cards, `said` for the words |
 | Another person, the middle, you | | `rival`, `middle`, `table` |
-| The title screen, the room before you sit | | `title`, `outside` |
+| Title and room door | | `src/app/room/TitleScreen.tsx` and `src/app/room/Door.tsx` |
 | The menu | `paper`, `loans` | `src/app/room/Menu.tsx`, with what `menu` takes from the table |
 | A free place | | `free`, `others` for who sits where |
 

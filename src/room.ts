@@ -2,7 +2,7 @@
 // It knows nothing of networks, stores or timers, so the server and single player run the same code.
 import * as E from './engine.ts'
 
-const SEALED_AFTER = 6 * 3600_000
+const SEALED_AFTER = 3600_000
 const SKIPPED_AFTER = 4_000
 const SILENT_AFTER = 10_000 // browsers say hello every four seconds
 const LONGEST_NAME = 14
@@ -432,14 +432,14 @@ export class Room {
     this.seal()
   }
 
-  // Nobody with a place has had it open for six hours. A room nobody has played in has nothing to end.
+  // Nobody with a place has had it open for one hour. A room nobody has played in has nothing to end.
   isAbandoned() {
     if (this.sealed || !this.t.hands) return false
     const lastSeen = Math.max(
       this.t.at,
       ...this.t.players.map(p => this.lastSeen(p.id))
     )
-    return this.now - lastSeen > SEALED_AFTER
+    return this.now - lastSeen >= SEALED_AFTER
   }
 
   isOver() {

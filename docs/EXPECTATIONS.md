@@ -40,6 +40,7 @@ True at every moment, on every screen.
 | `word.stands-by-its-thing` | Every word and number stands by the thing it labels, as in the word table of `MODEL.md`. | both | |
 | `word.never-overlaps` | No word or number overlaps a thing or another word, is cut off by the screen, or runs out of its button. | both | |
 | `word.own-language` | Each person reads the table in Korean or English, as they chose at the door. | both | |
+| `tab.names-the-game` | The browser tab keeps the game’s name in your language. It adds a dot to the icon and the awaited action to the title only while the table waits for you. | both | D |
 | `word.no-explaining` | No sentence on the table explains how the app works. | both | |
 | `sign.outline-only-awaited` | A dashed outline appears only where exactly that thing is awaited or could land now. | both | |
 | `sign.lit-only-waited-for` | A name is lit only while the table waits for that person, and no name is lit while something is moving. | both | |
@@ -63,7 +64,7 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 | Name | Expectation | With | |
 |---|---|---|---|
 | `title.is-their-case` | The title shows the family's own open case, with "Make a room", single player, and each room this device still has a place in. | both | |
-| `title.case-can-be-touched` | A chip lifted out of the case comes with the hand and drops back when let go. | both | |
+| `title.case-can-be-touched` | The front chip of every row and the top card of the deck come with the hand and drop back when let go. The rest of the row or deck stays in the case. | both | |
 | `title.lists-your-rooms` | A room this device has a place in stands on the title with the names at it, and one tap brings you back to your place. | both | D |
 | `language.before-sitting` | The title and the door can be read in Korean or English before you have a name or a place, starting in the browser's language. | both | D |
 | `language.only-your-screen` | Changing the language changes your screen and nobody else's. | both | |
@@ -345,7 +346,7 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 | `paper.same-for-everyone` | Everyone in the room reads the same paper. | both | D |
 | `lend.never-handed-back` | Nothing offers to hand borrowed chips back during play; a loan is settled on the paper when the room is sealed. | both | |
 | `early.chips-stay` | The chips of someone who went early stay at their place until somebody new needs it. | both | |
-| `seal.after-six-hours-empty` | A room where nobody has been for six hours is sealed by itself. | both | |
+| `seal.after-one-hour-empty` | A room where nobody has been for one hour is sealed by itself. | both | |
 | `seal.midnight-means-nothing` | A room that runs past midnight is one room and one paper. | both | D |
 | `seal.unfinished-hand-given-back` | A hand still running when the room is sealed is given back first: everyone takes back what they put in. | both | |
 | `seal.counts-and-settles` | At sealing every chip is counted onto its owner's line and goes to the case, and each line shows its final up or down with borrowing settled. | both | |

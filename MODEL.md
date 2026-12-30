@@ -149,9 +149,13 @@ Never: a second 300 in one room. Chips or a line passed on to another person. An
 
 ### Sealing
 
-A room is sealed in one of two ways, and no other: six hours with nobody there, or "Start over", which anyone here can press while one person has every chip.
+A room is sealed in one of two ways, and no other: one hour with nobody there, or "Start over", which anyone here can press while one person has every chip.
 
 The link of a sealed room shows how it ended: the paper, as it was sealed. From there one way leads on, to one new room. Everyone who follows the old link lands in that same new room, which has its own paper and 300 for each person who sits down.
+
+## Buttons
+
+A button says what you can do now. The main action has a cream face with the same thin navy edge on all four sides. A solid ring outside the button shows where a key press will go. The face still goes down when pressed and stays down until the answer shows. Dashed outlines belong to missing chips and cards. See [Choosing a control](docs/IMPLEMENTATION.md#choosing-a-control) for the React components and their states.
 
 ## The strip and the corner
 
@@ -159,7 +163,11 @@ The link of a sealed room shows how it ended: the paper, as it was sealed. From 
 
 **An action belongs to the thing it acts on.** What acts on a chip, a card or a place is done there. The corner opens from the three lines. It holds only what belongs to the table as a whole: the paper, "Send the link", the order of hands, the language, and, set apart, "Fold and leave". There is no sitting out and no ending the room for everyone.
 
+The browser tab keeps the name of the game in the chosen language. When the table is waiting for you, the chip icon carries a dot and the name is followed by what is awaited, in parentheses. The dot goes away when the table no longer waits for you.
+
 ## The screens, and every way between them
+
+On the title, the front chip of each row in the open case and the top card of the deck come with your hand. The rest of the row or deck stays in the case. What you let go of goes back to its place. The blue and green chips in the case behave just like the other colours.
 
 | From | By | To |
 |---|---|---|

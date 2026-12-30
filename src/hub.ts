@@ -142,7 +142,9 @@ export class Hub {
     if (here && !here.connections.size) this.open.delete(connection.room)
   }
 
-  private hearFrom(c: Connection, ending = false) {
+  private async hearFrom(c: Connection, ending = false) {
+    // Once the hour has passed, neither a hello nor a goodbye brings the room back.
+    await sealIfAbandoned(this, c.room)
     return this.store.hear(c.room, `${c.token} ${c.name}`, ending)
   }
 
@@ -156,8 +158,7 @@ export class Hub {
     this.open.set(id, here)
     here.connections.add(connection)
     return this.inTurn(connection, async () => {
-      await sealIfAbandoned(this, id) // before the newcomer counts as being here
-      const isHeard = (await this.look(id)) && (await this.hearFrom(connection))
+      const isHeard = await this.hearFrom(connection)
       const room = isHeard && (await this.look(id))
       if (!room) {
         this.drop(connection)
@@ -211,19 +212,30 @@ export class Hub {
   }
 
   private async onGlance(connection: Connection, message: Message) {
-    const room = await this.look(connection.room)
-    if (!this.open.get(connection.room)?.connections.has(connection)) return
-    const seen = room?.glance(connection.token, message)
-    if (seen) this.pass(connection.room, room!.playerOf[connection.token], seen)
+    const room = await sealIfAbandoned(this, connection.room)
+    if (
+      !room ||
+      room.sealed ||
+      !this.open.get(connection.room)?.connections.has(connection)
+    )
+      return
+    const seen = room.glance(connection.token, message)
+    if (seen) this.pass(connection.room, room.playerOf[connection.token], seen)
   }
 
   private async onAct(connection: Connection, message: Message) {
     let changed = false
     const room = await this.change(connection.room, room => {
+      if (room.isAbandoned()) {
+        changed = false
+        room.seal()
+        return true
+      }
       changed = room.take(connection.token, message)
       return changed
     })
     if (!room) return connection.close(NO_SUCH_ROOM, 'no such room')
+    if (!changed && room.sealed) throw new Nope('sealed')
     if (!changed) this.tell(connection, room) // it was heard twice, and still wants an answer
   }
 
