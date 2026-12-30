@@ -72,11 +72,18 @@ export function measure() {
     out.push('your chips are too small to touch')
 
   // The paper is over the others' part of the table, not over yours.
-  const paper = document.querySelector('#box[open]')?.getBoundingClientRect()
+  const paper = document.querySelector('[role=dialog]')?.getBoundingClientRect()
   const place = document.querySelector('.me')?.getBoundingClientRect()
   if (paper && place && over(paper, place) > 2)
     out.push(
       `the paper lies ${Math.round(paper.bottom - place.top)} over your own place`
+    )
+
+  // Nothing in the menu has to be scrolled to, until the order of hands is opened.
+  const hidden = all('.scrolls').find(e => e.scrollHeight > e.clientHeight)
+  if (hidden)
+    out.push(
+      `${hidden.scrollHeight - hidden.clientHeight} of the menu is cut off`
     )
 
   // Whoever types their name can see it.
@@ -88,8 +95,8 @@ export function measure() {
       if (
         !e.contains(f) &&
         !f.contains(e) &&
-        !f.closest('.langs') &&
-        !e.closest('#box') === !f.closest('#box') &&
+        !f.closest('.languages') &&
+        !e.closest('[role=dialog]') === !f.closest('[role=dialog]') &&
         over(r, s) > 2.5
       )
         out.push(`"${name(e)}" and "${name(f)}" lie on each other`)

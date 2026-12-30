@@ -46,7 +46,7 @@ async function checkHand(page: Page, hand: string) {
     case 'your deal or betting button is held down':
       return expect(page.locator(`${BET_BUTTON}.pressed`)).toBeVisible()
     case 'the menu is open':
-      return expect(page.locator('#box[open]')).toBeVisible()
+      return expect(page.getByRole('dialog')).toBeVisible()
     default:
       throw new Error(`No browser check for ${hand}`)
   }

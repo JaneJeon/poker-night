@@ -2,7 +2,7 @@ import { ToggleButton } from 'react-aria-components/ToggleButton'
 import { ToggleButtonGroup } from 'react-aria-components/ToggleButtonGroup'
 import './language.css'
 
-type Language = 'ko' | 'en'
+export type Language = 'ko' | 'en'
 /** Each language is called what its own readers call it, whatever the page is in. */
 const NAMES: Record<Language, string> = { ko: '한국어', en: 'English' }
 

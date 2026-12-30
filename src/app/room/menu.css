@@ -1,0 +1,188 @@
+/* three lines, as high as the words beside them */
+.menu {
+  display: block;
+  color: var(--soft);
+  touch-action: manipulation;
+}
+.menu svg {
+  display: block;
+  width: 1.5em;
+  height: 1.5em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.menu[data-pressed] {
+  opacity: 0.4;
+}
+
+/* A sheet of paper on the cloth, no bigger than it has to be. On a phone it's as wide as the screen, and what's on it begins and ends
+   where everything else does. */
+.menu-sheet {
+  display: flex;
+  width: min(394px, 100vw - 8px);
+  background: #fbfaf5;
+  color: var(--ink);
+  box-shadow:
+    0 0 0 0.5px #17181c38,
+    0 2px 3px #0003,
+    0 12px 26px -6px #0007;
+}
+.menu-contents {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  outline: none;
+}
+.menu-contents .button {
+  height: auto;
+  min-height: 38px;
+  font-size: 17.5px;
+}
+.menu-contents small {
+  font-size: 15px;
+  color: var(--soft);
+}
+/* It stays where it is while the rest scrolls. */
+.menu-contents .close {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 1;
+  background: #fbfaf5;
+}
+.close .button {
+  min-height: 36px;
+  color: var(--navy);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.scrolls {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.shared {
+  padding-top: 4px;
+}
+.shared > .button {
+  color: var(--navy);
+}
+.won-so-far {
+  font-size: 15px;
+  line-height: 28px;
+  color: var(--soft);
+}
+.paper li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  min-height: 27px;
+  font-variant-numeric: tabular-nums;
+}
+.paper li > span {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 10px;
+}
+.paper:first-child li:first-child {
+  padding-right: 64px; /* "Close" is on this line */
+}
+.paper :is([data-place='away'], [data-place='got up']) {
+  color: #74777d;
+}
+.paper .button {
+  position: relative;
+  width: auto;
+  min-height: 0;
+  padding: 0;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--soft);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.paper .button::after {
+  content: '';
+  position: absolute;
+  inset: -8px -10px;
+}
+
+/* stands apart from what's above it */
+:is(.shared + .yours, .way-out) {
+  margin-top: 3px;
+  border-top: 3px double #17181c55;
+}
+.first-line {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  background: #fbfaf5;
+}
+/* The list can scroll this line up to where "Close" is. */
+.first-line:has([aria-expanded='true']) {
+  padding-right: 64px;
+}
+.yours .languages {
+  gap: 14px;
+}
+.yours .language {
+  min-height: 38px;
+  font-size: 16px;
+}
+.yours .language[data-selected] {
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+}
+.fold {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.fold .button {
+  width: auto;
+  color: var(--red);
+}
+
+.order-of-hands {
+  padding-bottom: 10px;
+  scroll-margin-top: 38px; /* what opened it stays in view above it */
+  font-size: 16px;
+}
+.order-of-hands li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  padding: 4px 0;
+}
+.example {
+  font-weight: 700;
+  white-space: nowrap;
+}
+.example > span + span {
+  margin-left: 0.45em;
+}
+.example [data-red] {
+  color: var(--red);
+}
+.order-of-hands .small-print {
+  font-size: 14.5px;
+  color: var(--soft);
+}
+.credit {
+  font-size: 13px;
+  color: var(--soft);
+}
+.credit [data-pressed] {
+  opacity: 0.4;
+}

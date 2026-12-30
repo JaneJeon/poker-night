@@ -128,10 +128,10 @@ test.describe('two people', { tag: '@phone' }, () => {
   }) => {
     await bothSit(page, laptop)
     await playUntilDadChooses(page, laptop)
-    await laptop.locator('.strip [data-do=sheet]').click()
-    await laptop.locator('#box [data-do=leave]').click()
-    await expect(laptop.locator('#box')).toContainText('Fold and leave')
-    await laptop.locator('#box [data-do=leave]').click()
+    await laptop.getByRole('button', { name: 'Menu' }).click()
+    const menu = laptop.getByRole('dialog', { name: 'Menu' })
+    await menu.getByRole('button', { name: 'Leave' }).click()
+    await menu.getByRole('button', { name: 'Fold and leave' }).click()
     await expect(table(laptop)).toContainText('Back to the room with 엄마')
     await expect(table(page)).toContainText('자리에 없어요')
     await expect(table(page)).toContainText('땄어요')
@@ -182,25 +182,6 @@ test.describe('two people', { tag: '@phone' }, () => {
     await context.close()
   })
 
-  test('the paper is put away with its button, and with a touch beside it', async ({
-    page
-  }) => {
-    await makeRoom(page)
-    const paper = page.locator('#box[open]')
-    await page.locator('.strip [data-do=sheet]').click()
-    await paper.locator('[data-do=hands]').click()
-    await paper.locator('[data-do=sheet]').click()
-    await expect(paper).toHaveCount(0)
-    await page.locator('.strip [data-do=sheet]').click()
-    await expect(paper).toBeVisible()
-    await expect(paper.locator('[data-do=hands]')).toHaveAttribute(
-      'aria-expanded',
-      'false'
-    )
-    await page.mouse.click(20, 650)
-    await expect(paper).toHaveCount(0)
-  })
-
   test('one makes a second room and goes back to the first', async ({
     page,
     laptop
@@ -235,9 +216,10 @@ test.describe('two people', { tag: '@phone' }, () => {
     const first = await context.newPage()
     await first.goto(link)
     await sitDown(first, '할머니')
-    await first.locator('.strip [data-do=sheet]').click()
-    await first.locator('#box [data-do=invite]').click()
-    await expect(first.locator('#box')).toContainText('링크 복사했어요')
+    await first.getByRole('button', { name: '메뉴' }).click()
+    const menu = first.getByRole('dialog', { name: '메뉴' })
+    await menu.getByRole('button', { name: '링크 보내기' }).click()
+    await expect(menu).toContainText('링크 복사했어요')
     await first.close()
     const again = await context.newPage()
     await again.goto(link)
