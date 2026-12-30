@@ -129,7 +129,7 @@ jobs:
             tests: moments choose server --project laptop --shard 2/2
             minutes: 5
           - name: Presses, grips, and carried chips
-            tests: press grip carry
+            tests: press grip carry e2e/title.spec.ts
             minutes: 4
           - name: Button layout and feedback
             tests: e2e/buttons.spec.ts

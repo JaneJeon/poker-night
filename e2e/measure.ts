@@ -16,7 +16,12 @@ export function measure() {
     )
   }
   const name = (e: HTMLElement) =>
-    (e.innerText || e.getAttribute('aria-label') || '')
+    (
+      e.querySelector<HTMLElement>('.button-label')?.innerText ||
+      e.innerText ||
+      e.getAttribute('aria-label') ||
+      ''
+    )
       .replace(/\s+/g, ' ')
       .trim()
       .slice(0, 26) ||

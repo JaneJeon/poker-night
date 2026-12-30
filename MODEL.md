@@ -161,11 +161,13 @@ A button says what you can do now. The main action has a cream face with the sam
 
 **What is about the table and not on it stands in the strip, never on the cloth.** The strip runs along the edge of the screen, on a phone along the top. It holds the word for the round, "Send the link" while somebody could still come, and the sign for the corner: three lines, with no word, because everybody knows that sign. The cloth is left to the things and the words that label them.
 
-**An action belongs to the thing it acts on.** What acts on a chip, a card or a place is done there. The corner opens from the three lines. It holds only what belongs to the table as a whole: the paper, "Send the link", the order of hands, the language, and, set apart, "Fold and leave". There is no sitting out and no ending the room for everyone.
+**An action belongs to the thing it acts on.** What acts on a chip, a card or a place is done there. The corner opens from the three lines. It holds only what belongs to the table as a whole: the paper, "Send the link", the order of hands, the language, and, set apart, "Fold and leave". There is no sitting out and no ending the room for everyone. The paper scrolls when its lines need more room than there is above your place. The headings and controls stay visible.
 
 The browser tab keeps the name of the game in the chosen language. When the table is waiting for you, the chip icon carries a dot and the name is followed by what is awaited, in parentheses. The dot goes away when the table no longer waits for you.
 
 ## The screens, and every way between them
+
+On the title, the front chip of each row in the open case and the top card of the deck come with your hand. The rest of the row or deck stays in the case. What you let go of goes back to its place. The blue and green chips in the case behave just like the other colours.
 
 | From | By | To |
 |---|---|---|
@@ -208,7 +210,7 @@ The browser tab keeps the name of the game in the chosen language. When the tabl
 | Round 1, Round 2, Last round | Nothing on the cloth: the round is about the whole table, so it stands in the strip |
 | Your turn | Your place: it is your lit name |
 | Pick two, Show these two | The two spots and the cards in them |
-| Fold, Check, Call 4, Raise to 12, All in | What you would say. Buttons are your voice, not things |
+| Fold, Check, Call 4, Raise to 12, All in | What you would say. Buttons are your voice, not things. The key for the same act has its own space beside the words. |
 | Deal, Next hand | The deck |
 | Exchange, with the pile, with a person | The chips that would come back, on that stack or the heap |
 | Pair of nines | The lifted cards of that hand, at the end only |
