@@ -1,7 +1,91 @@
+import type { Best } from '../../engine.ts'
 import type { Words } from './words.ts'
 
+const RANKS = [
+  'two',
+  'three',
+  'four',
+  'five',
+  'six',
+  'seven',
+  'eight',
+  'nine',
+  'ten',
+  'jack',
+  'queen',
+  'king',
+  'ace'
+]
+const capital = (word: string) => word[0].toUpperCase() + word.slice(1)
+const several = (rank: number) => RANKS[rank] + (rank === 4 ? 'es' : 's')
+
+/** What a hand is called aloud: "Pair of nines". */
+function hand(best: Best): string {
+  const [first, second] = best.ranks
+  const names = [
+    `${capital(RANKS[first])} high`,
+    `Pair of ${several(first)}`,
+    `${capital(several(first))} and ${several(second)}`,
+    `Three ${several(first)}`,
+    'Straight',
+    'Flush',
+    'Full house',
+    `Four ${several(first)}`,
+    best.run === 'top' ? 'Royal flush' : 'Straight flush'
+  ]
+  return names[best.cat]
+}
+
 export const en: Words = {
+  language: 'en',
+  bet: ({ n }) => `Bet ${n}`,
+  raisedTo: ({ n }) => `Raised to ${n}`,
+  called: () => 'Called',
+  allIn: ({ n }) => `All in ${n}`,
+  checked: () => 'Checked',
+  folded: () => 'Folded',
+  first: () => '1st',
+  away: () => 'Away',
+  yourTurn: () => 'Your turn',
+  pickTwo: () => 'Pick two',
+  round: ({ round }) => ['Round 1', 'Round 2', 'Last round'][round - 1],
+  won: ({ n }) => `Won ${n}`,
+  hand: ({ best }) => hand(best),
+  button: {
+    deal: () => 'Deal',
+    'next hand': () => 'Next hand',
+    'start over': () => 'Start over',
+    show: () => 'Show these two',
+    fold: () => 'Fold',
+    check: () => 'Check',
+    call: ({ n }) => `Call ${n}`,
+    bet: ({ n }) => `Bet ${n}`,
+    raise: ({ n }) => `Raise to ${n}`,
+    'all in': ({ n }) => `All in ${n}`,
+    lend: ({ n }) => `Lend ${n}`,
+    exchange: ({ exchange }, name) => {
+      const withPile = !exchange || exchange.with === 'pot'
+      return `Exchange with ${withPile ? 'the pile' : name(exchange.with)}`
+    }
+  },
+  reason: {
+    'no black in round 1': () => 'No black in round 1',
+    'at most this to open': ({ n }) => `${n} at most to open round 1`,
+    'no all-in in round 1': ({ who, has }, name) => {
+      const rule = 'No all-ins in round 1'
+      return who ? `${name(who)} has ${has} left. ${rule}` : rule
+    },
+    'they only have': ({ who, has }, name) =>
+      `${name(who)} only has ${has} left`,
+    'more to call': ({ n }) => `${n} more to call`,
+    'ten whites make a red': () => '10 whites make a red',
+    'one colour at a time': () => 'One colour at a time',
+    'nobody can change it': () => 'No change'
+  },
+  you: 'You',
+  bot: number => `Bot ${number}`,
   room: {
+    title: 'Poker night',
     makeRoom: 'New room',
     singlePlayer: 'Single player',
     backTo: names => {
@@ -10,6 +94,36 @@ export const en: Words = {
       return `Back to the room with ${before ? `${before} and ` : ''}${last}`
     },
     backToYourRoom: 'Back to your room',
-    itsOver: 'It’s over'
+    itsOver: 'It’s over',
+    menu: 'Menu',
+    close: 'Close',
+    wonSoFar: 'Won so far',
+    away: 'Away',
+    nextHand: 'Next hand',
+    gotUpWith: n => `got up with ${n}`,
+    borrowed: (from, n) => `borrowed ${n} from ${from}`,
+    notMe: 'Not me',
+    sendLink: 'Send the link',
+    linkCopied: 'Link copied',
+    startOver: 'Start over',
+    orderOfHands: 'Order of hands',
+    hands: [
+      'Royal flush',
+      'Straight flush',
+      'Four of a kind',
+      'Full house',
+      'Flush',
+      'Straight',
+      'Three of a kind',
+      'Two pair',
+      'One pair',
+      'High card'
+    ],
+    lowestStraight: 'A-2-3-4-5 is the lowest straight',
+    suitsDecide: 'If two hands match, the suit decides',
+    leave: 'Leave',
+    foldAndLeave: 'Fold and leave',
+    chipsStay: 'Your chips stay.',
+    stay: 'Stay'
   }
 }

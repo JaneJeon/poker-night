@@ -1,0 +1,21 @@
+.chip-outline {
+  position: absolute;
+  display: flex;
+  align-items: flex-end;
+  pointer-events: none;
+}
+.chip-outline .outline {
+  flex: none;
+  width: 100%;
+  overflow: visible;
+}
+.chip-outline[data-over='true'] {
+  filter: contrast(1.6);
+}
+.card-outline {
+  position: absolute;
+  border: 2px dashed #17181ca6;
+  border-radius: 5.5% / 3.9%;
+  background: #17181c12;
+  pointer-events: none;
+}

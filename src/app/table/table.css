@@ -1,0 +1,76 @@
+.cloth {
+  position: relative;
+  overflow: hidden;
+  color: var(--ink);
+  background:
+    url('../../../art/weave.webp') 0 0 / 108px,
+    url('../../../art/folds.webp') 50% 50% / cover,
+    #fff;
+  background-blend-mode: multiply;
+}
+@media (min-aspect-ratio: 1) {
+  .cloth {
+    background-image:
+      url('../../../art/weave.webp'), url('../../../art/folds-wide.webp');
+    background-size: 150px, cover;
+  }
+}
+.label {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.name-line {
+  gap: 0.35em;
+}
+.name {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 0.85em;
+  font-weight: 600;
+}
+.count {
+  font-weight: 600;
+}
+/* A plain word by a name: who starts, who is away. Flat, with a plain edge, never the dashed outline. */
+.tag {
+  padding-inline: 0.3em;
+  border: 1.5px solid currentColor;
+  border-radius: 0.25em;
+  font-size: 0.68em;
+  font-weight: 700;
+}
+.said {
+  font-size: 0.9em;
+  font-weight: 700;
+}
+.lit {
+  padding-inline: 0.3em;
+  border-radius: 0.2em;
+  background: var(--navy);
+  color: #fff;
+}
+.cloth {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.held-count {
+  position: absolute;
+  z-index: 1200;
+  transform: translateX(-50%);
+  padding: 1px 5px;
+  border-radius: 3px;
+  color: var(--ink);
+  background: #fbfaf5;
+  font-size: 18px;
+  font-weight: 700;
+  pointer-events: none;
+  white-space: nowrap;
+}
