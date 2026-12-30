@@ -2,6 +2,7 @@
 // More hands: HANDS=10 npx playwright test play
 import { expect, test, type Page } from '@playwright/test'
 import * as E from '../src/engine.ts'
+import { Room } from '../src/room.ts'
 import { hand } from './hand.ts'
 import {
   betOutline,
@@ -91,6 +92,56 @@ const PEOPLE = [
 ]
 const current = (table: E.Table) => table.hand!.seats[table.hand!.turn].id
 const check = (table: E.Table) => E.act(table, current(table), { k: 'check' })
+
+test(
+  'reload.stays: the old single player hand carries on in React',
+  { tag: EVERYWHERE },
+  async ({ page }) => {
+    const table = yourTurn()
+    const room = new Room()
+    room.t = table
+    room.playerOf = { me: 'me' }
+    const old = JSON.stringify({ v: 7, text: room.text() })
+    await page.addInitScript(text => {
+      if (!localStorage.getItem('solo2')) localStorage.setItem('solo2', text)
+    }, old)
+    const errors = await openSolo(page, undefined, '?as=2')
+    await expect(button(page, 'Check')).toBeVisible()
+    expect(await kept(page)).toEqual(table)
+    await expectTheRightChips(page)
+    await button(page, 'Check').click()
+    await settle(page)
+    const after = await kept(page)
+    expect(after.hand!.n).toBeGreaterThan(table.hand!.n)
+    await page.reload()
+    await expect(page.locator('.thing')).toHaveCount(212)
+    const cameBack = await kept(page)
+    expect(cameBack).toEqual(after)
+    expect(await page.evaluate(() => localStorage.getItem('solo2'))).toBe(old)
+    expect(
+      await page.evaluate(() => localStorage.getItem('solo-react'))
+    ).toBeNull()
+    expect(errors).toEqual([])
+  }
+)
+
+test(
+  'reload.stays: a hand saved by the first React build carries on',
+  { tag: EVERYWHERE },
+  async ({ page }) => {
+    const table = yourTurn()
+    const old = JSON.stringify({ table, wants: null })
+    await page.addInitScript(text => {
+      if (!localStorage.getItem('solo')) localStorage.setItem('solo', text)
+    }, old)
+    const errors = await openSolo(page)
+    expect(await kept(page)).toEqual(table)
+    await expect(button(page, 'Check')).toBeVisible()
+    await expectTheRightChips(page)
+    expect(await page.evaluate(() => localStorage.getItem('solo'))).toBe(old)
+    expect(errors).toEqual([])
+  }
+)
 
 test(
   'betspot.said-moves-nothing: chips laid out on your bet place stay there when you say the bet',

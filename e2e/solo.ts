@@ -52,12 +52,14 @@ export const worthOf = (chips: Seen[]) =>
 /** The table as the browser keeps it. */
 export const kept = (page: Page) =>
   page.evaluate(() => {
-    const text = localStorage.getItem('solo')
+    const text = localStorage.getItem(
+      `solo-react${new URLSearchParams(location.search).get('as') ?? ''}`
+    )
     return (JSON.parse(text!) as { table: E.Table }).table
   })
 
 /** Opens single player, on a table you prepared or on a new one, and fails on whatever the page complains about. */
-export async function openSolo(page: Page, table?: E.Table) {
+export async function openSolo(page: Page, table?: E.Table, search = '') {
   const errors: string[] = []
   page.on('pageerror', e => errors.push(e.message))
   page.on('console', m => {
@@ -66,12 +68,13 @@ export async function openSolo(page: Page, table?: E.Table) {
   if (table)
     await page.addInitScript(
       text => {
-        if (!localStorage.getItem('solo')) localStorage.setItem('solo', text)
+        const key = `solo-react${new URLSearchParams(location.search).get('as') ?? ''}`
+        if (!localStorage.getItem(key)) localStorage.setItem(key, text)
       },
       JSON.stringify({ table, wants: null })
     )
   await page.clock.install()
-  await page.goto('/solo')
+  await page.goto(`/solo${search}`)
   await expect(page.locator('.thing')).toHaveCount(ALL_THINGS)
   await neverRemake(page)
   await settle(page)

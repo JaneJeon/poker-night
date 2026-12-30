@@ -7,7 +7,9 @@ import type { Exchange, Hears, Say, Talk } from './talk.ts'
 
 const YOU = 'me'
 const BOTS = ['~0', '~1', '~2']
-const KEPT_AS = 'solo'
+// Keep the old client's save intact even if its page is still open.
+const slot = () => new URLSearchParams(location.search).get('as') ?? ''
+const keptAs = () => `solo-react${slot()}`
 
 interface Session {
   table: E.Table
@@ -39,9 +41,18 @@ function fresh(): Session {
 function load(): Session {
   try {
     const kept = JSON.parse(
-      localStorage.getItem(KEPT_AS) ?? 'null'
+      localStorage.getItem(keptAs()) ?? 'null'
     ) as Partial<Session> | null
     if (kept?.table) return { table: kept.table, wants: kept.wants ?? null }
+    // The old single player used Room.text() inside Memory's stored record.
+    const old = JSON.parse(localStorage.getItem(`solo${slot()}`) ?? 'null') as
+      (Partial<Session> & { text?: string }) | null
+    // The first React build also used the old storage key.
+    if (old?.table) return { table: old.table, wants: old.wants ?? null }
+    if (old && typeof old.text === 'string') {
+      const room = JSON.parse(old.text) as { t?: E.Table }
+      if (room.t) return { table: { ...E.newTable(), ...room.t }, wants: null }
+    }
   } catch {
     // It isn't there to read.
   }
@@ -49,7 +60,7 @@ function load(): Session {
 }
 function save(session: Session) {
   try {
-    localStorage.setItem(KEPT_AS, JSON.stringify(session))
+    localStorage.setItem(keptAs(), JSON.stringify(session))
   } catch {
     // It lasts as long as the page.
   }
