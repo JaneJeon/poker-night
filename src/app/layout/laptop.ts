@@ -300,7 +300,7 @@ function across({ width, s, deck, extraHeight }: Side): TheirSeat {
       size: card,
       from: 'left',
       x: cardsX,
-      y: top + 12 * s,
+      y: top,
       width: rowWidth,
       step: { open: card * 0.55, hidden: card * 0.13, shown: card * 0.38 }
     }
