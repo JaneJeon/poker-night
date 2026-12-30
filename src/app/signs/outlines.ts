@@ -1,6 +1,6 @@
 // The outline: this thing is not here, and this is its place. Either the table is waiting for it there, or it could land there.
 // These are the ones the table waits for. Where carried things could land is the hand's business.
-import { exact, worth, type Chips } from '../../engine.ts'
+import { exact, plus, worth, type Chips } from '../../engine.ts'
 import { callRemainder } from '../things/call.ts'
 import { youChoose } from './lit.ts'
 import type { Theirs } from '../things/place.ts'
@@ -9,7 +9,7 @@ import { cardsIn, chipsIn, count, type Things } from '../things/thing.ts'
 
 export type Outline =
   /** Chips somebody still owes, on their own bet spot, colour by colour. */
-  | { of: 'chips'; place: Theirs<'bet'> | 'cloth'; chips: Chips }
+  | { of: 'chips'; place: Theirs<'bet'>; chips: Chips }
   /** The cards you still have to choose, in the two spots. */
   | { of: 'cards'; place: 'spots'; cards: number }
   /** Where the stacks of somebody without chips stood. Chips carried there are lent. */
@@ -19,7 +19,7 @@ export function outlines(said: Said, things: Things): Outline[] {
   return [...owed(said, things), ...spots(said, things), ...outOfChips(said)]
 }
 
-/** Everybody who still has to answer a bet shows what it costs them. What you've laid out fills it. */
+/** Everybody who still owes a call shows the chips that would land on their bet spot. */
 function owed(said: Said, things: Things): Outline[] {
   const laid = count(chipsIn(things, 'cloth'))
   const hand = said.hand
@@ -31,11 +31,12 @@ function owed(said: Said, things: Things): Outline[] {
     if (n <= 0) return []
     const mine = seat.id === said.me
     const black = hand.street > 1
+    const rest = mine && worth(laid) <= n ? callRemainder(said, laid, n) : null
     const chips = mine
-      ? (callRemainder(said, laid, n) ?? changed(n - worth(laid), black))
+      ? rest && plus(laid, rest)
       : (exact(person.has, n, black) ?? changed(n, black))
-    return worth(chips)
-      ? [{ of: 'chips', place: mine ? 'cloth' : `bet:${seat.id}`, chips }]
+    return chips && worth(chips)
+      ? [{ of: 'chips', place: `bet:${seat.id}`, chips }]
       : []
   })
 }

@@ -8,7 +8,6 @@ import type { ChipPlace } from '../things/place.ts'
 import { free, HIGH, isChip, KINDS, type Kind } from '../things/thing.ts'
 import { useLayout, useTable } from './context.ts'
 import { offeredAt } from '../state/target.ts'
-import { paidBy } from '../state/around.ts'
 import './outlines.css'
 
 /** What stands where the stacks of somebody without chips stood. */
@@ -26,9 +25,10 @@ export function Outlines() {
   let awaited = quiet ? [] : outlines(table, things)
   const carrying = { table, things, hand, target }
   const carried = landings(carrying)
+  const bet: ChipPlace = `bet:${table.me}`
   awaited = awaited.filter(
     outline =>
-      !(outline.place === 'cloth' || outline.of === 'stack') ||
+      !(outline.place === bet || outline.of === 'stack') ||
       !carried.some(landing => landing.place === outline.place)
   )
   // One outline for each place: as much as is awaited there, or as you carry if that's more.
@@ -36,15 +36,12 @@ export function Outlines() {
   for (const { place, chips } of [...awaited.flatMap(asChips), ...carried]) {
     stacks.set(place, more(stacks.get(place) ?? NONE, chips))
   }
-  // What you lay out and what you bet stand in the same spots, so one outline is enough.
-  const bet: ChipPlace = `bet:${table.me}`
-  if (stacks.has('cloth')) stacks.delete(bet)
   const isOver = (ground: ChipPlace) => {
     if (!target) return false
     const offer = offeredAt(carrying, target.place)
     if (offer.does === 'nothing') return false
     // An already offered exchange stays an exchange even when the turn passes.
-    if (offer.does === 'bet') return ground === bet || ground === 'cloth'
+    if (offer.does === 'bet') return ground === bet
     return target.place === ground
   }
   return (
@@ -94,7 +91,6 @@ function ChipsToCome({ place, kind, n, isOver }: ChipsToComeProps) {
         .map(c => c.spot)
     )
   )
-  const paid = useTable(useShallow(s => paidBy(s.things, layout.me)))
   const spots = free(taken, n)
   const stackOf = (spot: number) =>
     place === 'heap' ? spot : Math.floor(spot / HIGH)
@@ -103,11 +99,12 @@ function ChipsToCome({ place, kind, n, isOver }: ChipsToComeProps) {
   )
   return lowest.map(spot => {
     const high = spots.filter(s => stackOf(s) === stackOf(spot)).length
-    const box = chipSpot(layout, { place, kind, spot }, { ...AT_REST, paid })
+    const box = chipSpot(layout, { place, kind, spot }, AT_REST)
     return (
       <div
         key={spot}
         className="chip-outline"
+        data-place={place}
         data-over={isOver}
         style={{ ...boxAt(box), zIndex: box.z }}
       >

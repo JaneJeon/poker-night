@@ -50,16 +50,25 @@ export function written(at: Table): Written[] {
           seats[label.who].wonWord.width
         )
       )
-    else if (!owed(table, label.who))
+    else if (
+      !owed(table, label.who) ||
+      (label.who === me && worth(`bet:${me}`))
+    )
       out.push(inLines(`did ${label.who}`, word, seats[label.who].word))
   }
-  // Where chips are awaited stands what will lie there then: of yours, never less than you've put down.
+  // The cloth has its own count. It never includes money you've already paid.
   const laid = worth('cloth')
+  if (laid)
+    out.push(
+      fitted(
+        line('cloth', String(laid), 'count', layout.mine.clothCount),
+        layout.mine.clothCount.width
+      )
+    )
+  // A cost can stand on an empty bet spot. A paid bet keeps the word for the act that put it there.
   for (const p of table.players) {
-    const own = p.id === me ? laid : 0
-    const bet = worth(`bet:${p.id}`) + own
-    const n = Math.max(quiet ? 0 : owed(table, p.id), own && bet)
-    if (n && !out.some(w => w.key === `did ${p.id}` && !own))
+    const n = quiet ? 0 : owed(table, p.id)
+    if (n && !out.some(w => w.key === `did ${p.id}`))
       out.push(line(`did ${p.id}`, String(n), 'count', seats[p.id].word))
   }
   const heap = worth('heap')

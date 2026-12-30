@@ -28,7 +28,7 @@ This page names observed breaks in the live app and the status of candidate corr
 
 `test/app/lies-clear.test.ts` holds every resting moment of six evenings with four people against a phone and a laptop. Open:
 
-- **The model still has two places for your bet.** `MODEL.md` names the cloth and the bet spot. In the React table, chips you lay out stand on top of your bet, so saying the bet moves nothing.
+- **The React table's unsaid and paid chips shared a place.** The single-player table now gives the cloth its own fixed ground and count. The same chips travel to the bet spot when said. A Call outline stands on the paid spot and shows the actual chips that would arrive. Checked on phone and laptop WebKit with two already paid, eleven laid out, a return, an ordinary Call and a drag that says a raise. Other players' browser previews in rooms remain to be checked when this table moves to multiplayer.
 - **Two and three people haven't been checked.** Their rows on a phone have a layout of their own that no picture and no test covers.
 - **"Away" beside a long name isn't tested.** A label with no room beside the name goes under it, where the top of a fifth stack can be.
 - **A long name is cut with "…".** At least four letters of it stay.
