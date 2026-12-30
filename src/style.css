@@ -380,7 +380,7 @@ dialog :is(button,a){user-select:none;-webkit-user-select:none}
 .credit{font-size:13px;color:var(--soft)}
 .eg{white-space:nowrap;font-weight:700}.eg>span{margin-left:.45em}.eg .r{color:var(--red)}
 
-@media (max-width:799px) and (max-aspect-ratio:1/1){.keys .ante{letter-spacing:-.01em;flex-direction:column;gap:1px;padding-inline:0;font-size:min(15px,3.4vw);line-height:1.15}.keys .ante .stack{--w:26px;width:26px}.keys .push{font-size:19px;padding-inline:0}}
+@media (max-width:799px) and (max-aspect-ratio:1/1){.keys .ante{letter-spacing:-.01em;flex-direction:column;gap:1px;padding-inline:0;font-size:min(15px,3.4vw);line-height:1.15}.keys .ante>span:first-child{white-space:normal;text-wrap:balance}.keys .ante .stack{--w:26px;width:26px}.keys .push{font-size:19px;padding-inline:0}}
 @media (min-width:800px) and (min-aspect-ratio:1/1){
 .door{display:grid;grid-template-columns:minmax(0,min(56vw,88vh)) minmax(0,1fr);grid-template-rows:1fr auto auto auto 1fr;column-gap:2vw}
 .case{grid-area:1/1/6/2;align-self:start;padding:34px 40px 0}.case svg.open{width:calc(100% + 80px);height:auto;clip-path:none;margin:2vh -40px calc(min(56vw,88vh)*-.113)}
