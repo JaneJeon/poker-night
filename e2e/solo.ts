@@ -195,3 +195,15 @@ export const check = (table: E.Table) =>
   E.act(table, current(table), { k: 'check' })
 
 export const bottomOf = (s: { top: number; height: number }) => s.top + s.height
+
+/** The game's clock advances the act, but the browser's native transitions have their own clock. */
+export async function finishPaidChips(page: Page) {
+  await page.clock.runFor(400)
+  await page.locator('.thing[data-at="bet"]').evaluateAll(chips => {
+    for (const chip of chips) {
+      // Flush the destination style before finishing the transition to it.
+      chip.getBoundingClientRect()
+      for (const animation of chip.getAnimations()) animation.finish()
+    }
+  })
+}

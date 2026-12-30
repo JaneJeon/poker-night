@@ -15,6 +15,7 @@ import {
   button,
   clothOutline,
   expectTheRightChips,
+  finishPaidChips,
   kept,
   middleOf,
   mine,
@@ -73,7 +74,7 @@ test(
     const laid = await mine(page, 'cloth')
     expect(laid.map(s => s.id).sort()).toEqual([red.id, white.id].sort())
     await button(page, 'Bet 11').click()
-    await page.clock.runFor(400)
+    await finishPaidChips(page)
     const said = (await things(page)).filter(s => s.at === 'bet')
     for (const chip of laid) {
       const paid = said.find(s => s.id === chip.id)!
@@ -96,8 +97,7 @@ test(
     await untilYouAreAsked(page)
     const outline = await betOutline(page)
     await button(page, 'Call 3').click()
-    await page.clock.runFor(400)
-    await page.evaluate(() => document.getAnimations().forEach(a => a.finish()))
+    await finishPaidChips(page)
     const paid = await mine(page, 'bet')
     const last = paid.at(-1)!
     expect(Math.abs(last.left - outline.left)).toBeLessThan(1)

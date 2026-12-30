@@ -8,6 +8,7 @@ import {
   current,
   dragToCloth,
   expectTheRightChips,
+  finishPaidChips,
   kept,
   middleOf,
   mine,
@@ -83,8 +84,7 @@ test(
     const staged = await mine(page, 'cloth')
     const outlined = await outlines(page, 'bet:me')
     await button(page, 'Call 11').click()
-    await page.clock.runFor(400)
-    await page.evaluate(() => document.getAnimations().forEach(a => a.finish()))
+    await finishPaidChips(page)
     const after = await mine(page, 'bet')
     expect(after.map(c => c.id).sort()).toEqual(
       [...paid, ...staged].map(c => c.id).sort()
@@ -130,8 +130,7 @@ test(
     const destination = middleOf(await betOutline(page))
     await page.mouse.move(destination.x, destination.y, { steps: 6 })
     await page.mouse.up()
-    await page.clock.runFor(400)
-    await page.evaluate(() => document.getAnimations().forEach(a => a.finish()))
+    await finishPaidChips(page)
     const after = await mine(page, 'bet')
     expect(after.map(c => c.id).sort()).toEqual(
       [...paid, ...laid].map(c => c.id).sort()
