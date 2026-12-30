@@ -4,16 +4,12 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { createStore } from 'zustand/vanilla'
 import { layoutFor, type Box } from '../../src/app/layout/layout.ts'
-import {
-  AT_REST,
-  cardSpot,
-  chipSpot,
-  spotOf
-} from '../../src/app/layout/spot.ts'
+import { AT_REST, chipSpot, spotOf } from '../../src/app/layout/spot.ts'
+import { groundBox, placeUnder } from '../../src/app/layout/under.ts'
 import { outlines } from '../../src/app/signs/outlines.ts'
 import { choices } from '../../src/app/signs/choices.ts'
 import { Room } from '../../src/room.ts'
-import { aroundOf, paidBy } from '../../src/app/state/around.ts'
+import { aroundOf } from '../../src/app/state/around.ts'
 import { createTable } from '../../src/app/state/play.ts'
 import type { TableState } from '../../src/app/state/state.ts'
 import { seatedAround } from '../../src/app/table/Table.tsx'
@@ -64,7 +60,6 @@ function lying(s: TableState, screen: typeof PHONE) {
       is: `${t.is === 'chip' ? `${t.kind} chip` : 'card'} in ${t.place}`,
       place: t.place
     }))
-  const paid = paidBy(s.things, ME)
   const awaited = outlines(s.table!, s.things).flatMap(outline =>
     outline.of !== 'chips'
       ? []
@@ -73,7 +68,7 @@ function lying(s: TableState, screen: typeof PHONE) {
             const { place } = outline
             const there = chipsIn(s.things, place, kind).length
             const chip = { place, kind, spot: there + n }
-            const box = chipSpot(layout, chip, { ...AT_REST, paid })
+            const box = chipSpot(layout, chip, AT_REST)
             return { ...box, is: `an outline in ${place}`, place }
           })
         )
@@ -84,6 +79,9 @@ const words = (s: TableState, screen: typeof PHONE, language: Words) =>
   written({
     layout: layoutFor(screen, seatedAround(s.table)),
     table: s.table!,
+    things: s.things,
+    hand: s.hand,
+    target: s.target,
     quiet: s.quiet,
     words: language,
     worth: place => worthOf(chipsIn(s.things, place))
@@ -188,21 +186,40 @@ test('bet.one-column: every bet on a phone begins on the same line, with its wor
   }
 })
 
-test('call.outline-is-the-place: an outline of a chip you owe is where that chip lies once it is said', () => {
-  for (const screen of Object.values(screens)) {
-    const layout = layoutFor(screen, ['a', 'b', 'c', 'd'])
-    for (const kind of KINDS)
-      for (const spot of [0, 3, 12]) {
-        const paid = { ...AT_REST, paid: [2, 2, 2] as [number, number, number] }
-        const awaited = chipSpot(layout, { place: 'cloth', kind, spot }, paid)
-        const lies = chipSpot(
-          layout,
-          { place: 'bet:a', kind, spot: spot + 2 },
-          paid
-        )
-        expect(awaited).toEqual(lies)
+test('cloth.apart-from-bet-spot: laid out chips and paid chips have different places', () => {
+  for (const screen of Object.values(screens))
+    for (const people of [
+      ['a', 'b'],
+      ['a', 'b', 'c'],
+      ['a', 'b', 'c', 'd']
+    ]) {
+      const layout = layoutFor(screen, people)
+      for (const [place, ground] of [
+        ['cloth', layout.mine.cloth],
+        ['bet:a', layout.mine.bet]
+      ] as const) {
+        const box = groundBox(ground)
+        expect(
+          placeUnder(layout, {
+            x: box.x + box.width / 2,
+            y: box.y + box.height / 2
+          })
+        ).toBe(place)
       }
-  }
+      for (const [i, kind] of KINDS.entries())
+        for (const spot of [0, 3, 12, [39, 39, 79][i]]) {
+          const laid = chipSpot(layout, { place: 'cloth', kind, spot }, AT_REST)
+          const lies = chipSpot(
+            layout,
+            { place: 'bet:a', kind, spot: 0 },
+            AT_REST
+          )
+          expect(over(laid, lies)).toBeLessThanOrEqual(0)
+          expect(over(laid, layout.mine.clothCount)).toBeLessThanOrEqual(0)
+          expect(laid.y).toBeGreaterThan(0)
+          expect(laid.x + laid.width).toBeLessThan(screen.width)
+        }
+    }
 })
 
 test('chip.off-the-table-never: every card and chip lies wholly on both screens', () => {
@@ -243,30 +260,6 @@ test('wait.you-deal: what stands lit at your place says what the table waits for
     if (expected) cameUp.add(expected)
   }
   expect([...cameUp].sort()).toEqual(['Pick two', 'You deal', 'Your turn'])
-})
-
-// The deck is the same physical object, even when it moves to another dealer.
-test('the laptop deck keeps its size at every seat and fits even when loose', () => {
-  for (const screen of [LAPTOP, TALL_LAPTOP])
-    for (const people of [
-      ['a', 'b'],
-      ['a', 'b', 'c'],
-      ['a', 'b', 'c', 'd']
-    ]) {
-      const layout = layoutFor(screen, people)
-      for (const dealer of people) {
-        const card = cardSpot(
-          layout,
-          { place: 'deck', spot: 51 },
-          { ...AT_REST, dealer, looseDeck: 51 }
-        )
-        expect(card.width).toBe(layout.mine.deck.size)
-        expect(card.x).toBeGreaterThanOrEqual(0)
-        expect(card.y).toBeGreaterThanOrEqual(0)
-        expect(card.x + card.width).toBeLessThanOrEqual(screen.width)
-        expect(card.y + card.height).toBeLessThanOrEqual(screen.height)
-      }
-    }
 })
 
 // Unlike the broad sweep above, these expectations come from the actual

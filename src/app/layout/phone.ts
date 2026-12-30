@@ -10,7 +10,7 @@ import {
   type StackGround,
   type TheirSeat
 } from './layout.ts'
-import { BET, FOUR_WIDE, SIX_WIDE } from './stands.ts'
+import { BET, CLOTH, FOUR_WIDE, SIX_WIDE } from './stands.ts'
 import { widthOf } from './spot.ts'
 
 const STRIP = 30
@@ -46,6 +46,13 @@ export function phone({ width, height }: Screen, people: string[]): Layout {
     stands: BET
   }
   const betEnd = betX + widthOf(bet)
+  const gap = width * 0.015
+  const cloth = { ...bet, x: left, stands: CLOTH }
+  const clothLeft = betX > left + gap
+  if (!clothLeft) cloth.x = betEnd + gap
+  const clothCountX = cloth.x + widthOf(cloth) + gap
+  const clothCountWidth = clothLeft ? betX - clothCountX - gap : width * 0.1
+  const heapLeft = Math.max(betEnd, clothCountX + clothCountWidth)
   const heapSize = width * 0.07
   const line = (x: number, y: number, h = LINE): Box => {
     return { x, y, width: right - x, height: h }
@@ -65,7 +72,19 @@ export function phone({ width, height }: Screen, people: string[]): Layout {
       stands: SIX_WIDE
     },
     bet,
-    word: { x: betX, y: middle, width: right - 50 - betX, height: wordHeight },
+    cloth,
+    clothCount: {
+      x: clothCountX,
+      y: cloth.floor - wordHeight,
+      width: clothCountWidth,
+      height: wordHeight
+    },
+    word: {
+      x: betX,
+      y: middle,
+      width: clothLeft ? right - 50 - betX : cloth.x - betX - gap,
+      height: wordHeight
+    },
     won: wonHeap(bet),
     wonWord: { x: betX, y: middle, width: right - betX, height: wordHeight },
     deck: {
@@ -91,7 +110,7 @@ export function phone({ width, height }: Screen, people: string[]): Layout {
     heap: {
       is: 'heap',
       size: heapSize,
-      x: (betEnd + right) / 2,
+      x: (heapLeft + right) / 2,
       y: cardsTop - heapSize * 0.95,
       spread: { x: 0.75, y: 0.6 }
     },

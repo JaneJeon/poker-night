@@ -2,10 +2,14 @@
 // one of them against every other and against the chips and cards (test/app/written.test.ts).
 import type { Box, Layout } from '../layout/layout.ts'
 import { linesOf, textWidth } from '../layout/text.ts'
+import { AT_REST, chipSpot } from '../layout/spot.ts'
 import { labels, type Label } from '../signs/labels.ts'
 import { lit } from '../signs/lit.ts'
+import { visibleOutlines } from '../signs/outlines.ts'
+import type { Carrying } from '../state/target.ts'
 import type { ChipPlace } from '../things/place.ts'
 import { personOf, type Said } from '../things/said.ts'
+import { chipsIn, free, KINDS } from '../things/thing.ts'
 import { displayName, text, type Words } from '../words/words.ts'
 
 export type Look = 'name' | 'lit' | 'count' | 'tag' | 'said'
@@ -18,7 +22,7 @@ export interface Written extends Box {
   /** How high its letters are. */
   size: number
 }
-interface Table {
+interface Table extends Carrying {
   layout: Layout
   table: Said
   /** Something is still on its way, so nobody is waited for. */
@@ -50,17 +54,32 @@ export function written(at: Table): Written[] {
           seats[label.who].wonWord.width
         )
       )
-    else if (!owed(table, label.who))
-      out.push(inLines(`did ${label.who}`, word, seats[label.who].word))
+    else if (
+      !owed(table, label.who) ||
+      (label.who === me && worth(`bet:${me}`))
+    )
+      out.push(
+        label.at === 'bet' && label.who === me
+          ? byOwnBet(at, inLines(`did ${me}`, word, seats[me].word))
+          : inLines(`did ${label.who}`, word, seats[label.who].word)
+      )
   }
-  // Where chips are awaited stands what will lie there then: of yours, never less than you've put down.
+  // The cloth has its own count. It never includes money you've already paid.
   const laid = worth('cloth')
+  if (laid)
+    out.push(
+      fitted(
+        line('cloth', String(laid), 'count', layout.mine.clothCount),
+        layout.mine.clothCount.width
+      )
+    )
+  // A cost can stand on an empty bet spot. A paid bet keeps the word for the act that put it there.
   for (const p of table.players) {
-    const own = p.id === me ? laid : 0
-    const bet = worth(`bet:${p.id}`) + own
-    const n = Math.max(quiet ? 0 : owed(table, p.id), own && bet)
-    if (n && !out.some(w => w.key === `did ${p.id}` && !own))
-      out.push(line(`did ${p.id}`, String(n), 'count', seats[p.id].word))
+    const n = quiet ? 0 : owed(table, p.id)
+    if (n && !out.some(w => w.key === `did ${p.id}`)) {
+      const word = line(`did ${p.id}`, String(n), 'count', seats[p.id].word)
+      out.push(p.id === me ? byOwnBet(at, word) : word)
+    }
   }
   const heap = worth('heap')
   if (heap) {
@@ -70,6 +89,25 @@ export function written(at: Table): Written[] {
     out.push({ ...count, x })
   }
   return out.filter((w, i) => out.findLastIndex(o => o.key === w.key) === i)
+}
+
+/** A word belongs immediately above the chips it labels, with room for any outlined chips on top. */
+function byOwnBet(at: Table, word: Written): Written {
+  const { layout, things } = at
+  const place: ChipPlace = `bet:${layout.me}`
+  const paid = chipsIn(things, place)
+  const awaiting = visibleOutlines(at).stacks.get(place)
+  if (!paid.length && !awaiting?.some(Boolean)) return word
+  const top = Math.min(
+    ...KINDS.flatMap((kind, i) => {
+      const there = chipsIn(things, place, kind).map(c => c.spot)
+      return [...there, ...free(there, awaiting?.[i] ?? 0)].map(
+        spot => chipSpot(layout, { place, kind, spot }, AT_REST).y
+      )
+    })
+  )
+  const gap = layout.mine.bet.size * 0.14
+  return { ...word, y: Math.max(word.y, top - word.height - gap) }
 }
 
 /** What somebody's bet comes to once they've called, or 0 when they owe nothing. What they said before the raise doesn't count any more. */
