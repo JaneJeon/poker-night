@@ -5,6 +5,8 @@ import { afterEach, expect, test, vi } from 'vitest'
 import { Room } from '../../src/room.ts'
 import { CASE, worth } from '../../src/engine.ts'
 import { steps } from '../../src/app/pace/steps.ts'
+import { choices } from '../../src/app/signs/choices.ts'
+import { createTable } from '../../src/app/state/play.ts'
 import { PlayingTable } from '../../src/app/table/PlayingTable.tsx'
 import type { Hears, Talk } from '../../src/app/talk/talk.ts'
 import type { Said } from '../../src/app/things/said.ts'
@@ -105,7 +107,11 @@ for (const screen of [phone, laptop]) {
       expect(
         [...host.querySelectorAll('button')].some(b => b.textContent === 'Deal')
       ).toBe(false)
-      await act(async () => vi.advanceTimersByTimeAsync(500))
+      await act(async () => vi.advanceTimersByTimeAsync(419))
+      expect(
+        [...host.querySelectorAll('button')].some(b => b.textContent === 'Deal')
+      ).toBe(false)
+      await act(async () => vi.advanceTimersByTimeAsync(1))
       expect(
         [...host.querySelectorAll('.label')].filter(
           e => e.textContent === String(worth(CASE))
@@ -115,7 +121,13 @@ for (const screen of [phone, laptop]) {
         [...host.querySelectorAll('button')].some(b => b.textContent === 'Deal')
       ).toBe(true)
 
-      act(() => room.deal())
+      // Hesitating after the chips land must leave the deal available.
+      await act(async () => vi.advanceTimersByTimeAsync(1000))
+      const deal = [...host.querySelectorAll('button')].find(
+        b => b.textContent === 'Deal'
+      )!
+      expect(deal.disabled).toBe(false)
+      act(() => deal.click())
       await act(async () => vi.runAllTimersAsync())
       expect(things(host).filter(thing => at(thing) === 'hand')).toHaveLength(8)
       expect(things(host)).toHaveLength(before.size)
@@ -137,4 +149,35 @@ test('two arrivals missed while away are shown as they now lie', () => {
   room.sit('ben', 'Ben')
   room.sit('cat', 'Cat')
   expect(steps(before, room.seen()).map(s => s.act)).toEqual(['look'])
+})
+
+test('place.sit-brings-300: Deal waits through two observed arrivals', async () => {
+  vi.useFakeTimers()
+  const room = roomTable()
+  const table = createTable()
+  const stop = table.store.subscribe(s => {
+    if (choices(s).some(c => c.hears.t === 'deal')) {
+      expect(s.table?.players).toHaveLength(3)
+      expect(s.trips.size).toBe(0)
+    }
+  })
+  try {
+    table.hear(room.seen())
+    room.sit('ben', 'Ben')
+    table.hear(room.seen())
+    await vi.advanceTimersByTimeAsync(200)
+    room.sit('cat', 'Cat')
+    table.hear(room.seen())
+    await vi.advanceTimersByTimeAsync(219)
+    expect(table.store.getState().trips.size).toBe(CASE.reduce((a, b) => a + b))
+    await vi.advanceTimersByTimeAsync(1)
+    expect(choices(table.store.getState())).toEqual([])
+    await vi.runAllTimersAsync()
+    expect(choices(table.store.getState()).map(c => c.hears.t)).toEqual([
+      'deal'
+    ])
+  } finally {
+    stop()
+    table.stop()
+  }
 })

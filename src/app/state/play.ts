@@ -82,7 +82,11 @@ export function createTable(): PlayedTable {
       ...(dropsHeld && { hand: null, target: null, pointed: null }),
       ...soundState,
       table: step.table,
-      quiet: step.quiet || later.length > 0 || waiting[0]?.act === 'deck',
+      quiet:
+        step.quiet ||
+        later.length > 0 ||
+        waiting[0]?.act === 'deck' ||
+        waiting.some(s => s.act === 'sit'),
       lifted: null,
       snap
     })
@@ -99,7 +103,10 @@ export function createTable(): PlayedTable {
       if (!looking) stop()
       waiting.push(...steps(looking ? newest : null, said))
       newest = said
-      store.setState({ said: false })
+      store.setState({
+        said: false,
+        ...(waiting.some(s => s.act === 'sit') && { quiet: true })
+      })
       if (!playing) next()
     },
     refuse() {

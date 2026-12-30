@@ -182,7 +182,7 @@ export function createTouch({ table, layout, say }: Hands): Touch {
       )
     }
     if (grip.is === 'deck') {
-      if (said?.deal) say({ t: 'deal' })
+      if (said?.deal && !store.getState().quiet) say({ t: 'deal' })
       return table.move(
         things,
         GOES_BACK,
