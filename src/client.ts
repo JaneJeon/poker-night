@@ -2068,7 +2068,7 @@ export function client() {
     const el = doc.activeElement as HTMLElement | null
     if (el?.closest('[role=dialog]')) return // the keys are for what lies over the table
     if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || el?.matches('input,a')) return
-    if ((e.key === ' ' || e.key === 'Enter') && el?.matches('button') && el.matches(':focus-visible')) return // someone moving about with Tab
+    if ((e.key === ' ' || e.key === 'Enter') && el?.matches('button') && el.matches(':focus-visible,[data-focus-visible]')) return // someone moving about with Tab
     const k = e.key.length === 1 ? e.key.toLowerCase() : e.key, n = '1234'.indexOf(k)
     const b = (KEYS[k] ? root.querySelector(KEYS[k]) : null) as HTMLButtonElement | null
     if (b) { e.preventDefault(); moved = false; b.click() }

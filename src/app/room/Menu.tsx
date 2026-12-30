@@ -32,13 +32,13 @@ interface MenuProps {
   onLeave: Act
 }
 
-/** The sheet lies over the lines that open it: the cross is where they were, and what's on it ends where they do. On a phone the lines are
- * so near the edge that the cross is a little lower, still under the finger. */
+/** The sheet lies over the lines: the cross takes exactly their place. */
 const PADDING = 10
-const EDGE = 4
+const HEADER_PADDING = 4
+const EDGE = 2
 const corner = (lines: Element) => {
   const { right, top } = lines.getBoundingClientRect()
-  return new DOMRect(right + PADDING, Math.max(EDGE, top - PADDING), 0, 0)
+  return new DOMRect(right + HEADER_PADDING, top - HEADER_PADDING, 0, 0)
 }
 
 /** Three lines, and the sheet of paper they open. A press beside the sheet puts it away and does what it does. */
@@ -65,7 +65,12 @@ export function Menu(contents: MenuProps) {
         <Popover
           ref={sheet}
           className="menu-sheet"
-          style={{ '--sheet-padding': `${PADDING}px` } as CSSProperties}
+          style={
+            {
+              '--sheet-padding': `${PADDING}px`,
+              '--header-padding': `${HEADER_PADDING}px`
+            } as CSSProperties
+          }
           isNonModal
           placement="bottom end"
           getTargetRect={corner}

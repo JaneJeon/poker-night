@@ -1,5 +1,5 @@
 // The three lines and the sheet they open, with one table that never changes behind them.
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { hand, middle } from './hand.ts'
 import { moments } from './moments.ts'
 
@@ -22,6 +22,127 @@ async function table(page: Page) {
   await page.waitForTimeout(600) // the bet buttons take no press right after they appear
   return { asked, lines, menu: page.getByRole('dialog', { name: 'Menu' }) }
 }
+
+async function boxOf(button: Locator) {
+  const box = (await button.boundingBox())!
+  expect(box.width).toBe(44)
+  expect(box.height).toBe(44)
+  return box
+}
+
+for (const mode of ['room', 'single player'] as const) {
+  async function openTable(page: Page) {
+    if (mode === 'room') return table(page)
+    await page.goto('/solo?lang=en')
+    const lines = page.getByRole('button', { name: 'Menu' })
+    await expect(lines).toBeVisible()
+    return { lines, menu: page.getByRole('dialog', { name: 'Menu' }) }
+  }
+
+  test(
+    `strip.corner-is-three-lines: ${mode} has one reachable corner control`,
+    { tag },
+    async ({ page, isMobile, browserName }, testInfo) => {
+      const { lines, menu } = await openTable(page)
+      const box = await boxOf(lines)
+      expect(box.y).toBeGreaterThanOrEqual(6)
+      expect(box.y).toBeLessThanOrEqual(12)
+      await expect(lines).toHaveCSS('border-style', 'solid')
+      expect(box.x + box.width).toBeLessThanOrEqual(
+        page.viewportSize()!.width - 6
+      )
+      const keepsStills = ['phone', 'laptop'].includes(testInfo.project.name)
+      if (keepsStills)
+        await testInfo.attach('Menu before opening', {
+          body: await page.screenshot(),
+          contentType: 'image/png'
+        })
+      const edge = { x: box.x + 3, y: box.y + 3 }
+      const press = (point: { x: number; y: number }) =>
+        isMobile
+          ? page.touchscreen.tap(point.x, point.y)
+          : page.mouse.click(point.x, point.y)
+      if (isMobile && browserName === 'chromium') {
+        const finger = await hand(page, true)
+        await finger.down(edge)
+        await expect(lines).toHaveAttribute('data-pressed', 'true')
+        await finger.up()
+      } else await press(edge)
+      const cross = menu.getByRole('button', { name: 'Close' })
+      await expect(cross).toBeVisible()
+      if (isMobile) await expect(cross).not.toHaveAttribute('data-hovered')
+      const closeBox = await boxOf(cross)
+      expect(Math.abs(closeBox.x - box.x)).toBeLessThanOrEqual(1)
+      expect(Math.abs(closeBox.y - box.y)).toBeLessThanOrEqual(1)
+      if (keepsStills)
+        await testInfo.attach('Menu open at the same position', {
+          body: await page.screenshot(),
+          contentType: 'image/png'
+        })
+      await menu.getByRole('button', { name: 'Order of hands' }).click()
+      await boxOf(menu.getByRole('button', { name: 'Back' }))
+      const ranksCross = await boxOf(cross)
+      expect(Math.abs(ranksCross.x - box.x)).toBeLessThanOrEqual(1)
+      expect(Math.abs(ranksCross.y - box.y)).toBeLessThanOrEqual(1)
+      await press(edge)
+      await expect(menu).toHaveCount(0)
+    }
+  )
+
+  test(
+    `the ${mode} corner responds to hover, press and keyboard focus`,
+    { tag: ['@laptop', '@firefox'] },
+    async ({ page }, testInfo) => {
+      const { lines, menu } = await openTable(page)
+      const idle = await lines.evaluate(
+        button => getComputedStyle(button).backgroundColor
+      )
+      await lines.hover()
+      await expect(lines).toHaveAttribute('data-hovered', 'true')
+      await expect(lines).toHaveCSS('cursor', 'pointer')
+      await expect(lines).not.toHaveCSS('background-color', idle)
+      if (testInfo.project.name === 'laptop')
+        await testInfo.attach('Menu under the pointer', {
+          body: await page.screenshot(),
+          contentType: 'image/png'
+        })
+      const hovered = await lines.evaluate(
+        button => getComputedStyle(button).backgroundColor
+      )
+      await page.mouse.down()
+      await expect(lines).toHaveAttribute('data-pressed', 'true')
+      await expect(lines).not.toHaveCSS('background-color', hovered)
+      await page.mouse.move(100, 100)
+      await page.mouse.up()
+      await expect(menu).toHaveCount(0)
+      await expect(lines).toHaveCSS('background-color', idle)
+      await page.keyboard.press('Tab')
+      await lines.focus()
+      await expect(lines).toHaveAttribute('data-focus-visible', 'true')
+      await expect(lines).toHaveCSS('outline-style', 'solid')
+      await page.keyboard.press('Enter')
+      await expect(menu).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(lines).toBeFocused()
+    }
+  )
+}
+
+test(
+  'the room corner leaves the cards and action buttons their former size on a phone',
+  { tag: '@phone' },
+  async ({ page }) => {
+    await table(page)
+    const own = page.locator('.me .cards .card').first()
+    const others = page.locator('.rival .cards .card')
+    await expect(others.first()).toBeVisible()
+    expect((await own.boundingBox())!.width).toBeGreaterThanOrEqual(77.8)
+    for (const card of await others.all())
+      expect((await card.boundingBox())!.width).toBeGreaterThanOrEqual(49.7)
+    const action = page.getByRole('button', { name: 'Call' })
+    expect((await action.boundingBox())!.height).toBe(60)
+  }
+)
 
 test(
   'the lines open the menu, and Close, Escape and Back put it away',
