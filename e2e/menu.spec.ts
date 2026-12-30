@@ -2,6 +2,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { hand, middle } from './hand.ts'
 import { moments } from './moments.ts'
+import { houseAddress } from './room-creation.ts'
 
 const turn = moments.find(m => m.name === 'Your turn, 4 to call')!
 const tag = ['@phone', '@laptop', '@firefox', '@finger']
@@ -161,3 +162,67 @@ test(
     await expect(leave).toBeVisible()
   }
 )
+
+// Unlike a room opened from the title, this link has another site behind it.
+// These check history traversal; Chromium toolbar Back may skip entries created before document activation.
+for (const away of [false, true]) {
+  test(
+    `back.from-door-is-title: a direct invitation ${away ? 'asks who you are' : 'asks your name'}`,
+    { tag },
+    async ({ page, browser, baseURL }) => {
+      test.setTimeout(60_000)
+      const owner = await browser.newContext({ baseURL, locale: 'en-US' })
+      try {
+        const made = await owner.request.post('/rooms', {
+          headers: { 'x-real-ip': houseAddress() }
+        })
+        expect(made.status()).toBe(201)
+        const { key } = (await made.json()) as { key: string }
+        const link = `${baseURL}/t/${key}?lang=en`
+        const host = await owner.newPage()
+        await host.goto(link)
+        await host.getByRole('textbox', { name: 'Your name' }).fill('Oak')
+        await host.getByRole('button', { name: 'Sit down' }).click()
+        await expect(host.locator('.me .purse')).toBeVisible()
+        if (away) await owner.close()
+
+        const invitation = 'http://invitation.test/'
+        await page.route(invitation, route =>
+          route.fulfill({
+            contentType: 'text/html',
+            body: `<a href="${link}">Invitation</a>`
+          })
+        )
+        await page.goto(invitation)
+        await page.getByRole('link', { name: 'Invitation' }).click()
+        const question = away
+          ? page.getByText('Are you Oak?')
+          : page.getByRole('textbox', { name: 'Your name' })
+        await expect(question).toBeVisible()
+        await expect(page).toHaveURL(link)
+        const title = page.getByRole('button', { name: 'New room' })
+        const length = await page.evaluate(() => history.length)
+
+        await page.goBack({ waitUntil: 'commit' })
+        await expect(title).toBeVisible()
+        await expect(page).toHaveURL(`${baseURL}/?lang=en`)
+        await page.goBack({ waitUntil: 'commit' })
+        await expect(
+          page.getByRole('link', { name: 'Invitation' })
+        ).toBeVisible()
+        await page.goForward({ waitUntil: 'commit' })
+        await expect(title).toBeVisible()
+        await page.goForward({ waitUntil: 'commit' })
+        await expect(question).toBeVisible()
+        await expect(page).toHaveURL(link)
+        await page.reload()
+        await expect(question).toBeVisible()
+        expect(await page.evaluate(() => history.length)).toBe(length)
+        await page.goBack({ waitUntil: 'commit' })
+        await expect(title).toBeVisible()
+      } finally {
+        await owner.close()
+      }
+    }
+  )
+}

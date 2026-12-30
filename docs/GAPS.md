@@ -8,6 +8,10 @@ This page names observed breaks in the live app and the status of candidate corr
 
 An action such as “Pick two” used to replace the game’s name in the tab. Both clients now keep the name and mark the chip icon when they ask you to act. A player who can deal may still miss that cue after a bot wins or when the dealer is away. These cases remain open under `tab.names-the-game` (#27, #123).
 
+## Browser navigation
+
+A guest who opens a room link from outside the app goes back to the inviting page from either the name question or the returning-player question. Breaks `back.from-door-is-title` (#190). The title-launched door already has a title behind it, and the seated table has its own Back step. The candidate puts the title behind a direct door without removing the inviting page. Both questions passed Chromium history traversal, Forward, and reload checks. Chromium marks the inserted title skippable for toolbar Back before any interaction on a cross-origin arrival (independently observed `NavigationEntryMarkedSkippable` in both cases). The issue remains open.
+
 ## Read off the code
 
 1. **A wrong name can't be put right after the first hand.** "Not me" in the menu gives the place up (`giveBack` in `src/room.ts`). Somebody who has played keeps the name they typed. Breaks `name.can-be-put-right`.

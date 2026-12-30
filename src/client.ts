@@ -10,6 +10,7 @@ import { gives, planExchange, SWAPS } from './exchange.ts'
 import { readGrip } from './grip.ts'
 import { island } from './app/island.tsx'
 import { Door } from './app/room/Door.tsx'
+import { rememberDoorHistory } from './app/room/door-history.ts'
 import { LanguageSwitch } from './app/room/Language.tsx'
 import { Menu } from './app/room/Menu.tsx'
 import type { PaperLine } from './app/room/Paper.tsx'
@@ -1354,6 +1355,7 @@ export function client() {
       if (asking && (m.got === undefined || m.got === asking.i || (again && t - asking.at > 15e3))) asking = null
       else if (asking && again) w.send(JSON.stringify(asking))
       remember(m)
+      if (!m.me && !m.sealed) rememberDoorHistory()
       if (m.me) seat()
       else if (sitting && !m.players.length) { sitting = false; tell({ t: 'sit', name: ui.draft.trim() }) } else sitting = false
       for (const k in m.skipIn) m.skipIn[k] += t
@@ -1533,7 +1535,7 @@ export function client() {
     if (!further) return home()
     addEventListener('popstate', () => setTimeout(home), { once: true }); history.go(-further) // Firefox is only there once the event is over
   }
-  addEventListener('popstate', () => { if (!going && S?.me && !history.state?.seat) go.leave('back') })
+  addEventListener('popstate', () => { if (!going && S?.me && !history.state?.seat && !history.state?.doorTitle) go.leave('back') })
   // Browsers inside chat apps often refuse the new way of copying and still know the old one.
   async function copy(text: string) {
     try { await navigator.clipboard.writeText(text); return true } catch {}
