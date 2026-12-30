@@ -60,8 +60,8 @@ for (const [width, height] of choiceScreens)
           expect(cornerIsClear, 'rank and suit under the pointer').toBe(true)
         }
 
-        // A layer can hide a card and still let the pointer through. Bring the
-        // whole fan forward without changing how the cards overlap each other.
+        // A layer can hide a card and still let the pointer through. For the
+        // reference, bring the fan forward and show only the four faces.
         const clip = await fan.evaluate(hand => {
           const range = document.createRange()
           range.selectNodeContents(hand)
@@ -73,7 +73,11 @@ for (const [width, height] of choiceScreens)
           clip,
           style: `
             .cloth, .me, .me .hand, .me .fan { z-index: 2147483647 !important }
-            .me .fan, .me .fan li, .me .fan button.card, .me .fan button.card * {
+            .me .fan *, :is(.fan, .fan *)::before, :is(.fan, .fan *)::after {
+              visibility: hidden !important;
+            }
+            .me .fan, .me .fan > li, .me .fan button.card,
+            .me .fan button.card > svg, .me .fan button.card > svg * {
               visibility: visible !important;
               opacity: 1 !important;
             }
