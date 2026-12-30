@@ -149,9 +149,13 @@ Never: a second 300 in one room. Chips or a line passed on to another person. An
 
 ### Sealing
 
-A room is sealed in one of two ways, and no other: six hours with nobody there, or "Start over", which anyone here can press while one person has every chip.
+A room is sealed in one of two ways, and no other: one hour with nobody there, or "Start over", which anyone here can press while one person has every chip.
 
 The link of a sealed room shows how it ended: the paper, as it was sealed. From there one way leads on, to one new room. Everyone who follows the old link lands in that same new room, which has its own paper and 300 for each person who sits down.
+
+## Buttons
+
+A button says what you can do now. The main action has a cream face with the same thin navy edge on all four sides. A solid ring outside the button shows where a key press will go. The face still goes down when pressed and stays down until the answer shows. Dashed outlines belong to missing chips and cards. See [Choosing a control](docs/IMPLEMENTATION.md#choosing-a-control) for the React components and their states.
 
 ## The strip and the corner
 
