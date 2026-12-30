@@ -16,7 +16,7 @@ interface Held {
   falling?: Animation
 }
 
-/** The family's own case, open. The front chip of a row and the deck come with your hand, and go back when you let go. */
+/** The family's own case, open. The front chip of a row and the top card of the deck come with your hand, and go back when you let go. */
 export function Case() {
   const held = useRef<Held | null>(null)
   const hand = useRef<SVGSVGElement>(null)
