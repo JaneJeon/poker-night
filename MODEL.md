@@ -167,6 +167,8 @@ The browser tab keeps the name of the game in the chosen language. When the tabl
 
 ## The screens, and every way between them
 
+On the title, the front chip of each row in the open case and the top card of the deck come with your hand. The rest of the row or deck stays in the case. What you let go of goes back to its place. The blue and green chips in the case behave just like the other colours.
+
 | From | By | To |
 |---|---|---|
 | Title | "Make a room" | That room's table, at your place |
