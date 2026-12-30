@@ -146,8 +146,12 @@ for (const name of [
       'en'
     )
     const all = name !== 'Sis is out of chips'
-    const empty = document.querySelectorAll('.patch:not(.free) .stock .shell')
-    expect(empty.length).toBe(all ? 12 : 4)
+    const empty = document.querySelectorAll(
+      '.patch:not(.free) .stock .loan-outline'
+    )
+    expect(empty.length).toBe(all ? 3 : 1)
+    for (const target of empty)
+      expect(target.querySelectorAll('.ghost, g.c')).toHaveLength(0)
     expect(document.querySelectorAll('.rival.absent')).toHaveLength(0)
     const words = document.querySelector('.cloth')!.textContent
     expect(words).not.toMatch(

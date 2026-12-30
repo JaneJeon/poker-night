@@ -291,7 +291,7 @@ test.describe('two people', { tag: '@phone' }, () => {
     expect(await own(loser)).toBe(0)
     expect(await own(holder)).toBe(0)
     await expect(button(holder, NEXT_HAND)).toHaveCount(0)
-    await expect(holder.locator('.rival .own .ghost').first()).toBeVisible()
+    await expect(holder.locator('.rival .own .loan-outline')).toBeVisible()
 
     // Lift a real chip off the won heap. It must be in the hand and the rest
     // must be in the winner's stacks before the loan is said.
