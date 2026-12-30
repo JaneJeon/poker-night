@@ -15,6 +15,7 @@ export class Polling {
       transports: ['polling'],
       auth: { room, me },
       reconnection: false,
+      requestTimeout: 8000,
       autoConnect: false
     })
     this.socket.on('connect', () => {
@@ -36,6 +37,7 @@ export class Polling {
 
   close() {
     if (this.readyState >= 2) return
+    if (this.readyState === 0) return this.end(1000)
     this.readyState = 2
     const engine = this.socket.io.engine
     if (!engine) return this.end(1000)
