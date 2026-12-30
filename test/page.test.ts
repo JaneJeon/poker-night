@@ -5,6 +5,8 @@
 import { readFileSync } from 'node:fs'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { moments, type Moment } from '../e2e/moments.ts'
+import chip from '../art/tab.svg'
+import markedChip from '../art/tab-awaited.svg'
 
 const NO_SUCH_ROOM = 4404
 // A person's place, the pot, the buttons, and the drawer on the title screen.
@@ -131,6 +133,40 @@ test('what React has drawn stays when the old client draws the page anew', async
   expect(korean.isConnected).toBe(true)
   expect(korean.getAttribute('aria-checked')).toBe('true')
 })
+
+// tab.names-the-game: an action belongs after the localised name; the icon returns to its ordinary chip.
+test.each([
+  ['en', 'Poker night', 'Pick two', 'Your turn'],
+  ['ko', '포커 한판', '두 장 고르세요', '내 차례']
+])(
+  'the room tab in %s keeps the game’s name',
+  async (lang, name, pick, turn) => {
+    document.head.innerHTML = '<link rel="icon" href="/art/tab.svg">'
+    for (const [moment, awaited] of [
+      ['Choose two to show', pick],
+      ['You have chosen, Mom hasn’t', null],
+      ['Your turn, 4 to call', turn],
+      ['A room that is over', null],
+      ['A new room before you sit down', null],
+      ['The title screen, first time', null]
+    ] as const) {
+      document.body.innerHTML = shell
+      vi.resetModules()
+      await open(
+        moments.find(m => m.name === moment)!,
+        lang
+      )
+      vi.clearAllTimers()
+      expect(document.title, moment).toBe(
+        awaited ? `${name} (${awaited})` : name
+      )
+      expect(
+        document.querySelector('link[rel="icon"]')?.getAttribute('href'),
+        moment
+      ).toBe(awaited ? markedChip : chip)
+    }
+  }
+)
 
 // Each empty place has the lending outline, whether the winner has collected
 // the heap or a hand is being played without that person.
