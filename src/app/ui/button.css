@@ -1,4 +1,4 @@
-/* A block that stands a little off the cloth, and lies flat while it's down. Its edge has the colour of its ends. */
+/* A block that stands a little off the cloth, and lies flat while it's down. It's one piece: one face, with the same edge all round. */
 .button {
   --edge: var(--navy);
   --side: #16204d;
@@ -26,7 +26,6 @@
   transition: opacity 0.15s;
 }
 .button[data-look='goes on'] {
-  border-inline-width: 9px;
   background: var(--ivory);
 }
 .button[data-look='dark'] {

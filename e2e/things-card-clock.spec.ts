@@ -227,10 +227,13 @@ test(
         const before = face.getBoundingClientRect()
         offset = offset === 0 ? 600 : 0
         card.style.translate = `${offset}px 0`
+        const pushed = card.style.translate // as the browser writes it
         const frame = await window.follower.nextFrame()
         const after = face.getBoundingClientRect()
         const moved = Math.hypot(after.x - before.x, after.y - before.y)
-        if (frame.ms <= 50) return { ...frame, moved, id }
+        // The table may draw itself in between, and puts the card back.
+        const stayed = card.isConnected && card.style.translate === pushed
+        if (stayed && frame.ms <= 50) return { ...frame, moved, id }
       } while (performance.now() < deadline)
       throw new Error('No follower observation within 50ms after stopping load')
     })
