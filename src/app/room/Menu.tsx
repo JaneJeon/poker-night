@@ -105,12 +105,15 @@ function Contents({
     close()
     return act()
   }
-  const cross = <IconButton icon="close" name={words.close} slot="close" />
+  const cross = (
+    <IconButton key="close" icon="close" name={words.close} slot="close" />
+  )
   if (showsHands)
     return (
       <>
         <header>
           <IconButton
+            key="back"
             icon="back"
             name={words.back}
             autoFocus
