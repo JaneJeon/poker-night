@@ -1,0 +1,13 @@
+.text-button {
+  min-height: 44px;
+  color: var(--navy);
+  font-weight: 700;
+  text-align: start;
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+  touch-action: manipulation;
+}
+.text-button:is([data-pressed], [data-pending]) {
+  opacity: 0.4;
+}

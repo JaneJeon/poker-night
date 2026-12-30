@@ -1,0 +1,31 @@
+.ending {
+  display: grid;
+  gap: 14px;
+}
+.ending :is(.ending-heading, .ending-foot, li) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.ending-heading {
+  color: var(--soft);
+}
+.ending li {
+  min-height: 44px;
+  font-size: 24px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.ending > .button {
+  height: 58px;
+  margin-top: 10px;
+  font-size: 22px;
+}
+.ending-foot .language {
+  font-size: 16px;
+}
+.ending-foot .language[data-selected] {
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+}
