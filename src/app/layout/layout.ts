@@ -79,6 +79,8 @@ export interface TheirSeat extends Seat {
   handName: Box | { inNameUpTo: number }
 }
 export interface MySeat extends Seat {
+  /** Before the first deal, the cue belongs beside the full deck. */
+  dealName?: Box
   /** Chips still yours, laid out before saying the bet. */
   cloth: StackGround
   clothCount: Box

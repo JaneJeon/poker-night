@@ -150,7 +150,13 @@ const PAD = 0.3 // beside the letters of a lit name and of a tag
  * never the number. A tag that has no room beside them goes under the name. */
 function aboutPerson(at: Table, who: string, said: Label[]): Written[] {
   const { layout, table, words, worth } = at
-  const { name: nameBox, stackCount } = layout.seats[who]
+  const { name: seatName, stackCount } = layout.seats[who]
+  const firstDeal =
+    who === layout.me &&
+    !table.hand &&
+    said.some(l => l.word.say === 'youDeal') &&
+    layout.mine.dealName
+  const nameBox = firstDeal || seatName
   const gap = nameBox.height * 0.25
   const box =
     stackCount && who === layout.me && said.some(l => l.word.say === 'checked')
@@ -204,7 +210,7 @@ function aboutPerson(at: Table, who: string, said: Label[]): Written[] {
   const groupWidth = group.reduce((sum, w) => sum + w.width + gap, -gap)
   let x =
     box.x +
-    (stackCount && who !== layout.me
+    (stackCount && (who !== layout.me || firstDeal)
       ? Math.max(0, (box.width - groupWidth) / 2)
       : 0)
   if (stackCount && count) out.push(fitted(number, stackCount.width))

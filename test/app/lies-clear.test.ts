@@ -316,9 +316,10 @@ test('wait.you-deal: the dealer and observer see who deals before and after acti
       for (const { language, youDeal, yourTurn } of languages)
         for (const screen of [PHONE, LAPTOP]) {
           const texts = words(state, screen, language)
-          const nameBox = layoutFor(screen, seatedAround(state.table)).seats[
-            dealer
-          ].name
+          const layout = layoutFor(screen, seatedAround(state.table))
+          const firstDeal =
+            name === ann && !state.table?.hand && layout.mine.dealName
+          const nameBox = firstDeal || layout.seats[dealer].name
           const litNames = texts.filter(w => w.look === 'lit')
           expect(litNames).toEqual([
             expect.objectContaining({
@@ -332,7 +333,7 @@ test('wait.you-deal: the dealer and observer see who deals before and after acti
           expect(litName.x + litName.width).toBeLessThanOrEqual(
             nameBox.x + nameBox.width
           )
-          if (screen === PHONE || name === ann)
+          if (!firstDeal && (screen === PHONE || name === ann))
             expect(litName.x).toBe(nameBox.x)
           expect(texts.some(w => w.text === yourTurn)).toBe(false)
           if (screen === PHONE) {

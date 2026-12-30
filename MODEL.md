@@ -163,7 +163,7 @@ A button says what you can do now. The main action has a cream face with the sam
 
 **An action belongs to the thing it acts on.** What acts on a chip, a card or a place is done there. The corner opens from the three lines. It holds only what belongs to the table as a whole: the paper, "Send the link", the order of hands, the language, and, set apart, "Fold and leave". There is no sitting out and no ending the room for everyone.
 
-On a laptop, the people at the sides have their names and stacks together above their cards. Across the table, their cards are on the middle line, beside their stacks. Stack counts lie beside the stacks. Your deck lies to the left of your cards and your stacks to their right. The seat and pot positions use the height of the screen.
+On a laptop, the people at the sides have their names and stacks together above their cards. Across the table, the name, stacks and cards share the middle line, with the cards below the stacks. Before the first deal, the dealer's cue stands beside the deck; the same places stay ready for their cards. Stack counts lie beside the stacks. Your deck lies to the left of your cards and your stacks to their right. The seat and pot positions use the height of the screen.
 
 The browser tab keeps the name of the game in the chosen language. When the table is waiting for you, the chip icon carries a dot and the name is followed by what is awaited, in parentheses. The dot goes away when the table no longer waits for you.
 
