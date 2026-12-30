@@ -74,6 +74,8 @@ These are all the moves there are. Anything else is a fault.
 
 Never: taken from the middle of a stack. Moved by anyone but the owner. Left lying in the heap as this round's bet. Exchanged with a bet spot while the heap or another person could make the change. A stack moving over because its neighbour emptied.
 
+A change made entirely from the loose heap leaves the chips on every bet spot where they lie.
+
 ## Cards
 
 | Place | What it means |
@@ -156,6 +158,8 @@ The link of a sealed room shows how it ended: the paper, as it was sealed. From 
 **What is about the table and not on it stands in the strip, never on the cloth.** The strip runs along the edge of the screen, on a phone along the top. It holds the word for the round, "Send the link" while somebody could still come, and the sign for the corner: three lines, with no word, because everybody knows that sign. The cloth is left to the things and the words that label them.
 
 **An action belongs to the thing it acts on.** What acts on a chip, a card or a place is done there. The corner opens from the three lines. It holds only what belongs to the table as a whole: the paper, "Send the link", the order of hands, the language, and, set apart, "Fold and leave". There is no sitting out and no ending the room for everyone.
+
+The browser tab keeps the name of the game in the chosen language. When the table is waiting for you, the chip icon carries a dot and the name is followed by what is awaited, in parentheses. The dot goes away when the table no longer waits for you.
 
 ## The screens, and every way between them
 
