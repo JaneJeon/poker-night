@@ -11,8 +11,9 @@ on:
     types: [opened, synchronize, reopened, ready_for_review]
 
 concurrency:
-  group: check-${{ github.ref }}
-  # On master a run is finished before the next one starts, or nothing would go live while changes come quickly.
+  # Let each master revision finish independently, even if an older run is stuck.
+  # Railway can deploy a revision whose Check was cancelled, so only cancel superseded PR runs.
+  group: check-${{ github.ref }}${{ github.event_name == 'push' && format('-{0}', github.sha) || '' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
