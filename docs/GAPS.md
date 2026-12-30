@@ -24,6 +24,19 @@ This page names observed breaks in the live app and the status of candidate corr
 
 9. **Collecting a won heap can erase who won the finished hand.** Both screens remove the "Won" word with the heap, even though another person may now hold the deck. Breaks `back.still-table-tells` and `end.won-heap-can-be-stacked`. The standalone legacy candidate kept the result at the winner's place after collection, with a four-seat test of two separate pot winners. Integrated browser and live verification remain open.
 
+## How the React table lies on the screen
+
+`test/app/lies-clear.test.ts` holds every resting moment of six evenings with four people against a phone and a laptop. Open:
+
+- **The model still has two places for your bet.** `MODEL.md` names the cloth and the bet spot. In the React table, chips you lay out stand on top of your bet, so saying the bet moves nothing.
+- **Two and three people haven't been checked.** Their rows on a phone have a layout of their own that no picture and no test covers.
+- **"Away" beside a long name isn't tested.** A label with no room beside the name goes under it, where the top of a fifth stack can be.
+- **A long name is cut with "…".** At least four letters of it stay.
+- **Things on their way aren't tested.** What lies over what is only checked at rest, not in a flight or while something is carried.
+- **The words for a refused move aren't in the test.** They could lie on something in your own place.
+- **Little air between the others' rows on a phone.** About eight pixels lie between one person's cards and the next.
+- **On a laptop the heap's number stands very close under a big heap.** Your own bet's number comes right after it.
+
 ## Not looked at on `master`
 
 The expectations were written from stills of 29 December and from the model. Since then the table got fixed places and rooms. Nobody has compared the lines below with `master`:
