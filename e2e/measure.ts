@@ -80,7 +80,9 @@ export function measure() {
     )
 
   // Whoever types their name can see it.
-  const field = all('#name').find(e => e.offsetWidth < Math.min(W * 0.5, 220))
+  const field = all('.seat input').find(
+    e => e.offsetWidth < Math.min(W * 0.5, 220)
+  )
   if (field) out.push(`the name field is only ${field.offsetWidth} wide`)
 
   words.forEach(({ e, r }, i) => {
@@ -88,7 +90,7 @@ export function measure() {
       if (
         !e.contains(f) &&
         !f.contains(e) &&
-        !f.closest('.langs') &&
+        !f.closest('.languages') &&
         !e.closest('#box') === !f.closest('#box') &&
         over(r, s) > 2.5
       )

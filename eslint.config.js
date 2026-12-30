@@ -1,12 +1,13 @@
 import eslint from '@eslint/js'
 import { defineConfig } from 'eslint/config'
+import reactHooks from 'eslint-plugin-react-hooks'
 import tseslint from 'typescript-eslint'
 
 export default defineConfig(
   { ignores: ['coverage', 'dist', 'playwright-report', 'test-results'] },
   eslint.configs.recommended,
   {
-    files: ['**/*.ts'],
+    files: ['**/*.ts', '**/*.tsx'],
     extends: [tseslint.configs.recommendedTypeChecked],
     languageOptions: { parserOptions: { projectService: true } },
     rules: {
@@ -23,6 +24,10 @@ export default defineConfig(
       ],
       'one-var': ['error', 'never']
     }
+  },
+  {
+    files: ['src/app/**'],
+    extends: [reactHooks.configs.flat.recommended]
   },
   {
     // Longer than one file should be.

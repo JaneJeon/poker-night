@@ -118,7 +118,7 @@ jobs:
         include:
           - name: Layout of every moment on a phone
             tests: moments choose --project phone
-            minutes: 6 # Time for all stills to upload after the checks pass.
+            minutes: 8 # Include report upload and runner cleanup after the 214 checks.
           - name: Layout of every moment on a laptop
             tests: moments choose server --project laptop
             minutes: 8 # Include report upload and runner cleanup after the 220 checks.
