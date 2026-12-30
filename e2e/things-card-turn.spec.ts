@@ -107,7 +107,7 @@ test(
     })
     try {
       await page.goto('/')
-      await pressNewRoom(page, page.locator('[data-do=fresh]'))
+      await pressNewRoom(page)
       await sit(page, 'First')
       for (const [other, name] of [
         [peer, 'Second'],

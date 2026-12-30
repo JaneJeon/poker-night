@@ -90,7 +90,7 @@ export function measure() {
       if (
         !e.contains(f) &&
         !f.contains(e) &&
-        !f.closest('.langs') &&
+        !f.closest('.languages') &&
         !e.closest('#box') === !f.closest('#box') &&
         over(r, s) > 2.5
       )

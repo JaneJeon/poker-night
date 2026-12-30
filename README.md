@@ -25,6 +25,7 @@ It tries to be the kitchen table and nothing else: chips, cards and a deck that 
 | `src/solo.ts`, `src/bot.ts` | Single player and its bots, all in the page. |
 | `src/grip.ts` | How many chips a finger grips. |
 | `src/client.ts` | Everything in the browser: words, drawing, movement, sound. |
+| `src/app/` | The parts of the page that React draws. |
 | `index.html`, `src/style.css`, `src/sprite.ts` | The page itself: layout for each screen size, the chip face, the card back. |
 | `art/` | Court cards, the picture shown when the link is shared, and the recordings of chips and cards. |
 

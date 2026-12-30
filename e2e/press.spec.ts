@@ -72,9 +72,17 @@ test(
       return route.fulfill({ json: { no: 'net' } })
     })
     await page.goto('/?lang=en')
-    await slideOff(page, page.locator('[data-do=fresh]'), isMobile)
-    await slideOff(page, page.locator('[data-do=solo]'), isMobile)
-    await slideOff(page, page.locator('[data-do=lang][data-arg=ko]'), isMobile)
+    await slideOff(
+      page,
+      page.getByRole('button', { name: 'New room' }),
+      isMobile
+    )
+    await slideOff(
+      page,
+      page.getByRole('button', { name: 'Single player' }),
+      isMobile
+    )
+    await slideOff(page, page.getByRole('radio', { name: '한국어' }), isMobile)
     expect(requests).toEqual([])
     expect(new URL(page.url()).pathname).toBe('/')
   }
