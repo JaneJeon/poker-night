@@ -11,3 +11,7 @@
 .text-button:is([data-pressed], [data-pending]) {
   opacity: 0.4;
 }
+.text-button[data-focus-visible] {
+  outline: 3px solid;
+  outline-offset: 3px;
+}

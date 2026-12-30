@@ -20,6 +20,11 @@ export function Button({
   children
 }: ButtonProps) {
   const [isPending, start] = useTransition()
+  // Outside the transition, so that what it changes on the page is there at once.
+  function press() {
+    const done = onPress()
+    if (done) start(() => done)
+  }
   return (
     <AriaButton
       className="button"
@@ -27,7 +32,7 @@ export function Button({
       isDisabled={isDisabled}
       isPending={isPending}
       onPressStart={onPressStart}
-      onPress={() => start(async () => await onPress())}
+      onPress={press}
     >
       {children}
     </AriaButton>
