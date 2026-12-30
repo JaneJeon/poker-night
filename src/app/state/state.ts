@@ -33,6 +33,8 @@ export interface TableState {
   trips: ReadonlyMap<string, Trip>
   /** Things are simply where they are: nothing is shown on its way there. */
   snap: boolean
+  /** The showdown is still turning. The drawing calls this when every shown face can be read. */
+  reveal: ((snap: boolean) => void) | null
   /** Goes up when everything that's still to be heard is out of date. */
   soundEpoch: number
   /** What has just begun to happen, for what's heard of it. */
@@ -66,6 +68,7 @@ export const EMPTY: TableState = {
   things: unpacked(),
   trips: new Map(),
   snap: false,
+  reveal: null,
   soundEpoch: 0,
   soundAct: null,
   hand: null,

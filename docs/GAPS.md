@@ -50,6 +50,8 @@ An action such as “Pick two” used to replace the game’s name in the tab. B
 
 ## What moves on the React table
 
+- **A hand can be named while its cards are still turning.** Issue #187 saw “Three sevens” and “Fives and twos” beside backs in the built solo page. Breaks `end.hand-is-named` and `word.stands-by-its-thing`. The same result also drives lifted cards and shade. The React candidate waits for the faces before showing these signs and starting the reading pause. The all-in deal and a win by folds are checked in the built solo page. The separate room renderer has its own turn and result timing; its equivalent gap remains open.
+
 - **Chips nobody matched can come out of somebody else's bet.** The rules count them out of everything in the middle. If the small chips for it lie only in another person's bet, they go from there to their new owner. It happened once in 240 random evenings of `test/app/things.test.ts`, which follows 60.
 
 ## Not looked at on `master`

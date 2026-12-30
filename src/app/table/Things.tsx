@@ -1,4 +1,4 @@
-import { memo } from 'react'
+import { memo, useLayoutEffect, useRef } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { CardBack } from '../draw/CardBack.tsx'
 import { CardFace } from '../draw/CardFace.tsx'
@@ -11,8 +11,14 @@ import { peekCards } from '../state/peek.ts'
 import { liftedChips } from '../state/lifted.ts'
 import { carriesCard } from '../state/grip.ts'
 import type { TableState } from '../state/state.ts'
-import { at } from '../things/place.ts'
-import { HIGH, type Card, type Chip, type Thing } from '../things/thing.ts'
+import { at, whose } from '../things/place.ts'
+import {
+  HIGH,
+  isCard,
+  type Card,
+  type Chip,
+  type Thing
+} from '../things/thing.ts'
 import { aroundOf } from '../state/around.ts'
 import { SHIFTS } from '../pace/trips.ts'
 import { useLayout, useTable } from './context.ts'
@@ -27,11 +33,43 @@ export function Things() {
   const privateCards = useTable(useShallow(s => peekCards(s).map(c => c.id)))
   const peek = useTable(s => s.peek)
   const pulling = useTable(s => s.hand?.grip.is === 'peek' && s.hand.moved)
-  const ends = table ? Object.values(shown(table)) : []
+  const reveal = useTable(s => s.reveal)
+  const layer = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    if (!reveal || !table?.hand?.over) return
+    const shown = table.hand.over.shown
+    const cards = things
+      .filter(isCard)
+      .filter(c => shown.includes(whose(c.place)))
+    let frame = 0
+    function check() {
+      // A background page may stop getting animation frames. It comes back
+      // to cards that already lie face up.
+      if (document.hidden) return reveal!(true)
+      if (cards.every(c => c.up && faceRead(layer.current, c.id))) {
+        reveal!(false)
+      } else {
+        frame = requestAnimationFrame(check)
+      }
+    }
+    function lookAway() {
+      if (!document.hidden) return
+      cancelAnimationFrame(frame)
+      reveal!(true)
+    }
+    if (document.hidden) lookAway()
+    else frame = requestAnimationFrame(check)
+    document.addEventListener('visibilitychange', lookAway)
+    return () => {
+      cancelAnimationFrame(frame)
+      document.removeEventListener('visibilitychange', lookAway)
+    }
+  }, [reveal, table, things])
+  const ends = table && !reveal ? Object.values(shown(table)) : []
   const lifted = new Set(ends.flatMap(hand => hand.lifted))
   const shaded = new Set(ends.flatMap(hand => hand.shaded))
   return (
-    <div className="things">
+    <div className="things" ref={layer}>
       {things.map(t => {
         const face = t.is === 'card' ? t.face : null
         return (
@@ -86,6 +124,7 @@ const OneThing = memo(function OneThing(props: OneThingProps) {
       data-id={thing.id}
       data-at={at(thing.place)}
       data-shaded={shaded}
+      data-snap={snap}
       style={style}
     >
       {thing.is === 'chip' ? (
@@ -161,5 +200,21 @@ function CardOnTable({
         </div>
       )}
     </div>
+  )
+}
+
+/** Read the presented side, including the rotation and delayed back visibility,
+ * rather than the side the next drawing is aiming for. */
+function faceRead(layer: HTMLElement | null, id: string): boolean {
+  const card = layer?.querySelector(`[data-id="${id}"] .card`)
+  const face = card?.querySelector('.face')
+  const back = card?.querySelector('.back')
+  if (!card || !face || !back || card.getAttribute('data-side') !== 'face')
+    return false
+  const { transform } = getComputedStyle(card)
+  return (
+    getComputedStyle(face).visibility === 'visible' &&
+    getComputedStyle(back).visibility === 'hidden' &&
+    (transform === 'none' || new DOMMatrixReadOnly(transform).m11 >= 0.999)
   )
 }

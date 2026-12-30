@@ -15,7 +15,7 @@ export interface Seat {
 
 /** `join` is where the table is. */
 export function takeSeat(join: (hears: Hears) => Talk): Seat {
-  const table = createTable()
+  const table = createTable(true)
   const { store } = table
   let talk: Talk | null = null
   return {

@@ -2,7 +2,7 @@
 // played one step after the other: the next begins when everything has landed and everyone could take it in.
 import { createStore, type StoreApi } from 'zustand/vanilla'
 import { steps, type Step } from '../pace/steps.ts'
-import { trips } from '../pace/trips.ts'
+import { lands, trips } from '../pace/trips.ts'
 import type { Exchange } from '../talk/talk.ts'
 import type { Said } from '../things/said.ts'
 import { happen, settle, type Settled } from '../things/settle.ts'
@@ -33,7 +33,7 @@ export interface PlayedTable {
   mute: () => void
 }
 
-export function createTable(): PlayedTable {
+export function createTable(waitForFaces = false): PlayedTable {
   const store = createStore<TableState>(() => EMPTY)
   const waiting: Step[] = []
   const timers = new Set<ReturnType<typeof setTimeout>>()
@@ -54,7 +54,11 @@ export function createTable(): PlayedTable {
     waiting.length = 0
     playing = false
     contacts.start(null)
-    store.setState(s => ({ trips: new Map(), soundEpoch: s.soundEpoch + 1 }))
+    store.setState(s => ({
+      trips: new Map(),
+      reveal: null,
+      soundEpoch: s.soundEpoch + 1
+    }))
   }
 
   function next() {
@@ -77,6 +81,17 @@ export function createTable(): PlayedTable {
     const { going, soundState } = contacts.forStep(step, now)
     const dropsHeld =
       now.act === 'home' && now.moved.some(m => m.from === 'fingers')
+    // A turn changes which side is up without moving a card to another
+    // place. Its travel time cannot tell us when the faces are readable.
+    const travel = Math.max(0, ...[...going.values()].map(lands))
+    const reveal =
+      waitForFaces && step.act === 'turn' && step.table.hand?.over?.showdown
+        ? (snap: boolean) => {
+            if (later.length || store.getState().reveal !== reveal) return
+            store.setState({ reveal: null, snap })
+            after(travel + step.read, next)
+          }
+        : null
     const rest = contacts.send(now.things, going, {
       ...(answers && { released: null }),
       ...(dropsHeld && { hand: null, target: null, pointed: null }),
@@ -84,9 +99,11 @@ export function createTable(): PlayedTable {
       table: step.table,
       quiet: step.quiet || later.length > 0 || waiting[0]?.act === 'deck',
       lifted: null,
-      snap
+      snap,
+      reveal
     })
     if (later.length) after(rest, () => begin(step, later, answers))
+    else if (reveal) return
     else if (rest || step.read || waiting.length) after(rest + step.read, next)
     else next()
   }
