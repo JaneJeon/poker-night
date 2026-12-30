@@ -5,11 +5,15 @@ import {
   idle,
   waiting,
   hover,
+  hoverLanguage,
   focus,
+  focusLanguage,
   press,
+  pressLanguage,
   pending
 } from '../../../.storybook/controls.tsx'
 import { Buttons } from '../table/Buttons.tsx'
+import type { TableButton } from '../signs/buttons.ts'
 import { Button } from './Button.tsx'
 
 import '../room/door.css'
@@ -32,23 +36,32 @@ const meta = preview.meta({
   )
 })
 
-export const AtTheTable = meta.story({
-  render: () => (
+const betting: TableButton[] = [
+  { side: 'left', says: { is: 'fold' }, onPress: idle },
+  { side: 'middle', says: { is: 'call', n: 4 }, onPress: idle },
+  { side: 'right', says: { is: 'all in', n: 295 }, onPress: idle }
+]
+
+function TableControls({
+  buttons,
+  isWaiting = false
+}: {
+  buttons: TableButton[]
+  isWaiting?: boolean
+}) {
+  return (
     <BothLanguages>
       {() => (
         <div className="bar">
-          <Buttons
-            isWaiting={false}
-            buttons={[
-              { side: 'left', says: { is: 'fold' }, onPress: idle },
-              { side: 'middle', says: { is: 'call', n: 4 }, onPress: idle },
-              { side: 'right', says: { is: 'all in', n: 295 }, onPress: idle }
-            ]}
-          />
+          <Buttons isWaiting={isWaiting} buttons={buttons} />
         </div>
       )}
     </BothLanguages>
-  ),
+  )
+}
+
+export const AtTheTable = meta.story({
+  render: () => <TableControls buttons={betting} />,
   play: async ({ canvas }) => {
     await document.fonts.ready
     for (const button of canvas.getAllByRole('button')) {
@@ -68,10 +81,35 @@ export const AtTheTable = meta.story({
     }
   }
 })
+export const ShowTwoCards = meta.story({
+  render: () => (
+    <TableControls
+      buttons={[
+        { side: 'middle', says: { is: 'show these two' }, onPress: idle }
+      ]}
+    />
+  ),
+  play: async ({ canvas }) => {
+    for (const button of canvas.getAllByRole('button')) {
+      await waitFor(() => expect(button).toBeEnabled())
+    }
+  }
+})
+export const TableWaiting = meta.story({
+  render: () => <TableControls buttons={betting} isWaiting />,
+  play: async ({ canvas }) => {
+    for (const button of canvas.getAllByRole('button')) {
+      await expect(button).toBeDisabled()
+    }
+  }
+})
 export const Rest = meta.story({})
 export const Hover = meta.story({ play: hover })
 export const KeyboardFocus = meta.story({ play: focus })
 export const Pressed = meta.story({ play: press })
+export const KoreanHover = meta.story({ play: hoverLanguage('ko') })
+export const KoreanKeyboardFocus = meta.story({ play: focusLanguage('ko') })
+export const KoreanPressed = meta.story({ play: pressLanguage('ko') })
 export const Pending = meta.story({ args: { onPress: waiting }, play: pending })
 export const Disabled = meta.story({
   args: { isDisabled: true },

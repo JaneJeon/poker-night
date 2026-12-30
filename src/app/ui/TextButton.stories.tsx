@@ -4,8 +4,11 @@ import {
   idle,
   waiting,
   hover,
+  hoverLanguage,
   focus,
+  focusLanguage,
   press,
+  pressLanguage,
   pending
 } from '../../../.storybook/controls.tsx'
 import { TextButton } from './TextButton.tsx'
@@ -34,4 +37,7 @@ export const Rest = meta.story({})
 export const Hover = meta.story({ play: hover })
 export const KeyboardFocus = meta.story({ play: focus })
 export const Pressed = meta.story({ play: press })
+export const KoreanHover = meta.story({ play: hoverLanguage('ko') })
+export const KoreanKeyboardFocus = meta.story({ play: focusLanguage('ko') })
+export const KoreanPressed = meta.story({ play: pressLanguage('ko') })
 export const Pending = meta.story({ args: { onPress: waiting }, play: pending })
