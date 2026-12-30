@@ -184,6 +184,9 @@ export class Room {
       hand: this.withoutUnseen(table.hand, token),
       dealer: this.keeper(),
       me,
+      ...(!me && this.t.players.length < E.MAX_PLAYERS
+        ? { newBuyIn: !!E.seatMix(this.t) }
+        : {}),
       was: me ? null : (this.formerPlayerOf[token] ?? null),
       got: this.lastRequestOf[token] ?? null,
       skipIn, // from now, so no clock has to be right
@@ -461,6 +464,8 @@ export class Room {
     const full = players.length === E.MAX_PLAYERS
     const taken = players.some(p => p.name === name)
     if (this.sealed || this.playerOf[token] || full || taken) return false
+    // A successor room can already owe its remaining chips to earlier players.
+    if (!E.seatMix(this.t, name)) return false
     this.sit(token, name)
     return true
   }

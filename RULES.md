@@ -46,7 +46,7 @@ Seven card poker the way one family plays it at home. `src/engine.ts` is the tru
 | Splitting a pile, or giving chips back | The amount is counted out of the pile. If the chips there cannot make it, one is exchanged for the receiver first. |
 | Who deals after a side pot? | Whoever had the best hand, even if someone else took more chips. |
 | Lending | Only to someone who has no chips at all. Not by or to someone who is still in a hand. You cannot lend everything you have. The scores remember who lent what. |
-| Sitting down later | A new person gets 300 from the case. If the table has run short of small chips, the same 300 comes with fewer blacks in it. |
+| Sitting down later | A new person gets 300 only if the case can still pay everyone who got up. The colours can vary with what is left and the change the table needs. A returning player gets the amount on their line. |
 | Leaving | Your place and your chips stay, and the link brings you back. Going back, closing the page and a dead phone lay down nothing. "Fold and leave" in the menu lays down your cards if you hold any; what you put in stays in the pile, and if you are all in your cards stay in the hand. Chips of someone who went early stay where they are until somebody new needs the place. |
 | Looking at your hidden cards | Lift the near edge. The others see that you are looking, not what you see. |
 | Someone's phone has dropped off | After a few seconds the others can go on without them, with two taps. That is a check if checking is free, and a fold if not. While choosing two, it is a fold. |
