@@ -4,10 +4,10 @@
 import { goToNextRoom, sealIfAbandoned, type Links } from './ending.ts'
 import { Nope } from './engine.ts'
 import { Room, type Message } from './room.ts'
+import { NO_SUCH_ROOM } from './protocol.ts'
 import type { News, Store } from './store.ts'
 
 // Why a connection is closed.
-export const NO_SUCH_ROOM = 4404
 export const RESTARTING = 1012
 export const TROUBLE = 1013
 

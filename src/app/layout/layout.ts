@@ -60,7 +60,7 @@ export interface Seat {
   /** Who it is, how much they have, and what else there is to say about them, in one line. */
   name: Box
   stacks: StackGround
-  /** What they have bet this round. What they still owe and what they lay out stand here too. */
+  /** What they have bet this round, with the outline of what they still owe. */
   bet: StackGround
   /** What they said. It begins where their bet begins. */
   word: Box
@@ -68,15 +68,18 @@ export interface Seat {
   /** What they won, by the won heap. */
   wonWord: Box
   deck: CardGround
-  /** What can be done about this place when its owner is away or out of chips. */
-  action: Box
 }
 export interface TheirSeat extends Seat {
   cards: RowGround
+  /** What can be done about this place while nobody plays there: where their bet would stand. */
+  action: Box
   /** What their cards make, once hands are compared. On a phone it goes on in the line of the name, which then reaches to here. */
   handName: Box | { inNameUpTo: number }
 }
 export interface MySeat extends Seat {
+  /** Chips still yours, laid out before saying the bet. */
+  cloth: StackGround
+  clothCount: Box
   hand: CardGround
   open: CardGround
   hidden: CardGround
@@ -113,4 +116,5 @@ export function layoutFor(screen: Screen, people: string[]): Layout {
 export const CARD_HEIGHT = 1.4 // for a card 1 wide
 
 /** Empty seats reserve their own places before the first hand. They are not exchange or lending targets. */
+export const freePlace = (nth: number) => `free:${nth}`
 export const isFreePlace = (id: string) => id.startsWith('free:')

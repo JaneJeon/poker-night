@@ -8,7 +8,7 @@ import { spotOf } from '../layout/spot.ts'
 import { shown } from '../signs/end.ts'
 import { comingBack } from '../signs/landings.ts'
 import { peekCards } from '../state/peek.ts'
-import { liftedChips } from '../state/lifted.ts'
+import { liftedChips, lookedAt } from '../state/lifted.ts'
 import { carriesCard } from '../state/grip.ts'
 import type { TableState } from '../state/state.ts'
 import { at } from '../things/place.ts'
@@ -24,6 +24,7 @@ export function Things() {
   const table = useTable(s => s.table)
   const back = useTable(useShallow(s => comingBack(s, s.target?.place ?? null)))
   const unsaid = useTable(useShallow(liftedChips))
+  const looked = useTable(useShallow(lookedAt))
   const privateCards = useTable(useShallow(s => peekCards(s).map(c => c.id)))
   const peek = useTable(s => s.peek)
   const pulling = useTable(s => s.hand?.grip.is === 'peek' && s.hand.moved)
@@ -40,7 +41,7 @@ export function Things() {
             thing={t}
             raised={
               face === null
-                ? back.includes(t.id) || unsaid.includes(t.id)
+                ? [back, unsaid, looked].some(ids => ids.includes(t.id))
                 : lifted.has(face)
             }
             shaded={face !== null && shaded.has(face)}
@@ -85,6 +86,9 @@ const OneThing = memo(function OneThing(props: OneThingProps) {
       className="thing"
       data-id={thing.id}
       data-at={at(thing.place)}
+      data-place={thing.place}
+      data-raised={raised || undefined}
+      data-carried={isHeld || undefined}
       data-shaded={shaded}
       style={style}
     >

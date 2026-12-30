@@ -42,6 +42,8 @@ export interface TableState {
   peek: number
   /** Somebody else took these chips up and hasn't said anything yet. */
   lifted: { who: string; chips: Chips } | null
+  /** Whose hidden cards are bent by their owner just now, and which of them. */
+  looks: ReadonlyMap<string, readonly number[]>
   /** The place the chips you carry are over and the offer made when they arrived there. */
   target: DropTarget | null
   /** Where a mouse points into one of your stacks. */
@@ -71,6 +73,7 @@ export const EMPTY: TableState = {
   hand: null,
   peek: 0,
   lifted: null,
+  looks: new Map(),
   target: null,
   pointed: null,
   why: null,

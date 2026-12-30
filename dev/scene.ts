@@ -94,6 +94,8 @@ export function sit(tell: (text: string) => void, quick = false) {
     const more = {
       me: ME,
       got,
+      needed: false,
+      v: t.hand?.n ?? 0,
       practice: true,
       was: null,
       skipIn: {},

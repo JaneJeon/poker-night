@@ -13,6 +13,7 @@ export type Reason =
   | { why: 'ten whites make a red' }
   | { why: 'one colour at a time' }
   | { why: 'nobody can change it' }
+  | { why: 'no connection' }
 
 export interface Limit {
   /** In whites, on top of what you've already bet this round. */

@@ -3,12 +3,14 @@ import { expect, test } from 'vitest'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { createStore } from 'zustand/vanilla'
-import { layoutFor, type Box } from '../../src/app/layout/layout.ts'
+import { isFreePlace, layoutFor, type Box } from '../../src/app/layout/layout.ts'
 import { AT_REST, chipSpot, spotOf } from '../../src/app/layout/spot.ts'
+import { groundBox, placeUnder } from '../../src/app/layout/under.ts'
 import { outlines } from '../../src/app/signs/outlines.ts'
 import { choices } from '../../src/app/signs/choices.ts'
+import { placesToFree } from '../../src/app/signs/places.ts'
 import { Room } from '../../src/room.ts'
-import { aroundOf, paidBy } from '../../src/app/state/around.ts'
+import { aroundOf } from '../../src/app/state/around.ts'
 import { createTable } from '../../src/app/state/play.ts'
 import type { TableState } from '../../src/app/state/state.ts'
 import { seatedAround } from '../../src/app/table/Table.tsx'
@@ -17,6 +19,7 @@ import { Labels } from '../../src/app/table/Labels.tsx'
 import { WordsContext } from '../../src/app/table/words.ts'
 import { written, type Written } from '../../src/app/table/written.ts'
 import type { Said } from '../../src/app/things/said.ts'
+import { CASE } from '../../src/engine.ts'
 import { chipsIn, KINDS, worthOf } from '../../src/app/things/thing.ts'
 import { en } from '../../src/app/words/en.ts'
 import { ko } from '../../src/app/words/ko.ts'
@@ -31,12 +34,30 @@ const NAMES = {
   long: ['Ann', 'Grandma Soonja', '할아버지할머니', 'Maximiliana B.']
 }
 
-/** Every moment of a few evenings, and what's true of the table then. */
-const moments = [1, 2, 3, 4, 5, 6].flatMap(seed =>
-  [...evening({ seed, people: 4, hands: 8 })]
-    .map(moment => moment(ME))
-    .filter(said => said.players.length === 4)
-)
+/** Every moment of a few evenings of so many people, from the first one sitting down. */
+const evenings = (people: number, seeds: number[]) =>
+  seeds.flatMap(seed =>
+    [...evening({ seed, people, hands: 8 })].map(moment => moment(ME))
+  )
+const moments = evenings(4, [1, 2, 3, 4, 5, 6])
+const roundTheTable = {
+  2: evenings(2, [1, 2, 3]),
+  3: evenings(3, [1, 2, 3]),
+  4: moments
+}
+
+/** What only happens in a room: now and then somebody isn't here, or somebody sits down while a hand is played. */
+function inARoom(said: Said, i: number): Said {
+  const { players } = said
+  if (i % 5 === 1)
+    return {
+      ...said,
+      players: players.map((p, n) => (n ? { ...p, on: false } : p))
+    }
+  if (i % 5 !== 2 || players.length === 4 || !said.hand) return said
+  const late = { ...players[0], id: 'late', has: CASE, chips: 300 }
+  return { ...said, players: [...players, late] }
+}
 const heard = (said: Said, names: string[]): TableState => {
   const table = createTable()
   const players = said.players.map((p, i) => ({ ...p, name: names[i] }))
@@ -58,7 +79,6 @@ function lying(s: TableState, screen: typeof PHONE) {
       is: `${t.is === 'chip' ? `${t.kind} chip` : 'card'} in ${t.place}`,
       place: t.place
     }))
-  const paid = paidBy(s.things, ME)
   const awaited = outlines(s.table!, s.things).flatMap(outline =>
     outline.of !== 'chips'
       ? []
@@ -67,17 +87,35 @@ function lying(s: TableState, screen: typeof PHONE) {
             const { place } = outline
             const there = chipsIn(s.things, place, kind).length
             const chip = { place, kind, spot: there + n }
-            const box = chipSpot(layout, chip, { ...AT_REST, paid })
+            const box = chipSpot(layout, chip, AT_REST)
             return { ...box, is: `an outline in ${place}`, place }
           })
         )
   )
-  return { layout, things, awaited }
+  // The chips that will stand at a place that's free.
+  const toCome = Object.keys(layout.seats)
+    .filter(isFreePlace)
+    .flatMap(id =>
+      KINDS.flatMap((kind, i) =>
+        Array.from({ length: CASE[i] }, (_, spot) => {
+          const place = `stacks:${id}` as const
+          const box = chipSpot(layout, { place, kind, spot }, AT_REST)
+          return { ...box, is: `an outline in ${place}`, place }
+        })
+      )
+    )
+  const buttons = placesToFree(s.table!).map(id => {
+    return { ...layout.others[id].action, is: `a button of ${id}` }
+  })
+  return { layout, things, awaited: [...awaited, ...toCome, ...buttons] }
 }
 const words = (s: TableState, screen: typeof PHONE, language: Words) =>
   written({
     layout: layoutFor(screen, seatedAround(s.table)),
     table: s.table!,
+    things: s.things,
+    hand: s.hand,
+    target: s.target,
     quiet: s.quiet,
     words: language,
     worth: place => worthOf(chipsIn(s.things, place))
@@ -102,30 +140,30 @@ const TOUCH = 1.5
 const screens = { phone: PHONE, laptop: LAPTOP }
 const languages = { en, ko }
 for (const [device, screen] of Object.entries(screens))
-  for (const [who, names] of Object.entries(NAMES)) {
-    test(`on a ${device}, with ${who} at the table, no word lies on a word or on a thing`, () => {
-      const wrong = new Map<string, string>()
-      for (const said of moments) {
-        const s = heard(said, names)
-        const { things, awaited } = lying(s, screen)
-        for (const [language, theirs] of Object.entries(languages)) {
-          const texts = words(s, screen, theirs).map(letters)
-          texts.forEach((text, i) => {
-            const others = [...texts.slice(i + 1), ...things, ...awaited]
-            for (const other of others)
-              if (over(text, other) > TOUCH)
-                wrong.set(
-                  `${text.is.replace(/\d+/g, 'N')} on ${other.is.replace(/\d+/g, 'N')}`,
-                  `${language}: ${text.is} on ${other.is} by ${over(text, other).toFixed(1)}`
-                )
-            if (text.x < 0 || text.x + text.width > screen.width)
-              wrong.set(text.is, `${text.is} is cut off`)
-          })
+  for (const [who, names] of Object.entries(NAMES))
+    for (const [people, theirs] of Object.entries(roundTheTable))
+      test(`on a ${device}, with ${people} people and ${who} at the table, no word lies on a word or on a thing`, () => {
+        const wrong = new Map<string, string>()
+        for (const said of theirs.map(inARoom)) {
+          const s = heard(said, names)
+          const { things, awaited } = lying(s, screen)
+          for (const [language, inWords] of Object.entries(languages)) {
+            const texts = words(s, screen, inWords).map(letters)
+            texts.forEach((text, i) => {
+              const others = [...texts.slice(i + 1), ...things, ...awaited]
+              for (const other of others)
+                if (over(text, other) > TOUCH)
+                  wrong.set(
+                    `${text.is.replace(/\d+/g, 'N')} on ${other.is.replace(/\d+/g, 'N')}`,
+                    `${language}: ${text.is} on ${other.is} by ${over(text, other).toFixed(1)}`
+                  )
+              if (text.x < 0 || text.x + text.width > screen.width)
+                wrong.set(text.is, `${text.is} is cut off`)
+            })
+          }
         }
-      }
-      expect([...wrong.values()]).toEqual([])
-    })
-  }
+        expect([...wrong.values()]).toEqual([])
+      })
 
 test('others.as-big-as-the-room-allows: nothing on a phone is smaller than in the client before', () => {
   const { mine, others } = layoutFor(PHONE, ['a', 'b', 'c', 'd'])
@@ -141,7 +179,7 @@ test('others.as-big-as-the-room-allows: nothing on a phone is smaller than in th
 })
 
 test('table.phone-left-edge and table.phone-right-edge: everything begins on one line and ends on one line', () => {
-  for (const said of moments) {
+  for (const said of Object.values(roundTheTable).flat()) {
     const s = heard(said, NAMES.bots)
     const { layout, things } = lying(s, PHONE)
     const left = layout.strip.x
@@ -182,26 +220,45 @@ test('bet.one-column: every bet on a phone begins on the same line, with its wor
   }
 })
 
-test('call.outline-is-the-place: an outline of a chip you owe is where that chip lies once it is said', () => {
-  for (const screen of Object.values(screens)) {
-    const layout = layoutFor(screen, ['a', 'b', 'c', 'd'])
-    for (const kind of KINDS)
-      for (const spot of [0, 3, 12]) {
-        const paid = { ...AT_REST, paid: [2, 2, 2] as [number, number, number] }
-        const awaited = chipSpot(layout, { place: 'cloth', kind, spot }, paid)
-        const lies = chipSpot(
-          layout,
-          { place: 'bet:a', kind, spot: spot + 2 },
-          paid
-        )
-        expect(awaited).toEqual(lies)
+test('cloth.apart-from-bet-spot: laid out chips and paid chips have different places', () => {
+  for (const screen of Object.values(screens))
+    for (const people of [
+      ['a', 'b'],
+      ['a', 'b', 'c'],
+      ['a', 'b', 'c', 'd']
+    ]) {
+      const layout = layoutFor(screen, people)
+      for (const [place, ground] of [
+        ['cloth', layout.mine.cloth],
+        ['bet:a', layout.mine.bet]
+      ] as const) {
+        const box = groundBox(ground)
+        expect(
+          placeUnder(layout, {
+            x: box.x + box.width / 2,
+            y: box.y + box.height / 2
+          })
+        ).toBe(place)
       }
-  }
+      for (const [i, kind] of KINDS.entries())
+        for (const spot of [0, 3, 12, [39, 39, 79][i]]) {
+          const laid = chipSpot(layout, { place: 'cloth', kind, spot }, AT_REST)
+          const lies = chipSpot(
+            layout,
+            { place: 'bet:a', kind, spot: 0 },
+            AT_REST
+          )
+          expect(over(laid, lies)).toBeLessThanOrEqual(0)
+          expect(over(laid, layout.mine.clothCount)).toBeLessThanOrEqual(0)
+          expect(laid.y).toBeGreaterThan(0)
+          expect(laid.x + laid.width).toBeLessThan(screen.width)
+        }
+    }
 })
 
 test('chip.off-the-table-never: every card and chip lies wholly on both screens', () => {
   for (const [device, screen] of Object.entries(screens))
-    for (const said of moments) {
+    for (const said of Object.values(roundTheTable).flat()) {
       const { things } = lying(heard(said, NAMES.bots), screen)
       const off = things.filter(
         t =>
@@ -216,7 +273,8 @@ test('chip.off-the-table-never: every card and chip lies wholly on both screens'
 
 test('wait.you-deal: what stands lit at your place says what the table waits for', () => {
   const cameUp = new Set<string>()
-  for (const said of moments) {
+  // Alone you have nobody to deal to.
+  for (const said of moments.filter(s => s.players.length > 1)) {
     const { hand, dealer } = said
     const seat = hand?.seats.find(s => s.id === ME)
     const isChoosing = hand?.street === 0 && !hand.over && !hand.due
@@ -309,7 +367,7 @@ test('wait.you-deal: the dealer and observer see who deals before and after acti
             const html = renderedLabels(state, language)
             expect(html).toMatch(
               new RegExp(
-                `<span class="label lit"[^>]*>${name === ann ? youDeal : ann}</span>`
+                `<span[^>]*class="label lit"[^>]*>${name === ann ? youDeal : ann}</span>`
               )
             )
           }

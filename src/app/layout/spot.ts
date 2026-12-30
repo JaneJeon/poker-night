@@ -1,6 +1,6 @@
 // Which spot of its place a thing lies in. A chip that's there and the outline of one that's awaited ask the same function.
 import { CHIP_HEIGHT, RISE } from '../draw/chip-shape.ts'
-import { NONE, type Chips } from '../../engine.ts'
+import type { Chips } from '../../engine.ts'
 import { at, whose, type ChipPlace } from '../things/place.ts'
 import {
   HIGH,
@@ -45,8 +45,6 @@ export interface Around {
   carried: Point | null
   /** Where a mouse parts one of your stacks: the chips from this level up stand a little apart. */
   parted: { kind: Kind; stack: number; from: number } | null
-  /** What you've bet this round. What you lay out stands on top of it. */
-  paid: Chips
   /** How many cards the person this one belongs to has, and whether the hidden ones are turned over. */
   row: { open: number; hidden: number; shown: boolean }
   /** Whether this very thing is lifted a little. */
@@ -58,7 +56,6 @@ export const AT_REST: Around = {
   fingers: null,
   carried: null,
   parted: null,
-  paid: NONE,
   row: { open: 0, hidden: 0, shown: false },
   raised: false
 }
@@ -75,13 +72,7 @@ type Lying = Pick<Chip, 'place' | 'kind' | 'spot'>
 export function chipSpot(l: Layout, chip: Lying, around: Around): Spot {
   if (chip.place === 'case') return away(l, l.mine.stacks.size)
   if (chip.place === 'fingers') return inFingers(l, chip, around.fingers)
-  // What you lay out stands where your bet stands, on top of what's there already. Said or not, it's the same spot.
-  if (chip.place === 'cloth')
-    return inStack(
-      l.mine.bet,
-      { ...chip, spot: chip.spot + around.paid[KINDS.indexOf(chip.kind)] },
-      0
-    )
+  if (chip.place === 'cloth') return inStack(l.mine.cloth, chip, 0)
   const ground = chipGround(l, chip.place)
   if (!ground) return away(l, l.mine.stacks.size)
   if (ground.is === 'heap') return inHeap(ground, chip)

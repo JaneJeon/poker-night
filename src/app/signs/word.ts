@@ -11,6 +11,7 @@ export type Word =
   | { say: 'folded' }
   | { say: 'first' }
   | { say: 'away' }
+  | { say: 'nextHand' }
   | { say: 'yourTurn' }
   | { say: 'pickTwo' }
   | { say: 'youDeal' }

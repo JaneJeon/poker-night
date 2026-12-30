@@ -36,12 +36,15 @@ export interface Evening {
   seed: number
   people: number
   hands: number
+  /** After every hand somebody gives up their place, and somebody new takes it. */
+  comeAndGo?: boolean
 }
 /** One moment of an evening, for whoever looks. */
 export type Moment = (me: string) => Said
 
 /** Every table of an evening, one after the other. Now and then somebody exchanges chips beside the game or lends some. */
-export function* evening({ seed, people, hands }: Evening): Generator<Moment> {
+export function* evening(e: Evening): Generator<Moment> {
+  const { seed, people, hands, comeAndGo } = e
   const rng = dice(seed)
   const table = E.newTable()
   const moment = (): Moment => {
@@ -67,6 +70,11 @@ export function* evening({ seed, people, hands }: Evening): Generator<Moment> {
       yield moment()
     }
     if (lends(table)) yield moment()
+    if (!comeAndGo) continue
+    E.leave(table, table.players[1 + rng(people - 1)].id)
+    yield moment()
+    E.sit(table, `p${people + n}`, `Newcomer ${n}`)
+    yield moment()
   }
 }
 

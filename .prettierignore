@@ -7,7 +7,3 @@ art/
 
 # Wide tables: padded, they can't be read in a terminal, and one changed word changes every row.
 *.md
-
-# Until the client is split into modules (issue #16). Others are working in these two right now.
-src/client.ts
-src/style.css

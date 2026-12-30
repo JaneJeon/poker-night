@@ -7,14 +7,12 @@ import {
 import type { TableState } from '../state/state.ts'
 import type { Say } from '../talk/talk.ts'
 import { displayName } from '../words/words.ts'
-import { Buttons } from './Buttons.tsx'
-import { useLayout, useTable } from './context.ts'
+import { ButtonBar } from './ButtonBar.tsx'
+import { useTable } from './context.ts'
 import { useWords } from './words.ts'
-import './choices.css'
 
 /** The buttons for what you could say right now. While you carry chips: what letting go would say. */
 export function Choices({ say }: { say: (say: Say) => Promise<void> }) {
-  const { x, y, width, height } = useLayout().buttons
   const words = useWords()
   const now = useTable(s => s)
   const buttons = shown(now).map(({ says, hears, side }) => ({
@@ -26,13 +24,11 @@ export function Choices({ say }: { say: (say: Say) => Promise<void> }) {
     onPress: () => say(hears)
   }))
   return (
-    <div
-      className="buttons"
-      data-preview={!!now.released || !!now.hand?.moved}
-      style={{ left: x, top: y, width, height, fontSize: height * 0.36 }}
-    >
-      <Buttons buttons={buttons} isWaiting={!!now.hand || !!now.released} />
-    </div>
+    <ButtonBar
+      buttons={buttons}
+      isWaiting={!!now.hand || !!now.released || now.said}
+      isPreview={!!now.released || !!now.hand?.moved}
+    />
   )
 }
 

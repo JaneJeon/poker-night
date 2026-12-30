@@ -25,5 +25,8 @@ export const yourTurn = (said: Said, quiet: boolean) =>
 export function youChoose(said: Said): boolean {
   const seat = seatOf(said, said.me)
   const hand = said.hand
-  return !!hand && hand.street === 0 && !hand.over && !!seat && choosing(seat)
+  // Cards that were dealt to another browser of yours can't be chosen from in this one.
+  const canSee = !seat?.down?.includes(null)
+  const isChoosing = hand?.street === 0 && !hand.over
+  return isChoosing && !!seat && choosing(seat) && canSee
 }

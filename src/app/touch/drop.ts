@@ -15,6 +15,7 @@ import {
 } from '../things/hand.ts'
 import type { ChipPlace } from '../things/place.ts'
 import { seatOf } from '../things/said.ts'
+import { youChoose } from '../signs/lit.ts'
 import { isCard, type Card } from '../things/thing.ts'
 import { fromWon, heldAt } from '../state/grip.ts'
 import { exchangeOf, offeredAt } from '../state/target.ts'
@@ -93,13 +94,12 @@ export function toggleCard(table: PlayedTable, id: string): boolean {
   const s = table.store.getState()
   const me = s.table?.me
   const card = s.things.filter(isCard).find(c => c.id === id)
-  const seat = s.table && seatOf(s.table, me ?? null)
   if (
     !me ||
     !card ||
-    !seat ||
-    seat.ready ||
-    seat.folded ||
+    card.face === null ||
+    !s.table ||
+    !youChoose(s.table) ||
     s.quiet ||
     s.trips.get(id)?.covered
   )

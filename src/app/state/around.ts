@@ -36,16 +36,11 @@ export function aroundOf(
       : null,
     carried: carries ? carried(s.hand!) : null,
     parted: s.pointed,
-    paid: paidBy(s.things, t?.me ?? null),
     row:
       thing?.is === 'card' ? rowOf(s.things, whose(thing.place)) : AT_REST.row,
     raised
   }
 }
-/** The chips somebody has bet this round. */
-export const paidBy = (things: Things, who: string | null) =>
-  count(chipsIn(things, `bet:${who}`))
-
 function rowOf(things: Things, who: string): Around['row'] {
   if (!who) return AT_REST.row
   let open = 0

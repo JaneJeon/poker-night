@@ -93,6 +93,12 @@
   gap: 10px;
   padding: 3px 0;
 }
+.order-of-hands svg {
+  width: 0.8em;
+  height: 0.8em;
+  vertical-align: -0.06em;
+  fill: currentColor;
+}
 .example {
   font-weight: 700;
   white-space: nowrap;
@@ -113,11 +119,4 @@
 }
 .credit [data-pressed] {
   opacity: 0.4;
-}
-/* The suits stand in the line like letters. */
-.order-of-hands svg {
-  width: 0.8em;
-  height: 0.8em;
-  vertical-align: -0.06em;
-  fill: currentColor;
 }
