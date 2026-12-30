@@ -399,14 +399,11 @@ keep(
   'The room is open while it’s your turn',
   'Look, and still be able to call.'
 )
-press('.menu')
+press('.strip .icon-button')
 keep('Leaving while you hold cards', 'Fold and leave, or stay.', {
   needed: true
 })
-out.at(-1)!.doing = [
-  ['tap', '.menu'],
-  ['tap', '#box [data-do=leave]']
-]
+press('.strip .icon-button')
 
 fresh(['me', 'mom', 'dad', 'sis'])
 keep(
@@ -425,7 +422,7 @@ keep(
   'The room is open, and Dad has borrowed from Mom',
   'See how everybody stands.'
 )
-press('.menu')
+press('.strip .icon-button')
 
 out.push({
   name: 'A link to a room that isn’t there any more',

@@ -12,11 +12,12 @@ import { readGrip } from './grip.ts'
 import { island } from './app/island.tsx'
 import { Door } from './app/room/Door.tsx'
 import { LanguageSwitch } from './app/room/Language.tsx'
+import { Menu } from './app/room/Menu.tsx'
+import type { PaperLine } from './app/room/Paper.tsx'
 import { Sealed } from './app/room/Sealed.tsx'
 import { TitleScreen } from './app/room/TitleScreen.tsx'
 import { Buttons } from './app/table/Buttons.tsx'
 import type { TableButton } from './app/signs/buttons.ts'
-import { signed } from './app/words/room-words.ts'
 import { STACK_HEIGHT, addStacks, chooseStacks, countAt, removeStacks, stackLayout, type StackLayout } from './stack-layout.ts'
 
 export function client() {
@@ -54,16 +55,16 @@ export function client() {
       did: { fold: 'Folded', check: 'Checked', call: 'Called', bet: 'Bet', raise: 'Raised to' }, ready: 'Ready', 
       deal: 'Deal', next: (n: Any) => `${n} deals`, won: (k: Any) => `Won ${k}`, again0: 'Next hand',
       away: 'Away', broke: 'Out of chips',
-      free: 'Free', notme: 'Not me',
-      noNet: 'No connection. Try again.', leave: 'Leave', foldLeave: 'Fold and leave', stay: 'Stay', needChips: 'Someone needs more chips first', invite: 'Send the link', invite1: 'Send the invite link', later: 'Next hand', copied: 'Link copied',
-      sheet: 'Menu', close: 'Close', up1: (n: Any) => `got up with ${n}`, loan: (from: Any, to: Any, n: Any) => `${to} borrowed ${n} from ${from}`, soFar: 'Won so far', chipsStay: 'Your chips stay.', reset: 'Start over', ranks: 'Order of hands', suits: 'If two hands match, the suit decides', free1: 'Free this place',
+      free: 'Free',
+      noNet: 'No connection. Try again.', needChips: 'Someone needs more chips first', invite: 'Send the link', invite1: 'Send the invite link', later: 'Next hand', copied: 'Link copied',
+      free1: 'Free this place',
       news: { sat: (n: Any) => `${n} sat down`, skip: (n: Any) => `Moved on without ${n}` },
       hand(b: Any) {
         const one = ['two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'jack', 'queen', 'king', 'ace'], up = (w: string) => w[0].toUpperCase() + w.slice(1)
         const s = (r: number) => one[r] + (r === 4 ? 'es' : 's'), [a, c] = b.ranks, top = one[b.run === 'wheel' ? 3 : a]
         return [`${up(one[a])} high`, `Pair of ${s(a)}`, `${up(s(a))} and ${s(c)}`, `Three ${s(a)}`, `Straight to the ${top}`, `Flush, ${one[a]} high`, `Full house, ${s(a)} over ${s(c)}`, `Four ${s(a)}`, b.run === 'top' ? 'Royal flush' : `Straight flush to the ${top}`][b.cat]
       },
-      list: ['Royal flush', 'Straight flush', 'Four of a kind', 'Full house', 'Flush', 'Straight', 'Three of a kind', 'Two pair', 'One pair', 'High card'], low: 'A-2-3-4-5 is the lowest straight',
+      list: ['Royal flush', 'Straight flush', 'Four of a kind', 'Full house', 'Flush', 'Straight', 'Three of a kind', 'Two pair', 'One pair', 'High card'],
       goneFold: 'You were gone, so the others folded for you', goneCheck: 'You were gone, so the others checked for you',
       suitName: ['clubs', 'hearts', 'diamonds', 'spades'], card: (r: Any, s: Any) => `${r} of ${s}`,
     },
@@ -78,16 +79,16 @@ export function client() {
       did: { fold: '다이', check: '체크', call: '콜', bet: '베팅', raise: '레이즈' }, ready: '골랐어요', 
       deal: '카드 돌리기', next: (n: Any) => `카드 돌리는 건 ${n} 차례예요`, won: (k: Any) => `${k} 땄어요`, again0: '다음 판',
       away: '자리에 없어요', broke: '칩 없음',
-      free: '빈자리', notme: '저 아니에요',
-      noNet: '인터넷 연결이 안 돼요. 다시 해 보세요.', leave: '나가기', foldLeave: '다이하고 나가기', stay: '아니요, 더 할래요', needChips: '칩 떨어진 분이 칩을 더 받아야 시작해요', invite: '링크 보내기', invite1: '초대 링크 보내기', later: '다음 판부터', copied: '링크 복사했어요',
-      sheet: '메뉴', close: '닫기', up1: (n: Any) => `${n} 갖고 일어났어요`, loan: (from: Any, to: Any, n: Any) => `${to}: ${from}한테 ${n} 빌렸어요`, soFar: '지금까지 딴 칩', chipsStay: '칩은 그대로 있어요.', reset: '처음부터 다시', ranks: '족보', suits: '패가 똑같으면 무늬로 따져요', free1: '자리 비우기',
+      free: '빈자리',
+      noNet: '인터넷 연결이 안 돼요. 다시 해 보세요.', needChips: '칩 떨어진 분이 칩을 더 받아야 시작해요', invite: '링크 보내기', invite1: '초대 링크 보내기', later: '다음 판부터', copied: '링크 복사했어요',
+      free1: '자리 비우기',
       news: { sat: (n: Any) => `${n}님이 들어왔어요`, skip: (n: Any) => `${n}님 빼고 계속해요` },
       hand(b: Any) {
         const [a, c] = b.ranks, A = R[a], C = R[c]
         const run = b.run === 'top' ? '마운틴' : b.run === 'wheel' ? '백스트레이트' : `${A} 스트레이트`
         return [`${A}탑`, `${A} 원페어`, `${A}, ${C} 투페어`, `${A} 트리플`, run, `${A} 플러시`, `${A} 풀하우스`, `${A} 포카드`, b.run === 'top' ? '로열 스트레이트 플러시' : b.run === 'wheel' ? '백스트레이트 플러시' : `${A} 스트레이트 플러시`][b.cat]
       },
-      list: ['로열 스트레이트 플러시', '스트레이트 플러시', '포카드', '풀하우스', '플러시', '스트레이트', '트리플', '투페어', '원페어', '탑 (노페어)'], low: '백스트레이트(A-2-3-4-5)는 스트레이트 중에 제일 낮아요',
+      list: ['로열 스트레이트 플러시', '스트레이트 플러시', '포카드', '풀하우스', '플러시', '스트레이트', '트리플', '투페어', '원페어', '탑 (노페어)'],
       goneFold: '연결이 끊긴 사이에 다이로 넘어갔어요', goneCheck: '연결이 끊긴 사이에 체크로 넘어갔어요',
       suitName: ['클로버', '하트', '다이아', '스페이드'], card: (r: Any, s: Any) => `${s} ${r}`,
     },
@@ -468,7 +469,7 @@ export function client() {
   function strip() {
     const open = !solo && S.me && S.players.length > 1 && S.players.length < 4 && between() && !lost()
     const link = open ? btn('invite', ui.copied ? T.copied : T.invite, 'send') : ''
-    return `<header class="strip" data-k="strip">${wide.matches ? '' : round()}${link}<button class="menu" data-k="sheet" data-do="sheet" aria-label="${T.sheet}"><svg viewBox="3 3 18 18" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg></button></header>`
+    return `<header class="strip" data-k="strip">${wide.matches ? '' : round()}${link}<div data-k="menu"></div></header>`
   }
   // Everyone else's place, from the one on your left on. Before the first hand there are four places, taken or not, and
   // nobody moves when somebody sits down. From then on there are only the people who play. Without a place of your own yet, you'd get
@@ -494,7 +495,7 @@ export function client() {
       <div class="words"><p class="status" role="status">${status || (live ? `<b class="sum" aria-label="${T.pot} ${worth(pot)}"><span>${sum}</span></b>` : '')}</p>${wide.matches ? round() : ''}<p class="small">${esc(ui.note)}</p></div></section>`
   }
   // One of the buttons at the bottom. A touch there also takes back why something couldn't be done, and puts the paper away.
-  const button = (side: TableButton['side'], says: TableButton['says'], act: string, arg = ''): TableButton => ({ side, says, onPress() { ui.why = ''; if (box.open) box.close(); return go[act](arg) } })
+  const button = (side: TableButton['side'], says: TableButton['says'], act: string, arg = ''): TableButton => ({ side, says, onPress() { ui.why = ''; return go[act](arg) } })
 
   // Everyone here knows the game, so nothing explains its rules. MODEL.md says what there is on the table and what can happen
   // to it. Every chip moves because someone moved it, every card because the dealer dealt it, and the only buttons are the
@@ -659,39 +660,37 @@ export function client() {
   // What React draws, in the places left for it above.
   function islands(within: Element) {
     for (const at of within.querySelectorAll('[data-k=langs]')) island(at, createElement(LanguageSwitch, { language: lang, onLanguage: go.lang }))
+    for (const at of within.querySelectorAll('[data-k=menu]')) island(at, menu())
     // Whoever lost a place to another browser can take it back, also while that one is there.
     for (const at of within.querySelectorAll('[data-k=door]')) island(at, createElement(Door, { away: S.players.filter((p: Any) => !p.on || p.id === S.was), isFull: S.players.length > 3, isLost: lost(), refusal: ui.err, rememberedName: ui.draft, onSitDown: go.sit, onThatsMe: go.claim, onLeave: go.leave }))
     for (const at of within.querySelectorAll('[data-k=sealed]')) island(at, createElement(Sealed, { lines: S.sealed, isLost: lost(), refusal: ui.err, language: lang, onLanguage: go.lang, onPlayAgain: go.again, onLeave: go.leave }))
   }
 
-  // The corner opens the room: who's in it and how each stands, its link, what beats what, and the way out, set apart from the rest.
-  // What concerns one person or one thing on the table is done there and not here.
-  const aboveMe = () => `${root.querySelector('[data-k=me]')!.getBoundingClientRect().top - 8}px` // your turn can come while it's open
-  function sheet() {
-    const h = S.hand, seated = !solo && !!S.me
-    const paper = [...S.paper].sort((a: Any, b: Any) => b.net - a.net), even = paper.every((l: Any) => !l.net)
-    const eg = ['Ts Js Qs Ks As', '5h 6h 7h 8h 9h', '9s 9d 9h 9c', 'Ks Kd Kh 4c 4s', '2d 6d 9d Jd Ad', '6c 7d 8s 9h Tc', 'Qs Qd Qc', 'Js Jh 4d 4c', 'As Ac', 'Kd']
-    const mini = (s: string) => s.split(' ').map(x => { const u = 'chds'.indexOf(x[1]); return `<span class="${u === 1 || u === 2 ? 'r' : 'k'}">${x[0] === 'T' ? '10' : x[0]}${suit(u)}</span>` }).join('')
-    const where = (l: Any) => {
-      const p = S.players.find((p: Any) => p.id === l.id)
-      if (!p) return T.up1(l.chips)
-      if (!p.on) return T.away
-      return h && !h.over && !h.seats.some((s: Any) => s.id === p.id) ? T.later : ''
+  // How everybody who sat down in the room stands.
+  function paper(): PaperLine[] {
+    const place = (l: Any) => {
+      const p = S.players.find((p: Any) => p.id === l.id), h = S.hand
+      if (!p) return 'got up'
+      if (!p.on) return 'away'
+      return h && !h.over && !h.seats.some((s: Any) => s.id === p.id) ? 'next hand' : 'here'
     }
-    const row = (l: Any) => {
-      const note = where(l)
-      const wrong = seated && l.id === S.me ? btn('notme', T.notme, 'send') : ''
-      const gone = !S.players.some((p: Any) => p.id === l.id && p.on)
-      return `<li data-k="${esc(l.name)}" class="${gone ? 'is-away' : ''}"><span>${esc(nm(l))}${note ? `<small>${esc(note)}</small>` : ''}${wrong}</span>${even ? '' : `<b>${signed(l.net)}</b>`}</li>`
-    }
-    const hands = `<ol data-k="list">${T.list.map((n: string, i: number) => `<li><span>${n}</span><span class="eg">${mini(eg[i])}</span></li>`).join('')}<li class="low">${T.low}</li><li class="low">${T.suits}<span class="eg">${[3, 2, 1, 0].map(suit).join(' &gt; ')}</span></li><li class="credit" lang="en"><p>Card faces: <a href="https://code.google.com/archive/p/vectorized-playing-cards/" target="_blank" rel="noreferrer">Vectorized Playing Cards 1.3</a>, copyright 2011 Chris Aguilar, used under the <a href="https://www.gnu.org/licenses/lgpl-3.0.html" target="_blank" rel="noreferrer">LGPL 3</a>.</p></li></ol>`
-    return `<div class="paper"><div class="scrolling">
-      ${even ? '' : `<p class="scores-heading">${T.soFar}</p>`}<ul class="scores">${paper.map(row).join('')}</ul>
-      ${S.loans.map((l: Any) => `<p class="loan">${esc(T.loan(l.from, l.to, l.n))}</p>`).join('')}
-      <div class="choices">${solo ? btn('reset', T.reset) : seated ? btn('invite', ui.copied ? T.copied : T.invite) : ''}
-        <button data-k="hands" data-do="hands" aria-expanded="${!!ui.hands}">${T.ranks}</button>${ui.hands ? hands : ''}
-        ${solo || seated ? `${tongues}` : ''}</div></div>${btn('sheet', T.close, 'send')}
-      <div class="way-out">${ui.go ? `<div class="side-by-side">${btn('leave', T.foldLeave, '', '1')}<small>${T.chipsStay}</small></div>` + btn('stay', T.stay) : btn('leave', T.leave)}</div></div>`
+    return S.paper.map((l: Any) => ({ name: l.name, net: l.net, chips: l.chips, place: place(l), borrowed: S.loans.filter((loan: Any) => loan.to === l.name) }))
+  }
+  function menu() {
+    const seated = !solo && !!S.me
+    return createElement(Menu, {
+      maxHeight: root.querySelector('[data-k=me]')!.getBoundingClientRect().top - 8,
+      lines: solo ? undefined : paper(),
+      yourName: seated ? S.players.find((p: Any) => p.id === S.me).name : undefined,
+      onNotMe: go.notme,
+      onSendLink: seated ? go.invite : undefined,
+      linkCopied: !!ui.copied,
+      onStartOver: solo ? go.reset : undefined,
+      language: lang,
+      onLanguage: solo || seated ? go.lang : undefined,
+      holdsCards: !!S.needed && !solo,
+      onLeave: () => go.leave(S.needed && !solo ? 'fold' : ''),
+    })
   }
 
   // ------------------------------------------------------------------ keeping the page in step
@@ -1020,7 +1019,7 @@ export function client() {
     if (left > 0) ui.calmed = setTimeout(settled, left + 10)
   }
 
-  const root = doc.getElementById('app')!, box = doc.getElementById('box') as HTMLDialogElement
+  const root = doc.getElementById('app')!
   function draw() {
     if (!S && !key && !solo) return island(root, createElement(TitleScreen, { roomIsGone: true }))
     T = W[lang]
@@ -1049,8 +1048,6 @@ export function client() {
     if (peel) bend(peel.p)
     restoreWonOffer()
     settled()
-    if (S?.sealed) box.close()
-    if (box.open && S) { const d = doc.createElement('dialog'); d.id = 'box'; d.style.maxHeight = aboveMe(); d.innerHTML = sheet(); morph(box, d); islands(box) }
     const live = !!(seated && !S.hand?.just && waiting().includes(S.me))
     doc.title = live ? '● ' + task() : T.title
     if (live && !wasMine) navigator.vibrate?.(60) // silent: nothing rings at a real table when it's your turn
@@ -1358,7 +1355,7 @@ export function client() {
   function nowhere() {
     keep.set('rooms' + as0, JSON.stringify(rooms().filter(r => r.key !== key)))
     clearTimeout(beat); steps = []; beat = 0; newest = null
-    ws = null; key = ''; S = null; online = false; asking = null; Object.assign(ui, { sent: false, lie: null }); if (box.open) box.close()
+    ws = null; key = ''; S = null; online = false; asking = null; Object.assign(ui, { sent: false, lie: null })
     history.replaceState(null, '', '/' + location.search)
     draw()
   }
@@ -1408,7 +1405,6 @@ export function client() {
   const mine = () => S.players.find((p: Any) => p.id === S.me).has as Mix, black = () => S.hand?.street !== 1
   // The chips still missing for the call: the outlines in front of you.
   const lacks = (n = Math.max(0, (S.options?.call ?? 0) - ui.x), left = plus(mine(), ui.bag, -1)) => { return exact(left, n, black()) ?? exact([99, 99, 99], n, black())! }
-  const open = (page: string) => { ui.hands = ui.go = false; ui.page = page; box.innerHTML = sheet(); islands(box); box.className = 'book'; box.style.maxHeight = aboveMe(); if (!box.open) box.show(); doc.activeElement?.closest('#box') && (doc.activeElement as HTMLElement).blur() }
   // A peek. Your hidden cards stay where they are, face down, and their near edges come up together. Do it again
   // and they drop. The others see that you're looking, as they would.
   const faces = () => (S.hand?.seats.find((s: Any) => s.id === S.me)?.down ?? []) as number[], looking = (on: boolean) => shout({ t: 'look', i: on ? [...faces().keys()].filter(i => faces()[i] != null) : [] })
@@ -1462,10 +1458,9 @@ export function client() {
     push() { const s = S.hand.seats.find((s: Any) => s.id === S.me); for (let n = S.options.max - s.bet; n > 0; n--) { const c = exact(mine(), n, black()); if (c) return tell({ t: 'act', move: n > S.options.call ? { k: 'raise', to: s.bet + n, c } : { k: 'call', c }, ...at() }) } },
     raise() { learn('bet'); return tell({ t: 'act', move: { k: 'raise', to: S.hand.seats.find((s: Any) => s.id === S.me).bet + ui.x, c: ui.bag }, ...at() }) },
     swap(what: string) { const [k, who] = what.split(' '); hold({}); return tell({ t: 'swap', k: +k, with: who }) },
-    reset() { box.close(); return tell({ t: 'reset' }) }, deal: () => tell({ t: 'deal', v: S.v }),
+    reset: () => tell({ t: 'reset' }), deal: () => tell({ t: 'deal', v: S.v }),
     skip: (id: string) => (ui.skip === id ? tell({ t: 'skip', id, ...at() }) : soft('skip', id, 4000)), claim: (id: string) => (ui.sent ? undefined : tell({ t: 'claim', id })), remove: (id: string) => tell({ t: 'remove', id }),
-    who: (id: string) => soft('who', ui.who === id ? '' : id, 5000), hands() { ui.hands = !ui.hands; draw() }, again: () => tell({ t: 'again' }),
-    sheet() { if (box.open) box.close(); else open('menu') },
+    who: (id: string) => soft('who', ui.who === id ? '' : id, 5000), again: () => tell({ t: 'again' }),
     lang(l: Any) { lang = l; keep.set('lang' + slot, l); draw() },
     // The link is the room. A phone asks whom to send it to. Where it can't, the link is copied and the button says so.
     async invite() {
@@ -1473,20 +1468,18 @@ export function client() {
       if (navigator.share && matchMedia('(pointer:coarse)').matches) try { return await navigator.share({ title: T.title, url }) } catch (e) { if ((e as Error).name === 'AbortError') return }
       if (await copy(url)) soft('copied', '1', 2400); else prompt(T.invite, url)
     },
-    notme() { box.close(); return tell({ t: 'notme' }) },
-    leave(sure: string) {
-      if (S?.needed && !solo && !sure) { ui.go = true; return draw() }
+    notme: () => tell({ t: 'notme' }),
+    leave(how: string) {
       // The table hears it first. If it can't, it finds out by itself that you've gone.
       const w = ws, gone = far()
       ws = null
       ui.sent = true
       if (w?.readyState !== 1) { goHome(); return gone }
       w.onmessage = null; w.onclose = goHome; setTimeout(goHome, 1000)
-      if (sure === '1') w.send('{"t":"leave"}')
+      if (how === 'fold') w.send('{"t":"leave"}')
       w.close()
       return gone
     },
-    stay() { ui.go = false; draw() },
     sit(name: string) {
       ui.draft = name
       keep.set('name' + as0, name); wake()
@@ -1499,21 +1492,23 @@ export function client() {
   function pass(k: string) { try { const was = sessionStorage.getItem(k); sessionStorage.removeItem(k); return was } catch { return null } }
   let going = false
   if ((key || solo) && pass('via') && !history.state) history.replaceState({ via: 1 }, '')
+  if (history.state?.covered) history.back() // the page was loaded anew with the menu open, and now it's closed
   const seat = () => { if (!history.state?.seat && !solo && location.protocol !== 'file:') history.pushState({ seat: 1 }, '') }
   function goHome() {
     if (going) return
     going = true
     const home = () => { if (history.state?.via) { history.back(); setTimeout(() => location.replace('/' + location.search), 600) } else location.replace('/' + location.search) }
-    if (!history.state?.seat) return home()
-    addEventListener('popstate', () => setTimeout(home), { once: true }); history.back() // Firefox is only there once the event is over
+    const further = (history.state?.seat ? 1 : 0) + (history.state?.covered ? 1 : 0) // the menu, while it's open, is a step of its own (src/app/room/back.ts)
+    if (!further) return home()
+    addEventListener('popstate', () => setTimeout(home), { once: true }); history.go(-further) // Firefox is only there once the event is over
   }
   addEventListener('popstate', () => { if (!going && S?.me && !solo && !history.state?.seat) go.leave('back') })
   // Browsers inside chat apps often refuse the new way of copying and still know the old one.
   async function copy(text: string) {
     try { await navigator.clipboard.writeText(text); return true } catch {}
-    const e = doc.createElement('textarea'), on = box.open ? box : doc.body
+    const e = doc.createElement('textarea'), was = doc.activeElement as HTMLElement | null, on = doc.querySelector('[role=dialog]') ?? doc.body // the menu closes when the focus leaves it
     e.value = text; e.readOnly = true; e.style.cssText = 'position:fixed;top:0;opacity:0;user-select:text;-webkit-user-select:text'; on.append(e); e.select(); e.setSelectionRange(0, text.length)
-    try { return doc.execCommand('copy') } catch { return false } finally { e.remove() }
+    try { return doc.execCommand('copy') } catch { return false } finally { e.remove(); was?.focus() }
   }
 
   // ------------------------------------------------------------------ pressing
@@ -1521,7 +1516,7 @@ export function client() {
   // nothing was done. Let go on it, and it stays down until what it does is there to see. How each kind of thing looks when it's down is
   // in the styles, under .pressed, and never under :active: an iPhone may not show that on a tap.
   const PRESSABLE = 'button,a[href],[data-do]'
-  const ANYTIME = /^(sheet|invite|leave|stay|who|hands|peek)$/ // possible whatever the table is doing
+  const ANYTIME = /^(invite|leave|who|peek)$/ // possible whatever the table is doing
   const down = new Set<Any>()
   let finger: { id: number; on: Any; taken: boolean; up?: boolean } | null = null // or the mouse button
   const pressable = (e: Any) => (e?.closest?.('[data-island]') ? null : e?.closest?.(PRESSABLE) ?? null) // React's own parts see to that themselves
@@ -1542,7 +1537,7 @@ export function client() {
     const act = b.dataset.do
     if (down.has(b) || b.getAttribute('aria-disabled') === 'true') return false
     if (!act || ANYTIME.test(act)) return true
-    return !ui.sent && (!busy() || box.contains(b))
+    return !ui.sent && !busy()
   }
   const letUp = () => {
     if (finger?.taken) rise(finger.on)
@@ -1578,7 +1573,6 @@ export function client() {
   doc.addEventListener('dragstart', e => e.preventDefault()) // sliding off a link takes nothing along
   doc.addEventListener('click', e => {
     const b = pressable(e.target), f = e.detail ? finger : null // a click without a finger is the keyboard's
-    if (box.open && !box.contains(e.target as Node) && b?.dataset.do !== 'sheet') box.close() // a touch beside the paper puts it away, and does what it does
     if (!b) return
     if (moved) { moved = false; return letUp() } // that was the end of a drag, not a tap
     // A press counts for what was there when the finger went down.
@@ -2041,7 +2035,7 @@ export function client() {
   const MAIN = '.bar :is([data-side=middle],[data-side=whole]) button', KEYS: Any = { ' ': MAIN, Enter: MAIN, f: '.bar [data-side=left] button', a: '.bar [data-side=right] button', p: '.touch' }
   addEventListener('keydown', e => {
     const el = doc.activeElement as HTMLElement | null
-    if (box.open && e.key === 'Escape') return box.close()
+    if (el?.closest('[role=dialog]')) return // the keys are for what lies over the table
     if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || el?.matches('input,a')) return
     if ((e.key === ' ' || e.key === 'Enter') && el?.matches('button') && el.matches(':focus-visible')) return // someone moving about with Tab
     const k = e.key.length === 1 ? e.key.toLowerCase() : e.key, n = '1234'.indexOf(k)
@@ -2053,7 +2047,7 @@ export function client() {
   })
   // The ring round whatever has the focus is only for people moving about with Tab.
   addEventListener('keydown', e => { if (e.key === 'Tab') doc.documentElement.classList.add('typing') }); addEventListener('pointerdown', () => doc.documentElement.classList.remove('typing'))
-  doc.addEventListener('click', () => { const el = doc.activeElement as HTMLElement | null; if (el?.matches('button') && !doc.documentElement.classList.contains('typing')) el.blur() })
+  doc.addEventListener('click', () => { const el = doc.activeElement as HTMLElement | null; if (el?.matches('button') && !el.closest('[role=dialog]') && !doc.documentElement.classList.contains('typing')) el.blur() })
   wide.addEventListener('change', () => { if (S) draw() })
   doc.addEventListener('contextmenu', e => { if (!(e.target as HTMLElement).closest('input,dialog,a')) e.preventDefault() })
   draw()

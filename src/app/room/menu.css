@@ -1,0 +1,116 @@
+/* A sheet of paper on the cloth, no bigger than it has to be. On a phone it's as wide as the screen, and what's on it begins and ends
+   where everything else does. */
+.menu-sheet {
+  display: flex;
+  width: min(394px, 100vw - 8px);
+  background: #fbfaf5;
+  color: var(--ink);
+  box-shadow:
+    0 0 0 0.5px #17181c38,
+    0 2px 3px #0003,
+    0 12px 26px -6px #0007;
+}
+.menu-sheet [role='dialog'] {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  outline: none;
+}
+.menu-sheet .group {
+  flex: none;
+  padding-inline: var(--sheet-padding);
+}
+.group + .group {
+  border-top: 1px solid #17181c33;
+}
+/* The cross is as far from the top as from the side. */
+.menu-sheet header {
+  flex: none;
+  display: flex;
+  justify-content: flex-end;
+  padding: var(--sheet-padding) var(--sheet-padding) 0;
+}
+.menu-sheet header > :first-child:not(:last-child) {
+  margin-right: auto;
+}
+.with-language {
+  display: flex;
+  align-items: center;
+}
+/* A press beside the language does nothing. */
+.with-language .menu-row {
+  margin-right: 20px;
+}
+
+/* What there's to read. If it's too much it scrolls, and what can be pressed stays. */
+.scrolls {
+  min-height: 0;
+  padding-inline: var(--sheet-padding);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+/* Plain writing, so that nobody takes it for something to press. */
+.menu-sheet header span {
+  font-size: 15px;
+  line-height: 26px;
+  color: var(--soft);
+}
+.paper {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 16px;
+  line-height: 24px;
+}
+.paper th {
+  font-weight: 500;
+  text-align: left;
+}
+.paper td {
+  text-align: right;
+  vertical-align: top;
+  font-variant-numeric: tabular-nums;
+}
+.paper small {
+  margin-left: 10px;
+  font-size: 15px;
+  color: var(--soft);
+}
+.paper :is([data-place='away'], [data-place='got up']) th {
+  color: #74777d;
+}
+
+.order-of-hands {
+  font-size: 16px;
+  line-height: 21px;
+}
+.order-of-hands li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  padding: 3px 0;
+}
+.example {
+  font-weight: 700;
+  white-space: nowrap;
+}
+.example > span + span {
+  margin-left: 0.45em;
+}
+.example [data-red] {
+  color: var(--red);
+}
+.order-of-hands .small-print {
+  font-size: 14.5px;
+  color: var(--soft);
+}
+.credit {
+  font-size: 13px;
+  color: var(--soft);
+}
+.credit [data-pressed] {
+  opacity: 0.4;
+}

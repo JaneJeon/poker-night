@@ -42,7 +42,7 @@ export function measure() {
       .map(e => ({ kind: 'chips', e, r: e.getBoundingClientRect() }))
   ]
   const words = all(
-    'h1,h2,.cnt,.word,.cost,.say b,.say small,.sum,.round,.did,.lead,.bar button,.send,.menu,.small,.seat :is(p:not(.own),label,input,button),.door :is(p.trouble,button),.people :is(b,small),.over1'
+    'h1,h2,.cnt,.word,.cost,.say b,.say small,.sum,.round,.did,.lead,.bar button,.send,.icon-button,.small,.seat :is(p:not(.own),label,input,button),.door :is(p.trouble,button),.people :is(b,small),.over1'
   )
     .filter(seen)
     .map(e => ({
@@ -72,11 +72,18 @@ export function measure() {
     out.push('your chips are too small to touch')
 
   // The paper is over the others' part of the table, not over yours.
-  const paper = document.querySelector('#box[open]')?.getBoundingClientRect()
+  const paper = document.querySelector('[role=dialog]')?.getBoundingClientRect()
   const place = document.querySelector('.me')?.getBoundingClientRect()
   if (paper && place && over(paper, place) > 2)
     out.push(
       `the paper lies ${Math.round(paper.bottom - place.top)} over your own place`
+    )
+
+  // Nothing in the menu has to be scrolled to.
+  const hidden = all('.scrolls').find(e => e.scrollHeight > e.clientHeight)
+  if (hidden)
+    out.push(
+      `${hidden.scrollHeight - hidden.clientHeight} of the menu is cut off`
     )
 
   // Whoever types their name can see it.
@@ -91,7 +98,7 @@ export function measure() {
         !e.contains(f) &&
         !f.contains(e) &&
         !f.closest('.languages') &&
-        !e.closest('#box') === !f.closest('#box') &&
+        !e.closest('[role=dialog]') === !f.closest('[role=dialog]') &&
         over(r, s) > 2.5
       )
         out.push(`"${name(e)}" and "${name(f)}" lie on each other`)

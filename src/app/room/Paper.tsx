@@ -1,0 +1,44 @@
+import { useWords } from '../table/words.ts'
+import { signed } from '../words/room-words.ts'
+
+export interface PaperLine {
+  name: string
+  /** How far they are up or down. */
+  net: number
+  /** What they have, or got up with. */
+  chips: number
+  /** They get cards from the next hand on, aren't here, or gave up their place. */
+  place: 'here' | 'next hand' | 'away' | 'got up'
+  borrowed: { from: string; n: number }[]
+}
+
+/** Who sat down in the room and how each of them stands, the best first. Nothing on it can be pressed. */
+export function Paper({ lines }: { lines: PaperLine[] }) {
+  const words = useWords().room
+  const isEven = lines.every(line => !line.net)
+  const notes = ({ borrowed, place, chips }: PaperLine) => [
+    ...borrowed.map(({ from, n }) => words.borrowed(from, n)),
+    ...(place === 'next hand' ? [words.nextHand] : []),
+    ...(place === 'away' ? [words.away] : []),
+    ...(place === 'got up' ? [words.gotUpWith(chips)] : [])
+  ]
+  return (
+    <table className="paper" aria-label={words.wonSoFar}>
+      <tbody>
+        {[...lines]
+          .sort((a, b) => b.net - a.net)
+          .map(line => (
+            <tr key={line.name} data-place={line.place}>
+              <th scope="row">
+                {line.name}
+                {notes(line).map(note => (
+                  <small key={note}>{note}</small>
+                ))}
+              </th>
+              {!isEven && <td>{signed(line.net)}</td>}
+            </tr>
+          ))}
+      </tbody>
+    </table>
+  )
+}

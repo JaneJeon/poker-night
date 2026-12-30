@@ -178,6 +178,6 @@ export const HANDS: Record<string, Hand> = {
     because: 'the open room has a menu, including before anyone sits',
     seenWith: 'people',
     available: view => !view.sealed,
-    steps: () => [['tap', '.menu']]
+    steps: () => [['tap', '.strip .icon-button']]
   }
 }

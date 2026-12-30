@@ -60,7 +60,8 @@ Why this way: there is one source of truth, a late or lost message cannot leave 
 | Who starts the betting | `hand.lead` | a label by the name |
 | The end of a hand | `hand.over` | `told` for the cards, `said` for the words |
 | Another person, the middle, you | | `rival`, `middle`, `table` |
-| The title screen, the room before you sit, the menu, the corner | | `title`, `outside`, `sheet`, `menu` |
+| The title screen, the room before you sit | | `title`, `outside` |
+| The menu | `paper`, `loans` | `src/app/room/Menu.tsx`, with what `menu` takes from the table |
 | A free place | | `free`, `others` for who sits where |
 
 **A mix is always `[black, red, white]`.** Black is 50, red is 10, white is 1. Amounts are counted in whites. Mixing the order up is the easiest mistake to make in this code.

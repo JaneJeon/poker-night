@@ -1,0 +1,31 @@
+/* The row reaches past its words to the edges of the sheet it's on. */
+.menu-row {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: calc(100% + 2 * var(--sheet-padding));
+  min-height: 44px;
+  margin-inline: calc(-1 * var(--sheet-padding));
+  padding: 0.2em var(--sheet-padding) 0; /* this font's capitals stand high in their line */
+  font-size: 17px;
+  font-weight: 600;
+  text-align: left;
+  touch-action: manipulation;
+}
+.menu-row small {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--soft);
+}
+.menu-row[data-costs] {
+  color: var(--red);
+}
+.menu-row:is([data-pressed], [data-pending]) {
+  background: #17181c1f;
+}
+.menu-row[data-focus-visible] {
+  outline: 3px solid var(--navy);
+  outline-offset: -3px;
+  box-shadow: none;
+}
