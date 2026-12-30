@@ -176,3 +176,25 @@ test(
     await expect(call).toHaveCSS('box-shadow', /inset/)
   }
 )
+
+test(
+  'the selected language keeps a visible focus ring on the dark case and the light sheet',
+  { tag: '@laptop' },
+  async ({ page }) => {
+    const selected = page.getByRole('radio', { checked: true })
+    await page.goto('/?lang=ko')
+    await page.keyboard.press('Tab')
+    await selected.focus()
+    await expect(selected).toHaveAttribute('data-focus-visible')
+    await expect(selected).toHaveCSS('outline-style', 'solid')
+    await expect(selected).toHaveCSS('outline-color', 'rgb(255, 255, 255)')
+
+    await open(page, turn, 'en')
+    await page.getByRole('button', { name: 'Menu' }).press('Enter')
+    await expect(page.getByRole('dialog')).toBeFocused()
+    await selected.focus()
+    await expect(selected).toHaveAttribute('data-focus-visible')
+    await expect(selected).toHaveCSS('outline-style', 'solid')
+    await expect(selected).toHaveCSS('outline-color', 'rgb(23, 24, 28)')
+  }
+)
