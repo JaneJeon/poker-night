@@ -15,7 +15,8 @@ import { whose } from '../../src/app/things/place.ts'
 import { evening, type Evening, type Moment } from './evening.ts'
 
 const EVENINGS = Array.from({ length: 60 }, (_, seed) => {
-  const e: Evening = { seed, people: 2 + (seed % 3), hands: 4 }
+  const comeAndGo = seed % 5 === 0
+  const e: Evening = { seed, people: 2 + (seed % 3), hands: 4, comeAndGo }
   return { ...e, moments: [...evening(e)] }
 })
 
@@ -39,15 +40,15 @@ function* followed(moments: Moment[], me: string) {
 
 describe('things', () => {
   it('chip.one-place: every chip and card is there once, in a spot of its own', () => {
-    const ids = unpacked()
-      .map(t => t.id)
-      .join()
+    const ids = unpacked().map(t => t.id)
     for (const { moments } of EVENINGS)
       for (const { things } of followed(moments, 'p0')) {
         const spots = things.map(t =>
           [t.place, isChip(t) ? t.kind : 'card', t.spot].join('/')
         )
-        expect(things.map(t => t.id).join()).toBe(ids)
+        const now = things.map(t => t.id)
+        expect(now.slice(0, ids.length).join()).toBe(ids.join())
+        expect(new Set(now).size).toBe(now.length)
         expect(new Set(spots).size).toBe(spots.length)
       }
   })

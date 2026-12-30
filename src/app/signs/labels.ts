@@ -89,7 +89,8 @@ function ofYou(said: Said, quiet: boolean): Label[] {
   if (!quiet && youChoose(said))
     return [{ at: 'name', who, word: { say: 'pickTwo' } }]
   // The table waits for you, and it's neither for a bet nor for two cards: you have the deck.
-  if (who && lit(said, quiet).includes(who))
+  const waitsForDeal = !said.hand || !!said.hand.over || said.hand.due
+  if (who && waitsForDeal && lit(said, quiet).includes(who))
     return [{ at: 'name', who, word: { say: 'youDeal' } }]
   return []
 }
