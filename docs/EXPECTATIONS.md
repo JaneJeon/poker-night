@@ -97,7 +97,7 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 | `strip.holds-what-is-about-the-table` | The word for the round, "Send the link" and the sign for the corner stand in the strip along the edge, and none of them on the cloth. | both | |
 | `strip.corner-is-three-lines` | The corner opens from a sign of three lines with no word on it. | both | |
 | `corner.what-it-holds` | A room's corner holds the paper, "Send the link", the order of hands, the language, and, set apart, "Fold and leave". | both | |
-| `corner.solo` | The single player table's corner holds the order of hands, the language, "Start afresh" and "Fold and leave". | both | D |
+| `corner.solo` | The single player table's corner holds the scores, the order of hands, the language, "Start over" and "Leave". | both | D |
 | `corner.nothing-else` | Nothing that acts on a chip, a card or one person's place is in the corner. | both | |
 | `corner.never-covers-you` | The open corner covers neither your own place nor your buttons, and what is said on the table goes on showing. | both | D |
 | `corner.no-finish-for-all` | Nothing in the corner ends the room for everyone. | both | |
@@ -311,7 +311,7 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 
 | Name | Expectation | With | |
 |---|---|---|---|
-| `leave.goes-to-title` | "Fold and leave" in a room and "Leave" in single player show the title in one press. Single player keeps its session. Browser Back closes an open corner, and goes to the title from the uncovered table. | both | |
+| `leave.goes-to-title` | "Fold and leave" in a room and "Leave" in single player show the title in one press. Single player keeps the game for the next visit. Browser Back closes an open corner. With the corner closed, Back goes to the title from a room and to the previous page from single player. | both | |
 | `leave.fold-and-leave-folds` | "Fold and leave" lays down your cards if you hold any and are not all in, and moves nothing else. | both | |
 | `leave.moves-nothing` | The browser's back, closing the page and losing the connection fold nothing, move no chip and no card, and keep your place under your name. | both | |
 | `leave.others-see-away` | The others see "Away" by your name, and nothing of yours is dimmed or moved. | both | D |

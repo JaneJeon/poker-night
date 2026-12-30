@@ -170,9 +170,10 @@ The link of a sealed room shows how it ended: the paper, as it was sealed. From 
 | How it ended | The one way on | The next room: your place if you have one, else its door |
 | Door | Sitting down, or taking back your place | The table |
 | Door | Back | Title |
-| Table | Back | Title. You are not here; nothing at your place moves |
-| Table | "Fold and leave" | Title. Your cards are folded; you are not here |
-| Single player table | "Leave" | Title. The practice session stays as it was |
+| Room table with the corner closed | Back | Title. You are not here; nothing at your place moves |
+| Room table | "Fold and leave" | Title. Your cards are folded; you are not here |
+| Single player table with the corner closed | Back | The previous page, usually the title |
+| Single player table | "Leave" | Title. Your game is saved for the next visit |
 | Table with the corner open | Back | The same table, with the corner closed |
 | Table | Reload | The same table |
 | Table | Closing the page | Nothing on screen. You are not here |
