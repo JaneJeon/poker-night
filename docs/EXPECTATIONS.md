@@ -87,7 +87,7 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 | `door.two-ways-in` | The door tells "That's me" at a named place apart from sitting down as a new person. | both | D |
 | `place.newest-device-wins` | When a place is taken back, the device that held it before shows the door. | both | D |
 | `place.one-person-one-place` | The same person on two tabs or devices is one place seen twice. | both | D |
-| `solo.not-a-room` | Single player has no link and no paper, nobody can join it, and it can be started afresh from its corner. | both | |
+| `solo.not-a-room` | Single player has no room link or room paper, nobody can join it, and the corner shows the practice scores and lets you start afresh. | both | |
 | `reload.stays` | Reloading shows the same screen, with your place and everything said as it was. | both | |
 
 ## The strip and the corner
@@ -110,6 +110,7 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 | `deck.lies-with-dealer` | The deck lies at the place of whoever deals, whole, the same size at every place. | both | |
 | `deck.loose-means-deal` | The top card of the deck is loose only for its holder and only while dealing is the next thing to happen. | both | |
 | `wait.dealer-is-lit` | While everyone waits for the dealer, the dealer's name is the lit one and nobody else has a button. | both | |
+| `wait.you-deal` | When you have the deck and everyone waits for you, "You deal" stands lit where your name would be. | both | |
 | `wait.no-sentence` | No sentence says who deals. | both | |
 | `deal.one-press` | One press of "Next hand" by the deck's holder takes the antes and deals four cards each. | both | |
 | `deal.needs-two` | With fewer than two people who have chips, no deal is offered. | both | D |
