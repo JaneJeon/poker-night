@@ -246,21 +246,39 @@ export class Room {
   glance(token: string, message: Message) {
     const me = this.playerOf[token]
     const hand = this.t.hand
-    if (!me || !hand) return null
-    const { no, n } = hand
+    if (!me || this.sealed) return null
+    const { no = 0, n = 0, street = 0 } = hand ?? {}
+    const { v } = this.t
+    const atNews = this.t.news?.n ?? 0
+    // A delayed gesture must not be attributed to a later hand, turn or card. Old clients send no moment.
+    if (
+      (message.no !== undefined && message.no !== no) ||
+      (message.n !== undefined && message.n !== n) ||
+      (message.street !== undefined && message.street !== street) ||
+      (message.v !== undefined && message.v !== v) ||
+      (message.atNews !== undefined && message.atNews !== atNews)
+    )
+      return null
+    const seen = { id: me, no, n, street, v }
     if (message.t === 'hold') {
       const { x } = message
-      const mayBet = !!E.options(this.t, me)?.max
-      if (!mayBet || !isChips(x)) return null
-      const has = E.player(this.t, me).has
+      // You can also take chips up to exchange while somebody else is betting.
+      if (!isChips(x)) return null
+      const has = E.stacks(this.t, me)
       return x.every((count, i) => count <= has[i])
-        ? { held: { id: me, x, no, n } }
+        ? { held: { ...seen, x, atNews } }
         : null
     }
-    const inHand =
-      E.playing(this.t) && hand.seats.some(s => s.id === me && !s.folded)
-    return inHand && isCardPlaces(message.i)
-      ? { look: { id: me, i: message.i, no, n } }
+    if (!hand || hand.over || hand.faceUp) return null
+    const seat = hand.seats.find(s => s.id === me)
+    const { i } = message
+    if (!seat?.pick || seat.folded || !isCardPlaces(i)) return null
+    // Only these positions are visible to the owner of this connection. Send positions alone.
+    return i.every(
+      (index: number) =>
+        index < seat.down.length && !this.isUnseen(me, index, token)
+    ) && new Set(i).size === i.length
+      ? { look: { ...seen, i } }
       : null
   }
 
