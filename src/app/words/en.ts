@@ -14,7 +14,21 @@ export const en: Words = {
     roomIsGone: 'That room isn’t there any more. Ask for the link again.',
     tooManyRooms: 'No more rooms can be made right now.',
     roomRateLimit: 'That’s a lot of new rooms. Try again in an hour.',
+    yourName: 'Your name',
+    typeAName: 'Type a name first.',
+    nameIsTaken: 'Someone here already has that name.',
+    sitDown: 'Sit down',
+    wasHereBefore: 'I was here before',
+    whoAreYou: 'Who are you?',
+    areYou: name => `Are you ${name}?`,
+    thatsMe: 'Yes, that’s me',
+    anotherName: 'Sit down with another name',
+    allPlacesTaken: 'All four places are taken.',
+    connectionLost: 'Connection lost. Trying again',
     noConnection: 'No connection. Try again.',
-    itsOver: 'It’s over'
+    leave: 'Leave',
+    itsOver: 'It’s over',
+    won: 'Won',
+    playAgain: 'Play again'
   }
 }

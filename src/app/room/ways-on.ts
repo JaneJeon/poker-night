@@ -1,7 +1,7 @@
 // The ways on from the title. Each answers with what went wrong, or with nothing.
 import { keepRooms, yourName, yourRooms } from './remembered.ts'
 
-export type Trouble =
+export type Failure =
   'roomIsGone' | 'tooManyRooms' | 'roomRateLimit' | 'noConnection'
 
 const PATIENCE = 8000
@@ -19,7 +19,7 @@ function tell(name: 'via' | 'sit') {
 function goTo(path: string) {
   tell('via')
   location.assign(path + location.search)
-  return new Promise<Trouble | undefined>(done => {
+  return new Promise<Failure | undefined>(done => {
     const late = setTimeout(() => done('noConnection'), PATIENCE)
     // The browser's way back can bring this page out again just as it was left.
     const back = () => {
@@ -33,7 +33,7 @@ function goTo(path: string) {
 export const openRoom = (key: string) => goTo(`/t/${key}`)
 export const playAlone = () => goTo('/solo')
 
-export async function makeRoom(): Promise<Trouble | undefined> {
+export async function makeRoom(): Promise<Failure | undefined> {
   const answer = await fetch('/rooms', {
     method: 'POST',
     signal: AbortSignal.timeout(PATIENCE)

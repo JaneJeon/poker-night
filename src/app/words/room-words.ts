@@ -10,6 +10,26 @@ export interface RoomWords {
   roomIsGone: string
   tooManyRooms: string
   roomRateLimit: string
+
+  yourName: string
+  typeAName: string
+  nameIsTaken: string
+  sitDown: string
+  wasHereBefore: string
+  whoAreYou: string
+  areYou: (name: string) => string
+  thatsMe: string
+  anotherName: string
+  allPlacesTaken: string
+  connectionLost: string
   noConnection: string
+  leave: string
+
   itsOver: string
+  won: string
+  playAgain: string
 }
+
+/** How a line of the paper is written: +120, −80, 0. */
+export const signed = (n: number) =>
+  `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n)}`

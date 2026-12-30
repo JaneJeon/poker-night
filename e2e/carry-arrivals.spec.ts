@@ -8,8 +8,8 @@ const normalMix = [4, 8, 20]
 type Holding = { name: string; has: number[]; chips: number }
 
 async function sit(page: Page, name: string) {
-  await page.locator('#name').fill(name)
-  await page.locator('.seat form button').click()
+  await page.getByRole('textbox').fill(name)
+  await page.getByRole('button', { name: /^(Sit down|들어가기)$/ }).click()
   await expect(page.locator('.purse .n')).toHaveText('300')
 }
 

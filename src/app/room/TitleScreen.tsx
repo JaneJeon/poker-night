@@ -8,14 +8,14 @@ import {
   makeRoom,
   openRoom,
   playAlone,
-  type Trouble
+  type Failure
 } from './ways-on.ts'
 
 /** The page at `/`, and the one you see when a link leads to no room any more. */
 export function TitleScreen({ roomIsGone }: { roomIsGone?: boolean }) {
   const [language, setLanguage] = useState(yourLanguage)
   const [rooms, setRooms] = useState(yourRooms)
-  const [trouble, setTrouble] = useState<Trouble | undefined>(
+  const [failure, setFailure] = useState<Failure | undefined>(
     roomIsGone ? 'roomIsGone' : undefined
   )
   const words = wordsIn(language)
@@ -37,9 +37,9 @@ export function TitleScreen({ roomIsGone }: { roomIsGone?: boolean }) {
     return () => removeEventListener('pageshow', back)
   }, [])
 
-  async function go(way: () => Promise<Trouble | undefined>) {
-    setTrouble(undefined)
-    setTrouble(await way())
+  async function go(way: () => Promise<Failure | undefined>) {
+    setFailure(undefined)
+    setFailure(await way())
   }
   function onLanguage(next: Language) {
     keepLanguage(next)
@@ -52,7 +52,7 @@ export function TitleScreen({ roomIsGone }: { roomIsGone?: boolean }) {
         language={language}
         onLanguage={onLanguage}
         rooms={rooms}
-        trouble={trouble}
+        failure={failure}
         onOpen={key => go(() => openRoom(key))}
         onMake={() => go(makeRoom)}
         onSinglePlayer={() => go(playAlone)}

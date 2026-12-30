@@ -4,30 +4,31 @@ import type { Language } from '../words/words.ts'
 import { Case } from './Case.tsx'
 import { LanguageSwitch } from './Language.tsx'
 import type { YourRoom } from './remembered.ts'
-import type { Trouble } from './ways-on.ts'
+import type { Failure } from './ways-on.ts'
 import { Ways, type WaysProps } from './Ways.tsx'
 import './title.css'
+import './trouble.css'
 
 interface TitleProps extends WaysProps {
   language: Language
   onLanguage: (language: Language) => void
-  trouble?: Trouble
+  failure?: Failure
 }
 
 /** The title: the family's own case, open, and the ways on from here. What you most likely want comes first. */
 export function Title({
   language,
   onLanguage,
-  trouble,
+  failure,
   rooms,
   ...ways
 }: TitleProps) {
   const words = useWords().room
   const width = useWindow(() => innerWidth)
   const height = useWindow(() => innerHeight)
-  const { open, over } = fitting(rooms, width, height, !!trouble)
+  const { open, over } = fitting(rooms, width, height, !!failure)
   // How many buttons high the ways are. The case takes what's left (title.css).
-  const high = open.length + 2 + over.length * 0.8 + (trouble ? 0.5 : 0)
+  const high = open.length + 2 + over.length * 0.8 + (failure ? 0.5 : 0)
   return (
     <main
       className="cloth door title"
@@ -39,9 +40,11 @@ export function Title({
         <Case />
       </section>
       <section className="title-ways">
-        <p className="err" role="alert">
-          {trouble && words[trouble]}
-        </p>
+        {failure && (
+          <p className="trouble" role="alert">
+            {words[failure]}
+          </p>
+        )}
         <Ways {...ways} rooms={[...open, ...over]} />
       </section>
     </main>
@@ -55,11 +58,11 @@ function fitting(
   rooms: YourRoom[],
   width: number,
   height: number,
-  trouble: boolean
+  hasFailed: boolean
 ) {
   const besideTheCase = width >= 800 && width > height
   const above = besideTheCase ? 100 : 196 + width * 0.37
-  const free = height - above - (trouble ? 34 : 0)
+  const free = height - above - (hasFailed ? 34 : 0)
   const most = Math.max(1, Math.min(4, Math.floor(free / WAY) - 2))
   const open = rooms.filter(room => !room.over).slice(0, most)
   // One that's over isn't a place to go back to. You can still look at how it ended.

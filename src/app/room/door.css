@@ -1,0 +1,67 @@
+[data-k='door'] {
+  width: 100%;
+}
+/* What you're asked before you have a place. On a phone everything pressed reaches from the left line to the right one. */
+.door-questions {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  max-width: 460px;
+}
+.door-questions form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: end;
+}
+.door-questions .react-aria-TextField {
+  display: grid;
+  gap: 6px;
+}
+.door-questions input {
+  width: 100%;
+  height: 58px;
+  padding: 0 14px;
+  border-radius: 5px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+  font-size: 22px;
+  font-weight: 500;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.door-questions .button {
+  height: auto;
+  min-height: 58px;
+  padding-inline: 14px;
+  font-size: 21px;
+  line-height: 1.15;
+}
+.door-questions .button[data-look='dark'] {
+  min-height: 53px;
+  font-size: 19px;
+}
+.door-questions .text-button {
+  justify-self: start;
+}
+/* The names of the people who are away, two beside each other. The last one of three has the line to itself. */
+.candidates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.candidates > :last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+.candidates .button {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.candidates + .button {
+  margin-top: 4px;
+}
+@media (min-width: 900px) and (min-height: 560px) and (min-aspect-ratio: 1/1) {
+  .full .door-questions {
+    text-align: center;
+  }
+}

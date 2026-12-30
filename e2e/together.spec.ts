@@ -60,8 +60,8 @@ const table = (page: Page) => page.locator('#app')
 const mySeat = (page: Page) => page.locator('.me .purse')
 
 async function sitDown(page: Page, name: string) {
-  await page.locator('#name').fill(name)
-  await page.locator('.seat form button').click()
+  await page.getByRole('textbox').fill(name)
+  await page.getByRole('button', { name: /^(Sit down|들어가기)$/ }).click()
   await expect(mySeat(page)).toBeVisible()
 }
 
@@ -173,11 +173,11 @@ test.describe('two people', { tag: '@phone' }, () => {
     const other = await context.newPage()
     await other.goto(link)
     await expect(table(other)).toContainText('엄마 맞으세요?')
-    await other.locator('[data-do=other]').click()
-    await other.locator('#name').fill('엄마')
-    await other.locator('.seat form button').click()
+    await other.getByRole('button', { name: '다른 이름으로 들어가기' }).click()
+    await other.getByRole('textbox', { name: '이름' }).fill('엄마')
+    await other.getByRole('button', { name: '들어가기', exact: true }).click()
     await expect(table(other)).toContainText('엄마 맞으세요?')
-    await other.locator('[data-do=claim]').click()
+    await other.getByRole('button', { name: '네, 맞아요' }).click()
     await expect(mySeat(other)).toBeVisible()
     await context.close()
   })
