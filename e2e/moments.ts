@@ -285,6 +285,9 @@ for (let i = 0; i < 3; i++) {
     )
 }
 keep('The last round, 28 to call', 'Look at the new card, then decide.')
+// The original hand moments used by the eleven-screen layout check.
+export const handMoments = [...out]
+
 // Arriving: a room before the first hand, from the inside and before you have a place, and the title screen.
 const outside = (
   name: string,
