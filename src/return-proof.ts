@@ -3,6 +3,8 @@ import { Nope, player, leave, STACK, MAX_PLAYERS } from './engine.ts'
 import type { Message, Room } from './room.ts'
 
 export const HEARD_FOR = 24 * 3600_000
+// Proofs expire well before their presence history can be pruned, even with different server clocks.
+export const RETURN_PROOF_FOR = 10 * 60_000
 
 export interface AwayWitness {
   tokens: string[]
@@ -75,7 +77,7 @@ export function checkReturn(
         m.awaySince !== room.lastSeen(String(m.id)) ||
         m.awayMarker !== awayMarker(room, String(m.id)) ||
         Number(m.awayObservedAt) > room.now ||
-        room.now - Number(m.awayObservedAt) >= HEARD_FOR))
+        room.now - Number(m.awayObservedAt) >= RETURN_PROOF_FOR))
   )
     throw new Nope('returnstale')
 }

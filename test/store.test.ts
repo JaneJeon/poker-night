@@ -1,6 +1,7 @@
 // Memory and Redis have to behave the same.
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest'
 import * as inRedis from '../src/redis.ts'
+import { RETURN_PROOF_FOR } from '../src/return-proof.ts'
 import { Memory, ROOMS_PER_HOUR, type News, type Store } from '../src/store.ts'
 import { closeEverything, newToken, openRedis, until } from './table.ts'
 
@@ -68,6 +69,28 @@ for (const [kind, open] of Object.entries(kinds)) {
             marker: away.presenceMarks!.ann
           })
         ).toBe(true)
+      } finally {
+        clock.mockRestore()
+      }
+    })
+
+    test('a return proof expires at its own deadline, before presence history', async () => {
+      id = newToken()
+      const now = Date.now()
+      const clock = vi.spyOn(Date, 'now').mockReturnValue(now)
+      try {
+        await store.save(id, 0, 'room')
+        const away = (await store.hear(id, 'ann 1', true))!
+        const witness = {
+          tokens: ['ann'],
+          seen: away.heard.ann,
+          marker: away.presenceMarks!.ann,
+          observedAt: now
+        }
+        clock.mockReturnValue(now + RETURN_PROOF_FOR - 1)
+        expect(await store.save(id, 1, 'last moment', witness)).toBe(true)
+        clock.mockReturnValue(now + RETURN_PROOF_FOR)
+        expect(await store.save(id, 2, 'too late', witness)).toBe(false)
       } finally {
         clock.mockRestore()
       }

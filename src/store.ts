@@ -1,6 +1,11 @@
 // Where rooms are kept. The server keeps nothing itself, so any number of them can share the rooms and any of them can stop.
 import { SILENT_AFTER, type Heard, type StoredRoom } from './room.ts'
-import { HEARD_FOR, presenceMarker, type AwayWitness } from './return-proof.ts'
+import {
+  HEARD_FOR,
+  RETURN_PROOF_FOR,
+  presenceMarker,
+  type AwayWitness
+} from './return-proof.ts'
 
 export const MOST_ROOMS = 200
 export const ROOMS_PER_HOUR = 10 // from one address
@@ -70,7 +75,7 @@ export class Memory implements Store {
       const now = Date.now()
       if (
         away.observedAt > now ||
-        now - away.observedAt >= HEARD_FOR ||
+        now - away.observedAt >= RETURN_PROOF_FOR ||
         Math.max(0, ...lines.map(([, at]) => at)) !== away.seen ||
         presenceMarker(this.marks.get(id) ?? {}, away.tokens) !== away.marker ||
         lines.some(

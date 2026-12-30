@@ -8,6 +8,7 @@ import {
   checkReturn,
   returnProofView,
   HEARD_FOR,
+  RETURN_PROOF_FOR,
   type AwayWitness
 } from './return-proof.ts'
 
@@ -113,13 +114,15 @@ export class Room {
 
   // Changes whenever somebody comes or goes.
   presence() {
-    return this.t.players
-      .map(p =>
-        this.online(p.id)
-          ? 'here'
-          : `${this.lastSeen(p.id)}:${awayMarker(this, p.id)}`
-      )
-      .join(' ')
+    const places = this.t.players.map(p =>
+      this.online(p.id)
+        ? 'here'
+        : `${this.lastSeen(p.id)}:${awayMarker(this, p.id)}`
+    )
+    // A browser with a live connection gets a fresh Free proof before its old one expires.
+    if (places.length === E.MAX_PLAYERS && places.some(p => p !== 'here'))
+      places.push(String(Math.floor(this.now / (RETURN_PROOF_FOR / 2))))
+    return places.join(' ')
   }
 
   waitingFor() {

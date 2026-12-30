@@ -2,7 +2,11 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import { expect, test, vi } from 'vitest'
 import { Hub } from '../src/hub.ts'
 import { Room } from '../src/room.ts'
-import { HEARD_FOR, type AwayWitness } from '../src/return-proof.ts'
+import {
+  HEARD_FOR,
+  RETURN_PROOF_FOR,
+  type AwayWitness
+} from '../src/return-proof.ts'
 import { Memory } from '../src/store.ts'
 import { returnRequest } from './return-proof.ts'
 
@@ -113,15 +117,15 @@ test('the compare-and-save rejects a target reconnect racing the return', async 
   expect((await hub.look('table'))!.online(id)).toBe(true)
 })
 
-test('a proof cannot outlive the presence history that distinguishes an absence', () => {
+test('a proof expires before the presence history that distinguishes an absence', () => {
   const room = new Room(undefined, 1000)
   for (const name of ['A', 'B', 'C', 'D']) room.take(name, { t: 'sit', name })
   const id = room.playerOf.D
   const proof = returnRequest(room, 'A', 'remove', id)
   expect(proof.awaySince).toBe(0)
   const original = room.text()
-  // An intervening absence can be pruned, leaving last-seen at zero again.
-  room.now += HEARD_FOR
+  // The proof ages out before the presence history can be pruned.
+  room.now += RETURN_PROOF_FOR
   expect(() => room.take('A', proof)).toThrow('returnstale')
   expect(room.text()).toBe(original)
   expect(room.take('A', returnRequest(room, 'A', 'remove', id))).toBe(true)
@@ -250,3 +254,42 @@ test.each(['remove', 'notme'])(
     }
   }
 )
+
+test('free.current-place: pruning after a contact on a slightly slower clock cannot revive an old proof', async () => {
+  const clock = vi.spyOn(Date, 'now').mockReturnValue(1000)
+  try {
+    const room = new Room()
+    for (const name of ['A', 'B', 'C', 'D']) room.take(name, { t: 'sit', name })
+    const store = new Memory()
+    await store.save('table', 0, room.text())
+    const hub = new Hub(store)
+    const initial = (await hub.look('table'))!
+    const old = returnRequest(initial, 'A', 'remove', initial.playerOf.D)
+    clock.mockReturnValue(999)
+    await store.hear('table', 'D line')
+    await store.hear('table', 'D line', true)
+    clock.mockReturnValue(999 + HEARD_FOR)
+    await store.hear('table', 'A line')
+    const before = (await store.load('table'))!
+    expect(before.heard.D).toBeUndefined()
+    expect(before.presenceMarks?.D).toBeUndefined()
+    await expect(hub.change('table', r => r.take('A', old))).rejects.toThrow(
+      'returnstale'
+    )
+    expect(await store.load('table')).toEqual(before)
+  } finally {
+    clock.mockRestore()
+  }
+})
+
+test('free.current-place: the view refreshes its proof without changing presence time or room revision', () => {
+  const room = new Room(undefined, 1000)
+  for (const name of ['A', 'B', 'C', 'D']) room.take(name, { t: 'sit', name })
+  const before = room.presence()
+  const lastSeen = room.lastSeen(room.playerOf.D)
+  const revision = room.v
+  room.now += RETURN_PROOF_FOR / 2
+  expect(room.presence()).not.toBe(before)
+  expect(room.lastSeen(room.playerOf.D)).toBe(lastSeen)
+  expect(room.v).toBe(revision)
+})

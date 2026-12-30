@@ -1,7 +1,7 @@
 // Rooms in Redis. Every step is one script, so it happens whole or not at all, whichever server it comes from.
 import { createClient } from '@redis/client'
 import { SILENT_AFTER } from './room.ts'
-import { HEARD_FOR } from './return-proof.ts'
+import { HEARD_FOR, RETURN_PROOF_FOR } from './return-proof.ts'
 import {
   MOST_ROOMS,
   ROOMS_PER_HOUR,
@@ -30,7 +30,7 @@ const RENEW = `
 const SAVE = `${RENEW}
   if (redis.call('HGET', KEYS[1], 'v') or '0') ~= ARGV[4] then return 0 end
   if ARGV[6] then
-    if tonumber(ARGV[9]) > tonumber(ARGV[2]) or tonumber(ARGV[2]) - tonumber(ARGV[9]) >= ${HEARD_FOR} then return 0 end
+    if tonumber(ARGV[9]) > tonumber(ARGV[2]) or tonumber(ARGV[2]) - tonumber(ARGV[9]) >= ${RETURN_PROOF_FOR} then return 0 end
     local seen = 0
     local tokens = cjson.decode(ARGV[7])
     local lines = redis.call('ZRANGE', KEYS[2], 0, -1, 'WITHSCORES')
