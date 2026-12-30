@@ -1,9 +1,7 @@
 import type { ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { createRoot, type Root } from 'react-dom/client'
-import { WordsContext } from './table/words.ts'
-import { en } from './words/en.ts'
-import { ko } from './words/ko.ts'
+import { WordsContext, wordsIn } from './table/words.ts'
 
 const roots = new Map<Element, Root>()
 
@@ -27,7 +25,7 @@ export function island(at: Element, content: ReactNode) {
     roots.set(at, root)
     removals.observe(document, { childList: true, subtree: true })
   }
-  const words = document.documentElement.lang === 'ko' ? ko : en
+  const words = wordsIn(document.documentElement.lang === 'ko' ? 'ko' : 'en')
   flushSync(() =>
     root.render(<WordsContext value={words}>{content}</WordsContext>)
   )

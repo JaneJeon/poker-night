@@ -13,7 +13,7 @@ import { island } from './app/island.tsx'
 import { Door } from './app/room/Door.tsx'
 import { LanguageSwitch } from './app/room/Language.tsx'
 import { Sealed } from './app/room/Sealed.tsx'
-import { Ways } from './app/room/Ways.tsx'
+import { TitleScreen } from './app/room/TitleScreen.tsx'
 import { signed } from './app/words/room-words.ts'
 import { STACK_HEIGHT, addStacks, chooseStacks, countAt, removeStacks, stackLayout, type StackLayout } from './stack-layout.ts'
 
@@ -53,7 +53,7 @@ export function client() {
       deal: 'Deal', next: (n: Any) => `${n} deals`, won: (k: Any) => `Won ${k}`, again0: 'Next hand',
       skip: (n: Any) => `Go on without ${n}`, away: 'Away', broke: 'Out of chips',
       free: 'Free', notme: 'Not me',
-      fresh: 'New room', solo: 'Single player', backTo: (l: string[]) => `Back to the room with ${l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' : ''}${l.at(-1)}`, backAlone: 'Back to your room', noRoom: 'That room isn’t there any more. Ask for the link again.', many: 'That’s a lot of new rooms. Try again in an hour.', noMore: 'No more rooms can be made right now.', noNet: 'No connection. Try again.', leave: 'Leave', foldLeave: 'Fold and leave', stay: 'Stay', needChips: 'Someone needs more chips first', invite: 'Send the link', invite1: 'Send the invite link', later: 'Next hand', copied: 'Link copied',
+      noNet: 'No connection. Try again.', leave: 'Leave', foldLeave: 'Fold and leave', stay: 'Stay', needChips: 'Someone needs more chips first', invite: 'Send the link', invite1: 'Send the invite link', later: 'Next hand', copied: 'Link copied',
       sheet: 'Menu', close: 'Close', up1: (n: Any) => `got up with ${n}`, loan: (from: Any, to: Any, n: Any) => `${to} borrowed ${n} from ${from}`, soFar: 'Won so far', chipsStay: 'Your chips stay.', reset: 'Start over', ranks: 'Order of hands', suits: 'If two hands match, the suit decides', free1: 'Free this place',
       news: { sat: (n: Any) => `${n} sat down`, skip: (n: Any) => `Moved on without ${n}` },
       hand(b: Any) {
@@ -77,7 +77,7 @@ export function client() {
       deal: '카드 돌리기', next: (n: Any) => `카드 돌리는 건 ${n} 차례예요`, won: (k: Any) => `${k} 땄어요`, again0: '다음 판',
       skip: (n: Any) => `${n} 빼고 계속하기`, away: '자리에 없어요', broke: '칩 없음',
       free: '빈자리', notme: '저 아니에요',
-      fresh: '방 만들기', solo: '혼자 하기', backTo: (l: string[]) => l.join(', '), backAlone: '만들어 둔 방', noRoom: '없어진 방이에요. 링크를 다시 받아 주세요.', many: '방을 너무 많이 만들었어요. 한 시간쯤 있다가 다시 해 보세요.', noMore: '지금은 방을 더 만들 수 없어요.', noNet: '인터넷 연결이 안 돼요. 다시 해 보세요.', leave: '나가기', foldLeave: '다이하고 나가기', stay: '아니요, 더 할래요', needChips: '칩 떨어진 분이 칩을 더 받아야 시작해요', invite: '링크 보내기', invite1: '초대 링크 보내기', later: '다음 판부터', copied: '링크 복사했어요',
+      noNet: '인터넷 연결이 안 돼요. 다시 해 보세요.', leave: '나가기', foldLeave: '다이하고 나가기', stay: '아니요, 더 할래요', needChips: '칩 떨어진 분이 칩을 더 받아야 시작해요', invite: '링크 보내기', invite1: '초대 링크 보내기', later: '다음 판부터', copied: '링크 복사했어요',
       sheet: '메뉴', close: '닫기', up1: (n: Any) => `${n} 갖고 일어났어요`, loan: (from: Any, to: Any, n: Any) => `${to}: ${from}한테 ${n} 빌렸어요`, soFar: '지금까지 딴 칩', chipsStay: '칩은 그대로 있어요.', reset: '처음부터 다시', ranks: '족보', suits: '패가 똑같으면 무늬로 따져요', free1: '자리 비우기',
       news: { sat: (n: Any) => `${n}님이 들어왔어요`, skip: (n: Any) => `${n}님 빼고 계속해요` },
       hand(b: Any) {
@@ -158,29 +158,8 @@ export function client() {
       ?? `<svg x="15" y="13.7" width="70" height="112.6" viewBox="${s * 280} ${court * 455} 280 455" preserveAspectRatio="none"><image href="${courts}" width="1120" height="1365"/></svg><path d="M14.8 13.5H85.2V126.5H14.8z" fill="none" stroke="#0c2668" stroke-width="1"/>`
     return `${corner}<g transform="rotate(180 50 70)">${corner}</g>${middle}`
   }
-  // Chips seen from the side, as they lie in the case. Each one is turned a little differently, and
-  // its six blocks get narrower towards the edges, the way they do on the real ones.
-  const INK: Any = { k: ['#222328', '#ebe8dc'], b: ['#27448f', '#ebe8dc'], g: ['#38894f', '#ebe8dc'], r: ['#ad2330', '#ebe8dc'], w: ['#ebe8dc', '#25347c'] }
-  function side(k: string, n: number, thick: number, wide: number, x: number, y: number, lying = false, seed = 7) {
-    const [c, b] = INK[k], half = wide / 2
-    const bow = lying ? 0 : wide * 0.13
-    let blocks = '', cuts = '', turn = seed * 9, dice = seed * 7919 + 17
-    for (let i = 0; i < n; i++) {
-      dice = (dice * 16807) % 2147483647
-      turn = dice % 10 < 3 ? turn + (dice % 9) - 4 : (dice % 61) - 30
-      if (turn > 30) turn -= 60; else if (turn < -30) turn += 60
-      for (const a of [-60, 0, 60]) {
-        const p = Math.max(-88, turn + a - 8.5), q = Math.min(88, turn + a + 8.5)
-        if (q <= p) continue
-        const u = half + half * Math.sin((p * Math.PI) / 180), v = half + half * Math.sin((q * Math.PI) / 180), t = i * thick
-        blocks += lying ? `M${(x + t).toFixed(1)} ${(y + u).toFixed(1)}h${thick}V${(y + v).toFixed(1)}h${-thick}z` : `M${(x + u).toFixed(1)} ${(y + t - bow * Math.cos(p / 57.3)).toFixed(1)}L${(x + v).toFixed(1)} ${(y + t - bow * Math.cos(q / 57.3)).toFixed(1)}v${thick}L${(x + u).toFixed(1)} ${(y + t + thick - bow * Math.cos(p / 57.3)).toFixed(1)}z`
-      }
-      cuts += lying ? `M${x + i * thick} ${y}v${wide}` : `M${x} ${(y + i * thick).toFixed(1)}a${half} ${bow} 0 0 1 ${wide} 0`
-    }
-    const long = +(n * thick).toFixed(1), box = lying ? `M${x} ${y}h${long}v${wide}h${-long}z` : `M${x} ${y}a${half} ${bow} 0 0 1 ${wide} 0v${long}a${half} ${bow} 0 0 1 ${-wide} 0z`
-    const end = lying ? '' : `<use href="#chip" x="-50" y="-50" width="100" height="100" style="--c:${c};--n:${b}" transform="translate(${x + half} ${y + long}) scale(${wide / 100} ${(bow / 50).toFixed(3)})"/>`
-    return `<path d="${box}" fill="${c}"/><path d="${blocks}" fill="${b}"/><path d="${cuts}" fill="none" stroke="#000" stroke-opacity="${k === 'k' ? 0.6 : 0.3}" stroke-width=".8"/><path d="${box}" fill="url(#${lying ? 'along' : 'round'})"/>${end}`
-  }
+  // The colour of each chip and of its blocks.
+  const INK: Any = { k: ['#222328', '#ebe8dc'], r: ['#ad2330', '#ebe8dc'], w: ['#ebe8dc', '#25347c'] }
   // Chips standing on the table, seen from where you sit. A stack is chip on chip, each turned and nudged a
   // little. The plastic is dead matte (checked against photos of used ones), so there is no highlight anywhere,
   // only a faint shade towards one side. Every one of them is a separate thing (`g.c`) that can be picked up, slid over and put down.
@@ -285,24 +264,6 @@ export function client() {
         return mine ? `<button data-k="${k + i}" class="slot ${u ? 'pick' : ''}" data-do="add" data-arg="${k}" data-col="${k + i}" style="--n0:${n};--u:${u}" aria-label="${T.chip[k]} ${VAL[k]}, ×${n}">${pic}${u ? tagged(u, k) : ''}</button>` : `<i data-k="${k + i}" class="col ${u ? 'pick' : ''}">${pic}</i>`
       }).join('')}</span>`
     }).join('')
-  }
-  // The front door is the family's own case, open: black, blue, green, the cards, red, white, white.
-  function box0() {
-    const deck = `<g transform="translate(154 63) rotate(-3) scale(.97)"><rect width="80" height="121" rx="4.4" y="1" fill="#c9c8c1"/><path d="M1 117h78M1 119.4h78" stroke="#8f8e88" stroke-width=".5"/><clipPath id="corner"><rect width="80" height="112" rx="4.4"/></clipPath><rect width="80" height="112.6" rx="4.4" fill="#fff"/><g clip-path="url(#corner)"><svg width="80" height="112" viewBox="0 0 100 140"><use href="#back"/></svg></g></g>`
-    const rivet = (x: number, y: number) => `<circle cx="${x}" cy="${y}" r="3.9" fill="url(#rivet)"/>`
-    // round bar: dark edge, grey body, a bright band and a thin glint
-    const tube = (d: string, w: number) => [['#656b72', 1, 0], ['#b3b9bf', 0.86, 0], ['#f7f9fa', 0.5, -0.1], ['#8e959c', 0.16, 0.2], ['#fff', 0.14, -0.22]].map(([c, k, o]: Any) => `<path d="${d}" stroke="${c}" stroke-width="${(w * k).toFixed(1)}" transform="translate(${(w * o * 0.6).toFixed(1)} ${(w * o).toFixed(1)})"/>`).join('')
-    const loop = (x: number) => `M${x - 8} 246L${x - 13} 283q-1 7 6 7h14q7 0 6-7L${x + 8} 246`, grip = 'M148 222L143 270Q141 291 160 290Q195 282 230 290Q249 291 247 270L242 222'
-    const latch = (x: number) => `<g fill="none">${tube(loop(x), 3.4)}</g><g transform="translate(${x})" fill="url(#chrome)" stroke="#7f868d" stroke-width=".6"><path d="M-27 215h54l-3 25h-48z"/><path d="M-11 221h22v27q0 4-4 4h-14q-4 0-4-4z"/><path d="M-11 239h22"/></g>${rivet(x - 19, 227)}${rivet(x + 19, 227)}`
-    const mount = (x: number) => `<g transform="translate(${x})" fill="url(#chrome)" stroke="#7f868d" stroke-width=".6"><rect x="-14.5" y="222" width="7.5" height="29" rx="3"/><rect x="7" y="222" width="7.5" height="29" rx="3"/><path d="M-31 212h62l-4 14q-1 4-5 4h-44q-4 0-5-4z"/></g>${rivet(x - 22, 220.5)}${rivet(x + 22, 220.5)}`
-    const cap = `<path d="M0 206H21l6 49H0z" fill="url(#chrome)" stroke="#7f868d" stroke-width=".6"/>${rivet(13, 230)}`, tie = 'fill="none" stroke-linecap="round" stroke="#f6f5ee" stroke-width="2"'
-    return `<svg class="open" viewBox="0 0 390 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><filter id="soft" x="-20%" y="-20%" width="140%" height="150%"><feGaussianBlur stdDeviation="3.2"/></filter>
-      ${side('k', 40, 4.1, 43, 11, 24, false, 3)}${side('b', 40, 4.1, 43, 58, 24, false, 8)}${side('g', 40, 4.1, 43, 105, 24, false, 5)}${deck}${side('r', 40, 4.1, 43, 242, 24, false, 4)}${side('w', 40, 4.1, 43, 289, 24, false, 9)}${side('w', 40, 4.1, 43, 336, 24, false, 2)}
-      <g filter="url(#soft)" fill="none" stroke="#0b0c10" stroke-opacity=".34"><path d="M0 256H390" stroke-width="7"/><path d="${grip}" stroke-width="11" transform="translate(4 8)"/><path d="${loop(66)}${loop(324)}" stroke-width="4" transform="translate(3 5)"/><ellipse rx="19" ry="26" transform="translate(287 311) rotate(-16)" fill="#0b0c10" fill-opacity=".34"/></g>
-      <rect y="206" width="390" height="50" fill="url(#alu)"/><rect y="220" width="390" height="20" fill="url(#bead)"/>${cap}<g transform="translate(390) scale(-1 1)">${cap}</g>
-      ${latch(66)}${latch(324)}<path d="M270.4 286.6C265 275 253 265 239 267" ${tie}/><g fill="none" stroke-linejoin="round">${tube(grip, 12.5)}</g>${mount(147)}${mount(243)}
-      <g style="--c:#ebe8dc;--n:#25347c;--e:.16"><g transform="translate(285.4 305.6) rotate(-16) scale(.72 1)" fill="#b9b6a8"><circle r="26"/></g><use href="#chip" x="-26" y="-26" width="52" height="52" transform="translate(284 305) rotate(-16) scale(.72 1) rotate(20)"/></g><ellipse cx="270.4" cy="286.6" rx="1.9" ry="2.3" fill="#6d6e66"/>
-      <path d="M239 267C233 269 236 277 246 279C258 281 264 283 270.4 286.6" fill="none" stroke="#0003" stroke-width="2.2" transform="translate(.6 1.2)"/><path d="M239 267C233 269 236 277 246 279C258 281 264 283 270.4 286.6" ${tie}/></svg>`
   }
     // `at` is when a card leaves the dealer's hand, in milliseconds. Cards already on the table have none.
   function card(c: number, o: { spare?: boolean; key?: boolean; at?: number | null } = {}) {
@@ -671,19 +632,6 @@ export function client() {
     const room = () => (wide.matches ? 0 : held) + Math.max(...[...(me ? [box] : box?.children ?? [])].map((c: Any) => Math.max(c.scrollWidth, c.offsetWidth)), 0) > free
     for (const k of ['', '.3', '.5', '.68', '.8']) { k ? e.style.setProperty('--snug', k) : e.style.removeProperty('--snug'); if (!room()) break }
   }
-  // The title screen. What you most likely want comes first: the room you were in last.
-  function title() {
-    const { back, past } = ways()
-    return `<main class="cloth door" style="--k:${back.length + 2 + past.length * 0.8 + (ui.err ? 0.5 : 0)}"><section class="case"><h1>${T.title}</h1>${tongues}${box0()}</section>
-      <section class="patch form"><p class="err" role="alert">${T[({ gone: 'noRoom', many: 'many', full: 'noMore', net: 'noNet' } as Any)[ui.err]] ?? ''}</p><div data-k="ways"></div></section></main>`
-  }
-  // As many of the older rooms as there's room for, so that nothing lies below the edge.
-  function ways() {
-    const high = innerHeight - (innerWidth >= 800 && innerWidth > innerHeight ? 100 : 196 + innerWidth * 0.37) - (ui.err ? 34 : 0)
-    const known = rooms(), most = Math.max(1, Math.min(4, Math.floor(high / 62) - 2)), back = known.filter(r => !r.over).slice(0, most)
-    // One that's over isn't a place to go back to. You can still look at how it ended.
-    return { back, past: known.filter(r => r.over && r.who.length).slice(0, Math.max(0, Math.min(2, most - back.length))) }
-  }
   const ended = () => '<main class="cloth sealed"><section class="patch"><div data-k="sealed"></div></section></main>'
   // The room before you have a place in it: who's there, what's free, and your name. The cards of a hand that's going on aren't for you yet.
   function outside() {
@@ -700,7 +648,6 @@ export function client() {
   // What React draws, in the places left for it above.
   function islands(within: Element) {
     for (const at of within.querySelectorAll('[data-k=langs]')) island(at, createElement(LanguageSwitch, { language: lang, onLanguage: go.lang }))
-    for (const at of within.querySelectorAll('[data-k=ways]')) island(at, createElement(Ways, { rooms: Object.values(ways()).flat(), onOpen: go.room, onMake: go.fresh, onSinglePlayer: go.solo }))
     // Whoever lost a place to another browser can take it back, also while that one is there.
     for (const at of within.querySelectorAll('[data-k=door]')) island(at, createElement(Door, { away: S.players.filter((p: Any) => !p.on || p.id === S.was), isFull: S.players.length > 3, isLost: lost(), refusal: ui.err, rememberedName: ui.draft, onSitDown: go.sit, onThatsMe: go.claim, onLeave: go.leave }))
     for (const at of within.querySelectorAll('[data-k=sealed]')) island(at, createElement(Sealed, { lines: S.sealed, isLost: lost(), refusal: ui.err, language: lang, onLanguage: go.lang, onPlayAgain: go.again, onLeave: go.leave }))
@@ -1057,11 +1004,12 @@ export function client() {
 
   const root = doc.getElementById('app')!, box = doc.getElementById('box') as HTMLDialogElement
   function draw() {
+    if (!S && !key && !solo) return island(root, createElement(TitleScreen, { roomIsGone: true }))
     T = W[lang]
     doc.documentElement.lang = lang
     const seated = S?.me && S.players.some((p: Any) => p.id === S.me), t = doc.createElement('div')
     if ((!seated || S.sealed) && grip && !grip.on && (grip.kind === 'won' || grip.source)) { stopPreparedGrip(); drawHand() }
-    t.innerHTML = !S ? (key || solo ? `<main class="cloth door"><p class="patch">${ui.slow ? T.opening : ''}</p></main>` : title()) : S.sealed ? ended() : seated ? table() : ui.sent && !S.players.length ? '<main class="cloth door"></main>' : outside()
+    t.innerHTML = !S ? `<main class="cloth door"><p class="patch">${ui.slow ? T.opening : ''}</p></main>` : S.sealed ? ended() : seated ? table() : ui.sent && !S.players.length ? '<main class="cloth door"></main>' : outside()
     const was = ui.lie && Object.assign(ui.lie, { on: lie().on }), at0 = seated && ledger.size ? where() : new Map<number, Any>(), here0 = ui.here as string[] | undefined
     const own = ui.own
     added = []
@@ -1326,12 +1274,6 @@ export function client() {
     answered()
     draw()
   }
-  // To another page. This one stays as it is until that one is there.
-  const visit = (to: string) => {
-    ui.sent = true
-    location.assign(to + location.search)
-    return far()
-  }
   const tell = (m: Any) => {
     const done = far()
     asking = { ...m, i: Math.random().toString(36).slice(2), at: performance.now() }
@@ -1400,25 +1342,13 @@ export function client() {
   function nowhere() {
     keep.set('rooms' + as0, JSON.stringify(rooms().filter(r => r.key !== key)))
     clearTimeout(beat); steps = []; beat = 0; newest = null
-    ws = null; key = ''; S = null; online = false; asking = null; Object.assign(ui, { err: 'gone', sent: false, lie: null }); if (box.open) box.close()
+    ws = null; key = ''; S = null; online = false; asking = null; Object.assign(ui, { sent: false, lie: null }); if (box.open) box.close()
     history.replaceState(null, '', '/' + location.search)
     draw()
   }
-  // What has become of a room this browser knows.
-  function note(k: string, how: string) {
-    const was = keep.get('rooms' + as0), now = rooms().filter(r => how !== 'gone' || r.key !== k).map(r => (r.key === k ? { ...r, over: how === 'over' } : r))
-    if (was && was !== JSON.stringify(now)) keep.set('rooms' + as0, JSON.stringify(now))
-  }
-  async function ask() {
-    const known = rooms().map(r => r.key), was = keep.get('rooms' + as0)
-    if (!known.length) return
-    const how: string[] = await fetch('/rooms/known', { method: 'POST', body: JSON.stringify(known) }).then(r => (r.ok ? r.json() : [])).catch(() => [])
-    how.forEach((x, i) => note(known[i], x))
-    if (was !== keep.get('rooms' + as0) && !S && !key) draw()
-  }
   function remember(m: Any) {
     if (!key) return
-    if (m.sealed) return note(key, 'over')
+    if (m.sealed) return keep.set('rooms' + as0, JSON.stringify(rooms().map(r => (r.key === key ? { ...r, over: true } : r))))
     if (!m.me) { if (rooms().some(r => r.key === key)) keep.set('rooms' + as0, JSON.stringify(rooms().filter(r => r.key !== key))); return } // only rooms you have a place in
     const who = m.players.filter((p: Any) => p.id !== m.me).map((p: Any) => p.name), all = rooms(), old = all.find(r => r.key === key)
     if (old !== all[0] || !old || String(old.who) !== String(who) || Date.now() - old.at > 6e4) keep.set('rooms' + as0, JSON.stringify([{ key, who, at: Date.now() }, ...all.filter(r => r.key !== key)].slice(0, 12)))
@@ -1541,22 +1471,16 @@ export function client() {
       return gone
     },
     stay() { ui.go = false; draw() },
-    room(k: string) { pass('via', '1'); return visit('/t/' + k) }, solo() { pass('via', '1'); return visit('/solo') },
     sit(name: string) {
       ui.draft = name
       keep.set('name' + as0, name); wake()
       return tell({ t: 'sit', name })
     },
-    async fresh() {
-      ui.sent = true; ui.err = ''; draw()
-      const r: Any = await fetch('/rooms', { method: 'POST', signal: AbortSignal.timeout(LONG) }).then(r => r.json()).catch(() => ({ no: 'net' }))
-      if (r.key) { if (ui.draft.trim()) pass('sit', '1'); return go.room(r.key) } // your name is known, so you're already sitting there
-      ui.sent = false; ui.err = r.no; draw()
-    },
   }
   // The browser's own way back leads to the title screen, also for somebody who came straight through a link. So a place at a table is one step
   // further than the page it's on. It only means that you're not here: cards and chips stay where they are, also in the middle of a hand.
-  function pass(k: string, v?: string) { try { const was = sessionStorage.getItem(k); v ? sessionStorage.setItem(k, v) : sessionStorage.removeItem(k); return was } catch { return null } }
+  // What the title says for this page only (src/app/room/ways-on.ts).
+  function pass(k: string) { try { const was = sessionStorage.getItem(k); sessionStorage.removeItem(k); return was } catch { return null } }
   let going = false
   if ((key || solo) && pass('via') && !history.state) history.replaceState({ via: 1 }, '')
   const seat = () => { if (!history.state?.seat && !solo && location.protocol !== 'file:') history.pushState({ seat: 1 }, '') }
@@ -2116,10 +2040,9 @@ export function client() {
   // The ring round whatever has the focus is only for people moving about with Tab.
   addEventListener('keydown', e => { if (e.key === 'Tab') doc.documentElement.classList.add('typing') }); addEventListener('pointerdown', () => doc.documentElement.classList.remove('typing'))
   doc.addEventListener('click', () => { const el = doc.activeElement as HTMLElement | null; if (el?.matches('button') && !doc.documentElement.classList.contains('typing')) el.blur() })
-  wide.addEventListener('change', () => { if (S) draw() }); addEventListener('resize', () => { if (!S && !key && !solo) draw() })
+  wide.addEventListener('change', () => { if (S) draw() })
   doc.addEventListener('contextmenu', e => { if (!(e.target as HTMLElement).closest('input,dialog,a')) e.preventDefault() })
   draw()
   connect()
-  if (!key && !solo) ask()
   setTimeout(() => { if (!S) { ui.slow = true; draw() } }, 900)
 }
