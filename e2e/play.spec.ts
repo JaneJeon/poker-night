@@ -168,7 +168,11 @@ test(
     const destination = middleOf(await betOutline(page))
     await page.mouse.move(destination.x, destination.y, { steps: 6 })
     await expect(page.locator('[data-for="did me"]')).toHaveCount(0)
-    await expect(button(page, 'Raise to 10')).toBeVisible()
+    const preview = page
+      .locator('.buttons')
+      .getByRole('button', { name: 'Raise to 10' })
+    await expect(preview).toBeVisible()
+    await expect(preview).toBeDisabled()
     await page.screenshot({ path: info.outputPath('call3-raise-offer.png') })
     await page.mouse.up()
     await finishPaidChips(page)
