@@ -16,7 +16,7 @@ import './menu.css'
 
 /** What isn't there to do has no act, and isn't in the menu. */
 export interface MenuProps {
-  /** The room's paper. Single player has none. */
+  /** The room's paper, or the scores in single player. */
   lines?: PaperLine[]
   onSendLink?: Act
   linkCopied: boolean
