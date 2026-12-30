@@ -1,5 +1,5 @@
 // A thing: one chip or one card. It keeps its id from the first moment to the last.
-import type { Chips } from '../../engine.ts'
+import { CASE_CAPACITY, type Chips } from '../../engine.ts'
 import type { CardPlace, ChipPlace, Place } from './place.ts'
 
 export type Kind = 'black' | 'red' | 'white'
@@ -49,7 +49,11 @@ export const worthOf = (chips: readonly Chip[]) =>
   chips.reduce((sum, c) => sum + VALUE[c.kind], 0)
 
 /** The case as it stands on the title, closed, with every chip in it and the whole deck squared. This list is all there ever is. */
-export const CASE: Record<Kind, number> = { black: 40, red: 40, white: 80 }
+export const CASE: Record<Kind, number> = {
+  black: CASE_CAPACITY[0],
+  red: CASE_CAPACITY[1],
+  white: CASE_CAPACITY[2]
+}
 export const DECK = 52
 export const unpacked = (): Things => [
   ...KINDS.flatMap(kind =>

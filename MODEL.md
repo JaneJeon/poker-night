@@ -39,7 +39,7 @@ The deck has one state of its own: top card loose means its holder can deal now.
 
 ## Chips
 
-Black is 50, red is 10, white is 1. A colour stands in stacks of ten at most, each stack in its own fixed spot. A chip put back on its stack rests on the chips that are there now. As carried or moving chips land, the number by that place counts them. While a chip is on its way, a fresh drawing of the table still shows it only where it is moving.
+The case holds 40 black chips worth 50 each, 40 red chips worth 10 each and 80 white chips worth 1 each. A colour stands in stacks of ten at most, each stack in its own fixed spot. A chip put back on its stack rests on the chips that are there now. As carried or moving chips land, the number by that place counts them. While a chip is on its way, a fresh drawing of the table still shows it only where it is moving.
 
 | Place | What it means | Whose |
 |---|---|---|
@@ -111,6 +111,8 @@ At home there is a case, a table and a piece of paper. The app has the same thre
 | **Paper** | One line per person: took 300, lent or borrowed, has now, or "got up with 420" if their chips were put back. Up or down is has, plus lent, less 300 |
 | **Person** | A name on the room's paper. A device only remembers which name is you |
 | **Place** | One of four sides of the table. It holds one person's chips and cards, and is theirs until it is freed or the room is sealed |
+
+Before someone new takes a free place, the case must cover their 300 and every amount owed to people whose places were freed. If there are too few chips for a new player, the door says so and still asks for a name.
 
 Three things are always true in an open room.
 

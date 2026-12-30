@@ -91,6 +91,8 @@ export const en: Words = {
     thatsMe: 'Yes, that’s me',
     anotherName: 'Sit down with another name',
     allPlacesTaken: 'All four places are taken.',
+    noNewBuyIn: 'Not enough chips for a new player.',
+    notEnoughChips: 'Not enough chips in the case.',
     connectionLost: 'Connection lost. Trying again',
     noConnection: 'No connection. Try again.',
     leave: 'Leave',
