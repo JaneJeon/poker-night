@@ -220,3 +220,28 @@ test('chip.off-the-table-never: every card and chip lies wholly on both screens'
       expect(off.map(t => `${device}: ${t.is}`)).toEqual([])
     }
 })
+
+test('wait.you-deal: what stands lit at your place says what the table waits for', () => {
+  const cameUp = new Set<string>()
+  for (const said of moments) {
+    const { hand, dealer } = said
+    const seat = hand?.seats.find(s => s.id === ME)
+    const isChoosing = hand?.street === 0 && !hand.over && !hand.due
+    // Worked out from the hand itself, and not from what the table lights up.
+    const expected =
+      hand && !hand.over && hand.turn === ME
+        ? 'Your turn'
+        : isChoosing && seat && !seat.folded && !seat.ready
+          ? 'Pick two'
+          : dealer === ME && (!hand || hand.over || hand.due)
+            ? 'You deal'
+            : null
+    const state = { ...heard(said, NAMES.bots), quiet: false }
+    const lit = words(state, PHONE, en).filter(
+      w => w.key === `name ${ME}` && w.look === 'lit'
+    )
+    expect(lit.map(w => w.text)).toEqual(expected ? [expected] : [])
+    if (expected) cameUp.add(expected)
+  }
+  expect([...cameUp].sort()).toEqual(['Pick two', 'You deal', 'Your turn'])
+})
