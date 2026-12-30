@@ -42,7 +42,7 @@ export function measure() {
       .map(e => ({ kind: 'chips', e, r: e.getBoundingClientRect() }))
   ]
   const words = all(
-    'h1,h2,.cnt,.word,.cost,.say b,.say small,.sum,.round,.did,.lead,.keys button,.send,.menu,.small,.seat :is(p:not(.own),label,input,button),.door :is(p.err,button),.people :is(b,small),.over1'
+    'h1,h2,.cnt,.word,.cost,.say b,.say small,.sum,.round,.did,.lead,.keys button,.send,.icon-button,.small,.seat :is(p:not(.own),label,input,button),.door :is(p.err,button),.people :is(b,small),.over1'
   )
     .filter(seen)
     .map(e => ({
@@ -79,7 +79,7 @@ export function measure() {
       `the paper lies ${Math.round(paper.bottom - place.top)} over your own place`
     )
 
-  // Nothing in the menu has to be scrolled to, until the order of hands is opened.
+  // Nothing in the menu has to be scrolled to.
   const hidden = all('.scrolls').find(e => e.scrollHeight > e.clientHeight)
   if (hidden)
     out.push(
@@ -87,7 +87,9 @@ export function measure() {
     )
 
   // Whoever types their name can see it.
-  const field = all('#name').find(e => e.offsetWidth < Math.min(W * 0.5, 220))
+  const field = all('.seat input').find(
+    e => e.offsetWidth < Math.min(W * 0.5, 220)
+  )
   if (field) out.push(`the name field is only ${field.offsetWidth} wide`)
 
   words.forEach(({ e, r }, i) => {

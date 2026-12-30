@@ -30,8 +30,12 @@ export const things = (page: Page): Promise<Seen[]> =>
 export const middleOf = (s: Seen): Point => {
   return { x: s.left + s.width / 2, y: s.top + s.height / 2 }
 }
-const isMine = (page: Page) => (s: Seen) =>
-  s.top > page.viewportSize()!.height * 0.45
+/** You sit nearest: on a phone everything from your bet place down is yours, on a laptop what's below the people at the sides. */
+const isMine = (page: Page) => {
+  const { width, height } = page.viewportSize()!
+  const from = height * (width > height ? 0.55 : 0.45)
+  return (s: Seen) => s.top > from
+}
 const kindOf = (s: Seen) => s.id.replace(/\d+$/, '') as Kind | 'card'
 
 /** What lies in one of your places, the top one first. */

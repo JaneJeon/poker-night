@@ -1,18 +1,43 @@
-/* The language: two words, the one you read in underlined. */
+/* One choice in two parts. The one you read in is filled with the colour of the words around it. */
 .languages {
+  --words: var(--ink);
+  --ground: #fbfaf5;
   display: flex;
-  gap: 18px;
+  width: max-content;
+  border: 1.5px solid var(--words);
+  border-radius: 6px;
+  color: var(--words);
 }
 .language {
-  min-height: 44px;
-  font-size: 18px;
+  position: relative;
+  min-height: 32px;
+  padding: 0.2em 10px 0; /* this font's capitals stand high in their line */
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1;
+  touch-action: manipulation;
+}
+/* a finger needs more room than the word */
+.language::after {
+  content: '';
+  position: absolute;
+  inset: -8px 0;
 }
 .language[data-selected] {
-  font-weight: 700;
-  text-decoration: underline;
-  text-decoration-thickness: 3px;
-  text-underline-offset: 7px;
+  background: var(--words);
+  color: var(--ground);
+}
+.language:first-child {
+  border-radius: 4px 0 0 4px;
+}
+.language:last-child {
+  border-radius: 0 4px 4px 0;
 }
 .language[data-pressed] {
   opacity: 0.4;
+}
+.language[data-focus-visible] {
+  outline: 3px solid var(--navy);
+  outline-offset: 2px;
+  box-shadow: none;
 }

@@ -1,0 +1,30 @@
+.icon-button {
+  position: relative;
+  display: block;
+  color: var(--soft);
+  touch-action: manipulation;
+}
+/* a finger needs more room than the sign */
+.icon-button::after {
+  content: '';
+  position: absolute;
+  inset: -9px;
+}
+.icon-button svg {
+  display: block;
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.icon-button[data-pressed] {
+  opacity: 0.4;
+}
+.icon-button[data-focus-visible] {
+  outline: 3px solid var(--navy);
+  outline-offset: 2px;
+  box-shadow: none;
+}

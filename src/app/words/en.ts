@@ -94,9 +94,25 @@ export const en: Words = {
       return `Back to the room with ${before ? `${before} and ` : ''}${last}`
     },
     backToYourRoom: 'Back to your room',
+    yourName: 'Your name',
+    typeAName: 'Type a name first.',
+    nameIsTaken: 'Someone here already has that name.',
+    sitDown: 'Sit down',
+    wasHereBefore: 'I was here before',
+    whoAreYou: 'Who are you?',
+    areYou: name => `Are you ${name}?`,
+    thatsMe: 'Yes, that’s me',
+    anotherName: 'Sit down with another name',
+    allPlacesTaken: 'All four places are taken.',
+    connectionLost: 'Connection lost. Trying again',
+    noConnection: 'No connection. Try again.',
+    leave: 'Leave',
     itsOver: 'It’s over',
+    won: 'Won',
+    playAgain: 'Play again',
     menu: 'Menu',
     close: 'Close',
+    back: 'Back',
     wonSoFar: 'Won so far',
     away: 'Away',
     nextHand: 'Next hand',
@@ -121,9 +137,6 @@ export const en: Words = {
     ],
     lowestStraight: 'A-2-3-4-5 is the lowest straight',
     suitsDecide: 'If two hands match, the suit decides',
-    leave: 'Leave',
-    foldAndLeave: 'Fold and leave',
-    chipsStay: 'Your chips stay.',
-    stay: 'Stay'
+    foldAndLeave: 'Fold and leave'
   }
 }
