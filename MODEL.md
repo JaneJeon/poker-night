@@ -151,6 +151,10 @@ A room is sealed in one of two ways, and no other: six hours with nobody there, 
 
 The link of a sealed room shows how it ended: the paper, as it was sealed. From there one way leads on, to one new room. Everyone who follows the old link lands in that same new room, which has its own paper and 300 for each person who sits down.
 
+## Buttons
+
+A button says what you can do now. The main action has a cream face with the same thin navy edge on all four sides. A solid ring outside the button shows where a key press will go. The face still goes down when pressed and stays down until the answer shows. Dashed outlines belong to missing chips and cards.
+
 ## The strip and the corner
 
 **What is about the table and not on it stands in the strip, never on the cloth.** The strip runs along the edge of the screen, on a phone along the top. It holds the word for the round, "Send the link" while somebody could still come, and the sign for the corner: three lines, with no word, because everybody knows that sign. The cloth is left to the things and the words that label them.

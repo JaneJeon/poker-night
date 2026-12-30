@@ -117,3 +117,24 @@ test(
     await expect.poll(() => asked).toEqual(['skip'])
   }
 )
+
+test(
+  'press.down-at-once-and-until-done: keyboard focus stays outside the edge of a pending call',
+  { tag: '@laptop' },
+  async ({ page }) => {
+    await open(page, turn, 'en')
+    const call = button(page, 'Call 4')
+    await page.keyboard.press('Tab')
+    await call.focus()
+    await expect(call).toHaveAttribute('data-focus-visible')
+    await expect(call).toHaveCSS('outline-style', 'solid')
+    await expect(call).toHaveCSS('outline-offset', '0px')
+    await page.keyboard.down('Space')
+    await expect(call).toHaveAttribute('data-pressed')
+    await expect(call).toHaveCSS('box-shadow', /inset/)
+    await page.keyboard.up('Space')
+    await expect(call).toHaveAttribute('data-pending')
+    await expect(call).toHaveCSS('outline-offset', '0px')
+    await expect(call).toHaveCSS('box-shadow', /inset/)
+  }
+)
