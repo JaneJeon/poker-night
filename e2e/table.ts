@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test'
 import type { Moment } from './moments.ts'
 import { layoutFor } from '../src/app/layout/layout.ts'
 import { chipSpot, AT_REST } from '../src/app/layout/spot.ts'
-import { seatedAround } from '../src/app/table/Table.tsx'
+import { seatedAround } from '../src/app/layout/seats.ts'
 import type { Said } from '../src/app/things/said.ts'
 import type { Kind } from '../src/app/things/thing.ts'
 

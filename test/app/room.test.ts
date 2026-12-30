@@ -171,7 +171,10 @@ test('an exchange that is several for the server is one for whoever watches', ()
     back: [0, 0, 10]
   }
   line().says(view({ news: { ...news, n: n + 1 }, got: swaps[0].i }))
-  expect(swaps.map(({ t, k }) => [t, k])).toEqual([['swap', 1], ['swap', 1]])
+  expect(swaps.map(({ t, k }) => [t, k])).toEqual([
+    ['swap', 1],
+    ['swap', 1]
+  ])
   expect(hears.said).not.toHaveBeenCalled()
   line().says(view({ news: { ...news, n: n + 2 }, got: swaps[1].i }))
   expect(hears.said).toHaveBeenCalledOnce()
