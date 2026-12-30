@@ -98,9 +98,9 @@ export function laptop({ width, height }: Screen, people: string[]): Layout {
     wonWord: word,
     deck: {
       is: 'cards',
-      size: card * 0.74,
-      x: handLeft - card * 0.74 - 40 * s,
-      y: floor - card * 0.74 * CARD_HEIGHT,
+      size: deck,
+      x: handLeft - deck - 40 * s,
+      y: floor - deck * CARD_HEIGHT,
       step: 0
     },
     action: {
@@ -159,7 +159,7 @@ interface Side {
 }
 const SIDE_CARD = 104
 const SIDE_ROW = SIDE_CARD * 3.1
-const SIDE_INSET = 76
+const SIDE_INSET = 90
 
 const atTheLeft = ({ s, ...side }: Side) =>
   atTheSide(SIDE_INSET * s, (SIDE_INSET + SIDE_ROW + 26) * s, 'left', {
@@ -190,9 +190,7 @@ function atTheSide(
     floor,
     stands: FOUR_WIDE
   }
-  const deckSize = deck * 0.84
-  const deckX =
-    from === 'left' ? x - deckSize - 4 * s : x + SIDE_ROW * s + 4 * s
+  const deckX = from === 'left' ? x - deck - 4 * s : x + SIDE_ROW * s + 4 * s
   const betFloor = floor + 94 * s
   const bet = { ...stacks, size: 44 * s, x: betX, floor: betFloor, stands: BET }
   const word = {
@@ -209,7 +207,7 @@ function atTheSide(
     height: line
   }
   return {
-    name: { x: x + 20 * s, y: top, width: 215 * s, height: line },
+    name: { x: x + 20 * s, y: top, width: 200 * s, height: line },
     stacks,
     stackCount: countBeside(stacks, line, s),
     bet,
@@ -218,9 +216,9 @@ function atTheSide(
     wonWord: word,
     deck: {
       is: 'cards',
-      size: deckSize,
+      size: deck,
       x: deckX,
-      y: floor - deckSize * CARD_HEIGHT,
+      y: floor - deck * CARD_HEIGHT,
       step: 0
     },
     action: underCards,
