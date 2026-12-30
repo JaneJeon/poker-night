@@ -117,29 +117,6 @@ html[data-drag='fold'] .button-place[data-side='left'] .button {
     padding-block: 5px 14px;
   }
 }
-/* the keys that do the same, where there is a keyboard */
-@media (hover: hover) and (pointer: fine) and (min-width: 900px) {
-  .button-place .button {
-    position: relative;
-  }
-  .button-place .button::after {
-    position: absolute;
-    right: 10px;
-    padding: 3px 8px;
-    border-radius: 4px;
-    box-shadow: inset 0 0 0 1.5px;
-    content: 'Space';
-    font-size: 14px;
-    font-weight: 600;
-    opacity: 0.55;
-  }
-  .button-place[data-side='left'] .button::after {
-    content: 'F';
-  }
-  .button-place[data-side='right'] .button::after {
-    content: 'A';
-  }
-}
 /* a phone on its side */
 @media (max-height: 559px) and (min-aspect-ratio: 1/1),
   (max-width: 899px) and (min-aspect-ratio: 1/1) {

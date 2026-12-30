@@ -58,7 +58,7 @@ test(
         continue
       }
       const goesOn = page.locator('.buttons [data-side=middle] button')
-      const says = await goesOn.innerText()
+      const says = await goesOn.locator('.button-label').innerText()
       story.push(says)
       if (says === 'Next hand') hands++
       await goesOn.click()
