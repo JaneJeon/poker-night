@@ -73,17 +73,21 @@ function goHome(things: Things, chips: readonly Chip[], table: Said): Settled {
   return { act: 'home', things: next, moved, faults: [] }
 }
 
-/** What went from one place or spot to another. */
+/** What went from one place or spot to another. The top card of the deck is the first to leave it. */
 export const movedBetween = (
   things: Things,
   next: ReadonlyMap<string, Thing>
 ): Moved[] =>
-  things.flatMap(t => {
-    const now = next.get(t.id)
-    return now && (now.place !== t.place || now.spot !== t.spot)
-      ? [{ id: t.id, from: t.place, to: now.place }]
-      : []
-  })
+  [...things]
+    .sort((a, b) => leaves(a) - leaves(b))
+    .flatMap(t => {
+      const now = next.get(t.id)
+      return now && (now.place !== t.place || now.spot !== t.spot)
+        ? [{ id: t.id, from: t.place, to: now.place }]
+        : []
+    })
+
+const leaves = (t: Thing) => (t.place === 'deck' ? -t.spot : 1)
 
 function settleChips(
   things: Things,

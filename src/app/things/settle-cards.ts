@@ -23,7 +23,7 @@ export function settleCards(things: Things, table: Said): Map<string, Card> {
   const deck = cards
     .filter(c => c.place === 'deck')
     .sort((a, b) => b.spot - a.spot)
-  const people = [...cardsSaid(table, things)].map(([id, said]) => ({
+  const people = inDealingOrder(table, things).map(([id, said]) => ({
     said: unsaid(said, cards, id, table.me),
     own: cards.filter(isAt(id, table.me))
   }))
@@ -52,6 +52,13 @@ export function settleCards(things: Things, table: Said): Map<string, Card> {
     })
   )
   return next
+}
+
+/** Clockwise from whoever gets the first card. */
+function inDealingOrder(table: Said, things: Things) {
+  const people = [...cardsSaid(table, things)]
+  const first = people.findIndex(([id]) => id === table.hand?.first)
+  return [...people.slice(first), ...people.slice(0, first)]
 }
 
 function take(

@@ -11,6 +11,7 @@ import {
   unpacked,
   worthOf
 } from '../../src/app/things/thing.ts'
+import { whose } from '../../src/app/things/place.ts'
 import { evening, type Evening, type Moment } from './evening.ts'
 
 const EVENINGS = Array.from({ length: 60 }, (_, seed) => {
@@ -73,4 +74,21 @@ describe('things', () => {
         expect(worthOf(out)).toBe(owned)
       }
   })
+})
+
+it('deal.clockwise-from-the-best-open-hand: the first card off the deck goes to whoever the rules say, and on from there', () => {
+  let begins = 0
+  for (const { moments } of EVENINGS)
+    for (const { act, moved, table } of followed(moments, 'p0')) {
+      if (act !== 'card' && act !== 'deal') continue
+      const { seats, first } = table.hand!
+      const at = seats.findIndex(s => s.id === first)
+      const clockwise = [...seats.slice(at), ...seats.slice(0, at)]
+        .filter(s => !s.folded)
+        .map(s => s.id)
+      const dealt = moved.filter(m => m.from === 'deck').map(m => whose(m.to))
+      expect(dealt.slice(0, clockwise.length)).toEqual(clockwise)
+      if (first !== table.dealer) begins++
+    }
+  expect(begins).toBeGreaterThan(20)
 })
