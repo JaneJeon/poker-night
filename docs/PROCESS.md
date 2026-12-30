@@ -78,7 +78,7 @@ When two things they have said pull against each other, do not pick one quietly.
 
 - The same kind of fault is found from outside twice. Then the checks are not looking for it. Change a check, do not just fix the fault.
 - A fresh reader's answers match the intent every time. Then the reader was told too much, or is not fresh.
-- All tests pass and something is plainly wrong on the live table. Then a test is running on the wrong thing, or nothing tests that at all. Add the check where the fault was, on the file that ships.
+- All tests pass and something is plainly wrong on the live table. Check whether CI ran the test on the file that ships. The [browser selection check](../.github/scripts/browser-selection.sh) flags omitted tests. The [job log](https://github.com/JaneJeon/poker-night/actions/runs/52663663512/job/162979034720) shows what ran and what failed. If no test covers the fault, add one where it happened.
 - Faults are being found in pixels while faults in things and places are still open. Then the order in `docs/CRITIQUE.md` is not being followed.
 - A document here says something the app no longer does. Fix the document in the same change, or it will be built back.
 
