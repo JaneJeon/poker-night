@@ -30,6 +30,7 @@ This page names observed breaks in the live app and the status of candidate corr
 
 `test/app/lies-clear.test.ts` holds every resting moment of six evenings with four people against a phone and a laptop. Open:
 
+- **The first-bettor label can stay after betting is over for the hand.** Issue #32 was fixed in the legacy client in #44. React now has the same check in the candidate, covered by a test of `first.label-by-name` for equal and unequal all-in stacks. Browser and live verification remain open.
 - **The model still has two places for your bet.** `MODEL.md` names the cloth and the bet spot. In the React table, chips you lay out stand on top of your bet, so saying the bet moves nothing.
 - **Two and three people haven't been checked.** Their rows on a phone have a layout of their own that no picture and no test covers.
 - **"Away" beside a long name isn't tested.** A label with no room beside the name goes under it, where the top of a fifth stack can be.
