@@ -25,8 +25,7 @@
   -webkit-tap-highlight-color: transparent;
 }
 .button[data-look='goes on'] {
-  background: var(--navy);
-  color: #fff;
+  background: var(--ivory);
 }
 .button[data-look='dark'] {
   --edge: #34363e;
