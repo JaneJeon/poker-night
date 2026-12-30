@@ -140,3 +140,53 @@ test(
     expect(errors).toEqual([])
   }
 )
+
+for (const from of ['cloth', 'stacks'] as const)
+  test(
+    `cloth.to-spot-says-it: a partial call from ${from} previews and pays the same call`,
+    { tag: EVERYWHERE },
+    async ({ page }) => {
+      const errors = await openSolo(page, alreadyPaid(13))
+      await untilYouAreAsked(page)
+      const paid = await mine(page, 'bet')
+      const before = await kept(page)
+      const red =
+        from === 'cloth'
+          ? await dragToCloth(page, 'red')
+          : (await mine(page, 'stacks', 'red'))[0]
+      const chip =
+        from === 'cloth'
+          ? middleOf((await mine(page, 'cloth', 'red'))[0])
+          : { x: middleOf(red).x, y: red.top + red.height * 0.3 }
+      await page.mouse.move(chip.x, chip.y)
+      await page.mouse.down()
+      await page.mouse.move(chip.x, chip.y - 20, { steps: 4 })
+      const destination = middleOf(await betOutline(page))
+      await page.mouse.move(destination.x, destination.y, { steps: 6 })
+      await expect(
+        page.locator('.buttons[data-preview=true]').getByRole('button', {
+          name: 'Call 11'
+        })
+      ).toBeVisible()
+      expect(await kept(page)).toEqual(before)
+      const outlined = await outlines(page, 'bet:me')
+      await page.mouse.up()
+      await finishPaidChips(page)
+      const after = await mine(page, 'bet')
+      expect(worthOf(after)).toBe(13)
+      expect(after.map(c => c.id)).toEqual(
+        expect.arrayContaining([...paid.map(c => c.id), red.id])
+      )
+      expect(await mine(page, 'cloth')).toHaveLength(0)
+      for (const chip of after.filter(c => !paid.some(p => p.id === c.id)))
+        expect(
+          outlined.some(
+            o =>
+              Math.abs(o.left - chip.left) < 1 &&
+              Math.abs(bottomOf(o) - bottomOf(chip)) < 1
+          )
+        ).toBe(true)
+      await expectTheRightChips(page)
+      expect(errors).toEqual([])
+    }
+  )
