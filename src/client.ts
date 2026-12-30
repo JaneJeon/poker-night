@@ -696,6 +696,7 @@ export function client() {
     const seated = !!S.me
     return createElement(Menu, {
       lines: paper(),
+      paperBottom: root.querySelector('.me')?.getBoundingClientRect().top,
       yourName: seated ? S.players.find((p: Any) => p.id === S.me).name : undefined,
       onNotMe: go.notme,
       onSendLink: seated ? go.invite : undefined,

@@ -18,6 +18,9 @@
   min-width: 0;
   outline: none;
 }
+.menu-sheet [role='dialog']:has(.paper) {
+  max-height: var(--paper-height, none);
+}
 .menu-sheet .group {
   flex: none;
   padding-inline: var(--sheet-padding);
@@ -57,18 +60,23 @@
   width: 100%;
   border-collapse: collapse;
   font-size: 16px;
-  line-height: 20px;
+  line-height: 18px;
 }
 .paper th {
   font-weight: 500;
   text-align: left;
   vertical-align: top;
 }
+.paper thead {
+  position: sticky;
+  top: 0;
+  background: #fbfaf5;
+}
 .paper thead th {
   width: 1%;
   text-align: right;
   font-size: 15px;
-  line-height: 18px;
+  line-height: 17px;
   color: var(--soft);
   white-space: nowrap;
 }
@@ -82,9 +90,9 @@
   white-space: nowrap;
 }
 .paper small {
-  display: block;
+  margin-left: 6px;
   font-size: 15px;
-  line-height: 20px;
+  line-height: 18px;
   color: var(--soft);
 }
 .paper tbody th {

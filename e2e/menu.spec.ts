@@ -310,3 +310,63 @@ test(
     await expect(paper).toContainText('나한테 50 빌렸어요')
   }
 )
+
+test(
+  'a long room paper scrolls above the player with its headings and actions visible',
+  {
+    tag: '@phone'
+  },
+  async ({ page }) => {
+    const table = E.newTable()
+    E.sit(table, 'a', 'Alex')
+    for (let n = 1; n <= 10; n++) {
+      E.sit(table, 'b' + n, 'Player ' + n)
+      E.leave(table, 'b' + n)
+    }
+    E.sit(table, 'b', 'Jamie')
+    E.deal(table, () => 0)
+    await page.routeWebSocket(/\/ws\//, ws => {
+      ws.onMessage(text => {
+        if (String(text).includes('"hi"')) ws.send('{"hi":1}')
+      })
+      ws.send(
+        JSON.stringify({
+          ...E.view(table, 'a', () => true),
+          me: 'a',
+          was: null,
+          skipIn: {},
+          deal: false,
+          needed: true
+        })
+      )
+    })
+    await page.goto('/t/dev?lang=en')
+    await page.getByRole('button', { name: 'Menu' }).click()
+    const menu = page.getByRole('dialog')
+    const paper = menu.locator('.paper')
+    const scrolls = menu.locator('.scrolls')
+    await expect
+      .poll(async () => {
+        const own = await page.locator('.me').boundingBox()
+        const sheet = await menu.boundingBox()
+        return sheet!.y + sheet!.height <= own!.y + 1
+      })
+      .toBe(true)
+    await expect
+      .poll(() => scrolls.evaluate(e => e.scrollHeight > e.clientHeight))
+      .toBe(true)
+    await paper
+      .getByRole('rowheader', { name: /Player 10/ })
+      .scrollIntoViewIfNeeded()
+    await expect(
+      paper.getByRole('rowheader', { name: /Player 10/ })
+    ).toBeInViewport()
+    await expect(
+      paper.getByRole('columnheader', { name: 'Chips now' })
+    ).toBeInViewport()
+    await expect(menu.getByRole('button', { name: 'Close' })).toBeInViewport()
+    await expect(
+      menu.getByRole('button', { name: 'Fold and leave' })
+    ).toBeInViewport()
+  }
+)
