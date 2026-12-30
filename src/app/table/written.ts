@@ -93,9 +93,19 @@ export function written(at: Table): Written[] {
 
 /** A word belongs immediately above the paid or awaiting chips it labels. */
 function byOwnBet(at: Table, word: Written): Written {
-  const { layout, things } = at
+  const { layout, table, things } = at
   const place: ChipPlace = `bet:${layout.me}`
-  const awaiting = visibleOutlines(at).stacks.get(place)
+  const paid = chipsIn(things, place)
+  const visible = visibleOutlines(at)
+  const unpaid = word.look === 'count' && !paid.length
+  let awaiting = visible.stacks.get(place)
+  if (unpaid) {
+    // A carried raise can replace the Call outline. Its chips do not label
+    // the amount still owed, and an observer has no bet of their own.
+    const call = visible.awaited.find(o => o.place === place)
+    if (table.me !== layout.me || call?.of !== 'chips') return word
+    awaiting = call.chips
+  }
   const spots = KINDS.flatMap((kind, i) => {
     const there = chipsIn(things, place, kind).map(c => c.spot)
     return [...there, ...free(there, awaiting?.[i] ?? 0)].map(spot =>
@@ -108,10 +118,7 @@ function byOwnBet(at: Table, word: Written): Written {
   // A number for an empty bet spot labels the outlined chips themselves.
   const left = Math.min(...spots.map(spot => spot.x))
   const right = Math.max(...spots.map(spot => spot.x + spot.width))
-  const x =
-    word.look === 'count' && !chipsIn(things, place).length
-      ? (left + right - word.width) / 2
-      : word.x
+  const x = unpaid ? (left + right - word.width) / 2 : word.x
   return { ...word, x, y: Math.max(word.y, top - word.height - gap) }
 }
 

@@ -1,7 +1,17 @@
 import { expect, test } from 'vitest'
 import * as E from '../../src/engine.ts'
+import { layoutFor } from '../../src/app/layout/layout.ts'
+import { visibleOutlines } from '../../src/app/signs/outlines.ts'
+import { createTable } from '../../src/app/state/play.ts'
+import type { TableState } from '../../src/app/state/state.ts'
+import { seatedAround } from '../../src/app/table/Table.tsx'
+import { written } from '../../src/app/table/written.ts'
+import { take } from '../../src/app/things/hand.ts'
+import type { Said } from '../../src/app/things/said.ts'
+import { chipsIn, worthOf } from '../../src/app/things/thing.ts'
+import { en } from '../../src/app/words/en.ts'
 import { labels } from '../../src/app/signs/labels.ts'
-import { dice, saidTo } from './evening.ts'
+import { dice, NAMES, saidTo } from './evening.ts'
 
 const turn = (table: E.Table) => table.hand!.seats[table.hand!.turn].id
 
@@ -58,3 +68,73 @@ test.each([300, 60])(
     expectLabels(false) // The finished hand has no first bettor either.
   }
 )
+
+function heard(said: Said): TableState {
+  const table = createTable()
+  table.hear(said)
+  const state = table.store.getState()
+  table.stop()
+  return state
+}
+
+test('the amount due labels the Call outline, not a carried raise or an observer’s seat', () => {
+  const ME = 'p0'
+  const table = E.newTable()
+  for (let i = 0; i < 4; i++) E.sit(table, `p${i}`, NAMES[i])
+  E.deal(table, n => n - 1, 0, ME)
+  for (const seat of table.hand!.seats)
+    E.pick(table, seat.id, seat.down.slice(0, 2))
+  const current = () => table.hand!.seats[table.hand!.turn].id
+  const check = () => E.act(table, current(), { k: 'check' })
+  E.nextCard(table)
+  while (!table.hand!.due) check()
+  E.nextCard(table)
+  while (current() !== ME) check()
+  check()
+  E.act(table, current(), { k: 'raise', to: 3 })
+  while (current() !== ME) E.act(table, current(), { k: 'call' })
+  const state = heard(saidTo(ME, table))
+  const red = chipsIn(state.things, `stacks:${ME}`, 'red').at(-1)!
+  const carrying: TableState = {
+    ...state,
+    things: take(state.things, [red]),
+    hand: {
+      pointer: 1,
+      by: 'mouse',
+      grip: { is: 'chips', kind: 'red', stack: 0 },
+      start: { x: 100, y: 100 },
+      at: { x: 200, y: 100 },
+      moved: true
+    }
+  }
+  const visible = visibleOutlines(carrying)
+  expect(visible.stacks.get(`bet:${ME}`)).toEqual([0, 1, 0])
+  expect(visible.awaited.some(o => o.place === `bet:${ME}`)).toBe(false)
+  const observer = heard({
+    ...E.view(table, null, () => true),
+    me: null,
+    deal: false
+  })
+  const screens = [
+    { width: 402, height: 681 },
+    { width: 1470, height: 800 }
+  ]
+  for (const screen of screens) {
+    const due = (s: TableState) =>
+      written({
+        layout: layoutFor(screen, seatedAround(s.table)),
+        table: s.table!,
+        things: s.things,
+        hand: s.hand,
+        target: s.target,
+        quiet: s.quiet,
+        words: en,
+        worth: place => worthOf(chipsIn(s.things, place))
+      }).find(w => w.key === `did ${ME}`)!
+    const box = layoutFor(screen, seatedAround(state.table)).mine.word
+    expect(due(state).text).toBe('3')
+    expect(due(state).y).toBeGreaterThan(box.y)
+    expect(due(carrying)).toMatchObject({ text: '3', x: box.x, y: box.y })
+    expect(due(observer)).toMatchObject({ text: '3', x: box.x, y: box.y })
+  }
+})
