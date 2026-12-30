@@ -616,7 +616,7 @@ export function client() {
     const down = s?.down ?? [], choosing = picking && mine && !set && !blind
     // Turned over, they stay where they are and only show the other side.
     const faced = shown
-    const open = !mine ? '' : choosing ? [0, 1].map(i => (ui.sel[i] == null ? `<li data-k="g${i}" class="gap"></li>` : inHand(ui.sel[i], i, null, true))).join('') : s.up.map((c: number, i: number) => card(c, { ...end?.(c), at: leaves(S.me, false)(i, s.up.length - 1) })).join('')
+    const open = !mine ? '' : choosing ? [0, 1].map(i => (ui.sel[i] == null ? `<li data-k="g${i}" class="gap${ui.card && grip?.kind === 'card' && grip.to === i ? ' here' : ''}"></li>` : inHand(ui.sel[i], i, null, true))).join('') : s.up.map((c: number, i: number) => card(c, { ...end?.(c), at: leaves(S.me, false)(i, s.up.length - 1) })).join('')
     const kept = !mine || (over && !shown && !s.down) || choosing ? []
       // The newest lies on top. The ones under it stick out to the right, so once the edges are up you can read them all.
       // They keep their places: the empty one on the left is for the last card.

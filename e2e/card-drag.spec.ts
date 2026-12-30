@@ -9,7 +9,10 @@ test(
   'pick.card-under-finger: drag only the held card to a free spot or back to its own place',
   { tag: ['@laptop', '@firefox', '@finger'] },
   async ({ page, isMobile }) => {
-    await open(page, FOUR, 'en')
+    let redraw!: () => void
+    await open(page, FOUR, 'en', socket => {
+      redraw = () => socket.send('{"held":{}}')
+    })
     const pointer = await hand(page, !!isMobile)
     const cards = page.locator('.me [data-do=mark]')
     const fan = page.locator('.me .fan [data-do=mark]')
@@ -31,21 +34,23 @@ test(
     const before = await places()
     const free = page.locator('.me .pub .gap')
     const goal = await middle(free)
-    const begin = async () => {
+    let offset = { x: 0, y: 0 }
+    const begin = async (off = { x: 0, y: 0 }) => {
       const at = await middle(held)
       if (!isMobile) {
         await page.mouse.move(at.x, at.y)
         await settle(page)
       }
       const start = await middle(held)
-      await pointer.down(start)
-      return start
+      offset = off
+      await pointer.down({ x: start.x - off.x, y: start.y - off.y })
+      return { x: start.x - off.x, y: start.y - off.y }
     }
     const carry = async (to: { x: number; y: number }) => {
       await pointer.move(to)
       await expect(page.locator('.me .cards li.drag')).toHaveCount(1)
       const now = await places()
-      same(now[0], to)
+      same(now[0], { x: to.x + offset.x, y: to.y + offset.y })
       for (let i = 1; i < ids.length; i++) same(now[i], before[i])
     }
     const release = async () => {
@@ -54,7 +59,7 @@ test(
       await settle(page)
     }
     // A sideways drag follows without changing the other cards.
-    const start = await begin()
+    const start = await begin({ x: 8, y: -6 })
     await carry({ x: start.x + 25, y: start.y - 5 })
     // At the height of a spot but well to its left, it must not be offered.
     await carry({ x: 12, y: goal.y })
@@ -72,9 +77,24 @@ test(
     await begin()
     await carry(goal)
     await expect(free).toHaveClass(/\bhere\b/)
+    // Another person's message redraws the table while your hand stays still.
+    await free.evaluate(element =>
+      element.setAttribute('data-redraw-probe', '')
+    )
+    redraw()
+    await expect(free).not.toHaveAttribute('data-redraw-probe', '')
+    await expect(free).toHaveClass(/\bhere\b/)
     await release()
     await expect(page.locator('.me .pub .sel')).toHaveCount(2)
     same((await places())[1], before[1])
+    // A selected card can return to the spot it just left without changing either choice.
+    const chosenAt = await middle(held)
+    await begin()
+    await carry({ x: chosenAt.x - 25, y: chosenAt.y - 20 })
+    await carry(chosenAt)
+    await release()
+    await expect(page.locator('.me .pub .sel')).toHaveCount(2)
+    same(await middle(held), chosenAt)
     // Taking it back restores its exact place in the fan.
     await begin()
     await carry({ x: 12, y: goal.y })

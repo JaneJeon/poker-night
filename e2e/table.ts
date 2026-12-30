@@ -1,11 +1,16 @@
-import type { Page } from '@playwright/test'
+import type { Page, WebSocketRoute } from '@playwright/test'
 import type { Moment, Step } from './moments.ts'
 import { middle } from './hand.ts'
 
 const NO_SUCH_ROOM = 4404
 
 // Opens the page at one moment. There's no server behind it: all the page ever hears is this one view.
-export async function open(page: Page, moment: Moment, lang: string) {
+export async function open(
+  page: Page,
+  moment: Moment,
+  lang: string,
+  onSocket?: (socket: WebSocketRoute) => void
+) {
   const { view, path = '/t/dev', keep = {}, gone } = moment
   await page.routeWebSocket(/\/ws\//, ws => {
     if (gone) {
@@ -16,6 +21,7 @@ export async function open(page: Page, moment: Moment, lang: string) {
       if (String(said).includes('"hi"')) ws.send('{"hi":1}')
     })
     ws.send(JSON.stringify(view))
+    onSocket?.(ws)
   })
   await page.addInitScript(keep => {
     for (const k in keep) localStorage.setItem(k, keep[k])
