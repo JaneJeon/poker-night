@@ -62,7 +62,7 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 
 | Name | Expectation | With | |
 |---|---|---|---|
-| `title.is-their-case` | The title shows the family's own open case, with "Make a room", single player, and each room this device still has a place in. | both | |
+| `title.is-their-case` | The title shows the family's own open case, with "Make a room", "Single Player" (혼자 하기), and each room this device still has a place in. | both | |
 | `title.case-can-be-touched` | A chip lifted out of the case comes with the hand and drops back when let go. | both | |
 | `title.lists-your-rooms` | A room this device has a place in stands on the title with the names at it, and one tap brings you back to your place. | both | D |
 | `language.before-sitting` | The title and the door can be read in Korean or English before you have a name or a place, starting in the browser's language. | both | D |
@@ -87,7 +87,7 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 | `door.two-ways-in` | The door tells "That's me" at a named place apart from sitting down as a new person. | both | D |
 | `place.newest-device-wins` | When a place is taken back, the device that held it before shows the door. | both | D |
 | `place.one-person-one-place` | The same person on two tabs or devices is one place seen twice. | both | D |
-| `solo.not-a-room` | Single player has no room link or room paper, nobody can join it, and the corner shows the practice scores and lets you start afresh. | both | |
+| `solo.not-a-room` | Single player has no room link or room paper, nobody can join it, and the corner shows the single-player scores and lets you start afresh. | both | |
 | `reload.stays` | Reloading shows the same screen, with your place and everything said as it was. | both | |
 
 ## The strip and the corner

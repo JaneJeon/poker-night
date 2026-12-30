@@ -12,7 +12,7 @@ interface SoloMenuProps {
   onLanguage: (language: Language) => void
   onLeave: () => void
 }
-/** The menu at the end of the strip, with the practice scores and no room link. */
+/** The menu at the end of the strip, with the single-player scores and no room link. */
 export function SoloMenu({ say, ...menu }: SoloMenuProps) {
   const { strip } = useLayout()
   const words = useWords()

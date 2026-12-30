@@ -163,7 +163,7 @@ The link of a sealed room shows how it ended: the paper, as it was sealed. From 
 |---|---|---|
 | Title | "Make a room" | That room's table, at your place |
 | Title | A room listed there, because this device has a place in it | Your place at that table |
-| Title | Single player | The single player table |
+| Title | "Single Player" (혼자 하기) | The single player table |
 | A link, with no place there | | That room's door |
 | A link, with a place there | | Your place at that table |
 | A link to a sealed room | | How it ended |

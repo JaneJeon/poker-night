@@ -71,7 +71,7 @@ export const en: Words = {
   room: {
     title: 'Poker night',
     makeRoom: 'New room',
-    singlePlayer: 'Single player',
+    singlePlayer: 'Single Player',
     backTo: names => {
       const last = names.at(-1)
       const before = names.slice(0, -1).join(', ')

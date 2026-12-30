@@ -26,6 +26,8 @@ This page names observed breaks in the live app and the status of candidate corr
 
 10. **A chip returned from the cloth can float above its own stack.** After three whites are laid out from a full stack, taking one back places it at the old top, leaving two empty levels below it. Breaks `chip.moves-from-where-it-is` and `stack.keeps-its-spot`. The local React candidate returns it to the first free level in its source stack. The regression checks that returning each chip leaves the other stack and every other chip in place. Live verification remains open.
 
+11. **The title label must read “Single Player”.** The English button used sentence case. The candidate uses the requested label and the existing Korean “혼자 하기”. Covers `title.is-their-case` (#114).
+
 ## How the React table lies on the screen
 
 `test/app/lies-clear.test.ts` holds every resting moment of six evenings with four people against a phone and a laptop. Open:

@@ -80,7 +80,7 @@ test(
     )
     await slideOff(
       page,
-      page.getByRole('button', { name: 'Single player' }),
+      page.getByRole('button', { name: 'Single Player' }),
       isMobile
     )
     await slideOff(page, page.getByRole('radio', { name: '한국어' }), isMobile)

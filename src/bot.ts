@@ -1,4 +1,4 @@
-// A practice opponent. It is handed the same view a person gets, so it can't see hidden cards.
+// A single-player opponent. It is handed the same view a person gets, so it can't see hidden cards.
 import {
   best,
   exact,
