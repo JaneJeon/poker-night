@@ -8,6 +8,7 @@ import recordings from '../art/tape.mp3'
 import { exact, NONE, plus, worth, type Chips as Mix } from './engine.ts'
 import { gives, planExchange, SWAPS } from './exchange.ts'
 import { readGrip } from './grip.ts'
+import { GLIMPSE_AGAIN, Glimpses } from './glimpses.ts'
 import { island } from './app/island.tsx'
 import { Door } from './app/room/Door.tsx'
 import { LanguageSwitch } from './app/room/Language.tsx'
@@ -47,12 +48,12 @@ export function client() {
       rounds: ['', 'Round 1', 'Round 2', 'Last round'], first: 'Starts the betting', start: '1st', left: (n: Any, x: Any) => `${n} only has ${x} left`, ten: '10 whites make a red', title: 'Poker night', pot: 'Pot', opening: 'Opening the table', lost: 'Connection lost. Trying again', me: 'You', bot: (n: Any) => 'Bot ' + n,
       yourTurn: 'Your turn', youDeal: 'You deal', turn: (n: Any) => `${n}’s turn`, choose: 'Pick two',
       change: 'Exchange', gives: (x: Any) => `Gives ${x}`, noChange: 'No change', oneKind: 'One colour at a time', lend: (x: Any) => `Lend ${x}`, lendMe: 'Someone can lend you some: they drag chips over to you', short: (x: Any) => `${x} more to call`,
-      backs: (x: Any) => `You get ${x} back`, howBet: 'Take chips to bet', howRaise: 'Take chips to raise', allMine: 'You have every chip',
+      backs: (x: Any) => `You get ${x} back`, allMine: 'You have every chip',
       wait: (n: Any) => `Waiting for ${n}`, choosing: (n: Any) => `Waiting for ${n}`, 
       allin: 'All in', cap: '4 at most to open round 1',
       raiseTo: (n: Any) => `Raise to ${n}`, betGo: (n: Any) => `Bet\u00a0${n}`, one: (n: Any) => `Take back ${n}`, peek: 'Look at your card', noBlack: 'No black in round 1', noAllin: (n: Any, x: Any) => (n ? `${n} has ${x} left. ` : '') + 'No all-ins in round 1', chip: { k: 'Black', r: 'Red', w: 'White' },
       did: { fold: 'Folded', check: 'Checked', call: 'Called', bet: 'Bet', raise: 'Raised to' }, ready: 'Ready', 
-      deal: 'Deal', next: (n: Any) => `${n} deals`, won: (k: Any) => `Won ${k}`, again0: 'Next hand',
+      deal: 'Deal', won: (k: Any) => `Won ${k}`, again0: 'Next hand',
       away: 'Away', broke: 'Out of chips',
       free: 'Free',
       noNet: 'No connection. Try again.', needChips: 'Someone needs more chips first', invite: 'Send the link', invite1: 'Send the invite link', later: 'Next hand', copied: 'Link copied',
@@ -71,12 +72,12 @@ export function client() {
       rounds: ['', '첫 베팅', '두 번째 베팅', '마지막 베팅'], first: '선', start: '선', left: (n: Any, x: Any) => `${n} 칩이 ${x}밖에 안 남았어요`, ten: '흰 칩 10개가 빨간 칩 1개예요', title: '포커 한판', pot: '판돈', opening: '들어가는 중이에요', lost: '연결이 끊겼어요. 다시 연결하는 중이에요', me: '나', bot: (n: Any) => '컴퓨터 ' + n,
       yourTurn: '내 차례', youDeal: '카드 돌릴 차례', turn: (n: Any) => `${n} 차례예요`, choose: '두 장 고르세요',
       change: '바꾸기', gives: (x: Any) => `${x}로 바꿔요`, noChange: '바꿔 줄 칩이 없어요', oneKind: '한 가지 색만 바꿀 수 있어요', lend: (x: Any) => `${x} 빌려주기`, lendMe: '누가 칩을 끌어다 주면 다시 할 수 있어요', short: (x: Any) => `콜 하려면 ${x} 더`,
-      backs: (x: Any) => `${x} 거슬러 받아요`, howBet: '칩을 집으면 베팅', howRaise: '칩을 집으면 레이즈', allMine: '칩을 다 땄어요!',
+      backs: (x: Any) => `${x} 거슬러 받아요`, allMine: '칩을 다 땄어요!',
       wait: (n: Any) => `${n}님이 돌아오면 다시 시작해요`, choosing: (n: Any) => `${n} 고르는 중이에요`, 
       allin: '올인', cap: '첫 베팅은 4개까지예요',
       raiseTo: (n: Any, c: Any, x: Any) => `${c}\u00a0받고\u00a0${x}\u00a0더`, betGo: (n: Any) => `베팅 ${n}`, one: (n: Any) => `${n} 도로 가져오기`, peek: '내 카드 보기', noBlack: '첫 베팅 때는 검은 칩 못 써요', noAllin: (n: Any, x: Any) => (n ? `${n} 칩이 ${x}밖에 안 남았어요. ` : '') + '첫 베팅 때는 올인 못 해요', chip: { k: '검은 칩', r: '빨간 칩', w: '흰 칩' },
       did: { fold: '다이', check: '체크', call: '콜', bet: '베팅', raise: '레이즈' }, ready: '골랐어요', 
-      deal: '카드 돌리기', next: (n: Any) => `카드 돌리는 건 ${n} 차례예요`, won: (k: Any) => `${k} 땄어요`, again0: '다음 판',
+      deal: '카드 돌리기', won: (k: Any) => `${k} 땄어요`, again0: '다음 판',
       away: '자리에 없어요', broke: '칩 없음',
       free: '빈자리',
       noNet: '인터넷 연결이 안 돼요. 다시 해 보세요.', needChips: '칩 떨어진 분이 칩을 더 받아야 시작해요', invite: '링크 보내기', invite1: '초대 링크 보내기', later: '다음 판부터', copied: '링크 복사했어요',
@@ -182,7 +183,7 @@ export function client() {
       if (z > a) blocks += `M${p(a, 0)}L${p((a + z) / 2, 0)}L${p(z, 0)}L${p(z, RISE)}L${p((a + z) / 2, RISE)}L${p(a, RISE)}z`
     }
     const body = `M0 31v${RISE}a50 30 0 0 0 100 0v${-RISE}`
-    const out = `<g class="c" data-c="${k}" data-k="${i}" data-r="${roll(2).toFixed(2)}" style="${where1(i, i ? roll(2) : 0.5)}"><path d="${body}a50 30 0 0 0 -100 0z" fill="${c}"/><path d="${blocks}" fill="${b}"/><path d="${body}a50 30 0 0 1 -100 0z" fill="url(#round)"/><path d="M2.4 ${40 + RISE - 0.4}A50 30 0 0 0 97.6 ${40 + RISE - 0.4}" fill="none" stroke="#000" stroke-opacity="${k === 'k' ? 0.8 : 0.3}" stroke-width=".9"/>${faced ? `<g transform="translate(50 31) scale(1 .6)"><g class="spin" style="--c:${c};--n:${b}${k === 'w' ? ';--e:.17' : ''}"><use href="#chip" x="-50" y="-50" width="100" height="100" transform="rotate(${90 - turn})"/></g></g>` : ''}</g>`
+    const out = `<g class="c" data-c="${k}" data-k="${i}" data-r="${roll(2).toFixed(2)}" style="${where1(i, i ? roll(2) : 0.5)}"><path d="${body}a50 30 0 0 0 -100 0z" fill="${c}"/><path d="${blocks}" fill="${b}"/><path d="${body}a50 30 0 0 1 -100 0z" fill="url(#round)"/><path d="M2.4 ${40 + RISE - 0.4}A50 30 0 0 0 97.6 ${40 + RISE - 0.4}" fill="none" stroke="#000" stroke-opacity="${k === 'k' ? 0.99 : 0.74}" stroke-width="2.5"/>${faced ? `<g transform="translate(50 31) scale(1 .6)"><g class="spin" style="--c:${c};--n:${b}${k === 'w' ? ';--e:.17' : ''}"><use href="#chip" x="-50" y="-50" width="100" height="100" transform="rotate(${90 - turn})"/></g></g>` : ''}</g>`
     seen.set(id, out)
     return out
   }
@@ -301,7 +302,7 @@ export function client() {
   }
   const spread = (c: Mix) => Math.min(4.4, Math.max(2.2, 0.69 * Math.sqrt(Math.min(28, Math.max(...c)) + 1) + 1)).toFixed(2)
   // What is worth the same: a black and five reds, a red and ten whites, and back again.
-  let S: Any = null, ui: Any = { order: [], sel: [], lie: null, bag: [0, 0, 0], lift: {}, out: {}, fore: [0, 0, 0], hand: null, card: null, why: '', skip: '', no: 0, x: 0, need: 0, looks: {}, sure: false, end: false, sent: false, note: '', draft: keep.get('name' + as0) ?? '' }
+  let S: Any = null, ui: Any = { order: [], sel: [], lie: null, bag: [0, 0, 0], lift: {}, out: {}, fore: [0, 0, 0], hand: null, card: null, why: '', skip: '', no: 0, x: 0, need: 0, sure: false, end: false, sent: false, note: '', draft: keep.get('name' + as0) ?? '' }
   let online = false, seenNews = 0, wasMine = false, soon: Any = 0
   const nm = (p: Any) => (p.name === '~me' ? T.me : p.name[0] === '~' ? T.bot(p.name.slice(1)) : p.name)
   // The open cards that made somebody highest: the pair, the three, both pairs, or the one high card.
@@ -337,8 +338,7 @@ export function client() {
     const key = sorted(cards, b.cards).slice(0, Math.min(5, n))
     return (c: number) => ({ key: key.includes(c), spare: !key.includes(c) })
   }
-  // Little reminders come back every evening until you've done the thing once that evening. Weeks can pass between games.
-  const today = new Date().toDateString(), knows = (k: string) => keep.get(k) === today, learn = (k: string) => keep.set(k, today)
+  const today = new Date().toDateString(), learn = (k: string) => keep.set(k, today)
 
   // A chip is with somebody or in the pile, and nowhere else. So what each person did stands beside them the way they'd say it,
   // until the next card: "Raised to 12", "Called". A raise wipes the other answers away, because they don't count any more. Empty
@@ -427,24 +427,8 @@ export function client() {
   // Who would be dealt in now.
   const ready = () => !S.all && S.players.filter((p: Any) => p.on && p.chips > 0).length > 1
   // Chips someone has picked up and not put in yet are still theirs: they stand apart from their stack, for everyone to see.
-  // Other seats get denomination counts, not the stack positions a person actually lifted.
-  function validHold(table: Any, x: Any) {
-    const h = table?.hand
-    const p = table?.players.find((p: Any) => p.id === x?.id)
-    if (!p?.on || !h || h.over || h.due || h.turn !== p.id) return false
-    if (x.no !== h.no || x.n !== h.n || !Array.isArray(x.x) || x.x.length !== 3) return false
-    return x.x.every((n: number, j: number) => Number.isInteger(n) && n >= 0 && n <= p.has[j])
-  }
-  function heldColoursChanged(before: Any, after: Any, x: Any) {
-    const was = before?.players.find((p: Any) => p.id === x.id)
-    const now = after?.players.find((p: Any) => p.id === x.id)
-    return !was || !now || x.x.some((n: number, j: number) => n > 0 && was.has[j] !== now.has[j])
-  }
-  const lifting = (id: string): Mix => {
-    if (id === S?.me) return ui.bag
-    const x = ui.held
-    return x?.id === id && validHold(S, x) && !heldColoursChanged(S, newest ?? S, x) ? x.x : NONE
-  }
+  const glimpses = new Glimpses()
+  const lifting = (id: string): Mix => glimpses.held(id, S, performance.now())
   // Out of chips: where the stacks stood there's room for new ones, as many as everybody starts with, and whoever has some can put
   // them there.
   const EMPTY = () => ([['k', 4], ['r', 8], ['w', 10], ['w', 10]] as const).map(([k, n]) => `<i class="col">${partly(k, 0, n)}</i>`).join('')
@@ -452,7 +436,7 @@ export function client() {
   // Somebody is away, has no cards in this hand, and there's no other free place: touch their name, and somebody new can have it.
   const idle = (p: Any) => !p.on && S.players.length > 3 && !!S.me && (between() || !S.hand.seats.some((s: Any) => s.id === p.id))
   function rival(p: Any) {
-    const h = S.hand, s = h?.seats.find((s: Any) => s.id === p.id), over = h?.over, best = over?.best?.[p.id], open = !!s?.down, eyes = h && ui.looks[p.id]?.no === h.no ? ui.looks[p.id].i : []
+    const h = S.hand, s = h?.seats.find((s: Any) => s.id === p.id), over = h?.over, best = over?.best?.[p.id], open = !!s?.down, eyes = glimpses.looking(p.id, S, performance.now())
     const end = best && open ? told([...s.down, ...s.up], p.id) : null
     const cards = !s || s.folded ? ''
       : (open ? s.down.map((c: number, i: number) => card(c, { ...end?.(c), at: h.faceUp ? leaves(p.id, true)(i, s.down.length - 1) : null })).join('') : backs(s.hidden, i => leaves(p.id, true)(i, s.hidden - 1), eyes)) + s.up.map((c: number, i: number) => card(c, { ...end?.(c), at: leaves(p.id, false)(i, s.up.length - 1) })).join('')
@@ -521,7 +505,7 @@ export function client() {
     const around = others(), o = S.options, mine = s && !s.folded, now = performance.now(), picking = h && h.street === 0 && !h.due && !over
     if (h && ui.no !== h.no) Object.assign(ui, { no: h.no, sel: [], bag: NONE, lift: {}, out: {}, fore: NONE, x: 0, up: false, unseen: null, thrown: '', street: h.street, stacked: undefined })
     // A new card comes: whatever you were holding up lies flat again.
-    if (h && ui.street !== h.street) { ui.street = h.street; if (ui.up && !peel?.on) { ui.up = false; setTimeout(() => shout({ t: 'look', i: [] })) } }
+    if (h && ui.street !== h.street) { ui.street = h.street; if (ui.up && !peel?.on) ui.up = false }
     // The last card comes face down like the others, and nobody looks at it but you.
     if (mine && h.street === 3 && ui.unseen === null) ui.unseen = keep.get('seen') === `${h.no}.${s.down.at(-1)}` ? -1 : s.down.at(-1)
     if (!o) Object.assign(ui, { bag: NONE, lift: {}, out: {}, fore: NONE, x: 0 })
@@ -580,12 +564,11 @@ export function client() {
       else if (S.deal) keys = [button('middle', { is: S.hands ? 'next hand' : 'deal' }, 'deal')]
       else if (S.players.length < 2) keys = [button('whole', { is: ui.copied ? 'link copied' : 'send the link' }, 'invite')] // alone, it's the one thing to do, so it stands where that always stands
       else if (!ready()) say = here(p => p.on && p.chips < 1) ? T.needChips : T.wait(all(p => !p.on))
-      else if (slow) say = T.next(esc(who(S.dealer))) // their name is lit and the deck is loose, so it's there to see
     } else if (over) {
       // The cards have turned over and lie in order. Who won is there to read, and then the pile goes over to them.
     } else if (h.due) {
       // The betting is over, or the chosen cards are up. The next card comes when the dealer deals it.
-      if (S.deal) keys = [button('middle', { is: 'deal' }, 'deal')]; else if (slow) say = esc(T.next(who(S.dealer)))
+      if (S.deal) keys = [button('middle', { is: 'deal' }, 'deal')]
     } else if (picking) {
       const wait = h.seats.filter((x: Any) => !x.folded && !x.ready && x.id !== S.me).map((x: Any) => esc(who(x.id)))
       if (mine && blind) say = T.later
@@ -607,7 +590,6 @@ export function client() {
           : button('middle', { is: o.call === me.chips ? 'all in' : 'call', n: o.call }, 'call'),
       ]
       if (!everything && h.street > 1 && o.max && ui.x < o.max - s.bet && o.call < me.chips) keys.push(button('right', { is: 'all in', n: o.max - s.bet }, 'push'))
-      if (o.max && !short && !ui.x && !knows('bet')) hint = o.check ? T.howBet : T.howRaise
     } else {
       say = slow && h.turn && h.turn !== S.me && !h.just ? esc(T.turn(who(h.turn))) : ''
       if (late) keys = [skip(late)]
@@ -1036,6 +1018,7 @@ export function client() {
 
   const root = doc.getElementById('app')!
   function draw() {
+    glimpses.expire(performance.now())
     if (!S && !key) return island(root, createElement(TitleScreen, { roomIsGone: true }))
     T = W[lang]
     ui.buttons = []
@@ -1054,8 +1037,8 @@ export function client() {
     const lies = seated ? lie() : null
     landed = 0
     // Only somebody who really sits down gets chips out of the case. Whoever comes back finds the table as it is.
-    const came = !seated ? [] : here0 ? S.players.filter((p: Any) => !here0.includes(p.id)).map((p: Any) => 's:' + p.id) : ui.door ? ['s:' + S.me] : []
-    ui.here = seated ? S.players.map((p: Any) => p.id) : undefined; ui.door = !!S && !seated
+    const came = !seated ? [] : here0 ? S.players.filter((p: Any) => !here0.includes(p.id)).map((p: Any) => 's:' + p.id) : ui.door && !ui.door.includes(S.me) ? ['s:' + S.me] : []
+    ui.here = seated ? S.players.map((p: Any) => p.id) : undefined; ui.door = S && !seated ? S.players.map((p: Any) => p.id) : undefined
     if (seated) { const owner = ownerOf(S), pending = pendingResets(owner), recovery = pending.map(reset => reset.colour); for (const reset of pending) reset.applied = true; if (owner) delete owner.localReset; try { moveChips(doc.hidden ? new Map() : at0, doc.hidden ? [] : came, recovery) } catch (e) { console.error(e) } } else { for (const id of flying.keys()) land(id); for (const id of fading.keys()) stopFade(id); counts = []; ledger = new Map() }
     // If a movement ever goes wrong, the table itself must still be right.
     if (was && lies && !doc.hidden) { try { rest(settle(was, lies).cards, was) } catch (e) { console.error(e) } }
@@ -1074,8 +1057,9 @@ export function client() {
     const still0 = S && `${S.v} ${S.hand?.just?.id} ${!!S.landing}`
     const now = performance.now()
     if (still0 !== ui.stand) { ui.stand = still0; ui.quiet = now }
-    const next = Math.min(...[...Object.values(S?.skipIn ?? {}), ui.quiet + 7050, 0].map(Number).filter(n => n > now && n < now + 6e5))
+    const next = Math.min(glimpses.nextExpiry(), ...[...Object.values(S?.skipIn ?? {}), ui.quiet + 7050, 0].map(Number).filter(n => n > now && n < now + 6e5))
     if (next < Infinity) soon = setTimeout(draw, next - now + 60)
+    publishGlimpses()
   }
 
   // iPhones let a page make sound only from the moment a finger lifts, not when it lands. And after a trip to
@@ -1225,6 +1209,7 @@ export function client() {
     return { ...a, options: null, skipIn: {}, deal: false, players: a.players.map((p: Any) => (p.id === did.id ? setLocalColumns({ ...p, chips: p.chips - worth(did.c) + worth(did.back), has: plus(plus(p.has, did.c, -1), did.back) }, plus(plus(p.has, did.c, -1), did.back), p.id === a.me && continuous ? columns ?? p.localColumns : undefined) : p)), hand: { ...a.hand, pot: plus(plus(a.hand.pot, did.c), did.back, -1), just: did, turn: null, next: null, fresh: false, high: Math.max(a.hand.high, did.bet), by: did.k === 'bet' || did.k === 'raise' ? did.id : a.hand.by, seats: a.hand.seats.map((x: Any) => (x.id === did.id ? { ...x, last: did, bet: did.bet, put: plus(plus(x.put ?? NONE, did.c), did.back, -1), ...(did.k === 'fold' ? { folded: true, ...(did.id === a.me ? {} : { up: [], hidden: 0 }) } : {}) } : x)) } }
   }
   function play(m: Any, continuous = true) {
+    glimpses.update(newest, m, performance.now())
     const a = newest?.hand, b = m.hand, same = a && b && a.no === b.no
     const transfer = acceptedTransfer(m, continuous), before = ownerOf(newest), owner = ownerOf(m)
     const forget = same && (!continuous || doc.hidden) && before?.id === owner?.id ? sparseKinds(before?.localColumns) : []
@@ -1327,16 +1312,12 @@ export function client() {
     const w: Any = (ws = new WebSocket(`${location.protocol === 'http:' ? 'ws' : 'wss'}://${location.host}/ws/${key}?me=${token}`))
     setTimeout(() => { if (w.readyState === 0) w.close() }, 8000)
     w.onmessage = (e: MessageEvent) => {
+      if (w !== ws) return
       clearTimeout(dead); dead = 0
       const m = JSON.parse(e.data)
       if (m.hi) return
-      if (m.held) {
-        if (!validHold(newest ?? S, m.held)) return
-        ui.held = m.held.x.some(Boolean) ? m.held : null
-        if (S?.hand) draw()
-        return
-      }
-      if (m.look) { ui.looks[m.look.id] = m.look; if (S?.hand) draw(); return }
+      if (m.held) { if (glimpses.hold(m.held, newest, performance.now())) draw(); return }
+      if (m.look) { if (glimpses.look(m.look, newest, performance.now())) draw(); return }
       if (m.go) { ws = null; w.close(); return location.replace(`/t/${m.go}${location.search}`) } // you asked to play again
       if (m.no) {
         ui.err = m.no
@@ -1360,8 +1341,6 @@ export function client() {
       for (const k in m.skipIn) m.skipIn[k] += t
       if (m.me) ui.err = ''
       ui.sent = !!asking
-      // When a lifted colour changes, totals can no longer tell us which chips are held.
-      if (ui.held && (again || !validHold(m, ui.held) || heldColoursChanged(newest, m, ui.held))) ui.held = null
       if (m.news && m.news.n !== seenNews) {
         const say = seenNews && m.news.who !== m.me && T.news[m.news.k]
         seenNews = m.news.n
@@ -1382,11 +1361,11 @@ export function client() {
       setTimeout(connect, delay)
     }
   }
-  const cut = () => { if (online) { ui.gone = performance.now(); setTimeout(draw, PATIENCE + 50) } online = false }
+  const cut = () => { glimpses.clear(); lastGlimpses = []; if (online) { ui.gone = performance.now(); setTimeout(draw, PATIENCE + 50) } online = false }
   // There is no such room, or not any more. So you're at the title screen, and it says so.
   function nowhere() {
     keep.set('rooms' + as0, JSON.stringify(rooms().filter(r => r.key !== key)))
-    clearTimeout(beat); steps = []; beat = 0; newest = null
+    clearTimeout(beat); steps = []; beat = 0; newest = null; glimpses.clear(); lastGlimpses = []
     ws = null; key = ''; S = null; online = false; asking = null; Object.assign(ui, { sent: false, lie: null })
     history.replaceState(null, '', '/' + location.search)
     draw()
@@ -1409,6 +1388,7 @@ export function client() {
     dead = setTimeout(() => { dead = 0; if (w === ws) { ws = null; w.close(); cut(); connect() } }, within)
   }
   setInterval(() => check(3000), 4000)
+  setInterval(() => publishGlimpses(true), GLIMPSE_AGAIN)
   // Phones drop the connection in the background, so check the moment someone comes back.
   addEventListener('online', connect); addEventListener('pageshow', connect)
   // Back from another page, the browser may bring this one out just as it was left, with what led away from it still down.
@@ -1426,25 +1406,45 @@ export function client() {
     lock = { released: false } // stands in while the browser answers
     try { lock = await (navigator as Any).wakeLock.request('screen') } catch { lock = null }
   }
-  doc.addEventListener('visibilitychange', () => { if (doc.visibilityState === 'visible') { tries = 0; connect(); check(2500); wake(); if (audio?.state !== 'running') audio?.resume().catch(() => {}) } })
+  doc.addEventListener('visibilitychange', () => { if (doc.visibilityState === 'visible') { tries = 0; connect(); check(2500); wake(); if (audio?.state !== 'running') audio?.resume().catch(() => {}); draw() } else publishGlimpses() })
 
   const at = () => ({ no: S.hand?.no, n: S.hand?.n }), fades: Any = {}, soft = (k: string, v: Any, ms: number) => { ui[k] = v; draw(); clearTimeout(fades[k]); fades[k] = setTimeout(() => { ui[k] = ''; draw() }, ms) }
   const shout = (m: Any) => { if (ws?.readyState === 1) ws.send(JSON.stringify(m)) }
+  // The room sees a person's own unsaid chips and the edges they lift. Renew only while the same gesture is still visible.
+  // A table may be several beats behind the server while chips or cards move: never stamp an older gesture with the new hand.
+  let lastGlimpses: string[] = []
+  function publishGlimpses(renew = false) {
+    const h = S?.hand, current = newest?.hand
+    if (!online || !S?.me || !newest || h?.no !== current?.no || h?.n !== current?.n || h?.street !== current?.street || S.v !== newest.v || S.news?.n !== newest.news?.n || newest.me !== S.me) return
+    const hand = ui.hand, active = !doc.hidden && !ui.sent && !S.landing
+    const x = active ? hand && !hand.done && !hand.front ? plus(ui.bag, hand.c) : ui.bag : NONE
+    const seat = h?.seats.find((s: Any) => s.id === S.me)
+    const i = active && seat && !seat.folded && !h.over && !h.faceUp && (h.street > 0 || seat.ready) && (peel ? peel.p > 0.05 : ui.up) ? faces().flatMap((c, i) => c == null ? [] : [i]) : []
+    const messages = [{ t: 'hold', x, atNews: S.news?.n ?? 0 }, { t: 'look', i }], moment = { no: h?.no ?? 0, n: h?.n ?? 0, street: h?.street ?? 0, v: S.v }
+    messages.forEach((message, index) => {
+      const wire = JSON.stringify({ ...message, ...moment })
+      const nonempty = index === 0 ? x.some((n: number) => n > 0) : i.length > 0
+      if ((nonempty && (lastGlimpses[index] !== wire || renew)) || (!nonempty && lastGlimpses[index])) {
+        lastGlimpses[index] = nonempty ? wire : ''
+        if (ws?.readyState === 1) ws.send(wire)
+      }
+    })
+  }
   // What lies in front of you and isn't said yet (`out`), and what a mouse holds just above its stack (`lift`), both by the stack it
   // came off. Everything else about them follows from that.
-  const hold = (out: Lift, lift: Lift = {}) => { ui.own = true; const fore = amount(out), bag = plus(fore, amount(lift)); Object.assign(ui, { out, lift, fore, bag, x: worth(bag) }); navigator.vibrate?.(8); shout({ t: 'hold', x: bag }); draw() }
+  const hold = (out: Lift, lift: Lift = {}) => { ui.own = true; const fore = amount(out), bag = plus(fore, amount(lift)); Object.assign(ui, { out, lift, fore, bag, x: worth(bag) }); navigator.vibrate?.(8); draw() }
   const busy = () => performance.now() < still
   const mine = () => S.players.find((p: Any) => p.id === S.me).has as Mix, black = () => S.hand?.street !== 1
   // The chips still missing for the call: the outlines in front of you.
   const lacks = (n = Math.max(0, (S.options?.call ?? 0) - ui.x), left = plus(mine(), ui.bag, -1)) => { return exact(left, n, black()) ?? exact([99, 99, 99], n, black())! }
   // A peek. Your hidden cards stay where they are, face down, and their near edges come up together. Do it again
   // and they drop. The others see that you're looking, as they would.
-  const faces = () => (S.hand?.seats.find((s: Any) => s.id === S.me)?.down ?? []) as number[], looking = (on: boolean) => shout({ t: 'look', i: on ? [...faces().keys()].filter(i => faces()[i] != null) : [] })
+  const faces = () => (S.hand?.seats.find((s: Any) => s.id === S.me)?.down ?? []) as number[]
   function peek() {
     const fresh = ui.unseen != null && ui.unseen >= 0
     ui.up = fresh || !ui.up; learn('look')
     if (fresh) { keep.set('seen', `${S.hand.no}.${ui.unseen}`); ui.unseen = -1 }
-    looking(ui.up); flick(0); draw()
+    flick(0); draw()
   }
   // When something can't go in, it does what it does at the table: the chip is picked up, somebody says why, and it's put back.
   // The words stay until you touch something else.
@@ -1488,7 +1488,7 @@ export function client() {
     take(k: string) { const col = Object.keys(ui.lift).filter(c => c[0] === k).sort().at(-1); if (col) hold(ui.out, both(ui.lift, { [col]: 1 }, -1)); else go.unfore(k) },
     // All in, or as much as anyone could still match. It's one thing to say, so it's one press.
     push() { const s = S.hand.seats.find((s: Any) => s.id === S.me); for (let n = S.options.max - s.bet; n > 0; n--) { const c = exact(mine(), n, black()); if (c) return tell({ t: 'act', move: n > S.options.call ? { k: 'raise', to: s.bet + n, c } : { k: 'call', c }, ...at() }) } },
-    raise() { learn('bet'); return tell({ t: 'act', move: { k: 'raise', to: S.hand.seats.find((s: Any) => s.id === S.me).bet + ui.x, c: ui.bag }, ...at() }) },
+    raise() { return tell({ t: 'act', move: { k: 'raise', to: S.hand.seats.find((s: Any) => s.id === S.me).bet + ui.x, c: ui.bag }, ...at() }) },
     swap(what: string) { const [k, who] = what.split(' '); hold({}); return tell({ t: 'swap', k: +k, with: who }) },
     reset: () => tell({ t: 'reset' }), deal: () => tell({ t: 'deal', v: S.v }),
     skip: (id: string) => (ui.skip === id ? tell({ t: 'skip', id, ...at() }) : soft('skip', id, 4000)), claim: (id: string) => (ui.sent ? undefined : tell({ t: 'claim', id })), remove: (id: string) => tell({ t: 'remove', id }),
@@ -1624,6 +1624,7 @@ export function client() {
     const sec = root.querySelector('.sec') as HTMLElement, card = sec.querySelector('li:last-child') as HTMLElement
     peel = { id: e.pointerId, y: e.clientY, from: ui.up ? 1 : 0, tall: card.offsetWidth * 2.8 * (+getComputedStyle(sec).getPropertyValue('--deep') || 0.435) }
     bend(peel.p = ui.up ? 0.92 : 0.1)
+    publishGlimpses()
   }
   function curl(e: PointerEvent) {
     if (!peel || e.pointerId !== peel.id) return
@@ -1632,19 +1633,20 @@ export function client() {
       if (Math.abs(up) < 5) return
       peel.on = true; flick(0)
       if (ui.unseen != null && ui.unseen >= 0) { keep.set('seen', `${S.hand.no}.${ui.unseen}`); ui.unseen = -1; draw() } // the new card is picked up with the others
-      learn('look'); looking(true)
+      learn('look')
     }
     peel.up = up
     bend(peel.p = Math.max(0, Math.min(1, peel.from + up / peel.tall)))
+    publishGlimpses()
   }
   const flat = (e: PointerEvent, off = false) => {
     const g = peel
     if (!g || e.pointerId !== g.id) return
     peel = null; bend(null)
-    if (!g.on) return void (off || peek())
+    if (!g.on) { if (off) publishGlimpses(); else peek(); return }
     const stay = g.from ? off || g.p > 0.65 : false
     if (stay !== !!ui.up) { ui.up = stay; draw() }
-    looking(stay)
+    publishGlimpses()
   }
 
   // ------------------------------------------------------------------ taking hold of things
@@ -1980,7 +1982,7 @@ export function client() {
       if (off || !S.options || g.n > 1) { ui.own = true; return draw() }
       const { most, why } = limit(c[0] ? 'k' : g.k)
       if (worth(ui.fore) + worth(c) > most) { ui.why = why; ui.own = true; return draw() }
-      ui.why = ''; learn('bet')
+      ui.why = ''
       return hold(both(ui.out, cols))
     }
     if (!g.on) {
@@ -2021,7 +2023,7 @@ export function client() {
     ui.hand = null
     if (to?.at === 'fore' && !h.front) {
       const { most, why } = limit(g.all[0] ? 'k' : 'w')
-      if (worth(g.all) <= most) { learn('bet'); return hold(both(ui.out, h.cols)) }
+      if (worth(g.all) <= most) { return hold(both(ui.out, h.cols)) }
       ui.why ||= why
     }
     if (h.front && g.home) return hold({})

@@ -51,7 +51,7 @@ Black is 50, red is 10, white is 1. A colour stands in stacks of ten at most, ea
 | The **heap** in the middle | Everything bet in earlier rounds, and the antes. Its number counts the heap alone | The pile's |
 | A **won heap** beside someone's stacks | What they just won, until the next deal | That person's |
 
-The other people see less of your unsaid chips than you do: for them, what is in your fingers or on your cloth shows as lifted on your own stacks. So your stacks' number and theirs for you can differ, and each is right for the screen it is on.
+The other people see less of your unsaid chips than you do: for them, what is in your fingers or on your cloth shows as lifted on your own stacks. So your stacks' number and theirs for you can differ, and each is right for the screen it is on. Other people can see each person's lifted chips and hidden-card edges independently. When a person lets go, a new hand starts, or the person can no longer be seen, the lifted things settle. A card's face stays private.
 
 These are all the moves there are. Anything else is a fault.
 
@@ -144,6 +144,7 @@ A person is **here** or **not here**. The browser's back, closing the page and a
 Never: a second 300 in one room. Chips or a line passed on to another person. Anything carried from one room into another. A paper that does not add up. A sealed room that changes.
 
 - Single player is not a room. It is the same table in your own browser, with three bots, no link or room paper, and nobody else can come to it. The corner shows the chips you and each bot have, the loans, and how far each is up or down.
+- Reloading or taking back an existing place shows every chip where it already lies, without bringing it from the case again.
 - A free place shows as the outline of the chips that will stand there, until the first hand is dealt.
 - Nobody owes anybody outside their line: a loan is part of up or down, and is settled when the room is sealed.
 
