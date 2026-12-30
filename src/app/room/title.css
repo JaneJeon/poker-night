@@ -41,7 +41,9 @@
 .case .languages {
   position: relative;
   z-index: 2;
-  box-shadow: 0 20px 14px 4px #0c0d0f;
+  --words: #fff;
+  --ground: #0c0d0f;
+  margin-top: 8px;
 }
 
 /* As high as the ways leave room for. The rows are cut off at the top, and the handle hangs over the cloth. */

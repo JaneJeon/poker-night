@@ -17,7 +17,6 @@ import { Sealed } from './app/room/Sealed.tsx'
 import { TitleScreen } from './app/room/TitleScreen.tsx'
 import { Buttons } from './app/table/Buttons.tsx'
 import type { TableButton } from './app/signs/buttons.ts'
-import { signed } from './app/words/room-words.ts'
 import { STACK_HEIGHT, addStacks, chooseStacks, countAt, removeStacks, stackLayout, type StackLayout } from './stack-layout.ts'
 
 export function client() {
@@ -53,7 +52,10 @@ export function client() {
       raiseTo: (n: Any) => `Raise to ${n}`, betGo: (n: Any) => `Bet\u00a0${n}`, one: (n: Any) => `Take back ${n}`, peek: 'Look at your card', noBlack: 'No black in round 1', noAllin: (n: Any, x: Any) => (n ? `${n} has ${x} left. ` : '') + 'No all-ins in round 1', chip: { k: 'Black', r: 'Red', w: 'White' },
       did: { fold: 'Folded', check: 'Checked', call: 'Called', bet: 'Bet', raise: 'Raised to' }, ready: 'Ready', 
       deal: 'Deal', next: (n: Any) => `${n} deals`, won: (k: Any) => `Won ${k}`, again0: 'Next hand',
-      away: 'Away', broke: 'Out of chips', free: 'Free', noNet: 'No connection. Try again.', leave: 'Leave', needChips: 'Someone needs more chips first', invite: 'Send the link', invite1: 'Send the invite link', later: 'Next hand', copied: 'Link copied', reset: 'Start over', free1: 'Free this place',
+      away: 'Away', broke: 'Out of chips',
+      free: 'Free',
+      noNet: 'No connection. Try again.', needChips: 'Someone needs more chips first', invite: 'Send the link', invite1: 'Send the invite link', later: 'Next hand', copied: 'Link copied',
+      free1: 'Free this place',
       news: { sat: (n: Any) => `${n} sat down`, skip: (n: Any) => `Moved on without ${n}` },
       hand(b: Any) {
         const one = ['two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'jack', 'queen', 'king', 'ace'], up = (w: string) => w[0].toUpperCase() + w.slice(1)
@@ -74,7 +76,10 @@ export function client() {
       raiseTo: (n: Any, c: Any, x: Any) => `${c}\u00a0받고\u00a0${x}\u00a0더`, betGo: (n: Any) => `베팅 ${n}`, one: (n: Any) => `${n} 도로 가져오기`, peek: '내 카드 보기', noBlack: '첫 베팅 때는 검은 칩 못 써요', noAllin: (n: Any, x: Any) => (n ? `${n} 칩이 ${x}밖에 안 남았어요. ` : '') + '첫 베팅 때는 올인 못 해요', chip: { k: '검은 칩', r: '빨간 칩', w: '흰 칩' },
       did: { fold: '다이', check: '체크', call: '콜', bet: '베팅', raise: '레이즈' }, ready: '골랐어요', 
       deal: '카드 돌리기', next: (n: Any) => `카드 돌리는 건 ${n} 차례예요`, won: (k: Any) => `${k} 땄어요`, again0: '다음 판',
-      away: '자리에 없어요', broke: '칩 없음', free: '빈자리', noNet: '인터넷 연결이 안 돼요. 다시 해 보세요.', leave: '나가기', needChips: '칩 떨어진 분이 칩을 더 받아야 시작해요', invite: '링크 보내기', invite1: '초대 링크 보내기', later: '다음 판부터', copied: '링크 복사했어요', reset: '처음부터 다시', free1: '자리 비우기',
+      away: '자리에 없어요', broke: '칩 없음',
+      free: '빈자리',
+      noNet: '인터넷 연결이 안 돼요. 다시 해 보세요.', needChips: '칩 떨어진 분이 칩을 더 받아야 시작해요', invite: '링크 보내기', invite1: '초대 링크 보내기', later: '다음 판부터', copied: '링크 복사했어요',
+      free1: '자리 비우기',
       news: { sat: (n: Any) => `${n}님이 들어왔어요`, skip: (n: Any) => `${n}님 빼고 계속해요` },
       hand(b: Any) {
         const [a, c] = b.ranks, A = R[a], C = R[c]
@@ -267,7 +272,7 @@ export function client() {
     const cls = `card${red}`
     return `<li data-k="c${c}"${o.spare || o.key ? ` class="${o.spare ? 'spare' : 'key'}"` : ''}${o.at != null ? ` data-at="${o.at}"` : ''}><span class="${cls}" role="img" aria-label="${label}">${face(c)}</span></li>`
   }
-  const back = '<svg viewBox="0 0 100 140" aria-hidden="true"><use href="#back"/></svg>', mini = `<i class="mini">${back}</i>`
+  const back = '<svg viewBox="0 0 100 140" aria-hidden="true"><use href="#back"/></svg>'
   // One of your own hidden cards. It lies face down and stays face down. When you peek, only the edge nearest you bends
   // up, and since that edge comes up towards you, what's printed in its corner reads the right way up.
   // One that was dealt to another of your browsers stays face down in this one.
@@ -672,7 +677,6 @@ export function client() {
   function menu() {
     const seated = !!S.me
     return createElement(Menu, {
-      maxHeight: root.querySelector('[data-k=me]')!.getBoundingClientRect().top - 8,
       lines: paper(),
       yourName: seated ? S.players.find((p: Any) => p.id === S.me).name : undefined,
       onNotMe: go.notme,

@@ -4,11 +4,11 @@ import { useInteractOutside } from 'react-aria/useInteractOutside'
 import { Dialog, DialogTrigger } from 'react-aria-components/Dialog'
 import { Popover } from 'react-aria-components/Popover'
 import { useWords } from '../table/words.ts'
+import type { Language } from '../words/words.ts'
 import type { Act } from '../ui/act.ts'
 import { IconButton } from '../ui/IconButton.tsx'
 import { MenuRow } from '../ui/MenuRow.tsx'
 import { useBackCloses } from './back.ts'
-import type { Language } from '../words/words.ts'
 import { LanguageSwitch } from './Language.tsx'
 import { OrderOfHands } from './OrderOfHands.tsx'
 import { Paper, type PaperLine } from './Paper.tsx'
@@ -16,8 +16,6 @@ import './menu.css'
 
 /** What isn't there to do has no act, and isn't in the menu. */
 interface MenuProps {
-  /** How high it may be: your own place stays in view, because your turn can come while it's open. */
-  maxHeight: number
   /** The room's paper. Single player has none. */
   lines?: PaperLine[]
   onSendLink?: Act
@@ -44,7 +42,7 @@ const corner = (lines: Element) => {
 }
 
 /** Three lines, and the sheet of paper they open. A press beside the sheet puts it away and does what it does. */
-export function Menu({ maxHeight, ...contents }: MenuProps) {
+export function Menu(contents: MenuProps) {
   const words = useWords().room
   const [isOpen, setOpen] = useState(false)
   const lines = useRef<HTMLButtonElement>(null)
@@ -73,7 +71,6 @@ export function Menu({ maxHeight, ...contents }: MenuProps) {
           getTargetRect={corner}
           offset={0}
           containerPadding={EDGE}
-          maxHeight={maxHeight}
           restoreFocus={({ modality, defaultTarget }) =>
             // After a finger or a mouse the space bar is for the table again, not for the lines.
             modality === 'pointer' ? document.body : defaultTarget
@@ -101,7 +98,7 @@ function Contents({
   onNotMe,
   holdsCards,
   onLeave
-}: Omit<MenuProps, 'maxHeight'> & { close: () => void }) {
+}: MenuProps & { close: () => void }) {
   const words = useWords().room
   const [showsHands, setShowsHands] = useState(false)
   const thenClose = (act: Act) => () => {

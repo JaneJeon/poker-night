@@ -325,8 +325,8 @@ function witnesses(see: (view: View) => void) {
 
 let found: Map<string, View> | null = null
 /** One table for each set of answers that comes up. The dice are always the same, so the pictures are too. */
-export function possible(evenings = 12_000, seed = 11) {
-  if (found && evenings === 12_000 && seed === 11) return found
+export function possible(evenings = 12_000, seed = 12) {
+  if (found && evenings === 12_000 && seed === 12) return found
   const tables = new Map<string, View>()
   const random = dice(seed)
   const observe = (view: View) => {
@@ -344,6 +344,6 @@ export function possible(evenings = 12_000, seed = 11) {
   }
   witnesses(observe)
   for (let i = 0; i < evenings; i++) evening(random, observe)
-  if (evenings === 12_000 && seed === 11) found = tables
+  if (evenings === 12_000 && seed === 12) found = tables
   return tables
 }

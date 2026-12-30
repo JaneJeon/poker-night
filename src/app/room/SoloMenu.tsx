@@ -12,7 +12,7 @@ interface SoloMenuProps {
 }
 /** The menu at the end of the strip. Single player has no paper and no link. */
 export function SoloMenu({ say, ...menu }: SoloMenuProps) {
-  const { strip, mine } = useLayout()
+  const { strip } = useLayout()
   return (
     <div
       className="strip-end"
@@ -20,7 +20,6 @@ export function SoloMenu({ say, ...menu }: SoloMenuProps) {
     >
       <Menu
         {...menu}
-        maxHeight={mine.name.y - 8}
         onStartOver={() => say({ t: 'start over' })}
         linkCopied={false}
         holdsCards={false}
