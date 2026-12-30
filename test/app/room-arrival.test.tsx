@@ -56,6 +56,10 @@ const things = (element: Element) => [
   ...element.querySelectorAll<HTMLElement>('.thing')
 ]
 const at = (thing: HTMLElement) => thing.dataset.at
+const dealButton = (host: Element) =>
+  [...host.querySelectorAll('button')].find(
+    b => b.querySelector('span')?.textContent === 'Deal'
+  )
 
 const phone = { width: 402, height: 681 }
 const laptop = { width: 1470, height: 800 }
@@ -104,28 +108,20 @@ for (const screen of [phone, laptop]) {
           e => e.textContent === String(worth(CASE))
         )
       ).toHaveLength(1)
-      expect(
-        [...host.querySelectorAll('button')].some(b => b.textContent === 'Deal')
-      ).toBe(false)
+      expect(dealButton(host)).toBeUndefined()
       await act(async () => vi.advanceTimersByTimeAsync(419))
-      expect(
-        [...host.querySelectorAll('button')].some(b => b.textContent === 'Deal')
-      ).toBe(false)
+      expect(dealButton(host)).toBeUndefined()
       await act(async () => vi.advanceTimersByTimeAsync(1))
       expect(
         [...host.querySelectorAll('.label')].filter(
           e => e.textContent === String(worth(CASE))
         )
       ).toHaveLength(2)
-      expect(
-        [...host.querySelectorAll('button')].some(b => b.textContent === 'Deal')
-      ).toBe(true)
+      expect(dealButton(host)).toBeDefined()
 
       // Hesitating after the chips land must leave the deal available.
       await act(async () => vi.advanceTimersByTimeAsync(1000))
-      const deal = [...host.querySelectorAll('button')].find(
-        b => b.textContent === 'Deal'
-      )!
+      const deal = dealButton(host)!
       expect(deal.disabled).toBe(false)
       act(() => deal.click())
       await act(async () => vi.runAllTimersAsync())
