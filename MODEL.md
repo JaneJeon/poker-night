@@ -63,7 +63,7 @@ These are all the moves there are. Anything else is a fault.
 | Fingers to cloth, cloth to fingers | Only on your turn, only chips that may be bet now |
 | Cloth, fingers or stacks to bet spot | You say a bet: the button, or putting the chips on your bet spot or the heap. Only on your turn, only an amount the rules allow |
 | Fingers to another person's stacks, and equal worth back from there | An exchange. Any time. Both halves at once |
-| Fingers to the heap, and equal worth back from it | An exchange, when it is not your turn. On your turn chips put on the heap are a bet and go to your bet spot |
+| Fingers to the heap, and equal worth back from it | An exchange, when it is not your turn. On your turn a fresh drop onto the heap is a bet and goes to your bet spot (see the promise below) |
 | Fingers to the outline of someone who is out of chips | Lending |
 | Stacks to heap | The ante, when the dealer says "Next hand" |
 | Bet spot to heap | When the next card is dealt, or the last bet is answered |
@@ -75,6 +75,8 @@ These are all the moves there are. Anything else is a fault.
 Never: taken from the middle of a stack. Moved by anyone but the owner. Left lying in the heap as this round's bet. Exchanged with a bet spot while the heap or another person could make the change. A stack moving over because its neighbour emptied.
 
 A change made entirely from the loose heap leaves the chips on every bet spot where they lie.
+
+An exchange already offered while your hand is over the heap is a promise of those exact chips. If your turn begins while you still hold them there, the promise and both halves of the exchange stay visible as long as it can still be made. If the same exchange is no longer possible, its offer disappears and letting go puts the held chips back. Carrying them away and back to the heap on your turn offers a bet instead.
 
 ## Cards
 

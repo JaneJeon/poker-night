@@ -1060,7 +1060,7 @@ export function client() {
     if (was && lies && !doc.hidden) { try { rest(settle(was, lies).cards, was) } catch (e) { console.error(e) } }
     ui.lie = lies
     if (peel) bend(peel.p)
-    restoreWonOffer()
+    if (seated && !S.sealed) restoreCarryOffer()
     settled()
     const live = !!(seated && !S.sealed && !S.hand?.just && waiting().includes(S.me))
     nameTab(T.title, live ? task() : null)
@@ -1702,7 +1702,7 @@ export function client() {
   // What these chips could do in a place, in the few words that stand there while you carry them.
   type Offer = { at: string; ok: boolean; say: string; act?: () => void; why?: string; get?: Mix; uncertainReturn?: boolean }
   // Somebody else gets what you carry. The pile gets that and what you'd already taken.
-  function offers(c: Mix, whole: Mix, fromWon?: number): Offer[] {
+  function offers(c: Mix, whole: Mix, fromWon?: number, keepExchange = false): Offer[] {
     const o = S.options, h = S.hand, sum = worth(c), s = h?.seats.find((s: Any) => s.id === S.me), me = S.players.find((p: Any) => p.id === S.me), pic = (c: Mix) => KINDS.map((k, i) => (c[i] ? `${c[i]} ${stack(k, 1, 4)}` : '')).filter(Boolean).join(' ')
     const swap = (at: string, has: Mix, by: string): Offer | null => {
       if (by === 'pot' && c[0] && h.street < 2 && S.players.some((p: Any) => p.id !== S.me && gives(p.has, 0))) return null
@@ -1716,10 +1716,10 @@ export function client() {
       return swap(p.id, plus(p.has, wonBy(p.id), -1), p.id) ?? { at: p.id, ok: false, say: '', why }
     })
     let pot: Offer | null = null
-    if (o) {
+    if (o && !keepExchange) {
       const { most, why: no } = limit(whole[0] ? 'k' : 'w'), sum = worth(whole), to = s.bet + sum
       pot = sum < o.call && sum < me.chips ? null : sum > most ? { at: 'pot', ok: false, say: no } : { at: 'pot', ok: true, say: sum === me.chips ? `${T.allin} ${sum}${U}` : sum === o.call ? `${T.call} ${sum}${U}` : h.high ? T.raiseTo(to + U, h.high + U, to - h.high + U) : T.betGo(sum + U), act: () => tell({ t: 'act', move: sum === o.call ? { k: 'call', c: whole } : { k: 'raise', to, c: whole }, ...at() }) }
-      pot ??= { at: 'pot', ok: false, say: T.short(o.call - sum + U) } // on your turn the pile is for putting in, and for nothing else
+      pot ??= { at: 'pot', ok: false, say: T.short(o.call - sum + U) } // a fresh heap offer on your turn is for putting in
     } else if (h && !h.over) pot = swap('pot', sides(h).heap, 'pot') ?? { at: 'pot', ok: false, say: h.turn ? esc(T.turn(who(h.turn))) : '' }
     // The cloth in front of you: there they wait until you say so.
     const most = o ? limit(whole[0] ? 'k' : 'w') : null
@@ -1758,8 +1758,9 @@ export function client() {
       else if (o || g.shown) { const on = over && to === o, has = plus(p.has, wonBy(p.id), -1); box.innerHTML = stock(has, on && o?.get ? lifts(has, o.get) : {}, false, over && o ? g.c : NONE); box.classList.toggle('here', !!on) }
     }
     const pot = l.find(o => o.at === 'pot' && o.ok), h = root.querySelector('.pot .heap') as Any, mine = S.options && root.querySelector(`[data-k="side${S.me}"]`) as Any
-    if (mine) { const s = S.hand.seats.find((s: Any) => s.id === S.me), at = ui.bag, x = ui.x; if (over && pot) { ui.bag = g.all; ui.x = worth(g.all) } mine.innerHTML = staked(s, S.hand, 1e9).replaceAll('class="ghost"', over ? 'class="ghost" data-aim' : 'class="ghost"'); ui.bag = at; ui.x = x; mine.classList.toggle('here', !!(over && to && to === pot)) }
-    else if (h && S.hand && (pot || g.shown)) { h.innerHTML = heap(sides(S.hand).heap, over && pot ? g.c : NONE); h.classList.toggle('here', !!(over && to && to === pot)) }
+    const wager = pot && !pot.get
+    if (mine) { const s = S.hand.seats.find((s: Any) => s.id === S.me), at = ui.bag, x = ui.x; if (over && wager) { ui.bag = g.all; ui.x = worth(g.all) } mine.innerHTML = staked(s, S.hand, 1e9).replaceAll('class="ghost"', over && wager ? 'class="ghost" data-aim' : 'class="ghost"'); ui.bag = at; ui.x = x; mine.classList.toggle('here', !!(over && wager && to === pot)) }
+    if (h && S.hand && (!mine || pot?.get || g.heapShown) && (pot || g.shown)) { h.innerHTML = heap(sides(S.hand).heap, over && pot?.get ? g.c : NONE); h.classList.toggle('here', !!(over && pot?.get && to === pot)); g.heapShown = !!(over && pot?.get) }
     // In front of you it shows on the very spot, on top of what's there, and the number says what would lie there then.
     const f = l.find(o => o.at === 'fore' && o.ok), spot = root.querySelector('.me .spot') as Any, on = !!(over && f && to === f)
     if (spot && (f || g.shown)) {
@@ -1798,12 +1799,18 @@ export function client() {
     ui.own = true; draw()
   }
   // Others go on while you carry something. What it could do is asked again whenever the table has changed.
-  function refresh(g: Any) { if (g.S === S && g.offers) return; g.S = S; g.all = S.options ? (ui.hand.front ? g.c : plus(ui.fore, g.c)) : null; g.offers = g.fromWon != null && g.fromWon !== S.hand?.no ? [] : offers(g.c, g.all ?? g.c, g.fromWon) }
-  // The acknowledgement that the heap has been put away must not erase the outline under a hand that's still holding a chip.
-  // If what that place would do has actually changed, wait for the hand to move before offering a different act there.
-  function restoreWonOffer() {
+  function refresh(g: Any, keepExchange = false, force = false) {
+    if (!force && g.S === S && g.offers && g.keepExchange === keepExchange) return
+    g.S = S; g.keepExchange = keepExchange; g.all = S.options ? (ui.hand.front ? g.c : plus(ui.fore, g.c)) : null
+    g.offers = g.fromWon != null && g.fromWon !== S.hand?.no ? [] : offers(g.c, g.all ?? g.c, g.fromWon, keepExchange)
+  }
+  // Redrawing the table must not erase the promise already shown under a stationary hand.
+  function restoreCarryOffer() {
     const g = grip
-    if (!g?.shown || g.fromWon == null || !ui.hand || ui.hand.done) return
+    if (!g?.shown || !ui.hand || ui.hand.done) return
+    if (g.fromWon == null) return aim(g, true)
+    // Collection's acknowledgement must preserve the offered exchange or loan if it still means the same thing.
+    // If that offer changes, wait for the hand to move before offering a different act there.
     const was = g.to as Offer | null
     refresh(g)
     g.to = was ? g.offers.find((o: Offer) => o.ok && o.at === was.at && o.say === was.say) ?? null : null
@@ -1815,20 +1822,39 @@ export function client() {
     if (g.kind === 'deck') { g.air.style.transform = `translate(${(g.x0 + e.clientX - g.x).toFixed(1)}px,${(g.y0 + e.clientY - g.y - (g.mouse ? 0 : ABOVE)).toFixed(1)}px)`; return flag('deck') }
     if (g.kind === 'card') return carryCard(e)
     ui.hand.x = x; ui.hand.y = y; drawHand()
-    refresh(g)
+    aim(g)
+    flag('chip')
+  }
+  function aim(g: Any, redraw = false) {
+    const { x, y } = ui.hand
     const had = g.to?.at
     g.to = g.not = null
     // Where the chips are decides, not where the fingertip is. Over your own chips it always means: back.
     const own = root.querySelector('.purse')!.getBoundingClientRect()
     g.home = y > own.top - (g.mouse ? 6 : 20) && x > own.left - 20
+    const over = (at: string, y: number) => {
+      const el = placeOf(at), boxes = (at === 'pot' ? (wide.matches ? [...root.querySelectorAll('.pot .heap,.pot .side.b,.pot .words')] : [el]) : at === 'fore' ? [...root.querySelectorAll('.me .lane,.me .hand')] : [...(el?.querySelectorAll('.who,.cards,.lane') ?? [])]).filter(Boolean).map((e: Any) => e.getBoundingClientRect()), pad = at === 'pot' ? (wide.matches ? 14 : 2) : 10
+      return !g.home && boxes.some((r: Any) => x > r.left - pad && x < r.right + pad && y > r.top - pad && y < r.bottom + pad)
+    }
+    // Entering the heap is a choice of act. A turn change or a tiny movement cannot silently change that choice.
+    // An exact exchange may still be made, or the offer can be withdrawn. A fresh entry asks for a fresh offer.
+    const leftHeap = !!g.heapOffer && !over('pot', y) && (g.mouse || !over('pot', y + ABOVE))
+    if (leftHeap) g.heapOffer = null
+    refresh(g, !!g.heapOffer?.get, leftHeap)
+    if (g.heapOffer) {
+      const promised = g.heapOffer as Offer, now = g.offers.find((o: Offer) => o.at === 'pot') as Offer | undefined
+      if (!now || !now.ok || !promised.ok || now.say !== promised.say || now.get?.join() !== promised.get?.join()) {
+        const cancelled: Offer = { at: 'pot', ok: false, say: promised.get ? T.noChange : now?.ok ? '' : now?.say ?? '' }
+        g.offers = [...g.offers.filter((o: Offer) => o.at !== 'pot'), cancelled]
+      }
+    }
     let tip: Offer | null = null // under the fingertip: that counts when the chips themselves aren't over anything that takes them
     for (const o of g.offers as Offer[]) {
-      const el = placeOf(o.at), boxes = (o.at === 'pot' ? (wide.matches ? [...root.querySelectorAll('.pot .heap,.pot .side.b,.pot .words')] : [el]) : o.at === 'fore' ? [...root.querySelectorAll('.me .lane,.me .hand')] : [...(el?.querySelectorAll('.who,.cards,.lane') ?? [])]).filter(Boolean).map((e: Any) => e.getBoundingClientRect()), pad = o.at === 'pot' ? (wide.matches ? 14 : 2) : 10, over = (y: number) => !g.home && boxes.some((r: Any) => x > r.left - pad && x < r.right + pad && y > r.top - pad && y < r.bottom + pad)
-      if (over(y)) { if (o.ok) { if (!g.to || g.to === tip) g.to = o } else g.not ??= o } else if (!g.mouse && o.ok && !g.to && over(e.clientY)) g.to = tip = o
+      if (over(o.at, y)) { if (o.ok) { if (!g.to || g.to === tip) g.to = o } else g.not ??= o } else if (!g.mouse && o.ok && !g.to && over(o.at, y + ABOVE)) g.to = tip = o
     }
     if (g.to === tip && g.not?.at === 'pot') g.to = null // the pile has said why not, so that's the answer
-    if (g.to?.at !== had || !root.querySelector('[data-aim]')) announce(g) // also when the table was drawn anew meanwhile
-    flag('chip')
+    if (!g.heapOffer) g.heapOffer = g.to?.at === 'pot' ? g.to : g.not?.at === 'pot' ? g.not : null
+    if (redraw || g.to?.at !== had || !root.querySelector('[data-aim]')) announce(g)
   }
   // A fingertip hides what it touches, so what it holds is above it.
   const ABOVE = 54

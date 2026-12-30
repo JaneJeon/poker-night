@@ -34,6 +34,8 @@ An action such as “Pick two” used to replace the game’s name in the tab. B
 
 11. **Keyboard focus can hide the press on Call.** In a room, tabbing to Call draws a second edge inside the button. The focus style also replaces the shade that shows a press while the table answers. Breaks `press.down-at-once-and-until-done`. The candidate keeps focus outside the button and the shade on its face. The selected language also needs a visible ring. Its text matches the background around it, so the ring uses the colour of the switch’s border.
 
+12. **The heap’s exchange words outlast its outlines while a chip is held.** On the legacy phone table, a red held over 20 whites stays in the fingers while three other seats check. Its exchange words stay and its outlines disappear. Release still sends an exchange, but a tiny movement after the turn changes offers a bet in its place. Breaks `pile.outline-says-which` and `pile.keeps-the-offer` (#203). The candidate restores the exact entered exchange after a redraw, preserves it through the turn, and withdraws it if it can no longer return the same chips. A fresh entry asks for the current offer. Live verification remains open.
+
 ## How the React table lies on the screen
 
 `test/app/lies-clear.test.ts` holds every resting moment of six evenings with four people against a phone and a laptop. Open:
@@ -63,4 +65,3 @@ The expectations were written from stills of 29 December and from the model. Sin
 - Everything under "Taking, carrying and putting down chips" that is marked for a finger.
 - `drag.is-the-thing` and `drag.never-a-signal`: they need two frames in the middle of a drag, the place the thing left and the hand.
 - `end.read-before-chips`, `exchange.both-halves-move`, `chip.outline-where-it-can-go`, `pick.others-hold-still`: each needs two frames, before and after one act.
-- `pile.outline-says-which`: on your turn chips put on the pile are a bet, off turn an exchange, and the place has to show which.
