@@ -42,6 +42,7 @@ function Place({
       <Button
         key={JSON.stringify(says)}
         look={LOOKS[side]}
+        shortcut={side === 'left' ? 'F' : side === 'right' ? 'A' : 'Space'}
         isDisabled={isNew || isWaiting}
         onPress={onPress}
       >
