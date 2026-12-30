@@ -15,6 +15,7 @@ import { written } from '../src/app/table/written.ts'
 import { choices } from '../src/app/signs/choices.ts'
 import { wordsIn } from '../src/app/table/words.ts'
 import { lit } from '../src/app/signs/lit.ts'
+import { steps } from '../src/app/pace/steps.ts'
 
 const NO_SUCH_ROOM = 4404
 // A person's place, the pot, the buttons, and the drawer on the title screen.
@@ -57,6 +58,7 @@ afterEach(() => {
 
 async function open(moment: Moment, lang: string) {
   const { view, path = '/t/dev', keep = {}, gone } = moment
+  let deliver!: (view: unknown) => void
   history.replaceState(null, '', `${path}?lang=${lang}`)
   localStorage.clear()
   for (const k in keep) localStorage.setItem(k, keep[k])
@@ -67,6 +69,7 @@ async function open(moment: Moment, lang: string) {
       onmessage?: (e: { data: string }) => void
       onclose?: (e: { code: number }) => void
       constructor() {
+        deliver = view => this.onmessage?.({ data: JSON.stringify(view) })
         setTimeout(() => {
           if (gone) this.onclose?.({ code: NO_SUCH_ROOM })
           else this.onmessage?.({ data: JSON.stringify(view) })
@@ -78,6 +81,7 @@ async function open(moment: Moment, lang: string) {
   )
   await import('../src/main.ts')
   await vi.advanceTimersByTimeAsync(2000)
+  return deliver
 }
 
 // The page as somebody would hear it read out: [something to press], (something that can't be pressed now), and the words between.
@@ -172,11 +176,15 @@ for (const lang of ['en', 'ko'] as const)
     expect(hand.seats.find(s => s.id === 'ann')?.folded).toBe(true)
     sit('dan') // Sat down after this hand began.
     const words = wordsIn(lang)
+    const hasDeal = () =>
+      [...document.querySelectorAll('.bar button')].some(
+        b => b.textContent?.trim() === words.button.deal({ is: 'deal' })
+      )
     const show = async (who: string) => {
       const view = room.view(who) as Said
       document.body.innerHTML = shell
       vi.resetModules()
-      await open({ name: who, ask: '', view }, lang)
+      const deliver = await open({ name: who, ask: '', view }, lang)
       vi.clearAllTimers()
       const shown = written({
         layout: layoutFor({ width: 402, height: 681 }, seatedAround(view)),
@@ -191,9 +199,8 @@ for (const lang of ['en', 'ko'] as const)
       return {
         view,
         shown,
-        deal: [...document.querySelectorAll('.bar button')].some(
-          b => b.textContent?.trim() === words.button.deal({ is: 'deal' })
-        )
+        deal: hasDeal(),
+        deliver
       }
     }
 
@@ -232,6 +239,27 @@ for (const lang of ['en', 'ko'] as const)
       expect(name).toBeDefined()
       expect(name!.width + 1).toBeGreaterThanOrEqual(textWidth(cue, name!.size))
     }
+    // Presence can change without a new hand version on the same open page.
+    screen = await show('ben')
+    room.heard['ann line'] = room.now
+    const returned = room.view('ben') as Said
+    expect(returned.v).toBe(screen.view.v)
+    expect(steps(screen.view, returned).at(-1)?.table).toBe(returned)
+    screen.deliver(returned)
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(document.querySelector('[data-id="ann"].on')).not.toBeNull()
+    expect(document.title).toBe(words.room.title)
+    expect(hasDeal()).toBe(false)
+    expect(() => room.take('ben', { t: 'deal', v: room.t.v })).toThrow('wait')
+    delete room.heard['ann line']
+    const leftAgain = room.view('ben') as Said
+    expect(steps(returned, leftAgain).at(-1)?.table).toBe(leftAgain)
+    screen.deliver(leftAgain)
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(document.querySelector('[data-id="ann"].on')).toBeNull()
+    expect(document.title).toBe(words.youCanDeal({ say: 'youCanDeal' }))
+    expect(hasDeal()).toBe(true)
+
     expect(() => room.take('dan', { t: 'deal', v: room.t.v })).toThrow('wait')
     room.take('ben', { t: 'deal', v: room.t.v })
     screen = await show('ben')
