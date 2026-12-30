@@ -210,18 +210,37 @@ describe('the deal', () => {
       [3, 4]
     ])
   })
-  test('round 1 goes clockwise from the dealer, round 2 from the best face-up hand', () => {
-    const t = table([200, 200, 200], seeded(3))
-    const h = t.hand!
-    let next = [...h.deck].reverse()
-    chooseAll(t)
-    expect(h.seats.map(s => s.up[2])).toEqual(next.slice(0, 3))
-    const lead = h.lead
-    next = [...h.deck].reverse()
-    to(t, 2)
-    expect([0, 1, 2].map(i => h.seats[(lead + i) % 3].up[3])).toEqual(
-      next.slice(0, 3)
-    )
+  describe('deal.starts-at-best-open: every round is dealt clockwise from the best face-up hand', () => {
+    // You deal and sit first, then Mom and Dad. The first two cards of each are the ones they show.
+    const firstRound = (hands: string[]) => {
+      const t = table(hands.map(() => 200))
+      const { seats, deck } = t.hand!
+      seats.forEach((s, i) => (s.down = c(hands[i])))
+      const next = deck.slice(-hands.length).reverse()
+      chooseAll(t)
+      return { h: t.hand!, seats, next }
+    }
+    test('Mom shows Q 10, you show Q 4 and hide a 10, you deal: Mom gets the first card', () => {
+      const { seats, next } = firstRound(['Qs 4h Th 2c', 'Qd Tc 3c 5d'])
+      expect([seats[1].up[2], seats[0].up[2]]).toEqual(next)
+    })
+    test('with the same two ranks the suit of the higher card decides', () => {
+      const { seats, next } = firstRound([
+        'Qh Tc 2c 3c',
+        'Qd Th 5c 6c',
+        'Qs Td 7c 8c'
+      ])
+      expect([2, 0, 1].map(i => seats[i].up[2])).toEqual(next)
+    })
+    test('round 2 goes on from whoever is best after round 1', () => {
+      const t = table([200, 200, 200], seeded(3))
+      const h = t.hand!
+      chooseAll(t)
+      const lead = h.lead
+      const next = [...h.deck].reverse().slice(0, 3)
+      to(t, 2)
+      expect([0, 1, 2].map(i => h.seats[(lead + i) % 3].up[3])).toEqual(next)
+    })
   })
   test('best face-up hand bets first: pair over ace, then suit', () => {
     const t = table([200, 200, 200])
@@ -1593,7 +1612,7 @@ describe('the paper', () => {
   })
 
   test('adds up to nothing after everything people do in two hundred random sessions', () => {
-    const rng = seeded(5)
+    const rng = seeded(7)
     const NAMES = ['A', 'B', 'C', 'D', 'E']
 
     const bet = (t: E.Table) => {

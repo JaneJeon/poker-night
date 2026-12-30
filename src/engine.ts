@@ -700,8 +700,8 @@ function leader(h: Hand) {
 }
 
 function nextStreet(t: Table, h: Hand) {
-  // Round 1 is dealt from the dealer. After that, from the best face-up hand.
-  const first = (h.first = h.street === 0 ? 0 : leader(h))
+  // Every round is dealt from the best face-up hand, the first one from the two cards everybody has just turned up.
+  const first = (h.first = leader(h))
   h.street++
   h.high = 0
   h.by = null
