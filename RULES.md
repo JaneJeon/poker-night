@@ -10,10 +10,10 @@ Seven card poker the way one family plays it at home. `src/engine.ts` is the tru
 | What you start with | 4 black, 8 red and 20 white: 300. |
 | Ante | 1 white each, every hand. |
 | The deal | Four cards each, face down. You look at them, choose two, and turn those two face up. Everyone does this in their own time. Once shown, there is no taking back. |
-| Round 1 | One more card each, face up. The best face-up hand bets first, and the betting goes clockwise from there. |
+| Round 1 | One more card each, face up, dealt clockwise from whoever shows the best two cards. Then the best face-up hand bets first, and the betting goes clockwise from there. |
 | Round 1 limits | The first bet is at most 4 whites. A raise can be any size, but no black chips go in, and nobody goes all in. |
 | Round 2 | One more card each, face up, dealt clockwise from the best face-up hand. Any size of bet. Black chips and all in are allowed. |
-| Round 3 | One more card each, face down. No limit. |
+| Round 3 | One more card each, face down, dealt clockwise from the best face-up hand. No limit. |
 | Best face-up hand | Four of a kind, three of a kind, two pair, pair, high card. Straights and flushes cannot count with four cards. If two are the same, the suit decides. |
 | Who wins | The best five of your seven cards. |
 | Suits | Spade, diamond, heart, club, strongest first. They only decide when two hands are the same all the way down. Then the suit of the leading card decides: the pair, the top of the straight, the highest card. So there is never a tie. |
@@ -32,7 +32,6 @@ Seven card poker the way one family plays it at home. `src/engine.ts` is the tru
 | Who puts the antes in? | One press of "Next hand" by whoever has the deck: every player's white goes in and the cards come. Someone with chips but no white has one exchanged for them first. |
 | Who deals the very first hand? | Whoever starts it. |
 | The winner has left, or is out of chips. Who deals? | The next person clockwise. During a hand, if the dealer's phone is gone, anyone still playing can deal. |
-| How is round 1 dealt? | Clockwise from the dealer. |
 | Smallest raise | 1 white more than the bet. |
 | Calling and raising | As many chips as the call is a call. More is a raise. Nothing counts until you say it with the button. |
 | Not the right chips for a call | The main button offers to exchange one chip first and says what for what. A chip that is too big also works if the pile can give the change. |
