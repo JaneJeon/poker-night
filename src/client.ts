@@ -1035,8 +1035,8 @@ export function client() {
     const lies = seated ? lie() : null
     landed = 0
     // Only somebody who really sits down gets chips out of the case. Whoever comes back finds the table as it is.
-    const came = !seated ? [] : here0 ? S.players.filter((p: Any) => !here0.includes(p.id)).map((p: Any) => 's:' + p.id) : ui.door ? ['s:' + S.me] : []
-    ui.here = seated ? S.players.map((p: Any) => p.id) : undefined; ui.door = !!S && !seated
+    const came = !seated ? [] : here0 ? S.players.filter((p: Any) => !here0.includes(p.id)).map((p: Any) => 's:' + p.id) : ui.door && !ui.door.includes(S.me) ? ['s:' + S.me] : []
+    ui.here = seated ? S.players.map((p: Any) => p.id) : undefined; ui.door = S && !seated ? S.players.map((p: Any) => p.id) : undefined
     if (seated) { const owner = ownerOf(S), pending = pendingResets(owner), recovery = pending.map(reset => reset.colour); for (const reset of pending) reset.applied = true; if (owner) delete owner.localReset; try { moveChips(doc.hidden ? new Map() : at0, doc.hidden ? [] : came, recovery) } catch (e) { console.error(e) } } else { for (const id of flying.keys()) land(id); for (const id of fading.keys()) stopFade(id); counts = []; ledger = new Map() }
     // If a movement ever goes wrong, the table itself must still be right.
     if (was && lies && !doc.hidden) { try { rest(settle(was, lies).cards, was) } catch (e) { console.error(e) } }
