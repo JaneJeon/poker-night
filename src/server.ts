@@ -9,6 +9,7 @@ import { compress } from 'hono/compress'
 import { getCookie, setCookie } from 'hono/cookie'
 import { WebSocketServer } from 'ws'
 import { clientAddress } from './client-address.ts'
+import { sealIfAbandoned } from './ending.ts'
 import { Hub, type Connection } from './hub.ts'
 import { idOf, keyAfter, newKey } from './links.ts'
 import { openRedis } from './redis.ts'
@@ -138,10 +139,12 @@ app.post('/rooms/known', async c => {
   const keys = await c.req.json<unknown>().catch(() => null)
   if (!Array.isArray(keys)) return c.text('no', 400, HEADERS)
   const rooms = await Promise.all(
-    keys.slice(0, MOST_KNOWN_ROOMS).map(key => hub.look(idOf(String(key))))
+    keys
+      .slice(0, MOST_KNOWN_ROOMS)
+      .map(key => sealIfAbandoned(hub, idOf(String(key))))
   )
   const states = rooms.map(room =>
-    !room ? 'gone' : room.isOver() ? 'over' : 'open'
+    !room ? 'gone' : room.sealed ? 'over' : 'open'
   )
   return c.json(states, 200, { 'cache-control': 'no-store' })
 })

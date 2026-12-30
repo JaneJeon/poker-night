@@ -20,7 +20,7 @@ import {
 } from './table.ts'
 
 vi.setConfig({ testTimeout: 20_000 })
-const SEVEN_HOURS = 7 * 3600_000
+const JUST_OVER_AN_HOUR = 61 * 60_000
 
 let redis: Redis
 let one: Server
@@ -45,14 +45,16 @@ async function rewrite(key: string, edit: (table: any) => void) {
   await redis.hIncrBy(roomKey(key), 'v', 1)
 }
 
-// For this room it is seven hours later.
-async function sevenHoursPass(key: string) {
+// For this room it is just over an hour later.
+async function anHourPasses(key: string, stillHere?: string) {
   const heard = `poker:here:${roomId(key)}`
   await rewrite(key, table => {
-    table.at -= SEVEN_HOURS
+    table.at -= JUST_OVER_AN_HOUR
   })
-  for (const line of await redis.zRange(heard, 0, -1))
-    await redis.zIncrBy(heard, -SEVEN_HOURS, line)
+  for (const line of await redis.zRange(heard, 0, -1)) {
+    if (line.split(' ')[0] !== stillHere)
+      await redis.zIncrBy(heard, -JUST_OVER_AN_HOUR, line)
+  }
 }
 
 async function giveEverythingTo(name: string, key: string) {
@@ -77,10 +79,10 @@ async function playedRoom() {
   return { key, ann, ben }
 }
 
-async function leaveAndLetHoursPass(key: string, ...phones: Phone[]) {
+async function leaveAndLetAnHourPass(key: string, ...phones: Phone[]) {
   for (const phone of phones) phone.close()
   await sleep(100)
-  await sevenHoursPass(key)
+  await anHourPasses(key)
 }
 
 async function stateOf(...keys: string[]) {
@@ -100,11 +102,12 @@ async function playAgain(phone: Phone): Promise<string> {
 const netOf = (phone: Phone) => phone.table.sealed.map((line: any) => line.net)
 
 describe('when a room is sealed', () => {
-  test('after six hours with nobody there', async () => {
+  test('after one hour with nobody there', async () => {
     const { key, ann, ben } = await playedRoom()
     expect(await stateOf(key, 'nothing-here')).toEqual(['open', 'gone'])
-    await leaveAndLetHoursPass(key, ann, ben)
+    await leaveAndLetAnHourPass(key, ann, ben)
     expect(await stateOf(key)).toEqual(['over'])
+    expect(JSON.parse(await textOf(key)).sealed).toHaveLength(2)
     await ann.open(two)
     expect(ann.me).toBe(null as never)
     expect(netOf(ann).sort()).toEqual([-1, 1])
@@ -112,7 +115,7 @@ describe('when a room is sealed', () => {
 
   test('not while somebody is still there', async () => {
     const { key, ann, ben } = await playedRoom()
-    await sevenHoursPass(key)
+    await anHourPasses(key, ann.token)
     ann.say({ t: 'hi' })
     ben.close()
     await sleep(100)
@@ -124,7 +127,7 @@ describe('when a room is sealed', () => {
   test('not if nobody has played in it', async () => {
     const key = await newRoom(one)
     const ann = await sitDown(one, key, 'Ann')
-    await leaveAndLetHoursPass(key, ann)
+    await leaveAndLetAnHourPass(key, ann)
     expect(await stateOf(key)).toEqual(['open'])
   })
 
@@ -142,7 +145,7 @@ describe('when a room is sealed', () => {
 describe('after a sealed room', () => {
   test('“play again” pressed by two people at once leads both to the same new room', async () => {
     const { key, ann, ben } = await playedRoom()
-    await leaveAndLetHoursPass(key, ann, ben)
+    await leaveAndLetAnHourPass(key, ann, ben)
     await ann.open(one)
     await ben.open(two)
     const before = await textOf(key)
@@ -159,7 +162,7 @@ describe('after a sealed room', () => {
 
   test('whoever had a place has one in the next room, with 300; a stranger is asked who they are', async () => {
     const { key, ann, ben } = await playedRoom()
-    await leaveAndLetHoursPass(key, ann, ben)
+    await leaveAndLetAnHourPass(key, ann, ben)
     await ann.open(one)
     const stranger = await new Phone(key).open(two)
     const next = await playAgain(ann)
@@ -176,7 +179,7 @@ describe('after a sealed room', () => {
 
   test('an old link leads past every room that is over to the one where people play now', async () => {
     const { key, ann, ben } = await playedRoom()
-    await leaveAndLetHoursPass(key, ann, ben)
+    await leaveAndLetAnHourPass(key, ann, ben)
     await ann.open(one)
     await ben.open(two)
     const second = await playAgain(ann)
@@ -185,7 +188,7 @@ describe('after a sealed room', () => {
     const benThere = await new Phone(second, ben.token).open(two)
     await until(() => annThere.table.players.length === 2)
     await playUntil([annThere, benThere], table => !!table.hand?.over)
-    await leaveAndLetHoursPass(second, annThere, benThere)
+    await leaveAndLetAnHourPass(second, annThere, benThere)
 
     const late = await new Phone(key).open(one)
     const third = await playAgain(late)
