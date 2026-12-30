@@ -3,6 +3,7 @@ import { sit } from '../dev/scene.ts'
 import { hand, middle, type Point } from './hand.ts'
 import { moments } from './moments.ts'
 import { open, settle } from './table.ts'
+import { button } from './buttons.ts'
 
 const turn = moments.find(m => m.name === 'Round 2, your turn, nobody has bet')!
 const whites = '.slot[data-col=w0] .stack'
@@ -44,7 +45,7 @@ const look = (page: Page) =>
 
 async function grip(page: Page) {
   await open(page, turn, 'en')
-  await expect(page.locator('.bar:not(.wait) [data-do=fold]')).toBeVisible()
+  await expect(button(page, 'Fold')).toBeVisible()
   const pointer = await hand(page, true)
   let at = await middle(page.locator(whites))
   const before = await look(page)
@@ -253,7 +254,7 @@ test(
       ws.onMessage(text => receive(String(text)))
     })
     await page.goto('/t/dev?lang=en')
-    await expect(page.locator('.bar:not(.wait) [data-do=fold]')).toBeVisible()
+    await expect(button(page, 'Fold')).toBeVisible()
     const pointer = await hand(page, true)
     const before = await look(page)
     await tap(pointer, await middle(page.locator('.slot[data-col=r0] .stack')))
@@ -272,7 +273,7 @@ test(
     await pointer.move({ x: pot.x, y: pot.y + ABOVE })
     expect((await look(page)).held).toBe(11)
     await pointer.up()
-    await expect(page.locator('.bar:not(.wait) [data-do=fold]')).toHaveCount(0)
+    await expect(button(page, 'Fold')).toHaveCount(0)
     await expect.poll(async () => (await look(page)).front).toBe(0)
     const after = await look(page)
     expect(after.stacks.r0).toBe(before.stacks.r0 - 1)

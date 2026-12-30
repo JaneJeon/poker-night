@@ -1,10 +1,10 @@
-import { useTransition, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { Button as AriaButton } from 'react-aria-components/Button'
+import { useAct, type Act } from './act.ts'
 import './button.css'
 
 export interface ButtonProps {
-  /** What it does. If that takes a while it returns a promise, and the button stays down until that's kept. */
-  onPress: () => void | Promise<void>
+  onPress: Act
   onPressStart?: () => void
   look: 'goes on' | 'dark' | 'light'
   isDisabled?: boolean
@@ -22,21 +22,16 @@ export function Button({
   isSubmit,
   children
 }: ButtonProps) {
-  const [isPending, start] = useTransition()
-  // Outside the transition, so that what it changes on the page is there at once.
-  function press() {
-    const done = onPress()
-    if (done) start(() => done)
-  }
+  const act = useAct(onPress)
   return (
     <AriaButton
       className="button"
       data-look={look}
       type={isSubmit ? 'submit' : 'button'}
-      isDisabled={isDisabled}
-      isPending={isPending}
+      isDisabled={isDisabled && !act.isPending}
+      preventFocusOnPress // the space bar does the main thing, not the last one you touched
       onPressStart={onPressStart}
-      onPress={press}
+      {...act}
     >
       {children}
     </AriaButton>

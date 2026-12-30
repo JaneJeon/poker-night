@@ -1,5 +1,6 @@
 // What your own hand is doing. Only your own page knows these: the server never hears of them, so they aren't in anything it sends.
 import * as E from '../../src/engine.ts'
+import { MAIN } from '../buttons.ts'
 import type { Step } from '../moments.ts'
 import {
   allBut,
@@ -11,8 +12,6 @@ import {
 import { ASKED, BETTING } from './words.ts'
 
 const CARD = '.fan [data-do=mark]'
-export const BET_BUTTON =
-  '.keys .go:is([data-do=deal],[data-do=check],[data-do=call],[data-do=raise],[data-do=swap])'
 const stack = (colour: number) => `.purse .slot[data-arg=${'krw'[colour]}]`
 const colours = (view: View) => {
   if (view.sealed || !view.me) return []
@@ -170,7 +169,7 @@ export const HANDS: Record<string, Hand> = {
     seenWith: 'you',
     available: view =>
       !view.sealed && !!view.me && (!!view.options || view.deal),
-    steps: () => [['press', BET_BUTTON]]
+    steps: () => [['press', MAIN]]
   },
   'the menu is open': {
     needs: {
@@ -179,6 +178,6 @@ export const HANDS: Record<string, Hand> = {
     because: 'the open room has a menu, including before anyone sits',
     seenWith: 'people',
     available: view => !view.sealed,
-    steps: () => [['tap', '.menu']]
+    steps: () => [['tap', '.strip .icon-button']]
   }
 }

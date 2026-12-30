@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 import * as E from '../src/engine.ts'
 import { follow } from './follow.ts'
+import { button } from './buttons.ts'
 
 test(
   'card.four-face-you: cards move smoothly even when frame callbacks run late',
@@ -50,7 +51,7 @@ test(
       ws.send(JSON.stringify(before))
     })
     await page.goto('/t/dev?lang=en')
-    await page.locator('.keys [data-do=deal]').waitFor()
+    await button(page, /Deal|Next hand/).waitFor()
     await page.waitForTimeout(450)
     await page.evaluate(() => {
       let frame = 0
@@ -70,7 +71,7 @@ test(
       )
     })
     await page.evaluate(follow, true)
-    await page.locator('.keys [data-do=deal]').click()
+    await button(page, /Deal|Next hand/).click()
     await page.waitForFunction(
       () =>
         window.dealtCardFlights.length === 16 &&
@@ -231,9 +232,10 @@ test(
         const frame = await window.follower.nextFrame()
         const after = face.getBoundingClientRect()
         const moved = Math.hypot(after.x - before.x, after.y - before.y)
-        // The table may draw itself in between, and puts the card back.
+        // The table may draw itself in between. It puts the card back, and lets it slide there.
         const stayed = card.isConnected && card.style.translate === pushed
-        if (stayed && frame.ms <= 50) return { ...frame, moved, id }
+        const slides = card.getAnimations().length > 0
+        if (stayed && !slides && frame.ms <= 50) return { ...frame, moved, id }
       } while (performance.now() < deadline)
       throw new Error('No follower observation within 50ms after stopping load')
     })

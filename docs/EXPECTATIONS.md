@@ -142,6 +142,7 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 | Name | Expectation | With | |
 |---|---|---|---|
 | `deal.dealer-presses` | Each round of cards comes with one press of "Deal" by the dealer, one card to each person still in, each from the deck to its place. | both | |
+| `deal.starts-at-best-open` | Every round of cards is dealt clockwise from whoever shows the best face-up cards at that moment, also when that isn't the dealer. Suits decide a tie. | both | |
 | `deal.by-pulling` | The dealer pulling the top card off the deck deals that round, the same as "Deal". | both | D |
 | `deal.waits-for-dealer` | When the betting is done, the dealer's name is lit and the deck is loose, so everyone sees why it has stopped. | both | |
 | `bet.joins-heap-at-deal` | When the next card is dealt, the chips on every bet spot go into the heap by themselves, and the heap's number grows by exactly that. | both | |
@@ -160,6 +161,7 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 | `turn.lit-line` | "Your turn" stands lit where your name would be, exactly while the table waits for your bet. | both | |
 | `turn.only-betting` | "Your turn" is never shown for choosing two, dealing, or anything but betting. | both | |
 | `button.each-is-sayable` | Every button is one thing you could say now: Fold, Check or Call, a bet or raise, All in. | both | |
+| `button.keeps-its-place` | Fold always stands at the left, what goes on in the middle and All in at the right. No button moves or grows when its words change or another one is missing. | both | D |
 | `button.says-the-cloth` | The main button names what lies on your cloth: nothing there is "Check" or "Call 4", chips there are "Bet 6" or "Raise to 12". | both | D |
 | `bet.said-goes-to-spot` | When you say a bet, the chips go from your cloth or stacks to your bet spot, and the word for it stands by them there. | both | |
 | `bet.spot-holds-what-was-bet` | The chips on a bet spot are worth exactly what that person bet this round. | both | D |

@@ -4,6 +4,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import * as E from '../src/engine.ts'
 import { settle } from './table.ts'
+import { MAIN } from './buttons.ts'
 
 const HANDS = Number(process.env.HANDS ?? 2)
 const ME = 'me'
@@ -62,7 +63,7 @@ test(
     const story: string[] = []
     page.on('pageerror', e => errors.push(e.message))
     page.on('console', m => m.type() === 'error' && errors.push(m.text()))
-    const button = page.locator('.bar:not(.wait) .keys .go:enabled')
+    const button = page.locator(`${MAIN}:enabled`)
 
     await page.clock.install()
     await page.goto('/solo')
@@ -92,7 +93,7 @@ test(
         await page.mouse.down()
         await page.mouse.up()
         await settle(page)
-        expect(await words(page, '.keys .go')).toContain(shown)
+        expect(await words(page, MAIN)).toContain(shown)
         await pointAt(page, 'r', 1)
         await dragTo(page, '.rival')
         continue
@@ -103,7 +104,7 @@ test(
         await dragTo(page, '.pot .heap')
         continue
       }
-      story.push(await words(page, '.keys'))
+      story.push(await words(page, '.bar'))
       await page.keyboard.press(' ')
       await settle(page)
       if (t.hand?.over) {

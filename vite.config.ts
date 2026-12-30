@@ -6,14 +6,14 @@ export default defineConfig({
     react(),
     {
       // Nothing is shown before the script has drawn the table, so nobody sees an empty page first. Vite writes the script's tag
-      // anew and leaves this word out.
+      // anew and leaves this word out. The other one asks Cloudflare not to load the script in its own, later way.
       name: 'wait-for-the-table',
       transformIndexHtml: {
         order: 'post',
         handler: html =>
           html.replace(
             '<script type="module"',
-            '<script type="module" blocking="render"'
+            '<script type="module" data-cfasync="false" blocking="render"'
           )
       }
     }

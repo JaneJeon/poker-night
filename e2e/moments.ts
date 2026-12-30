@@ -110,15 +110,22 @@ E.pick(t, 'me', t.hand!.seats.find(s => s.id === 'me')!.down.slice(0, 2))
 keep('You have chosen, Mom hasn’t', 'Wait for Mom.')
 E.pick(t, 'mom', t.hand!.seats.find(s => s.id === 'mom')!.down.slice(0, 2))
 keep('Everyone’s two are up', 'Wait for Dad to deal.')
-const s1 = seedWhere(
-  () => turn() === 'mom',
-  s => {
-    fresh()
-    run(s)
-    show()
-    E.nextCard(t)
-  }
-)
+// Mom starts round 1, and once Sis has folded you start round 2.
+const momThenYouStart = () => {
+  if (turn() !== 'mom') return false
+  const round1 = structuredClone(t)
+  while (turn()) act({ k: turn() === 'sis' ? 'fold' : 'check' })
+  E.nextCard(t)
+  const youStart = turn() === 'me'
+  t = round1
+  return youStart
+}
+const s1 = seedWhere(momThenYouStart, s => {
+  fresh()
+  run(s)
+  show()
+  E.nextCard(t)
+})
 keep('Round 1, Mom starts', 'Wait for Mom.')
 act({ k: 'raise', to: 4 })
 keep('Mom has bet 4', 'You’ll owe 4. Wait for Dad.')
@@ -255,7 +262,7 @@ while (E.playing(t)) {
     const o = E.options(t, turn())!
     act(
       o.check && o.max && t.hand!.street === 3
-        ? { k: 'raise', to: Math.min(o.max, 30) }
+        ? { k: 'raise', to: Math.min(o.max, 15) }
         : o.check
           ? { k: 'check' }
           : { k: 'call' }
@@ -392,14 +399,11 @@ keep(
   'The room is open while it’s your turn',
   'Look, and still be able to call.'
 )
-press('.menu')
+press('.strip .icon-button')
 keep('Leaving while you hold cards', 'Fold and leave, or stay.', {
   needed: true
 })
-out.at(-1)!.doing = [
-  ['tap', '.menu'],
-  ['tap', '#box [data-do=leave]']
-]
+press('.strip .icon-button')
 
 fresh(['me', 'mom', 'dad', 'sis'])
 keep(
@@ -418,7 +422,7 @@ keep(
   'The room is open, and Dad has borrowed from Mom',
   'See how everybody stands.'
 )
-press('.menu')
+press('.strip .icon-button')
 
 out.push({
   name: 'A link to a room that isn’t there any more',

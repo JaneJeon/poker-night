@@ -4,6 +4,7 @@ import { Room } from '../src/room.ts'
 
 type Message = { t: string; k?: number; fromWon?: number; with?: string }
 import { middle } from './hand.ts'
+import { button } from './buttons.ts'
 
 // The holder folds, the other two bet a black each, and the winner still has eight reds.
 // The actual black pulled off the won heap is what must be exchanged.
@@ -188,20 +189,21 @@ test(
       ws.send(JSON.stringify(room.view('0')))
     })
     await page.goto('/t/dev?lang=en')
-    const button = page.locator('.bar:not(.wait) [data-do=swap]')
-    await expect(button).toBeVisible()
-    expect((await button.innerText()).replace(/\s+/g, ' ')).toMatch(
+    const exchange = button(page, 'Exchange with')
+    await expect(exchange).toBeVisible()
+    expect((await exchange.innerText()).replace(/\s+/g, ' ')).toMatch(
       /→\s*4\s+10/
     )
     expect(
-      await button
-        .locator('g.c')
-        .evaluateAll(chips => chips.map(chip => (chip as SVGElement).dataset.c))
-    ).toEqual(['k', 'r', 'w'])
-    // This is the real button; it accepts a press only once the new controls have settled.
-    await page.waitForTimeout(380)
-    await button.click()
+      await exchange
+        .locator('svg')
+        .evaluateAll(chips =>
+          chips.map(chip => chip.querySelector('path')!.getAttribute('fill'))
+        ),
+      'a black one, reds and whites'
+    ).toEqual(['#222328', '#ad2330', '#ebe8dc'])
+    await exchange.click()
     await expect.poll(() => E.player(t, '0').has).toEqual([0, 4, 10])
-    await expect(page.locator('.keys [data-do=call]')).toContainText('Call 4')
+    await expect(button(page, 'Call 4')).toBeVisible()
   }
 )

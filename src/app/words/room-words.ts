@@ -28,6 +28,27 @@ export interface RoomWords {
   itsOver: string
   won: string
   playAgain: string
+
+  /** The names of the signs of the menu, for somebody who can't see them: three lines, a cross and an arrow. */
+  menu: string
+  close: string
+  /** From the order of hands to the rest of the menu. */
+  back: string
+  wonSoFar: string
+  away: string
+  nextHand: string
+  gotUpWith: (n: number) => string
+  borrowed: (from: string, n: number) => string
+  notMe: string
+  sendLink: string
+  linkCopied: string
+  startOver: string
+  orderOfHands: string
+  /** From the best to the worst. */
+  hands: string[]
+  lowestStraight: string
+  suitsDecide: string
+  foldAndLeave: string
 }
 
 /** How a line of the paper is written: +120, −80, 0. */

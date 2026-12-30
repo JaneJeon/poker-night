@@ -7,8 +7,8 @@ import { measure } from './measure.ts'
 import { everyMoment, layoutMoments } from './moments.ts'
 import { about, type View } from './situations/questions.ts'
 import { shown } from './situations/index.ts'
-import { BET_BUTTON } from './situations/hands.ts'
 import { open } from './table.ts'
+import { MAIN } from './buttons.ts'
 
 const LIST = 'e2e/known.txt'
 const known = new Set(fs.readFileSync(LIST, 'utf8').split('\n'))
@@ -44,9 +44,9 @@ async function checkHand(page: Page, hand: string) {
     case 'your hidden cards are lifted':
       return expect(page.locator('.kept.pull')).toBeVisible()
     case 'your deal or betting button is held down':
-      return expect(page.locator(`${BET_BUTTON}.pressed`)).toBeVisible()
+      return expect(page.locator(`${MAIN}[data-pressed]`)).toBeVisible()
     case 'the menu is open':
-      return expect(page.locator('#box[open]')).toBeVisible()
+      return expect(page.getByRole('dialog')).toBeVisible()
     default:
       throw new Error(`No browser check for ${hand}`)
   }
@@ -84,8 +84,8 @@ for (const device of ['phone', 'laptop'])
             ).toBeVisible()
             const answers = about(view)
             if (answers.you === 'folded and deal') {
-              await expect(page.locator('.keys [data-do=deal]')).toBeVisible()
-              await expect(page.locator('.keys button')).toHaveCount(1)
+              await expect(page.locator(MAIN)).toBeVisible()
+              await expect(page.locator('.bar button')).toHaveCount(1)
             }
             if (!view.sealed && view.me && view.hand)
               for (const seat of view.hand.seats.filter(seat => seat.folded)) {
@@ -114,7 +114,7 @@ for (const device of ['phone', 'laptop'])
           }
           if (moment.name === 'Your four cards were dealt to another browser') {
             await expect(page.locator('.me .fan')).toHaveCount(0)
-            await expect(page.locator('.keys [data-do=choose]')).toHaveCount(0)
+            await expect(page.locator(MAIN)).toHaveCount(0)
           }
           if (
             moment.name ===
