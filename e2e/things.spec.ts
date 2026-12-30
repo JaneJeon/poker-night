@@ -94,7 +94,9 @@ const look = (page: Page) =>
   page.evaluate(
     ([main, fold]) => {
       const has = (selector: string) => !!document.querySelector(selector)
-      const button = document.querySelector<HTMLElement>(main)
+      const button = document.querySelector<HTMLElement>(
+        `${main} .button-label`
+      )
       const text = button?.innerText.replace(/\s+/g, ' ') ?? ''
       return {
         choosing: has('.choosing .fan'),

@@ -54,7 +54,11 @@ for (const SEED of SEEDS)
               soon: all('.soon').length,
               drag: document.documentElement.dataset.drag ?? '',
               turn: !!document.querySelector(fold),
-              go: all(main)[0]?.innerText.replace(/\s+/g, ' ') ?? '',
+              go:
+                all(`${main} .button-label`)[0]?.innerText.replace(
+                  /\s+/g,
+                  ' '
+                ) ?? '',
               own: Number(all('.purse .n')[0]?.innerText ?? 0),
               fore: all('.fore button .c').reduce(
                 (n, c) => n + (worth[c.dataset.c!] ?? 0),

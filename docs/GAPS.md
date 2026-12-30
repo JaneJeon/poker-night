@@ -12,6 +12,8 @@ An action such as “Pick two” used to replace the game’s name in the tab. B
 
 1. **A wrong name can't be put right after the first hand.** "Not me" in the menu gives the place up (`returnSeat` in `src/return-proof.ts`). Somebody who has played keeps the name they typed. Breaks `name.can-be-put-right`.
 
+   **An obsolete Free or Not me request can remove a place.** Issue #132. The candidate pins the request to the observed room revision and actor, and checks the target absence again at the save. Tests cover refused and accepted retries, reclaimed seats and reconnect races. `free.current-place`.
+
 2. **The exchange can return different chips from the ones shown.** A black offered to a holder with four reds and twenty whites shows four reds and ten whites coming back. The two swaps sent return three reds and twenty whites. Breaks `exchange.both-halves-before` and `exchange.from-real-chips`. The current client sends separate swaps. Quoted exchange and its recovery are separate server and client work; this branch still sends the earlier swaps.
 
    In a multiplayer room, an ordinary heap swap can also change another person's paid chips when the incoming mix makes an older recorded bet fit again. The candidate records the visible paid mixes before a room swap that can be funded entirely by the loose heap. The wider paid-bet issue is #9.
@@ -34,7 +36,7 @@ An action such as “Pick two” used to replace the game’s name in the tab. B
 
 11. **Keyboard focus can hide the press on Call.** In a room, tabbing to Call draws a second edge inside the button. The focus style also replaces the shade that shows a press while the table answers. Breaks `press.down-at-once-and-until-done`. The candidate keeps focus outside the button and the shade on its face. The selected language also needs a visible ring. Its text matches the background around it, so the ring uses the colour of the switch’s border.
 
-12. **An obsolete Free or Not me request can remove a place.** Issue #132. The candidate pins the request to the observed room revision and actor, and checks the target absence again at the save. Tests cover refused and accepted retries, reclaimed seats and reconnect races. `free.current-place`.
+12. **A keyboard hint can cover the words on a button.** The same break occurs in the room and single player because they share the table buttons. Breaks `word.never-overlaps`. The candidate gives the hint its own place on the button face.
 
 ## How the React table lies on the screen
 
@@ -53,6 +55,10 @@ An action such as “Pick two” used to replace the game’s name in the tab. B
 ## What moves on the React table
 
 - **Chips nobody matched can come out of somebody else's bet.** The rules count them out of everything in the middle. If the small chips for it lie only in another person's bet, they go from there to their new owner. It happened once in 240 random evenings of `test/app/things.test.ts`, which follows 60.
+
+## The title screen
+
+- **Taking the top card on the title takes the whole deck.** The case already lets the front chip of every row come with the hand. Its deck is drawn as a single draggable group. Breaks `title.case-can-be-touched` and `drag.what-can-be-dragged`. The candidate leaves the deck in the case and carries only its top card. Live verification remains open.
 
 ## Not looked at on `master`
 

@@ -64,7 +64,7 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 | Name | Expectation | With | |
 |---|---|---|---|
 | `title.is-their-case` | The title shows the family's own open case, with "Make a room", single player, and each room this device still has a place in. | both | |
-| `title.case-can-be-touched` | A chip lifted out of the case comes with the hand and drops back when let go. | both | |
+| `title.case-can-be-touched` | The front chip of every row and the top card of the deck come with the hand and drop back when let go. The rest of the row or deck stays in the case. | both | |
 | `title.lists-your-rooms` | A room this device has a place in stands on the title with the names at it, and one tap brings you back to your place. | both | D |
 | `language.before-sitting` | The title and the door can be read in Korean or English before you have a name or a place, starting in the browser's language. | both | D |
 | `language.only-your-screen` | Changing the language changes your screen and nobody else's. | both | |
