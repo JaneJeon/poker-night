@@ -83,10 +83,17 @@ function owed(table: Said, who: string): number {
 }
 
 /** Who starts, who is away and what somebody's cards make are about the person and about no chip. */
-const BY_NAME = new Set(['first', 'away', 'hand', 'yourTurn', 'pickTwo'])
+const BY_NAME = new Set([
+  'first',
+  'away',
+  'hand',
+  'yourTurn',
+  'pickTwo',
+  'nextHand'
+])
 const standsByName = (l: Label) => BY_NAME.has(l.word.say)
 /** You have no name on your own screen. These stand where it would. */
-const FOR_YOUR_NAME = new Set(['yourTurn', 'pickTwo'])
+const FOR_YOUR_NAME = new Set(['yourTurn', 'pickTwo', 'nextHand'])
 
 const COUNT = 0.83 // how high a number is in its line
 const WORD = 0.72

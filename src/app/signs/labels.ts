@@ -1,5 +1,5 @@
 // Every word on the table and the thing it stands by. A word labels one thing, or is something a person at the table would say.
-import { youChoose, yourTurn } from './lit.ts'
+import { youChoose, yourTurn, youStartNextHand } from './lit.ts'
 import type { Word } from './word.ts'
 import { NONE, worth } from '../../engine.ts'
 import {
@@ -74,6 +74,8 @@ function ofYou(said: Said, quiet: boolean): Label[] {
   }
   if (!quiet && youChoose(said))
     return [{ at: 'name', who, word: { say: 'pickTwo' } }]
+  if (!quiet && youStartNextHand(said))
+    return [{ at: 'name', who, word: { say: 'nextHand' } }]
   return []
 }
 

@@ -13,6 +13,7 @@ export type Word =
   | { say: 'away' }
   | { say: 'yourTurn' }
   | { say: 'pickTwo' }
+  | { say: 'nextHand' }
   | { say: 'round'; round: 1 | 2 | 3 }
   | { say: 'won'; n: number }
   | { say: 'hand'; best: Best }
