@@ -52,7 +52,7 @@ export function client() {
       raiseTo: (n: Any) => `Raise to ${n}`, betGo: (n: Any) => `Bet\u00a0${n}`, one: (n: Any) => `Take back ${n}`, peek: 'Look at your card', noBlack: 'No black in round 1', noAllin: (n: Any, x: Any) => (n ? `${n} has ${x} left. ` : '') + 'No all-ins in round 1', chip: { k: 'Black', r: 'Red', w: 'White' },
       did: { fold: 'Folded', check: 'Checked', call: 'Called', bet: 'Bet', raise: 'Raised to' }, ready: 'Ready', 
       deal: 'Deal', next: (n: Any) => `${n} deals`, won: (k: Any) => `Won ${k}`, again0: 'Next hand',
-      away: 'Away',
+      away: 'Away', broke: 'Out of chips',
       free: 'Free',
       noNet: 'No connection. Try again.', needChips: 'Someone needs more chips first', invite: 'Send the link', invite1: 'Send the invite link', later: 'Next hand', copied: 'Link copied',
       free1: 'Free this place',
@@ -76,7 +76,7 @@ export function client() {
       raiseTo: (n: Any, c: Any, x: Any) => `${c}\u00a0받고\u00a0${x}\u00a0더`, betGo: (n: Any) => `베팅 ${n}`, one: (n: Any) => `${n} 도로 가져오기`, peek: '내 카드 보기', noBlack: '첫 베팅 때는 검은 칩 못 써요', noAllin: (n: Any, x: Any) => (n ? `${n} 칩이 ${x}밖에 안 남았어요. ` : '') + '첫 베팅 때는 올인 못 해요', chip: { k: '검은 칩', r: '빨간 칩', w: '흰 칩' },
       did: { fold: '다이', check: '체크', call: '콜', bet: '베팅', raise: '레이즈' }, ready: '골랐어요', 
       deal: '카드 돌리기', next: (n: Any) => `카드 돌리는 건 ${n} 차례예요`, won: (k: Any) => `${k} 땄어요`, again0: '다음 판',
-      away: '자리에 없어요',
+      away: '자리에 없어요', broke: '칩 없음',
       free: '빈자리',
       noNet: '인터넷 연결이 안 돼요. 다시 해 보세요.', needChips: '칩 떨어진 분이 칩을 더 받아야 시작해요', invite: '링크 보내기', invite1: '초대 링크 보내기', later: '다음 판부터', copied: '링크 복사했어요',
       free1: '자리 비우기',
@@ -432,7 +432,7 @@ export function client() {
   // Chips someone has picked up and not put in yet are still theirs: they stand apart from their stack, for everyone to see.
   const lifting = (id: string): Mix => { const h = S?.hand, x = ui.held; return id === S?.me ? ui.bag : h && x?.id === id && x.no === h.no && x.n === h.n && h.turn === id ? x.x : NONE }
   // A free place waits for the starting stacks. A person without chips waits for a loan of any size.
-  const LOAN = () => `<i class="col loan-outline"><svg class="stack shell" viewBox="0 0 100 69" aria-hidden="true">${stackOutline(10, 10)}</svg></i>`
+  const LOAN = () => `<i class="col loan-outline" role="img" aria-label="${T.broke}"><svg class="stack shell" viewBox="0 0 100 69" aria-hidden="true">${stackOutline(10, 10)}</svg></i>`
   const EMPTY = () => ([['k', 4], ['r', 8], ['w', 10], ['w', 10]] as const).map(([k, n]) => `<i class="col">${partly(k, 0, n)}</i>`).join('')
   const foldedPile = () => `<div class="folded-hand" data-k="folded-hand"><ul class="cards folded-cards" data-k="folded-cards" style="--us:0;--bs:0"><li data-k="folded"><span class="card back">${back}</span></li></ul><em class="did">${T.did.fold}</em></div>`
   // Somebody is away, has no cards in this hand, and there's no other free place: touch their name, and somebody new can have it.

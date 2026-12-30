@@ -150,8 +150,11 @@ for (const name of [
       '.patch:not(.free) .stock .loan-outline'
     )
     expect(empty.length).toBe(all ? 3 : 1)
-    for (const target of empty)
+    for (const target of empty) {
       expect(target.querySelectorAll('.ghost, g.c')).toHaveLength(0)
+      expect(target.getAttribute('role')).toBe('img')
+      expect(target.getAttribute('aria-label')).toBe('Out of chips')
+    }
     expect(document.querySelectorAll('.rival.absent')).toHaveLength(0)
     const words = document.querySelector('.cloth')!.textContent
     expect(words).not.toMatch(
