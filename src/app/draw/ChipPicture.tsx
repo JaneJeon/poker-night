@@ -42,8 +42,8 @@ export const ChipPicture = memo(function ChipPicture({
         d="M2.4 48A50 30 0 0 0 97.6 48"
         fill="none"
         stroke="#000"
-        strokeOpacity={kind === 'black' ? 0.8 : 0.3}
-        strokeWidth=".9"
+        strokeOpacity={kind === 'black' ? 0.99 : 0.74}
+        strokeWidth="2.5"
       />
       <g transform="translate(50 31) scale(1 .6)" style={face}>
         <use
