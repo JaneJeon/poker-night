@@ -5,6 +5,7 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import { createClient } from '@redis/client'
 import { expect } from 'vitest'
 import { unitPort } from './ports.ts'
+import { Polling } from '../src/polling.ts'
 
 export const TABLE_KEY = 'link-for-tests'
 
@@ -164,7 +165,7 @@ export async function newRoom(server: Server): Promise<string> {
 
 // Somebody with a phone.
 export class Phone {
-  socket!: WebSocket
+  socket!: WebSocket | Polling
   key: string
   token: string
   table: any = null // what is on their screen now
@@ -179,15 +180,18 @@ export class Phone {
     phones.push(this)
   }
 
-  async open(server: Server) {
+  async open(server: Server, polling = false) {
     this.table = null
     this.closedWith = 0
-    const socket = new WebSocket(
-      `ws://localhost:${server.port}/ws/${this.key}?me=${this.token}`
-    )
+    const socket = polling
+      ? new Polling(server.http, this.key, this.token)
+      : new WebSocket(
+          `ws://localhost:${server.port}/ws/${this.key}?me=${this.token}`
+        )
     this.socket = socket
-    socket.onmessage = e => this.receive(JSON.parse(String(e.data)))
-    socket.onclose = e => {
+    socket.onmessage = (e: { data: unknown }) =>
+      this.receive(JSON.parse(String(e.data)))
+    socket.onclose = (e: { code: number }) => {
       if (socket === this.socket) this.closedWith = e.code
     }
     await until(() => this.table || this.closedWith, 'nothing came back')

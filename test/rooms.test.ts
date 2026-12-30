@@ -244,6 +244,50 @@ describe('one table over two servers', () => {
     }
   })
 
+  test('room.opens-without-websockets and lost.back-in-your-place over HTTP polling', async () => {
+    const first = await startServer()
+    const key = await newRoom(one)
+    const ann = await new Phone(key).open(first, true)
+    expect(await ann.ask({ t: 'sit', name: 'Ann' })).toBe('done')
+    const ben = await sitDown(two, key, 'Ben')
+    await until(() => ann.table.players.length === 2)
+    await playUntil([ann, ben], table => table.hand?.street === 1)
+    const hand = ann.table.hand.no
+    const identity = ann.me
+    first.process.kill('SIGKILL')
+    await until(() => ann.closedWith)
+    await ann.open(one, true)
+    expect(ann.me).toBe(identity)
+    expect(ann.table.hand.no).toBe(hand)
+    await playUntil([ann, ben], table => !!table.hand?.over)
+    expect(chipsOnTable(ann.table)).toBe(600)
+    expect((await new Phone('nothing-here').open(one, true)).closedWith).toBe(
+      4404
+    )
+  })
+
+  test('HTTP polling obeys the same origin and fold-and-leave rules', async () => {
+    const refused = await fetch(
+      `${one.http}/socket.io/?EIO=4&transport=polling`,
+      { headers: ELSEWHERE }
+    )
+    expect(refused.status).toBeGreaterThanOrEqual(400)
+    expect(
+      (await new Phone(TABLE_KEY, 'invalid').open(one, true)).closedWith
+    ).toBe(4404)
+    const key = await newRoom(one)
+    const ann = await new Phone(key).open(one, true)
+    expect(await ann.ask({ t: 'sit', name: 'Ann' })).toBe('done')
+    const ben = await sitDown(two, key, 'Ben')
+    await until(() => ann.table.players.length === 2)
+    await playUntil([ann, ben], table => table.hand?.street === 1)
+    ann.say({ t: 'leave' })
+    ann.close()
+    await until(
+      () => ben.table.hand.seats.find((s: any) => s.id === ann.me).folded
+    )
+  })
+
   test('one server stops, the next is killed: the hand goes on, and nobody is ever shown as gone', async () => {
     const stops = await startServer()
     const dies = await startServer()

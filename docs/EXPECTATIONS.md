@@ -75,6 +75,7 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 | `room.send-answers` | "Send the link" opens the phone's share sheet, or copies the link where there is none or it fails, and says that it was copied. | both | D |
 | `room.link-has-no-names` | The link and what a chat app shows for it contain no name and nothing about the people. | both | |
 | `room.link-leads-to-door` | Opening a link where you have no place shows that room's door: who sits there, who is not here, and whether a place is free. | both | D |
+| `room.opens-without-websockets` | A person can open a room and play on a network that permits web requests but blocks WebSockets. | both | |
 | `room.link-leads-to-your-place` | Opening a link where this device has a place puts you straight at your place, without asking anything. | both | D |
 | `room.four-places` | A room has four places and never seats a fifth person. | both | |
 | `room.full-says-so` | At the door of a full room you are told the table is full and who sits there, and you see nothing of the game. | both | D |

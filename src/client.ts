@@ -1,6 +1,7 @@
 // Runs in the browser. The server sends the whole visible table after every change, and this
 // draws it.
 import interactjs from 'interactjs'
+import { Polling } from './polling.ts'
 import { createElement } from 'react'
 import courts from '../art/courts.webp'
 import cuts from '../art/cuts.json'
@@ -1255,7 +1256,7 @@ export function client() {
   }
 
   // ------------------------------------------------------------------ talking to the table
-  let ws: Any = null, tries = 0, dead: Any = 0, deadAt = 0
+  let ws: Any = null, tries = 0, dead: Any = 0, deadAt = 0, polling = false, usedWebSocket = false
   // What you said last, until the table has answered. If the line breaks in between, it's said again on the next one. Each has a name of
   // its own, so the table never does it twice.
   let asking: Any = null, sitting = !!key && !!pass('sit')
@@ -1295,9 +1296,20 @@ export function client() {
   }
   function connect() {
     if (!key || (ws && ws.readyState < 2)) return
-    const w: Any = (ws = new WebSocket(`${location.protocol === 'http:' ? 'ws' : 'wss'}://${location.host}/ws/${key}?me=${token}`))
-    setTimeout(() => { if (w.readyState === 0) w.close() }, 8000)
+    let w: Any
+    if (polling) w = new Polling(location.origin, key, token)
+    else try {
+      w = new WebSocket(`${location.protocol === 'http:' ? 'ws' : 'wss'}://${location.host}/ws/${key}?me=${token}`)
+    } catch {
+      polling = true
+      return connect()
+    }
+    ws = w
+    let opened = false, timedOut = false
+    setTimeout(() => { if (w.readyState === 0) { timedOut = true; w.close() } }, 8000)
     w.onmessage = (e: MessageEvent) => {
+      opened = true
+      if (!polling) usedWebSocket = true
       clearTimeout(dead); dead = 0
       const m = JSON.parse(e.data)
       if (m.hi) return
@@ -1337,6 +1349,7 @@ export function client() {
     w.onclose = (e: CloseEvent) => {
       if (w !== ws) return
       if (e.code === 4404) return nowhere()
+      if (!polling && !opened && (e.code === 1006 || timedOut) && (!usedWebSocket || lost())) polling = true
       cut()
       // A replacement may come up between attempts. Keep trying during the quiet period without spending the longer-outage backoff.
       let delay
@@ -1370,7 +1383,7 @@ export function client() {
     const by = performance.now() + within
     if (dead && deadAt <= by) return
     clearTimeout(dead); deadAt = by
-    dead = setTimeout(() => { dead = 0; if (w === ws) { ws = null; w.close(); cut(); connect() } }, within)
+    dead = setTimeout(() => { dead = 0; if (w === ws) { if (!online && (!usedWebSocket || lost())) polling = true; ws = null; w.close(); cut(); connect() } }, within)
   }
   setInterval(() => check(3000), 4000)
   // Phones drop the connection in the background, so check the moment someone comes back.

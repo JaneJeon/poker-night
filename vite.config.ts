@@ -33,7 +33,8 @@ export default defineConfig({
   // `npm run dev`: the page comes from here, the table itself from the server beside it (src/server.ts), at PORT if you set one.
   server: {
     proxy: {
-      '/ws': { target: `ws://localhost:${process.env.PORT ?? 3000}`, ws: true }
+      '/ws': { target: `ws://localhost:${process.env.PORT ?? 3000}`, ws: true },
+      '/socket.io': { target: `http://localhost:${process.env.PORT ?? 3000}` }
     }
   }
 })
