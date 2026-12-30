@@ -4,6 +4,7 @@ import { isFreePlace, type Box, type Layout } from '../layout/layout.ts'
 import { linesOf, textWidth } from '../layout/text.ts'
 import { labels, type Label } from '../signs/labels.ts'
 import { lit } from '../signs/lit.ts'
+import { placesToFree } from '../signs/places.ts'
 import type { ChipPlace } from '../things/place.ts'
 import { personOf, type Said } from '../things/said.ts'
 import { displayName, text, type Words } from '../words/words.ts'
@@ -71,8 +72,20 @@ export function written(at: Table): Written[] {
     const x = heapCount.x + (layout.bigLetters ? room : room / 2)
     out.push({ ...count, x })
   }
-  return out.filter((w, i) => out.findLastIndex(o => o.key === w.key) === i)
+  const isTaken = (w: Written) =>
+    out.some(
+      o => o.key.startsWith('tag') && w.key.startsWith('did') && isOver(o, w)
+    )
+  return out.filter(
+    (w, i) => !isTaken(w) && out.findLastIndex(o => o.key === w.key) === i
+  )
 }
+
+const isOver = (a: Box, b: Box) =>
+  a.x < b.x + b.width &&
+  b.x < a.x + a.width &&
+  a.y < b.y + b.height &&
+  b.y < a.y + a.height
 
 /** What somebody's bet comes to once they've called, or 0 when they owe nothing. What they said before the raise doesn't count any more. */
 function owed(table: Said, who: string): number {
@@ -105,7 +118,7 @@ const TAG = 0.56
 const PAD = 0.3 // beside the letters of a lit name and of a tag
 
 /** One line: the name, the number, and what else there is to say. A name that's too long gets a little smaller and is then cut, but
- * never the number. A tag that has no room beside them goes under the name. */
+ * never the number. A tag that has no room beside them stands where their bet would, or takes the place of the word by it. */
 function aboutPerson(at: Table, who: string, said: Label[]): Written[] {
   const { layout, table, words, worth } = at
   const { name: box } = layout.seats[who]
@@ -120,6 +133,7 @@ function aboutPerson(at: Table, who: string, said: Label[]): Written[] {
   const tags = said
     .filter(l => TAGS.has(l.word.say))
     .map(l => line(`tag ${who} ${l.word.say}`, text(words, l.word), 'tag', box))
+    .sort((a, b) => a.width - b.width)
   const best = said.find(l => l.word.say === 'hand')
   const hand = best && handName(at, who, text(words, best.word))
 
@@ -141,10 +155,13 @@ function aboutPerson(at: Table, who: string, said: Label[]): Written[] {
     out.push({ ...w, x })
     x += w.width + gap
   }
-  let underX = box.x
+  const place = tags.length > beside.length && tagPlace(at, who)
+  let tagX = place ? place.x : 0
   for (const tag of tags.filter(tag => !beside.includes(tag))) {
-    out.push({ ...tag, x: underX, y: box.y + box.height })
-    underX += tag.width + gap
+    if (!place) continue
+    const y = place.y + (Math.min(place.height, box.height) - tag.height) / 2
+    out.push(fitted({ ...tag, x: tagX, y }, place.x + place.width - tagX))
+    tagX += tag.width + gap
   }
   if (hand?.inName) {
     const w = line(`hand ${who}`, hand.text, 'said', { ...box, x })
@@ -154,6 +171,15 @@ function aboutPerson(at: Table, who: string, said: Label[]): Written[] {
       fitted(line(`hand ${who}`, hand.text, 'said', hand.box), hand.box.width)
     )
   return out
+}
+function tagPlace({ layout, table, worth }: Table, who: string): Box | null {
+  const seat = layout.others[who]
+  if (!seat || placesToFree(table).includes(who)) return null // the button there says it
+  const isBare =
+    !worth(`bet:${who}`) && !worth(`won:${who}`) && !owed(table, who)
+  // The deck is as high as a tag there.
+  if (isBare && who !== table.dealer) return seat.action
+  return table.hand?.over ? null : seat.word
 }
 const nameOf = ({ table, words }: Table, who: string) =>
   displayName(words, personOf(table, who)!.name)

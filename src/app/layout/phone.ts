@@ -15,7 +15,10 @@ import { widthOf } from './spot.ts'
 
 const STRIP = 30
 const LINE = 24 // a line of words
-const STACK = 1.45 // how high a stack of ten is, for a chip 1 wide
+// For a chip 1 wide:
+const STACK = 1.45 // how high a stack of ten is
+const STACKS = 2.1 // with two more rows behind it
+const BETS = 1.65 // and the highest a bet gets
 
 export function phone({ width, height }: Screen, people: string[]): Layout {
   const [me, ...ids] = people
@@ -128,16 +131,16 @@ interface Rows {
   top: number
   bottom: number
 }
-/** The fewer people there are, the more room each of them gets. */
+/** Two others have the same places as three, with more air between them. One has all the room there is. */
 function theirSeats(ids: string[], rows: Rows): Record<string, TheirSeat> {
   const high = (rows.bottom - rows.top) / Math.max(1, ids.length)
-  const seat = ids.length > 2 ? besideTheBet : overTheBet
+  const seat = ids.length > 1 ? besideTheBet : overTheBet
   return Object.fromEntries(
     ids.map((id, i) => [id, seat(rows, rows.top + i * high, high)])
   )
 }
 
-/** With three others everything stands side by side: stacks, bet, deck and cards. */
+/** Everything stands side by side: stacks, bet, deck and cards. */
 function besideTheBet(rows: Rows, top: number, high: number): TheirSeat {
   const { left, right, deck } = rows
   const width = right + left
@@ -200,17 +203,17 @@ function besideTheBet(rows: Rows, top: number, high: number): TheirSeat {
   }
 }
 
-/** With one or two others there is height to spare: their bet stands under their stacks, and their cards get the width. */
+/** With only one other there is height to spare: their bet stands under their stacks, and their cards get the width. */
 function overTheBet(rows: Rows, top: number, high: number): TheirSeat {
   const { left, right, deck } = rows
   const width = right + left
-  const size = Math.min(width * 0.12, (high - 2 * LINE - 6) / (2 * STACK))
+  const size = Math.min(width * 0.12, (high - 2 * LINE - 6) / (STACKS + BETS))
   const bottom = top + high
   const stacks: StackGround = {
     is: 'stacks',
     size,
     x: left,
-    floor: top + 3 + LINE + size * STACK,
+    floor: top + 3 + LINE + size * STACKS,
     stands: FOUR_WIDE
   }
   const bet = { ...stacks, floor: bottom - 1, stands: BET }
@@ -223,7 +226,7 @@ function overTheBet(rows: Rows, top: number, high: number): TheirSeat {
   )
   const word = {
     x: left,
-    y: stacks.floor + 1,
+    y: bet.floor - size * BETS - LINE + 2,
     width: cardsX - 6 - left,
     height: LINE - 2
   }
@@ -248,7 +251,7 @@ function overTheBet(rows: Rows, top: number, high: number): TheirSeat {
       size: card,
       from: 'right',
       x: right,
-      y: bottom - card * CARD_HEIGHT,
+      y: top + 3,
       width: right - cardsX,
       step: {
         open: card * 0.3,

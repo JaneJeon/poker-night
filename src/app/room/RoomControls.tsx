@@ -2,14 +2,14 @@ import { useEffect, useRef, useState } from 'react'
 import type { TableButton } from '../signs/buttons.ts'
 import { choices } from '../signs/choices.ts'
 import { youChoose } from '../signs/lit.ts'
+import { placesToFree } from '../signs/places.ts'
 import type { TableState } from '../state/state.ts'
 import { ButtonBar } from '../table/ButtonBar.tsx'
 import { useLayout, useTable } from '../table/context.ts'
 import { Label } from '../table/Label.tsx'
 import { useWords } from '../table/words.ts'
 import type { OpenNow } from '../talk/room.ts'
-import { between, personOf, seatOf, type Said } from '../things/said.ts'
-import { chipsIn } from '../things/thing.ts'
+import { between, personOf, seatOf } from '../things/said.ts'
 import { Button } from '../ui/Button.tsx'
 import { TextButton } from '../ui/TextButton.tsx'
 import type { Language } from '../words/words.ts'
@@ -144,35 +144,26 @@ function GoOnWithout({ now, visit }: AtRoom) {
   )
 }
 
-/** Somebody new needs a place when all are taken, and whoever isn't here and holds no cards can give theirs. */
-function placesToFree(table: Said) {
-  if (table.players.length < 4) return []
-  return table.players.filter(
-    p => !p.on && p.id !== table.me && (between(table) || !seatOf(table, p.id))
-  )
-}
+/** At the place itself, for whoever sees that somebody new needs it. */
 function PlacesToFree({ now, visit }: AtRoom) {
   const words = useWords().room
   const { others } = useLayout()
   const table = useTable(s => s.table)
-  const things = useTable(s => s.things)
   const isQuiet = useTable(s => s.quiet || !!s.trips.size)
   if (!table || isQuiet || table.players.length !== now.players.length)
     return null
-  return placesToFree(table)
-    .filter(p => !chipsIn(things, `won:${p.id}`).length)
-    .map(({ id }) => {
-      const { x, y, width, height } = others[id].action
-      return (
-        <div
-          key={id}
-          className="free-this-place"
-          style={{ left: x, top: y, width, height }}
-        >
-          <Button look="light" onPress={() => visit.ask({ t: 'remove', id })}>
-            {words.freeThisPlace}
-          </Button>
-        </div>
-      )
-    })
+  return placesToFree(table).map(id => {
+    const { x, y, width, height } = others[id].action
+    return (
+      <div
+        key={id}
+        className="free-this-place"
+        style={{ left: x, top: y, width, height }}
+      >
+        <Button look="light" onPress={() => visit.ask({ t: 'remove', id })}>
+          {words.freeThisPlace}
+        </Button>
+      </div>
+    )
+  })
 }
