@@ -47,6 +47,7 @@ An action such as “Pick two” used to replace the game’s name in the tab. B
 - **Things on their way aren't tested.** What lies over what is only checked at rest, not in a flight or while something is carried.
 - **The words for a refused move aren't in the test.** They could lie on something in your own place.
 - **Little air between the others' rows on a phone.** About eight pixels lie between one person's cards and the next.
+- **The phone heap count sits below the cards of the person above it, away from the heap itself.** In the built #178 candidate, the four-white heap in round 2 is separated from its count by 56 pixels horizontally; after gathering the bets the value correctly increases to 56 but the count stays at the right edge. Centering the number above the heap also hides it behind the chips at 375×553 when 400 lies there. The candidate keeps a fixed place for the heap, with room for its count beside the actual landed chips. The built Chromium phone checks cover 4 with 52 still paid at the seats, the gathering to 56, a compact phone with 400 and 1,000, and the whole 1,200 before award. The actual held chip can still exchange or wager at this place. Breaks `word.stands-by-its-thing` (#202). Hosted checks and live verification remain open.
 - **On a laptop the heap's number stands very close under a big heap.** Your own bet's number comes right after it.
 
 ## What moves on the React table

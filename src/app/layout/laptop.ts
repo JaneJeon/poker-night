@@ -146,7 +146,8 @@ export function laptop({ width, height }: Screen, people: string[]): Layout {
       x: middle - 60 * s,
       y: heapY + 38 * s,
       width: 120 * s,
-      height: 30 * s
+      height: 30 * s,
+      at: 'below'
     },
     buttons,
     strip: {

@@ -18,7 +18,7 @@ import { Labels } from '../../src/app/table/Labels.tsx'
 import { WordsContext } from '../../src/app/table/words.ts'
 import { written, type Written } from '../../src/app/table/written.ts'
 import type { Said } from '../../src/app/things/said.ts'
-import { chipsIn, KINDS, worthOf } from '../../src/app/things/thing.ts'
+import { chipsIn, KINDS } from '../../src/app/things/thing.ts'
 import { en } from '../../src/app/words/en.ts'
 import { ko } from '../../src/app/words/ko.ts'
 import type { Words } from '../../src/app/words/words.ts'
@@ -84,7 +84,7 @@ const words = (s: TableState, screen: typeof PHONE, language: Words) =>
     target: s.target,
     quiet: s.quiet,
     words: language,
-    worth: place => worthOf(chipsIn(s.things, place))
+    landed: place => chipsIn(s.things, place)
   })
 
 /** The letters of a text, without the empty space over and under them. */
