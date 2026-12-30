@@ -39,7 +39,7 @@ The deck has one state of its own: top card loose means its holder can deal now.
 
 ## Chips
 
-Black is 50, red is 10, white is 1. A colour stands in stacks of ten at most, each stack in its own fixed spot. As carried or moving chips land, the number by that place counts them. While a chip is on its way, a fresh drawing of the table still shows it only where it is moving.
+Black is 50, red is 10, white is 1. A colour stands in stacks of ten at most, each stack in its own fixed spot. A chip put back on its stack rests on the chips that are there now. As carried or moving chips land, the number by that place counts them. While a chip is on its way, a fresh drawing of the table still shows it only where it is moving.
 
 | Place | What it means | Whose |
 |---|---|---|
@@ -141,7 +141,7 @@ A person is **here** or **not here**. The browser's back, closing the page and a
 
 Never: a second 300 in one room. Chips or a line passed on to another person. Anything carried from one room into another. A paper that does not add up. A sealed room that changes.
 
-- Single player is not a room. It is the same table in your own browser, with three bots, no link, no paper, and nobody else can come to it.
+- Single player is not a room. It is the same table in your own browser, with three bots, no link or room paper, and nobody else can come to it. The corner shows how far you and each bot are up or down.
 - A free place shows as the outline of the chips that will stand there, until the first hand is dealt.
 - Nobody owes anybody outside their line: a loan is part of up or down, and is settled when the room is sealed.
 

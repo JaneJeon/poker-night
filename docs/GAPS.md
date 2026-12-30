@@ -4,6 +4,10 @@ The model is `MODEL.md`. Each break names the line of `docs/EXPECTATIONS.md` it 
 
 This page names observed breaks in the live app and the status of candidate corrections. Issues use the same names from the expectations.
 
+## Browser tab
+
+An action such as “Pick two” used to replace the game’s name in the tab. Both clients now keep the name and mark the chip icon when they ask you to act. A player who can deal may still miss that cue after a bot wins or when the dealer is away. These cases remain open under `tab.names-the-game` (#27, #123).
+
 ## Read off the code
 
 1. **A wrong name can't be put right after the first hand.** "Not me" in the menu gives the place up (`giveBack` in `src/room.ts`). Somebody who has played keeps the name they typed. Breaks `name.can-be-put-right`.
@@ -24,7 +28,7 @@ This page names observed breaks in the live app and the status of candidate corr
 
 9. **Collecting a won heap can erase who won the finished hand.** Both screens remove the "Won" word with the heap, even though another person may now hold the deck. Breaks `back.still-table-tells` and `end.won-heap-can-be-stacked`. The standalone legacy candidate kept the result at the winner's place after collection, with a four-seat test of two separate pot winners. Integrated browser and live verification remain open.
 
-10. **The browser tab loses the game’s name when the table waits for you.** Both the room and single player replace it with the action. The candidate keeps the game’s name, adds the action in parentheses and marks the chip icon while you are awaited. Breaks `tab.names-the-game` (#27). Live verification remains open.
+10. **A chip returned from the cloth can float above its own stack.** After three whites are laid out from a full stack, taking one back places it at the old top, leaving two empty levels below it. Breaks `chip.moves-from-where-it-is` and `stack.keeps-its-spot`. The local React candidate returns it to the first free level in its source stack. The regression checks that returning each chip leaves the other stack and every other chip in place. Live verification remains open.
 
 ## How the React table lies on the screen
 
