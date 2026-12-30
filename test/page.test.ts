@@ -113,6 +113,18 @@ for (const lang of ['en', 'ko'])
     )
   })
 
+for (const lang of ['en', 'ko'])
+  for (const momentName of ['Before the first hand', 'Everyone’s two are up'])
+    test(`wait.no-sentence: ${momentName}, ${lang}`, async () => {
+      const moment = moments.find(m => m.name === momentName)!
+      await open(moment, lang)
+      await vi.advanceTimersByTimeAsync(8000)
+      expect(document.querySelector('.me .say')?.textContent).toBe('')
+      expect(
+        document.querySelector('.rival[data-id=dad].on .deck.soon')
+      ).not.toBeNull()
+    })
+
 test('what React has drawn stays when the old client draws the page anew', async () => {
   vi.stubGlobal(
     'AudioContext',
