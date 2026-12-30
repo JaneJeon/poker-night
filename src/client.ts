@@ -45,14 +45,14 @@ export function client() {
     en: {
       rounds: ['', 'Round 1', 'Round 2', 'Last round'], first: 'Starts the betting', start: '1st', left: (n: Any, x: Any) => `${n} only has ${x} left`, ten: '10 whites make a red', title: 'Poker night', pot: 'Pot', opening: 'Opening the table', lost: 'Connection lost. Trying again', me: 'You', bot: (n: Any) => 'Bot ' + n,
       yourTurn: 'Your turn', youDeal: 'You deal', turn: (n: Any) => `${n}’s turn`, choose: 'Pick two',
-      change: 'Exchange', gives: (x: Any) => `Gives ${x}`, noChange: 'No change', oneKind: 'One colour at a time', lend: (x: Any) => `Lend ${x}`, lendMe: 'Someone can lend you some: they drag chips over to you', short: (x: Any) => `${x} more to call`,
-      backs: (x: Any) => `You get ${x} back`, howBet: 'Take chips to bet', howRaise: 'Take chips to raise', allMine: 'You have every chip',
+      change: 'Exchange', gives: (x: Any) => `Gives ${x}`, noChange: 'No change', oneKind: 'One colour at a time', lend: (x: Any) => `Lend ${x}`, short: (x: Any) => `${x} more to call`,
+      backs: (x: Any) => `You get ${x} back`, howBet: 'Take chips to bet', howRaise: 'Take chips to raise',
       wait: (n: Any) => `Waiting for ${n}`, choosing: (n: Any) => `Waiting for ${n}`, 
       allin: 'All in', cap: '4 at most to open round 1',
       raiseTo: (n: Any) => `Raise to ${n}`, betGo: (n: Any) => `Bet\u00a0${n}`, one: (n: Any) => `Take back ${n}`, peek: 'Look at your card', noBlack: 'No black in round 1', noAllin: (n: Any, x: Any) => (n ? `${n} has ${x} left. ` : '') + 'No all-ins in round 1', chip: { k: 'Black', r: 'Red', w: 'White' },
       did: { fold: 'Folded', check: 'Checked', call: 'Called', bet: 'Bet', raise: 'Raised to' }, ready: 'Ready', 
       deal: 'Deal', next: (n: Any) => `${n} deals`, won: (k: Any) => `Won ${k}`, again0: 'Next hand',
-      away: 'Away', broke: 'Out of chips',
+      away: 'Away',
       free: 'Free',
       noNet: 'No connection. Try again.', needChips: 'Someone needs more chips first', invite: 'Send the link', invite1: 'Send the invite link', later: 'Next hand', copied: 'Link copied',
       free1: 'Free this place',
@@ -69,14 +69,14 @@ export function client() {
     ko: {
       rounds: ['', '첫 베팅', '두 번째 베팅', '마지막 베팅'], first: '선', start: '선', left: (n: Any, x: Any) => `${n} 칩이 ${x}밖에 안 남았어요`, ten: '흰 칩 10개가 빨간 칩 1개예요', title: '포커 한판', pot: '판돈', opening: '들어가는 중이에요', lost: '연결이 끊겼어요. 다시 연결하는 중이에요', me: '나', bot: (n: Any) => '컴퓨터 ' + n,
       yourTurn: '내 차례', youDeal: '카드 돌릴 차례', turn: (n: Any) => `${n} 차례예요`, choose: '두 장 고르세요',
-      change: '바꾸기', gives: (x: Any) => `${x}로 바꿔요`, noChange: '바꿔 줄 칩이 없어요', oneKind: '한 가지 색만 바꿀 수 있어요', lend: (x: Any) => `${x} 빌려주기`, lendMe: '누가 칩을 끌어다 주면 다시 할 수 있어요', short: (x: Any) => `콜 하려면 ${x} 더`,
-      backs: (x: Any) => `${x} 거슬러 받아요`, howBet: '칩을 집으면 베팅', howRaise: '칩을 집으면 레이즈', allMine: '칩을 다 땄어요!',
+      change: '바꾸기', gives: (x: Any) => `${x}로 바꿔요`, noChange: '바꿔 줄 칩이 없어요', oneKind: '한 가지 색만 바꿀 수 있어요', lend: (x: Any) => `${x} 빌려주기`, short: (x: Any) => `콜 하려면 ${x} 더`,
+      backs: (x: Any) => `${x} 거슬러 받아요`, howBet: '칩을 집으면 베팅', howRaise: '칩을 집으면 레이즈',
       wait: (n: Any) => `${n}님이 돌아오면 다시 시작해요`, choosing: (n: Any) => `${n} 고르는 중이에요`, 
       allin: '올인', cap: '첫 베팅은 4개까지예요',
       raiseTo: (n: Any, c: Any, x: Any) => `${c}\u00a0받고\u00a0${x}\u00a0더`, betGo: (n: Any) => `베팅 ${n}`, one: (n: Any) => `${n} 도로 가져오기`, peek: '내 카드 보기', noBlack: '첫 베팅 때는 검은 칩 못 써요', noAllin: (n: Any, x: Any) => (n ? `${n} 칩이 ${x}밖에 안 남았어요. ` : '') + '첫 베팅 때는 올인 못 해요', chip: { k: '검은 칩', r: '빨간 칩', w: '흰 칩' },
       did: { fold: '다이', check: '체크', call: '콜', bet: '베팅', raise: '레이즈' }, ready: '골랐어요', 
       deal: '카드 돌리기', next: (n: Any) => `카드 돌리는 건 ${n} 차례예요`, won: (k: Any) => `${k} 땄어요`, again0: '다음 판',
-      away: '자리에 없어요', broke: '칩 없음',
+      away: '자리에 없어요',
       free: '빈자리',
       noNet: '인터넷 연결이 안 돼요. 다시 해 보세요.', needChips: '칩 떨어진 분이 칩을 더 받아야 시작해요', invite: '링크 보내기', invite1: '초대 링크 보내기', later: '다음 판부터', copied: '링크 복사했어요',
       free1: '자리 비우기',
@@ -440,12 +440,12 @@ export function client() {
       : (open ? s.down.map((c: number, i: number) => card(c, { ...end?.(c), at: h.faceUp ? leaves(p.id, true)(i, s.down.length - 1) : null })).join('') : backs(s.hidden, i => leaves(p.id, true)(i, s.hidden - 1), eyes)) + s.up.map((c: number, i: number) => card(c, { ...end?.(c), at: leaves(p.id, false)(i, s.up.length - 1) })).join('')
     // Why there are no cards in front of someone, or why they don't answer.
     const gone = s?.folded && h.just?.id !== p.id, broke = !p.chips && (between() || !s || s.folded)
-    const did = !p.on ? T.away : broke ? T.broke : h && !s && !over ? T.later : ''
+    const did = !p.on ? T.away : h && !s && !over && !broke ? T.later : ''
     const got = wonBy(p.id), has = plus(p.has, got, -1), [on, what] = s && !over && !wide.matches ? bet(s, h, p.chips) : ['', ''], state = ui.who === p.id && idle(p) ? btn('remove', T.free1, 'send', p.id) : did && !end ? `<em class="did">${did}</em>` : ''
     // On a phone what they did or have stands in one place, over the place for their bet.
     const line = wide.matches || !s ? state : over ? said(s, h, p.chips) || state : state || what || aside(s, h, p.chips)
-    return `<article data-k="${p.id}" data-id="${p.id}" class="patch rival ${waiting().includes(p.id) ? 'on' : ''} ${gone ? 'out' : ''} ${!p.on || broke ? 'absent' : ''}">
-      <div class="who"><div class="id" data-k="id"><span class="nm" data-k="nm"><h2>${idle(p) ? `<button data-do="who" data-arg="${p.id}" aria-expanded="${ui.who === p.id}">${esc(nm(p))}</button>` : esc(nm(p))}</h2><span class="by" data-k="by">${first(s, h) ? starts() : ''}${!wide.matches ? '' : state || (s && !over ? aside(s, h, p.chips) : '')}</span></span>${wide.matches || !line ? '' : `<span class="line" data-k="line">${line}</span>`}</div>${dealing() === p.id ? (deckReady() ? deck.replace('class="deck"', 'class="deck soon"') : deck) : ''}<p class="own" data-k="own"><span class="stock ${heaped(has) ? 'deep' : ''}" data-k="stock" style="${rows(p.chips || !between() ? has : [4, 8, 20], wide.matches ? 5 : 3)}">${p.chips || !between() ? stock(has, lifts(has, lifting(p.id))) : EMPTY()}</span>${worth(has) ? `<i class="cnt n" data-k="n">${worth(has)}</i>` : ''}</p></div>
+    return `<article data-k="${p.id}" data-id="${p.id}" class="patch rival ${waiting().includes(p.id) ? 'on' : ''} ${gone ? 'out' : ''} ${!p.on ? 'absent' : ''}">
+      <div class="who"><div class="id" data-k="id"><span class="nm" data-k="nm"><h2>${idle(p) ? `<button data-do="who" data-arg="${p.id}" aria-expanded="${ui.who === p.id}">${esc(nm(p))}</button>` : esc(nm(p))}</h2><span class="by" data-k="by">${first(s, h) ? starts() : ''}${!wide.matches ? '' : state || (s && !over ? aside(s, h, p.chips) : '')}</span></span>${wide.matches || !line ? '' : `<span class="line" data-k="line">${line}</span>`}</div>${dealing() === p.id ? (deckReady() ? deck.replace('class="deck"', 'class="deck soon"') : deck) : ''}<p class="own" data-k="own"><span class="stock ${heaped(has) ? 'deep' : ''}" data-k="stock" style="${rows(broke ? [4, 8, 20] : has, wide.matches ? 5 : 3)}">${broke ? EMPTY() : stock(has, lifts(has, lifting(p.id)))}</span>${worth(has) ? `<i class="cnt n" data-k="n">${worth(has)}</i>` : ''}</p></div>
       <div class="lane"><div class="put" data-k="put">${!s ? '' : over ? (wide.matches ? said(s, h, p.chips) : '') + won(p.id) : on}</div></div>
       <div class="hand">${s?.folded ? foldedPile() : `<ul class="cards ${open ? 'open' : ''} ${end ? 'told' : ''}"${best && open ? ` aria-label="${esc(T.hand(best))}"` : ''} style="--us:${s ? Math.max(0, s.up.length + (open ? s.down.length : 0) - 1) : 0};--bs:${s && !open ? s.hidden - (s.up.length ? 0 : 1) : 0}">${cards}</ul>`}</div></article>`
   }
@@ -550,12 +550,6 @@ export function client() {
       // the whole table: everyone's white goes in and the cards go round.
       const here = (f: (p: Any) => boolean) => S.players.some(f)
       if (S.all && S.players.length > 1) {
-        // While what you've won still lies there, it says so itself.
-        if (S.all === S.me && !worth(wonBy(S.me))) {
-          say = T.allMine
-          hint = T.needChips
-          calling = true
-        }
         keys = [button('middle', { is: 'start over' }, 'reset')]
       }
       else if (me.chips < 1) {} // somebody has to lend you some first
@@ -597,7 +591,7 @@ export function client() {
     const best = over?.best?.[S.me]
     if (!resting && waiting().includes(S.me) && !h?.just && (keys.length || (picking && !set)) && !say) { say = task(); calling = true }
     if (s?.gone && !o && !(h.due && S.deal)) say = s.folded ? T.goneFold : T.goneCheck
-    if (h && !over && !s) hint = me.chips < 1 ? T.lendMe : T.later
+    if (h && !over && !s && me.chips > 0) hint = T.later
     // What's expected of you lies in front of you, empty, and fills as you put chips there.
     const owe = owes(s, me.chips), carried = ui.hand, put0 = (carried?.front ? NONE : ui.fore) as Mix, rest = Math.max(0, owe - worth(put0)), asked0: Mix = rest && !wide.matches ? lacks(rest, plus(me.has, put0, -1)) : NONE
     const there = KINDS.filter((_, j) => put0[j] || asked0[j]); ui.order = worth(put0) ? [...ui.order, ...there.filter((k: string) => !ui.order.includes(k))] : there
@@ -622,6 +616,7 @@ export function client() {
       // They keep their places: the empty one on the left is for the last card.
       : [...down.keys()].sort((a: number, b: number) => (b > 1 ? 1 : 0) - (a > 1 ? 1 : 0) || a - b).map((i: number) => (faced ? card(down[i], { ...end?.(down[i]), at: h.faceUp ? leaves(S.me, true)(i, down.length - 1) : null }) : secret(down[i], i > 1 ? 0 : i + 1, leaves(S.me, true)(i, down.length - 1))))
     const dead = lost(), gone1 = carried && !carried.front ? both(ui.out, carried.cols) : (ui.out as Lift), has1 = plus(me.has, wonBy(S.me), -1), stays = plus(has1, amount(gone1), -1), most = ui.most = (wide.matches ? 4 : 5) - ownLayout.filter((row, i) => !row.length && ownLayout.slice(i).some(other => other.length)).length
+    const broke = !me.chips && (resting || !s || s.folded)
     const mine0 = !s || s.folded || picking || !h.street ? '' : over && end ? said(s, h, me.chips) : over ? '' : aside(s, h, me.chips)
     // On your side of the pile: what you've bet, and at the end what you won. What you're laying out is beside it and nearer to you.
     const [on1, what1] = s && !over && h.street && !wide.matches ? bet(s, h, me.chips) : ['', ''], res = !s ? '' : over ? `<div class="put" data-k="put">${won(S.me)}</div>` : wide.matches ? '' : `<div class="side b" data-k="side${S.me}">${on1}${what1}</div>`
@@ -630,7 +625,7 @@ export function client() {
         <div class="lane" data-k="lane"><p class="say ${calling ? '' : 'calm'}" data-k="say">${say || mine0 || first(s, h) ? `<span class="by">${first(s, h) ? starts() : ''}${say ? `<b>${say}</b>` : mine0}</span>` : ''}${hint ? `<small>${hint}</small>` : ''}</p>
           <div class="spot" data-k="spot">${res}${need ? `<div class="need0 fore" data-k="need"${gap ? ' data-do="fill"' : ''}>${need}</div>` : ''}</div></div>
         <div class="hand" data-k="hand">${s?.folded ? foldedPile() : (choosing ? `<ul class="cards fan" data-k="fan">${s.down.map((c: number, i: number, l: Any) => (ui.sel.includes(c) ? `<li class="hole" data-k="h${i}" style="--f:${i - (l.length - 1) / 2}"></li>` : inHand(c, i - (l.length - 1) / 2, leaves(S.me, true)(i, 3)))).join('')}</ul>` : '') + (open ? `<ul class="cards ${kept.length || choosing ? 'pub' : 'all'} ${end ? 'told' : ''}" data-k="pub"${best ? ` aria-label="${esc(T.hand(best))}"` : ''}>${open}</ul>` : '') + (kept.length ? `<div class="kept" data-k="kept"><ul class="cards sec ${kept.length < 3 ? 'two' : ''} ${faced ? 'faced' : ''} ${end ? 'told' : ''}" data-k="sec">${kept.join('')}</ul>${faced || !down.some((c: Any) => c != null) ? '' : `<button class="touch" data-k="touch" data-do="peek" aria-pressed="${!!ui.up}" aria-label="${ui.up ? down.filter((c: Any) => c != null).map((c: number) => T.card(R[c >> 2], T.suitName[c & 3])).join(', ') : T.peek}"></button>`}</div>` : '')}</div>
-        <div class="purse" data-k="purse"><div class="stock" data-k="stock" style="${shape(me.chips || !between() ? has1 : [4, 8, 20], most, me.chips || !between() ? ownLayout : undefined)}">${me.chips || !between() ? stock(has1, ui.lift, true, NONE, gone1, ownLayout) : EMPTY()}</div>${worth(stays) ? `<i class="cnt n" data-k="n">${worth(stays)}</i>` : !me.chips && between() ? `<i class="cnt" data-k="n0">${T.broke}</i>` : ''}</div>
+        <div class="purse" data-k="purse"><div class="stock" data-k="stock" style="${shape(broke ? [4, 8, 20] : has1, most, broke ? undefined : ownLayout)}">${broke ? EMPTY() : stock(has1, ui.lift, true, NONE, gone1, ownLayout)}</div>${worth(stays) ? `<i class="cnt n" data-k="n">${worth(stays)}</i>` : ''}</div>
         ${dealing() === S.me ? (S.deal && deckReady() ? deck.replace('<i class="deck"', `<button class="deck soon" data-do="deal" aria-label="${T.deal}"`).replace(/<\/i>$/, '</button>') : deck) : ''}</section>
       <nav data-k="bar" class="bar"></nav></main>`
   }
