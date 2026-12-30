@@ -74,6 +74,8 @@ These are all the moves there are. Anything else is a fault.
 
 Never: taken from the middle of a stack. Moved by anyone but the owner. Left lying in the heap as this round's bet. Exchanged with a bet spot while the heap or another person could make the change. A stack moving over because its neighbour emptied.
 
+A change made entirely from the loose heap leaves the chips on every bet spot where they lie.
+
 ## Cards
 
 | Place | What it means |
@@ -180,7 +182,7 @@ The link of a sealed room shows how it ended: the paper, as it was sealed. From 
 ## Not things, and how each shows
 
 - **Turn.** The table waiting for one person to bet. The lit name. For you: the lit line and the buttons. Dealing is not a turn: the deck is loose and the button says "Deal". Choosing two is not a turn: two outlines wait.
-- **First.** A small flat label by the name of who starts the betting, with a plain edge. From the card landing until the next deal.
+- **First.** A small flat label by the name of who starts the betting, with a plain edge. From the card landing until the next deal or the hand ends. If no one can bet any more and the remaining hands turn face up, the label goes then.
 - **Round.** The cards show it: three open, four open, a third hidden card. The word for it ("Round 1", "Last round") is something the dealer would say. It is about the table and labels no one thing on it, so it stands in the strip. No counter, no squares.
 - **What it costs you.** The outline of the very chips "Call" would pay, colour by colour, on your bet spot.
 - **Exchange.** One act, two halves, both shown before and while it happens, on a real stack or the heap. The chips shown coming back are the very colours and counts the exchange delivers. The word is "Exchange", with whom.
