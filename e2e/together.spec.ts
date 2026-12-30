@@ -130,7 +130,6 @@ test.describe('two people', { tag: '@phone' }, () => {
     await playUntilDadChooses(page, laptop)
     await laptop.getByRole('button', { name: 'Menu' }).click()
     const menu = laptop.getByRole('dialog', { name: 'Menu' })
-    await menu.getByRole('button', { name: 'Leave' }).click()
     await menu.getByRole('button', { name: 'Fold and leave' }).click()
     await expect(table(laptop)).toContainText('Back to the room with 엄마')
     await expect(table(page)).toContainText('자리에 없어요')

@@ -9,6 +9,7 @@ export const ko: Words = {
     itsOver: '끝났어요',
     menu: '메뉴',
     close: '닫기',
+    back: '뒤로',
     wonSoFar: '지금까지 딴 칩',
     away: '자리에 없어요',
     nextHand: '다음 판부터',
@@ -34,8 +35,6 @@ export const ko: Words = {
     lowestStraight: '백스트레이트(A-2-3-4-5)는 스트레이트 중에 제일 낮아요',
     suitsDecide: '패가 똑같으면 무늬로 따져요',
     leave: '나가기',
-    foldAndLeave: '다이하고 나가기',
-    chipsStay: '칩은 그대로 있어요.',
-    stay: '아니요, 더 할래요'
+    foldAndLeave: '다이하고 나가기'
   }
 }

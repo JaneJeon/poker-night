@@ -13,6 +13,7 @@ export const en: Words = {
     itsOver: 'It’s over',
     menu: 'Menu',
     close: 'Close',
+    back: 'Back',
     wonSoFar: 'Won so far',
     away: 'Away',
     nextHand: 'Next hand',
@@ -38,8 +39,6 @@ export const en: Words = {
     lowestStraight: 'A-2-3-4-5 is the lowest straight',
     suitsDecide: 'If two hands match, the suit decides',
     leave: 'Leave',
-    foldAndLeave: 'Fold and leave',
-    chipsStay: 'Your chips stay.',
-    stay: 'Stay'
+    foldAndLeave: 'Fold and leave'
   }
 }

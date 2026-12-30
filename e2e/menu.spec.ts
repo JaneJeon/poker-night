@@ -14,7 +14,7 @@ async function table(page: Page) {
       if (t === 'hi') ws.send('{"hi":1}')
       else if (t !== 'hold' && t !== 'look') asked.push(t)
     })
-    ws.send(JSON.stringify(turn.view))
+    ws.send(JSON.stringify({ ...(turn.view as object), needed: true }))
   })
   await page.goto('/t/dev?lang=en')
   const lines = page.getByRole('button', { name: 'Menu' })
@@ -96,21 +96,49 @@ test(
 )
 
 test(
-  'the order of hands comes into view when it opens, and is closed the next time',
+  'the order of hands is a page of the menu, with a way back and the same cross',
+  { tag },
+  async ({ page }) => {
+    const { lines, menu } = await table(page)
+    const orderOfHands = menu.getByRole('button', { name: 'Order of hands' })
+    await lines.click()
+    await orderOfHands.click()
+    await expect(menu.getByText('Royal flush')).toBeInViewport()
+    await expect(menu.getByText('High card')).toBeInViewport()
+    await menu.getByRole('button', { name: 'Back' }).click()
+    await orderOfHands.click()
+    await page.keyboard.press('Escape')
+    await expect(menu).toHaveCount(0)
+    await lines.click()
+    await expect(orderOfHands).toBeVisible()
+  }
+)
+
+test(
+  'a second press at the same spot closes the menu',
+  { tag },
+  async ({ page }) => {
+    const { lines, menu } = await table(page)
+    const spot = await middle(lines)
+    await page.mouse.click(spot.x, spot.y)
+    await expect(menu).toBeVisible()
+    await page.mouse.click(spot.x, spot.y)
+    await expect(menu).toHaveCount(0)
+  }
+)
+
+test(
+  'a press just beside the language leaves the order of hands closed',
   {
     tag
   },
   async ({ page }) => {
     const { lines, menu } = await table(page)
     await lines.click()
-    await menu.getByRole('button', { name: 'Order of hands' }).click()
-    await expect(menu.getByText('Royal flush')).toBeInViewport()
-    await expect(menu.getByText('Flush', { exact: true })).toBeInViewport()
-    await menu.getByRole('button', { name: 'Close' }).click()
-    await lines.click()
-    await expect(
-      menu.getByRole('button', { name: 'Order of hands' })
-    ).toHaveAttribute('aria-expanded', 'false')
+    const language = menu.getByRole('radiogroup')
+    const box = (await language.boundingBox())!
+    await page.mouse.click(box.x - 12, box.y + box.height / 2)
+    await expect(language).toBeVisible()
   }
 )
 
@@ -122,7 +150,7 @@ test(
   async ({ page, isMobile }) => {
     const { lines, menu } = await table(page)
     await lines.click()
-    const leave = menu.getByRole('button', { name: 'Leave' })
+    const leave = menu.getByRole('button', { name: 'Fold and leave' })
     const pointer = await hand(page, isMobile)
     const at = await middle(leave)
     await pointer.down(at)
@@ -130,6 +158,6 @@ test(
     await pointer.move({ x: at.x, y: at.y - 100 })
     await expect(leave).not.toHaveAttribute('data-pressed')
     await pointer.up()
-    await expect(leave).toBeVisible() // it would ask whether to fold
+    await expect(leave).toBeVisible()
   }
 )

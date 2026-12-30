@@ -1,4 +1,3 @@
-import { useEffect, useRef } from 'react'
 import { Link } from 'react-aria-components/Link'
 import { useWords } from '../table/words.ts'
 
@@ -44,13 +43,11 @@ function Example({ cards }: { cards: string }) {
   )
 }
 
-/** What beats what, with an example of each. It comes into view when it opens. */
+/** What beats what, with an example of each. */
 export function OrderOfHands() {
   const words = useWords().room
-  const list = useRef<HTMLOListElement>(null)
-  useEffect(() => list.current?.scrollIntoView({ block: 'start' }), [])
   return (
-    <ol className="order-of-hands" ref={list}>
+    <ol className="order-of-hands">
       {words.hands.map((hand, i) => (
         <li key={hand}>
           <span>{hand}</span>

@@ -8,9 +8,11 @@ export interface RoomWords {
   backToYourRoom: string
   itsOver: string
 
-  /** What the three lines open, for somebody who can't see them. */
+  /** The names of the signs of the menu, for somebody who can't see them: three lines, a cross and an arrow. */
   menu: string
   close: string
+  /** From the order of hands to the rest of the menu. */
+  back: string
   wonSoFar: string
   away: string
   nextHand: string
@@ -27,6 +29,4 @@ export interface RoomWords {
   suitsDecide: string
   leave: string
   foldAndLeave: string
-  chipsStay: string
-  stay: string
 }

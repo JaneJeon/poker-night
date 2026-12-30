@@ -719,14 +719,15 @@ export function client() {
       if (!p.on) return 'away'
       return h && !h.over && !h.seats.some((s: Any) => s.id === p.id) ? 'next hand' : 'here'
     }
-    return S.paper.map((l: Any) => ({ name: l.name, isYou: !!S.me && l.id === S.me, net: l.net, chips: l.chips, place: place(l), borrowed: S.loans.filter((loan: Any) => loan.to === l.name) }))
+    return S.paper.map((l: Any) => ({ name: l.name, net: l.net, chips: l.chips, place: place(l), borrowed: S.loans.filter((loan: Any) => loan.to === l.name) }))
   }
   function menu() {
     const seated = !solo && !!S.me
     return createElement(Menu, {
       maxHeight: root.querySelector('[data-k=me]')!.getBoundingClientRect().top - 8,
       lines: solo ? undefined : paper(),
-      onNotMe: seated ? go.notme : undefined,
+      yourName: seated ? S.players.find((p: Any) => p.id === S.me).name : undefined,
+      onNotMe: go.notme,
       onSendLink: seated ? go.invite : undefined,
       linkCopied: !!ui.copied,
       onStartOver: solo ? go.reset : undefined,
