@@ -3,7 +3,7 @@
   --height: 60px;
   display: grid;
   grid-template-rows: var(--height);
-  grid-template-columns: minmax(0, 1fr) minmax(0, 2.25fr) minmax(0, 1.3fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2.1fr) minmax(0, 1.45fr);
   gap: 9px;
   position: relative;
   z-index: 7;
@@ -30,7 +30,7 @@
 }
 .button-place[data-side='right'] {
   grid-column: 3;
-  font-size: 0.85em;
+  font-size: 0.95em;
 }
 .button-place[data-side='whole'] {
   grid-column: 1 / -1;

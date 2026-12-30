@@ -94,8 +94,12 @@ test(
   { tag },
   async ({ page, isMobile }) => {
     const connection = await table(page, door)
-    await page.locator('#name').fill('Player')
-    await slideOff(page, page.locator('.seat form button'), isMobile)
+    await page.getByRole('textbox', { name: 'Your name' }).fill('Player')
+    await slideOff(
+      page,
+      page.getByRole('button', { name: 'Sit down' }),
+      isMobile
+    )
     expect(connection.asked).toEqual([])
   }
 )
