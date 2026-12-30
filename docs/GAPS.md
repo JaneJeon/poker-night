@@ -24,6 +24,8 @@ This page names observed breaks in the live app and the status of candidate corr
 
 9. **Collecting a won heap can erase who won the finished hand.** Both screens remove the "Won" word with the heap, even though another person may now hold the deck. Breaks `back.still-table-tells` and `end.won-heap-can-be-stacked`. The standalone legacy candidate kept the result at the winner's place after collection, with a four-seat test of two separate pot winners. Integrated browser and live verification remain open.
 
+10. **Taking the top card on the title takes the whole deck.** The case already lets the front chip of every row come with the hand. Its deck is drawn as a single draggable group. Breaks `title.case-can-be-touched` and `drag.what-can-be-dragged`. The candidate leaves the deck in the case and carries only its top card. Live verification remains open.
+
 ## How the React table lies on the screen
 
 `test/app/lies-clear.test.ts` holds every resting moment of six evenings with four people against a phone and a laptop. Open:
