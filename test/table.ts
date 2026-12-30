@@ -116,6 +116,8 @@ export async function startServer(
   const env = {
     ...process.env,
     TABLE_KEY,
+    // The tests supply the address that Railway would set at the edge.
+    RAILWAY_ENVIRONMENT_ID: 'test',
     REDIS_URL: redisUrl,
     PORT: `${port}`,
     ...settings
