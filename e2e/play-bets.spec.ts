@@ -15,11 +15,20 @@ import {
   outlines,
   untilYouAreAsked,
   worthOf,
-  yourTurn
+  yourTurn,
+  type Seen
 } from './solo.ts'
 import { settle } from './table.ts'
 
 const EVERYWHERE = ['@phone', '@laptop', '@firefox']
+
+async function labelNearPaid(page: Parameters<typeof mine>[0], paid: Seen[]) {
+  const box = (await page.locator('[data-for="did me"]').boundingBox())!
+  const top = Math.min(...paid.map(chip => chip.top))
+  const gap = top - box.y - box.height
+  expect(gap).toBeGreaterThanOrEqual(0)
+  expect(gap).toBeLessThan(paid[0].width / 2)
+}
 
 /** You have already paid two whites this round, then another player raises the price. */
 function alreadyPaid(to: number) {
@@ -54,6 +63,7 @@ test(
     )
     await expect(page.locator('[data-for="cloth"]')).toHaveText('11')
     await expect(page.locator('[data-for="did me"]')).toHaveText('Bet 2')
+    await labelNearPaid(page, paid)
     await page.screenshot({ path: info.outputPath('paid2-staged11.png') })
 
     // A paid chip does not return. A staged chip does, with the same identity.
@@ -95,6 +105,7 @@ test(
         )
       ).toBe(true)
     expect(after.find(c => c.id === red.id)).toBeDefined()
+    await labelNearPaid(page, after)
     await page.screenshot({ path: info.outputPath('paid13.png') })
     await expectTheRightChips(page)
     expect(errors).toEqual([])

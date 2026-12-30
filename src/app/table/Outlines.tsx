@@ -1,17 +1,12 @@
 import { useShallow } from 'zustand/react/shallow'
-import { NONE, type Chips } from '../../engine.ts'
 import { ChipOutline } from '../draw/ChipOutline.tsx'
 import { AT_REST, cardSpot, chipSpot, type Spot } from '../layout/spot.ts'
-import { landings } from '../signs/landings.ts'
-import { outlines, type Outline } from '../signs/outlines.ts'
+import { visibleOutlines } from '../signs/outlines.ts'
 import type { ChipPlace } from '../things/place.ts'
 import { free, HIGH, isChip, KINDS, type Kind } from '../things/thing.ts'
 import { useLayout, useTable } from './context.ts'
 import { offeredAt } from '../state/target.ts'
 import './outlines.css'
-
-/** What stands where the stacks of somebody without chips stood. */
-const A_STACK: Chips = [0, 0, 5]
 
 /** What isn't here and has its place here: what the table waits for, and where the things you carry could land. */
 export function Outlines() {
@@ -22,20 +17,9 @@ export function Outlines() {
     })
   )
   if (!table) return null
-  let awaited = quiet ? [] : outlines(table, things)
   const carrying = { table, things, hand, target }
-  const carried = landings(carrying)
   const bet: ChipPlace = `bet:${table.me}`
-  awaited = awaited.filter(
-    outline =>
-      !(outline.place === bet || outline.of === 'stack') ||
-      !carried.some(landing => landing.place === outline.place)
-  )
-  // One outline for each place: as much as is awaited there, or as you carry if that's more.
-  const stacks = new Map<ChipPlace, Chips>()
-  for (const { place, chips } of [...awaited.flatMap(asChips), ...carried]) {
-    stacks.set(place, more(stacks.get(place) ?? NONE, chips))
-  }
+  const { stacks, awaited } = visibleOutlines({ ...carrying, quiet })
   const isOver = (ground: ChipPlace) => {
     if (!target) return false
     const offer = offeredAt(carrying, target.place)
@@ -67,11 +51,6 @@ export function Outlines() {
         ))}
     </>
   )
-}
-const more = (a: Chips, b: Chips) => a.map((n, i) => Math.max(n, b[i])) as Chips
-function asChips(o: Outline): { place: ChipPlace; chips: Chips }[] {
-  if (o.of === 'chips') return [{ place: o.place, chips: o.chips }]
-  return o.of === 'stack' ? [{ place: o.place, chips: A_STACK }] : []
 }
 
 interface ChipsToComeProps {

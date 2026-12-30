@@ -70,6 +70,9 @@ const words = (s: TableState, screen: typeof PHONE, language: Words) =>
   written({
     layout: layoutFor(screen, seatedAround(s.table)),
     table: s.table!,
+    things: s.things,
+    hand: s.hand,
+    target: s.target,
     quiet: s.quiet,
     words: language,
     worth: place => worthOf(chipsIn(s.things, place))
