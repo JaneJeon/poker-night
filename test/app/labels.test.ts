@@ -1,12 +1,13 @@
 import { expect, test } from 'vitest'
 import * as E from '../../src/engine.ts'
 import { layoutFor } from '../../src/app/layout/layout.ts'
+import { AT_REST, chipSpot } from '../../src/app/layout/spot.ts'
 import { visibleOutlines } from '../../src/app/signs/outlines.ts'
 import { createTable } from '../../src/app/state/play.ts'
 import type { TableState } from '../../src/app/state/state.ts'
 import { seatedAround } from '../../src/app/table/Table.tsx'
 import { written } from '../../src/app/table/written.ts'
-import { take } from '../../src/app/things/hand.ts'
+import { layOut, take } from '../../src/app/things/hand.ts'
 import type { Said } from '../../src/app/things/said.ts'
 import { chipsIn, worthOf } from '../../src/app/things/thing.ts'
 import { en } from '../../src/app/words/en.ts'
@@ -77,8 +78,13 @@ function heard(said: Said): TableState {
   return state
 }
 
-test('the amount due labels the Call outline, not a carried raise or an observer’s seat', () => {
-  const ME = 'p0'
+const ME = 'p0'
+const screens = [
+  { width: 402, height: 681 },
+  { width: 1470, height: 800 }
+]
+
+function callTable(amount: number) {
   const table = E.newTable()
   for (let i = 0; i < 4; i++) E.sit(table, `p${i}`, NAMES[i])
   E.deal(table, n => n - 1, 0, ME)
@@ -91,8 +97,28 @@ test('the amount due labels the Call outline, not a carried raise or an observer
   E.nextCard(table)
   while (current() !== ME) check()
   check()
-  E.act(table, current(), { k: 'raise', to: 3 })
+  E.act(table, current(), { k: 'raise', to: amount })
   while (current() !== ME) E.act(table, current(), { k: 'call' })
+  return table
+}
+
+const layout = (s: TableState, screen: (typeof screens)[number]) =>
+  layoutFor(screen, seatedAround(s.table))
+
+const due = (s: TableState, screen: (typeof screens)[number]) =>
+  written({
+    layout: layout(s, screen),
+    table: s.table!,
+    things: s.things,
+    hand: s.hand,
+    target: s.target,
+    quiet: s.quiet,
+    words: en,
+    worth: place => worthOf(chipsIn(s.things, place))
+  }).find(w => w.key === `did ${ME}`)!
+
+test('the amount due labels the Call outline, not a carried raise or an observer’s seat', () => {
+  const table = callTable(3)
   const state = heard(saidTo(ME, table))
   const red = chipsIn(state.things, `stacks:${ME}`, 'red').at(-1)!
   const carrying: TableState = {
@@ -115,26 +141,42 @@ test('the amount due labels the Call outline, not a carried raise or an observer
     me: null,
     deal: false
   })
-  const screens = [
-    { width: 402, height: 681 },
-    { width: 1470, height: 800 }
-  ]
   for (const screen of screens) {
-    const due = (s: TableState) =>
-      written({
-        layout: layoutFor(screen, seatedAround(s.table)),
-        table: s.table!,
-        things: s.things,
-        hand: s.hand,
-        target: s.target,
-        quiet: s.quiet,
-        words: en,
-        worth: place => worthOf(chipsIn(s.things, place))
-      }).find(w => w.key === `did ${ME}`)!
-    const box = layoutFor(screen, seatedAround(state.table)).mine.word
-    expect(due(state).text).toBe('3')
-    expect(due(state).y).toBeGreaterThan(box.y)
-    expect(due(carrying)).toMatchObject({ text: '3', x: box.x, y: box.y })
-    expect(due(observer)).toMatchObject({ text: '3', x: box.x, y: box.y })
+    const box = layout(state, screen).mine.word
+    expect(due(state, screen).text).toBe('3')
+    expect(due(state, screen).y).toBeGreaterThan(box.y)
+    expect(due(carrying, screen)).toMatchObject({
+      text: '3',
+      x: box.x,
+      y: box.y
+    })
+    expect(due(observer, screen)).toMatchObject({
+      text: '3',
+      x: box.x,
+      y: box.y
+    })
+  }
+})
+
+test('the amount due stays above the tallest outlined stack when all white chips are laid out for Call', () => {
+  const table = callTable(19)
+  const state = heard(saidTo(ME, table))
+  const whites = chipsIn(state.things, `stacks:${ME}`, 'white')
+  expect(whites).toHaveLength(19)
+  const laid = { ...state, things: layOut(take(state.things, whites)) }
+  const place = `bet:${ME}` as const
+  expect(visibleOutlines(laid).stacks.get(place)).toEqual([0, 0, 19])
+  for (const screen of screens) {
+    const l = layout(laid, screen)
+    const label = due(laid, screen)
+    const boxes = whites.map((_, spot) =>
+      chipSpot(l, { place, kind: 'white', spot }, AT_REST)
+    )
+    const left = Math.min(...boxes.map(b => b.x))
+    const right = Math.max(...boxes.map(b => b.x + b.width))
+    const top = Math.min(...boxes.map(b => b.y))
+    expect(label.text).toBe('19')
+    expect(label.x + label.width / 2).toBeCloseTo((left + right) / 2)
+    expect(top - label.y - label.height).toBeCloseTo(l.mine.bet.size * 0.14)
   }
 })

@@ -96,8 +96,11 @@ function byOwnBet(at: Table, word: Written): Written {
   const { layout, table, things } = at
   const place: ChipPlace = `bet:${layout.me}`
   const paid = chipsIn(things, place)
+  const unpaid = !paid.length
+  // Only an empty bet spot's count or a word over paid chips moves.
+  if (unpaid && word.look !== 'count') return word
+  if (!unpaid && word.look === 'count') return word
   const visible = visibleOutlines(at)
-  const unpaid = word.look === 'count' && !paid.length
   let awaiting = visible.stacks.get(place)
   if (unpaid) {
     // A carried raise can replace the Call outline. Its chips do not label
@@ -119,7 +122,8 @@ function byOwnBet(at: Table, word: Written): Written {
   const left = Math.min(...spots.map(spot => spot.x))
   const right = Math.max(...spots.map(spot => spot.x + spot.width))
   const x = unpaid ? (left + right - word.width) / 2 : word.x
-  return { ...word, x, y: Math.max(word.y, top - word.height - gap) }
+  const above = top - word.height - gap
+  return { ...word, x, y: unpaid ? above : Math.max(word.y, above) }
 }
 
 /** What somebody's bet comes to once they've called, or 0 when they owe nothing. What they said before the raise doesn't count any more. */
