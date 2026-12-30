@@ -159,6 +159,8 @@ The link of a sealed room shows how it ended: the paper, as it was sealed. From 
 
 **An action belongs to the thing it acts on.** What acts on a chip, a card or a place is done there. The corner opens from the three lines. It holds only what belongs to the table as a whole: the paper, "Send the link", the order of hands, the language, and, set apart, "Fold and leave". There is no sitting out and no ending the room for everyone.
 
+The browser tab keeps the name of the game in the chosen language. When the table is waiting for you, the chip icon carries a dot and the name is followed by what is awaited, in parentheses. The dot goes away when the table no longer waits for you.
+
 ## The screens, and every way between them
 
 | From | By | To |
