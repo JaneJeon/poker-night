@@ -1,5 +1,6 @@
 import { useMemo, type ComponentProps } from 'react'
 import { useStore } from 'zustand'
+import { useShallow } from 'zustand/react/shallow'
 import { layoutFor, type Screen } from '../layout/layout.ts'
 import type { Said } from '../things/said.ts'
 import { TableContext, type AtTable } from './context.ts'
@@ -17,11 +18,13 @@ interface TableProps extends ComponentProps<'main'> {
 /** One table on a screen of this size, seen by whoever sits at the bottom. */
 export function Table({ table, screen, children, ...rest }: TableProps) {
   const { width, height } = screen
-  // As text, because the list is made anew with every word from the table although the people stay the same.
-  const people = useStore(table.store, s => seatedAround(s.table).join(' '))
+  const people = useStore(
+    table.store,
+    useShallow(s => seatedAround(s.table))
+  )
   const here = useMemo((): AtTable | null => {
-    if (!people) return null
-    return { table, layout: layoutFor({ width, height }, people.split(' ')) }
+    if (!people.length) return null
+    return { table, layout: layoutFor({ width, height }, people) }
   }, [table, people, width, height])
   return (
     <main className="cloth" style={{ width, height }} {...rest}>

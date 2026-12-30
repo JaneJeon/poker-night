@@ -37,6 +37,6 @@
   opacity: 0.4;
 }
 .language[data-focus-visible] {
-  outline: 3px solid;
+  outline: 3px solid var(--words);
   outline-offset: 3px;
 }
