@@ -4,6 +4,10 @@ The model is `MODEL.md`. Each break names the line of `docs/EXPECTATIONS.md` it 
 
 This page names observed breaks in the live app and the status of candidate corrections. Issues use the same names from the expectations.
 
+## Single-player navigation
+
+**Leave in single player can strand you at the table.** The corner adds a history step so Back closes it. Reload or Forward could restore that step with the corner closed. Opening it again added a second step, so Back could leave the corner open. Breaks `leave.goes-to-title` (#108). The local candidate skips the restored step and takes you to the title when you press Leave. Live verification remains open.
+
 ## Read off the code
 
 1. **A wrong name can't be put right after the first hand.** "Not me" in the menu gives the place up (`giveBack` in `src/room.ts`). Somebody who has played keeps the name they typed. Breaks `name.can-be-put-right`.
@@ -24,7 +28,7 @@ This page names observed breaks in the live app and the status of candidate corr
 
 9. **Collecting a won heap can erase who won the finished hand.** Both screens remove the "Won" word with the heap, even though another person may now hold the deck. Breaks `back.still-table-tells` and `end.won-heap-can-be-stacked`. The standalone legacy candidate kept the result at the winner's place after collection, with a four-seat test of two separate pot winners. Integrated browser and live verification remain open.
 
-10. **Leave in single player can strand you at the table.** The corner adds a history step so Back closes it. Reload or Forward could restore that step with the corner closed. Opening it again added a second step, so Back could leave the corner open. Breaks `leave.goes-to-title` (#108). The local candidate skips the restored step and takes you to the title when you press Leave. Live verification remains open.
+10. **A chip returned from the cloth can float above its own stack.** After three whites are laid out from a full stack, taking one back places it at the old top, leaving two empty levels below it. Breaks `chip.moves-from-where-it-is` and `stack.keeps-its-spot`. The local React candidate returns it to the first free level in its source stack. The regression checks that returning each chip leaves the other stack and every other chip in place. Live verification remains open.
 
 ## How the React table lies on the screen
 
