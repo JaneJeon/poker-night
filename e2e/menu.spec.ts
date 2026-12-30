@@ -129,6 +129,22 @@ for (const mode of ['room', 'single player'] as const) {
 }
 
 test(
+  'the room corner leaves the cards and action buttons their former size on a phone',
+  { tag: '@phone' },
+  async ({ page }) => {
+    await table(page)
+    const own = page.locator('.me .cards .card').first()
+    const others = page.locator('.rival .cards .card')
+    await expect(others.first()).toBeVisible()
+    expect((await own.boundingBox())!.width).toBeGreaterThanOrEqual(77.8)
+    for (const card of await others.all())
+      expect((await card.boundingBox())!.width).toBeGreaterThanOrEqual(49.7)
+    const action = page.getByRole('button', { name: 'Call' })
+    expect((await action.boundingBox())!.height).toBe(60)
+  }
+)
+
+test(
   'the lines open the menu, and Close, Escape and Back put it away',
   {
     tag
