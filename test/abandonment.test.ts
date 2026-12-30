@@ -81,3 +81,13 @@ test.each(['hi', 'exit'])(
     expect((await hub.look('room'))!.sealed).toHaveLength(2)
   }
 )
+
+test('a silent seated connection cannot show a gesture after the deadline', async () => {
+  const { hub, connection } = await waitingRoom('ann')
+  const pass = vi.spyOn(hub, 'pass')
+  await hub.receive(connection, '{"t":"hold","x":[0,0,1]}')
+  expect((await hub.look('room'))!.sealed).toHaveLength(2)
+  expect(pass).not.toHaveBeenCalled()
+  await hub.receive(connection, '{"t":"look","i":[0]}')
+  expect(pass).not.toHaveBeenCalled()
+})

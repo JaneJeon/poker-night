@@ -327,13 +327,97 @@ describe('one table over two servers', () => {
     })
   })
 
-  test('looking at one’s cards is seen by the others only', async () => {
-    const { ann, ben } = await annAndBen()
-    await playUntil([ann, ben], table => !!table.hand)
-    ann.say({ t: 'look', i: [0, 1] })
-    const seen = await until(() => ben.received.find(m => m.look))
-    expect(seen.look).toMatchObject({ id: ann.me, i: [0, 1] })
-    expect(ann.received.some(m => m.look)).toBe(false)
+  test('glimpses of several people reach other players without changing the room', async () => {
+    const { key, ann, ben, cat } = await annBenAndCat()
+    const door = await new Phone(key).open(one)
+    const held = () => cat.received.flatMap(m => (m.held ? [m.held] : []))
+    const looks = () => cat.received.flatMap(m => (m.look ? [m.look] : []))
+    const moment = (phone: Phone) => ({
+      no: phone.table.hand?.no ?? 0,
+      n: phone.table.hand?.n ?? 0,
+      street: phone.table.hand?.street ?? 0,
+      v: phone.table.v,
+      atNews: phone.table.news?.n ?? 0
+    })
+    const version = () => redis.hGet(`poker:room:${roomId(key)}`, 'v')
+    const before = await version()
+    ann.say({ t: 'hold', x: [0, 1, 0], ...moment(ann) })
+    ben.say({ t: 'hold', x: [0, 0, 2], ...moment(ben) })
+    await until(() => held().length === 2)
+    expect(held()).toEqual(
+      expect.arrayContaining([
+        { id: ann.me, x: [0, 1, 0], ...moment(ann) },
+        { id: ben.me, x: [0, 0, 2], ...moment(ben) }
+      ])
+    )
+    expect(ann.received.some(m => m.held?.id === ann.me)).toBe(false)
+    expect(ben.received.some(m => m.held?.id === ben.me)).toBe(false)
+    expect(door.received.some(m => m.held)).toBe(false)
+    expect(await version()).toBe(before)
+
+    await playUntil([ann, ben, cat], table => table.hand?.street === 1)
+    expect(!ann.table.options || !ben.table.options).toBe(true)
+    const handVersion = await version()
+    const old = moment(ann)
+    ann.say({ t: 'hold', x: [0, 1, 0], ...old })
+    ben.say({ t: 'hold', x: [0, 0, 2], ...moment(ben) })
+    ann.say({ t: 'look', i: [0, 1], ...old })
+    ben.say({ t: 'look', i: [1] }) // a pre-update client
+    await until(() => held().length === 4 && looks().length === 2)
+    const expectedLook = (phone: Phone, i: number[]) => ({
+      id: phone.me,
+      i,
+      no: phone.moment.no,
+      n: phone.moment.n,
+      street: phone.table.hand.street,
+      v: phone.table.v
+    })
+    expect(looks()).toEqual(
+      expect.arrayContaining([
+        expectedLook(ann, [0, 1]),
+        expectedLook(ben, [1])
+      ])
+    )
+    expect(
+      cat.table.hand.seats.find((s: any) => s.id === ann.me).down
+    ).toBeNull()
+    expect(
+      cat.table.hand.seats.find((s: any) => s.id === ben.me).down
+    ).toBeNull()
+    expect(ann.received.some(m => m.look?.id === ann.me)).toBe(false)
+    expect(ben.received.some(m => m.look?.id === ben.me)).toBe(false)
+    expect(door.received.some(m => m.look)).toBe(false)
+    expect(await version()).toBe(handVersion)
+
+    ann.say({ t: 'hold', x: [0, 0, 0], ...old })
+    ann.say({ t: 'look', i: [], ...old })
+    await until(() => held().length === 5 && looks().length === 3)
+    expect(held().at(-1)).toEqual({ id: ann.me, x: [0, 0, 0], ...old })
+    expect(looks().at(-1)).toEqual(expectedLook(ann, []))
+
+    const actor = [ann, ben, cat].find(p => p.table.options)!
+    expect(
+      await actor.ask({ t: 'act', move: { k: 'check' }, ...actor.moment })
+    ).toBe('done')
+    await until(() => [ann, ben, cat].every(p => p.moment.n > old.n))
+    const current = moment(ann)
+    ann.say({ t: 'hold', x: [0, 1, 0], ...old })
+    ann.say({ t: 'hold', x: [0, 1, 0], ...current, atNews: current.atNews - 1 })
+    ann.say({ t: 'hold', x: [999, 0, 0], ...current })
+    ann.say({ t: 'look', i: [0, 1], ...old })
+    ann.say({ t: 'look', i: [0, 0], ...current })
+    ann.say({ t: 'look', i: [2], ...current })
+    ann.say({ t: 'look', i: [], ...current })
+    ann.say({ t: 'hold', x: [0, 0, 0], ...current })
+    await until(() => held().length >= 6 && looks().length >= 4)
+    expect(held().slice(5)).toEqual([{ id: ann.me, x: [0, 0, 0], ...current }])
+    expect(looks().slice(3)).toEqual([expectedLook(ann, [])])
+
+    const received = cat.received.length
+    cat.close()
+    await until(() => !ann.player('Cat').on)
+    await cat.open(two)
+    expect(cat.received.slice(received).some(m => m.held || m.look)).toBe(false)
   })
 })
 
@@ -459,11 +543,19 @@ describe('whose place it is', () => {
     const cards = ann.seat.down
     const tablet = await takeOver(key, ann, ben)
     expect(tablet.seat.down).toEqual([null, null])
+    tablet.say({ t: 'look', i: [0, 1] })
+    tablet.say({ t: 'hold', x: [0, 0, 0] })
+    await until(() => ben.received.some(m => m.held?.id === tablet.me))
+    expect(ben.received.some(m => m.look?.id === tablet.me)).toBe(false)
 
     await playUntil([tablet, ben], table => table.hand?.street === 3)
     const [first, second, third] = tablet.seat.down
     expect([first, second]).toEqual([null, null])
     expect(third).toBeTypeOf('number')
+    tablet.say({ t: 'look', i: [0, 2] })
+    tablet.say({ t: 'look', i: [2] })
+    await until(() => ben.received.some(m => m.look?.id === tablet.me))
+    expect(ben.received.filter(m => m.look).map(m => m.look.i)).toEqual([[2]])
 
     await ann.open(one)
     expect(await ann.ask({ t: 'claim', id: tablet.me })).toBe('done')
