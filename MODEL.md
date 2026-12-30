@@ -149,7 +149,7 @@ Never: a second 300 in one room. Chips or a line passed on to another person. An
 
 ### Sealing
 
-A room is sealed in one of two ways, and no other: six hours with nobody there, or "Start over", which anyone here can press while one person has every chip.
+A room is sealed in one of two ways, and no other: one hour with nobody there, or "Start over", which anyone here can press while one person has every chip.
 
 The link of a sealed room shows how it ended: the paper, as it was sealed. From there one way leads on, to one new room. Everyone who follows the old link lands in that same new room, which has its own paper and 300 for each person who sits down.
 
@@ -166,6 +166,8 @@ A button says what you can do now. The main action has a cream face with the sam
 The browser tab keeps the name of the game in the chosen language. When the table is waiting for you, the chip icon carries a dot and the name is followed by what is awaited, in parentheses. The dot goes away when the table no longer waits for you.
 
 ## The screens, and every way between them
+
+On the title, the front chip of each row in the open case and the top card of the deck come with your hand. The rest of the row or deck stays in the case. What you let go of goes back to its place. The blue and green chips in the case behave just like the other colours.
 
 | From | By | To |
 |---|---|---|
@@ -208,7 +210,7 @@ The browser tab keeps the name of the game in the chosen language. When the tabl
 | Round 1, Round 2, Last round | Nothing on the cloth: the round is about the whole table, so it stands in the strip |
 | Your turn | Your place: it is your lit name |
 | Pick two, Show these two | The two spots and the cards in them |
-| Fold, Check, Call 4, Raise to 12, All in | What you would say. Buttons are your voice, not things |
+| Fold, Check, Call 4, Raise to 12, All in | What you would say. Buttons are your voice, not things. The key for the same act has its own space beside the words. |
 | Deal, Next hand | The deck |
 | Exchange, with the pile, with a person | The chips that would come back, on that stack or the heap |
 | Pair of nines | The lifted cards of that hand, at the end only |

@@ -34,11 +34,13 @@ An action such as “Pick two” used to replace the game’s name in the tab. B
 
 11. **Keyboard focus can hide the press on Call.** In a room, tabbing to Call draws a second edge inside the button. The focus style also replaces the shade that shows a press while the table answers. Breaks `press.down-at-once-and-until-done`. The candidate keeps focus outside the button and the shade on its face. The selected language also needs a visible ring. Its text matches the background around it, so the ring uses the colour of the switch’s border.
 
-12. **A stock count can overlap chips in the next column on a narrow phone.** The 360×640 table placed a count of 295 over the side of a bet stack. Breaks `word.never-overlaps`. The candidate fits the count into the room beside the stock before the fixed bet lane, without moving either stack. Two affected views passed focused local measurements in English and Korean. Hosted and live verification remain open.
+12. **A keyboard hint can cover the words on a button.** The same break occurs in the room and single player because they share the table buttons. Breaks `word.never-overlaps`. The candidate gives the hint its own place on the button face.
 
-13. **The word for a collected win can lie on the stack count or cards on a phone.** After stacking all 1200 chips, the winner’s result overlaps nearby words or cards at 360×640 and 402×681. Breaks `word.never-overlaps`. The candidate fits the result in the existing bet lane beside the hand name and keeps the count and cards in place. Hosted and live verification remain open.
+13. **A stock count can overlap chips in the next column on a narrow phone.** The 360×640 table placed a count of 295 over the side of a bet stack. Breaks `word.never-overlaps`. The candidate fits the count into the room beside the stock before the fixed bet lane, without moving either stack. Two affected views passed focused local measurements in English and Korean. Hosted and live verification remain open.
 
-14. **The word for a won heap can reach past the screen on a narrow laptop.** The 1040×728 Korean table cut off the label for 1200 chips before the winner collected them. Breaks `word.never-overlaps`. The candidate uses ordinary label size and keeps the heap, stacks and cards in their places. Focused local measurements passed in English and Korean. Hosted and live verification remain open.
+14. **The word for a collected win can lie on the stack count or cards on a phone.** After stacking all 1200 chips, the winner’s result overlaps nearby words or cards at 360×640 and 402×681. Breaks `word.never-overlaps`. The candidate fits the result in the existing bet lane beside the hand name and keeps the count and cards in place. Hosted and live verification remain open.
+
+15. **The word for a won heap can reach past the screen on a narrow laptop.** The 1040×728 Korean table cut off the label for 1200 chips before the winner collected them. Breaks `word.never-overlaps`. The candidate uses ordinary label size and keeps the heap, stacks and cards in their places. Focused local measurements passed in English and Korean. Hosted and live verification remain open.
 
 ## How the React table lies on the screen
 
@@ -57,6 +59,10 @@ An action such as “Pick two” used to replace the game’s name in the tab. B
 ## What moves on the React table
 
 - **Chips nobody matched can come out of somebody else's bet.** The rules count them out of everything in the middle. If the small chips for it lie only in another person's bet, they go from there to their new owner. It happened once in 240 random evenings of `test/app/things.test.ts`, which follows 60.
+
+## The title screen
+
+- **Taking the top card on the title takes the whole deck.** The case already lets the front chip of every row come with the hand. Its deck is drawn as a single draggable group. Breaks `title.case-can-be-touched` and `drag.what-can-be-dragged`. The candidate leaves the deck in the case and carries only its top card. Live verification remains open.
 
 ## Not looked at on `master`
 

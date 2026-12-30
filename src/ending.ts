@@ -10,8 +10,8 @@ export interface Links {
 
 export async function sealIfAbandoned(hub: Hub, id: string) {
   const room = await hub.look(id)
-  if (!room?.isAbandoned()) return
-  await hub.change(id, room => {
+  if (!room?.isAbandoned()) return room
+  return hub.change(id, room => {
     if (!room.isAbandoned()) return false
     room.seal()
     return true
@@ -21,7 +21,7 @@ export async function sealIfAbandoned(hub: Hub, id: string) {
 // Everybody who says "play again" in a room gets the same next one. If that is over too by now, it's the one after it. Whoever had a
 // place here gets one there. Answers with that room's link.
 export async function goToNextRoom(hub: Hub, links: Links, from: Connection) {
-  const start = await hub.look(from.room)
+  const start = await sealIfAbandoned(hub, from.room)
   if (!from.key || !start?.sealed) throw new Nope('wait')
   let { key, room: id } = from
   let room: Room | null = start

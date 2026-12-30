@@ -76,7 +76,14 @@ function row({ x, chip, blocks, line, seed }: Row) {
   return `<g>${chips(0, CHIPS - 1)}<g class="next-face">${face(CHIPS - 1)}</g><g data-item="chip">${chips(CHIPS - 1, CHIPS)}${face(CHIPS)}${touch}</g></g>`
 }
 
-const DECK = `<g data-item="deck"><g transform="translate(154 63) rotate(-3) scale(.97)"><rect width="80" height="121" rx="4.4" y="1" fill="#c9c8c1"/><path d="M1 117h78M1 119.4h78" stroke="#8f8e88" stroke-width=".5"/><clipPath id="corner"><rect width="80" height="112" rx="4.4"/></clipPath><rect width="80" height="112.6" rx="4.4" fill="#fff"/><g clip-path="url(#corner)"><svg width="80" height="112" viewBox="0 0 100 140"><use href="#back"/></svg></g></g></g>`
+const DECK_ANGLE = 'translate(154 63) rotate(-3) scale(.97)'
+const CARD_BACK = `<rect width="80" height="112.6" rx="4.4" fill="#fff"/><g clip-path="url(#corner)"><svg width="80" height="112" viewBox="0 0 100 140"><use href="#back"/></svg></g>`
+const DECK = `<g>
+  <clipPath id="corner"><rect width="80" height="112" rx="4.4"/></clipPath>
+  <g transform="${DECK_ANGLE}"><rect width="80" height="121" rx="4.4" y="1" fill="#c9c8c1"/><path d="M1 117h78M1 119.4h78" stroke="#8f8e88" stroke-width=".5"/></g>
+  <g class="next-face" transform="${DECK_ANGLE}"><g transform="translate(0 2.4)">${CARD_BACK}</g></g>
+  <g data-item="card"><g transform="${DECK_ANGLE}">${CARD_BACK}</g></g>
+</g>`
 
 /** A round metal bar: a dark edge, a grey body, a bright band and a thin glint. */
 const tube = (path: string, width: number) =>

@@ -19,7 +19,7 @@ Why this way: there is one source of truth, a late or lost message cannot leave 
 
 - **After a save the room's name and version are published.** Every server that has somebody in that room loads it and sends each person their view.
 - **Published news may get lost, so nothing depends on it.** Every phone says hello every four seconds. The answer to that compares the version and who is there with what this phone was told last, and sends the table if either is different.
-- **Who is there** is in Redis too: when each connection was last heard. Silent for ten seconds means gone. Nothing is counted down anywhere. "Gone long enough to be passed over" and "nobody has been here for six hours" are worked out from times in the state, when somebody asks.
+- **Who is there** is in Redis too: when each connection was last heard. Silent for ten seconds means gone. Nothing is counted down anywhere. "Gone long enough to be passed over" and "nobody has been here for one hour" are worked out from times in the state, when somebody asks.
 - **Every act has a name of its own** (`i`), and the room remembers the last one of each browser (`lastRequestOf`). If the line breaks before the answer, the browser says it again on the next line, and it still counts once.
 - **A sealed room refuses every act** in one place, `take` in `src/room.ts`, and is never written again. The link of the next room is worked out from its own link (`keyAfter` in `src/links.ts`), so every server leads to the same one and none of them has to store it.
 - **When a server stops** it closes its lines with 1012 and doesn't mark anybody as gone. Browsers come straight back. Only a gap of more than two seconds is mentioned to anyone.
@@ -33,7 +33,7 @@ Why this way: there is one source of truth, a late or lost message cannot leave 
 | `src/room.ts` | One room at one moment: who sits where, who is there, who may deal, what each may see, and what each act does. No network, no store, no timers. |
 | `src/store.ts`, `src/redis.ts` | Where rooms are kept: one small interface, in memory (or the browser's storage) and in Redis. |
 | `src/hub.ts` | Joins connections to rooms: load, change, save, tell everyone. |
-| `src/ending.ts` | Sealing a room nobody has been in for six hours, and leading people to the next one. |
+| `src/ending.ts` | Sealing a room nobody has been in for one hour, and leading people to the next one. |
 | `src/links.ts` | Links: a new one, the room it belongs to, and the one after it. |
 | `src/server.ts` | HTTP: the page, new rooms and their limits, headers, connections, stopping. |
 | `solo.html`, `src/app/solo.tsx` | The page of single player. |
