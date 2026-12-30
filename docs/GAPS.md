@@ -34,7 +34,9 @@ An action such as “Pick two” used to replace the game’s name in the tab. B
 
 11. **Keyboard focus can hide the press on Call.** In a room, tabbing to Call draws a second edge inside the button. The focus style also replaces the shade that shows a press while the table answers. Breaks `press.down-at-once-and-until-done`. The candidate keeps focus outside the button and the shade on its face. The selected language also needs a visible ring. Its text matches the background around it, so the ring uses the colour of the switch’s border.
 
-12. **An empty seat can look unavailable, and the winner is told what the table already shows.** Breaks `out.outline-of-a-stack`, `out.name-not-grey` and `out.one-has-everything`. The candidate keeps a neutral stack outline visible at empty places, including when the others are playing. It shows the chips being carried only when a loan is allowed and removes the extra words. The neutral outline alone did not communicate lending to a fresh reader. The candidate adds a flat action word beside valid recipient outlines. The fresh reader recognized both lending and Start over; they were unsure of the carrying gesture. The room still offers Start over when one person has all the chips. Live verification remains open.
+12. **A keyboard hint can cover the words on a button.** The same break occurs in the room and single player because they share the table buttons. Breaks `word.never-overlaps`. The candidate gives the hint its own place on the button face.
+
+13. **An empty seat can look unavailable, and the winner is told what the table already shows.** Breaks `out.outline-of-a-stack`, `out.name-not-grey` and `out.one-has-everything`. The candidate keeps a neutral stack outline visible at empty places, including when the others are playing. It shows the chips being carried only when a loan is allowed and removes the extra words. The neutral outline alone did not communicate lending to a fresh reader. The candidate adds a flat action word beside valid recipient outlines. The fresh reader recognized both lending and Start over; they were unsure of the carrying gesture. The room still offers Start over when one person has all the chips. Live verification remains open.
 
 ## How the React table lies on the screen
 
@@ -53,6 +55,10 @@ An action such as “Pick two” used to replace the game’s name in the tab. B
 ## What moves on the React table
 
 - **Chips nobody matched can come out of somebody else's bet.** The rules count them out of everything in the middle. If the small chips for it lie only in another person's bet, they go from there to their new owner. It happened once in 240 random evenings of `test/app/things.test.ts`, which follows 60.
+
+## The title screen
+
+- **Taking the top card on the title takes the whole deck.** The case already lets the front chip of every row come with the hand. Its deck is drawn as a single draggable group. Breaks `title.case-can-be-touched` and `drag.what-can-be-dragged`. The candidate leaves the deck in the case and carries only its top card. Live verification remains open.
 
 ## Not looked at on `master`
 
