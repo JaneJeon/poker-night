@@ -229,6 +229,48 @@ function youWon() {
 }
 
 test(
+  'practice scores stay the same when you change language in the menu',
+  { tag: EVERYWHERE },
+  async ({ page }, info) => {
+    const errors = await openSolo(page, youWon())
+    const before = await kept(page)
+    const lines = page.getByRole('button', { name: 'Menu' })
+    const menu = page.getByRole('dialog')
+    await lines.click()
+    const paper = menu.getByRole('table', { name: 'Won so far' })
+    await expect(paper.getByRole('row')).toHaveText([
+      'You+3',
+      'Bot 1−1',
+      'Bot 2−1',
+      'Bot 3−1'
+    ])
+    await expect(
+      menu.getByRole('button', { name: 'Send the link' })
+    ).toHaveCount(0)
+    for (const name of ['Start over', 'Order of hands', 'Leave', 'Close'])
+      await expect(menu.getByRole('button', { name })).toBeInViewport()
+    await info.attach('Practice scores in English', {
+      body: await page.screenshot(),
+      contentType: 'image/png'
+    })
+    await menu.getByRole('radio', { name: '한국어' }).click()
+    await expect(
+      menu.getByRole('table', { name: '지금까지 딴 칩' }).getByRole('row')
+    ).toHaveText(['나+3', '컴퓨터 1−1', '컴퓨터 2−1', '컴퓨터 3−1'])
+    for (const name of ['처음부터 다시', '족보', '나가기', '닫기'])
+      await expect(menu.getByRole('button', { name })).toBeInViewport()
+    await info.attach('Practice scores in Korean', {
+      body: await page.screenshot(),
+      contentType: 'image/png'
+    })
+    await menu.getByRole('button', { name: '닫기' }).click()
+    await expect(menu).toHaveCount(0)
+    expect(await kept(page)).toEqual(before)
+    expect(errors).toEqual([])
+  }
+)
+
+test(
   'won.touch-stacks-it: a touch puts what you won onto your stacks, and the next hand begins',
   { tag: EVERYWHERE },
   async ({ page }) => {
