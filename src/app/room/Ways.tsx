@@ -1,5 +1,6 @@
 import { useWords } from '../table/words.ts'
 import { Button } from '../ui/Button.tsx'
+import { TextButton } from '../ui/TextButton.tsx'
 import './ways.css'
 
 /** A room this device has a place in. */
@@ -42,9 +43,9 @@ export function Ways({ rooms, onOpen, onMake, onSinglePlayer }: WaysProps) {
         {words.singlePlayer}
       </Button>
       {past.map(room => (
-        <Button key={room.key} look="light" onPress={() => onOpen(room.key)}>
+        <TextButton key={room.key} onPress={() => onOpen(room.key)}>
           {`${room.who.join(', ')} · ${words.itsOver}`}
-        </Button>
+        </TextButton>
       ))}
     </div>
   )

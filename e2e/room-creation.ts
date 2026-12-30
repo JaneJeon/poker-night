@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto'
-import { expect, test as base, type Locator, type Page } from '@playwright/test'
+import { expect, test as base, type Page } from '@playwright/test'
 
 /** Independent fictional households use the same address header as the host. */
 export function houseAddress() {
@@ -14,12 +14,12 @@ export const test = base.extend({
 })
 
 /** The real creation request must succeed before a test expects the new room. */
-export async function pressNewRoom(page: Page, button: Locator) {
+export async function pressNewRoom(page: Page) {
   const reply = page.waitForResponse(
     r =>
       new URL(r.url()).pathname === '/rooms' && r.request().method() === 'POST'
   )
-  await button.click()
+  await page.getByRole('button', { name: /^(New room|방 만들기)$/ }).click()
   const made = await reply
   const status = made.status()
   expect(

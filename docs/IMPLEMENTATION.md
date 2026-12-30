@@ -39,6 +39,7 @@ Why this way: there is one source of truth, a late or lost message cannot leave 
 | `src/solo.ts`, `src/bot.ts` | Single player: the bots, and all of the above in the page. A bot is handed the same view a person gets, so it cannot see hidden cards. |
 | `src/grip.ts` | How many chips a finger grips, from the way it went. |
 | `src/client.ts` | One function, `client()`, that is everything in the browser: words in both languages, drawing, movement, sound, pacing, taking hold of things. |
+| `src/app/` | What React draws. `src/client.ts` leaves an empty element for each part and fills it with `island` (`src/app/island.tsx`). `ui/` holds everything to press that isn't a chip or a card, `words/` its words in both languages. |
 | `index.html`, `src/main.ts` | The page shell, and what starts the client in it. |
 | `src/style.css` | All styles. |
 | `src/sprite.ts` | The chip face, the card back and the suits, drawn once and used everywhere. |
@@ -112,7 +113,7 @@ Everything that can be dragged can also be done with a tap, a button or a key.
 
 ## Words
 
-All words are in one table, `W`, in `src/client.ts`, English and Korean side by side. Korean is not a translation of the English: a raise is said the way it is said at a Korean card table. Any change to Korean needs a native reader.
+All words are in one table, `W`, in `src/client.ts`, English and Korean side by side. The words of the parts React draws are in `src/app/words/`. Korean is not a translation of the English: a raise is said the way it is said at a Korean card table. Any change to Korean needs a native reader.
 
 ## Looks
 
@@ -135,7 +136,7 @@ Every run of the checks starts by looking up whether exactly these files have pa
 - **The stills hide your hand of four.** In the stills, the four cards you choose from sit mostly below the edge, because they rise when a pointer is near. That is the still, not a bug.
 - **Two engines.** Run the drag test in Firefox and WebKit. Every browser on an iPhone is WebKit, and it has laid things out differently from Chrome more than once.
 - **A mix is `[black, red, white]`**, and black is 50, not 100.
-- **`data-k` is identity.** `morph` matches elements by it. Change a key and the element is rebuilt, and whatever was moving jumps.
+- **`data-k` is identity.** `morph` matches elements by it. Change a key and the element is rebuilt, and whatever was moving jumps. What lies inside a `data-island` belongs to React, and `morph` leaves it alone.
 - **Reduced motion.** With that setting on, nothing flies. Things fade in where they end up, at the same moments, with the same sounds. Check both.
 - **Sound starts only after a touch**, and on iPhones the audio engine can get stuck after a trip to another app, so it is restarted if asking once did not help.
 - **Single player has nobody else in it.** A fault that shows only with real people needs more than one browser to see: `npx playwright test together`.
