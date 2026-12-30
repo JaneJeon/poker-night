@@ -5,18 +5,26 @@ import { pressNewRoom, test } from './room-creation.ts'
 
 const tag = ['@laptop', '@finger']
 
-for (const { name, item, above } of [
-  { name: 'the front chip of a row', item: 'chip', above: 54 },
-  { name: 'the deck', item: 'deck', above: 0 }
-])
+for (const [index, name] of [
+  'black chip',
+  'blue chip',
+  'green chip',
+  'red chip',
+  'first white chip',
+  'second white chip',
+  'top card'
+].entries())
   test(
     `title.case-can-be-touched: ${name} comes with your hand and goes back`,
     { tag },
     async ({ page, isMobile }) => {
+      if (isMobile) await page.setViewportSize({ width: 360, height: 640 })
       await page.goto('/?lang=en')
       const things = page.locator('.case-things [data-item]')
-      const thing = page.locator(`.case-things [data-item=${item}]`).last()
+      const thing = things.nth(index)
+      const item = index < 6 ? 'chip' : 'card'
       const held = page.locator('.case-hand [data-item]')
+      await expect(things).toHaveCount(7)
       const all = await things.count()
       const home = (await thing.boundingBox())!
       const from = await middle(thing)
@@ -27,9 +35,14 @@ for (const { name, item, above } of [
 
       await pointer.down(from)
       await expect(held).toHaveCount(1)
+      await expect(held).toHaveAttribute('data-item', item)
+      await expect(
+        page.locator('.case-things [data-open] > .next-face')
+      ).toBeVisible()
       const to = await middle(page.getByRole('button', { name: 'New room' }))
       await pointer.move(to)
       await expect(things).toHaveCount(all - 1)
+      const above = item === 'chip' ? 54 : 0
       const way = {
         x: to.x - from.x,
         y: to.y - from.y - (isMobile ? above : 0)
@@ -47,6 +60,11 @@ for (const { name, item, above } of [
       await expect(things).toHaveCount(all)
       expect(await thing.boundingBox()).toEqual(home)
       expect(new URL(page.url()).pathname).toBe('/')
+      await expect(page.getByRole('button', { name: 'New room' })).toBeEnabled()
+      await expect(
+        page.getByRole('button', { name: 'Single player' })
+      ).toBeEnabled()
+      await expect(page.getByRole('radio', { name: '한국어' })).toBeVisible()
     }
   )
 
@@ -80,7 +98,7 @@ test(
     await page.getByRole('button', { name: '혼자 하기' }).click()
     await expect(page).toHaveURL(url => url.pathname === '/solo')
     await expect(
-      page.getByRole('button', { name: '카드 돌리기' })
+      page.getByRole('button', { name: /카드 돌리기/ })
     ).toBeVisible()
   }
 )

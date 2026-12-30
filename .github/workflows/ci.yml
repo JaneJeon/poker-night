@@ -134,9 +134,12 @@ jobs:
           - name: Presses, grips, and carried chips
             tests: press grip carry
             minutes: 4
-          - name: Buttons, title, and room entry
-            tests: buttons door title
-            minutes: 5
+          - name: Button layout and feedback
+            tests: e2e/buttons.spec.ts
+            minutes: 4
+          - name: Title and room entry
+            tests: e2e/title.spec.ts e2e/door.spec.ts
+            minutes: 4
           - name: Menu controls
             tests: e2e/menu.spec.ts
             minutes: 4
