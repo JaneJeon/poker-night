@@ -225,8 +225,8 @@ test(
       do {
         const before = face.getBoundingClientRect()
         offset = offset === 0 ? 600 : 0
-        const pushed = `${offset}px 0`
-        card.style.translate = pushed
+        card.style.translate = `${offset}px 0`
+        const pushed = card.style.translate // as the browser writes it
         const frame = await window.follower.nextFrame()
         const after = face.getBoundingClientRect()
         const moved = Math.hypot(after.x - before.x, after.y - before.y)
