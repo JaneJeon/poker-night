@@ -116,20 +116,25 @@ export function givenBack(
     table = out.at(-1)!.table
   }
   const { id, c, n } = back
-  const hand = table.hand!
-  const pot = plus(hand.pot, c, -1)
-  const seat = (s: SeatSaid): SeatSaid => {
-    if (s.id !== id) return s
-    const left = plus(s.put, c, -1)
-    const stays = left.every(n => n >= 0) ? left : exact(pot, s.bet - n)
-    return { ...s, bet: s.bet - n, put: stays ?? NONE }
+  const own = (s: SeatSaid) => s.id === id
+  const { pot, seats } = table.hand!
+  const { put, bet } = seats.find(own)!
+  if (plus(put, c, -1).some(left => left < 0)) {
+    // Too big a chip stands there, so it's changed with the heap first.
+    const stays = exact(plus(pot, c, -1), bet - n) ?? NONE
+    const small = { put: plus(stays, c) }
+    const changed = seats.map(s => (own(s) ? { ...s, ...small } : s))
+    table = withHand(table, { seats: changed })
+    out.push(step('exchange', table, 250))
   }
+  const seat = (s: SeatSaid): SeatSaid =>
+    own(s) ? { ...s, bet: s.bet - n, put: plus(s.put, c, -1) } : s
   const players = table.players.map(p =>
     p.id === id ? { ...p, has: plus(p.has, c), chips: p.chips + n } : p
   )
   const given = withHand(
     { ...table, players },
-    { pot, back, seats: hand.seats.map(seat) }
+    { pot: plus(pot, c, -1), back, seats: table.hand!.seats.map(seat) }
   )
   return [...out, step('back', given, 300)]
 }

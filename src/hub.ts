@@ -3,7 +3,7 @@
 // somebody is connected to, or whether one of them stops in the middle of a hand.
 import { goToNextRoom, sealIfAbandoned, type Links } from './ending.ts'
 import { Nope } from './engine.ts'
-import { Room, type Message, type StoredRoom } from './room.ts'
+import { Room, type Message } from './room.ts'
 import type { News, Store } from './store.ts'
 
 // Why a connection is closed.
@@ -32,7 +32,6 @@ interface OpenRoom {
 
 interface Options {
   permanent?: Record<string, () => Room> // rooms that are made if they aren't there
-  build?: (stored: StoredRoom) => Room
   links?: Links // where rooms have links, people can play on in the next one
 }
 
@@ -40,17 +39,11 @@ export class Hub {
   private open = new Map<string, OpenRoom>()
   private store: Store
   private permanent: Record<string, () => Room>
-  private build: (stored: StoredRoom) => Room
   private links?: Links
-  afterChange: (room: Room) => void = () => {} // in single player, the others can think now
 
-  constructor(
-    store: Store,
-    { permanent = {}, build = stored => new Room(stored), links }: Options = {}
-  ) {
+  constructor(store: Store, { permanent = {}, links }: Options = {}) {
     this.store = store
     this.permanent = permanent
-    this.build = build
     this.links = links
     store.listen((id, news) => {
       this.onNews(id, news).catch(e => console.error('news', e))
@@ -61,10 +54,10 @@ export class Hub {
 
   async look(id: string): Promise<Room | null> {
     const stored = await this.store.load(id)
-    if (stored) return this.build(stored)
+    if (stored) return new Room(stored)
     if (!this.permanent[id]) return null
     await this.store.save(id, 0, this.permanent[id]().text())
-    return this.build((await this.store.load(id))!)
+    return new Room((await this.store.load(id))!)
   }
 
   async make(id: string) {
@@ -171,7 +164,6 @@ export class Hub {
       }
       this.tellAll(id, room)
       this.store.shout(id, {})
-      this.afterChange(room)
     })
   }
 
@@ -231,7 +223,6 @@ export class Hub {
     })
     if (!room) return connection.close(NO_SUCH_ROOM, 'no such room')
     if (!changed) this.tell(connection, room) // it was heard twice, and still wants an answer
-    this.afterChange(room)
   }
 
   // ---- going

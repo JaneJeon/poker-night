@@ -7,7 +7,6 @@ import cuts from '../art/cuts.json'
 import recordings from '../art/tape.mp3'
 import { exact, NONE, plus, worth, type Chips as Mix } from './engine.ts'
 import { gives, planExchange, SWAPS } from './exchange.ts'
-import { open as playAlone } from './solo.ts'
 import { readGrip } from './grip.ts'
 import { island } from './app/island.tsx'
 import { LanguageSwitch } from './app/room/Language.tsx'
@@ -18,9 +17,8 @@ export function client() {
   type Any = any
   const interact = interactjs as Any
   const doc = document, query = new URLSearchParams(location.search), [, dir, link = ''] = location.pathname.split('/')
-  // Where you are: in a room, at the table you have to yourself, or at the title screen.
+  // Where you are: in a room, or at the title screen.
   let key = dir === 't' ? link : ''
-  const solo = dir === 'solo'
   const keep = {
     get(k: string) { try { return localStorage.getItem(k) } catch { return null } },
     set(k: string, v: string) { try { localStorage.setItem(k, v) } catch {} },
@@ -50,7 +48,7 @@ export function client() {
       deal: 'Deal', next: (n: Any) => `${n} deals`, won: (k: Any) => `Won ${k}`, again0: 'Next hand',
       skip: (n: Any) => `Go on without ${n}`, away: 'Away', broke: 'Out of chips',
       name: 'Your name', noName: 'Type a name first.', sit: 'Sit down', back: 'I was here before', who: 'Who are you?', other: 'Sit down with another name', free: 'Free', full: 'All four places are taken.', notme: 'Not me', taken: 'Someone here already has that name.',
-      fresh: 'New room', solo: 'Single player', backTo: (l: string[]) => `Back to the room with ${l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' : ''}${l.at(-1)}`, backAlone: 'Back to your room', noRoom: 'That room isn’t there any more. Ask for the link again.', many: 'That’s a lot of new rooms. Try again in an hour.', noMore: 'No more rooms can be made right now.', noNet: 'No connection. Try again.', leave: 'Leave', foldLeave: 'Fold and leave', stay: 'Stay', needChips: 'Someone needs more chips first', invite: 'Send the link', invite1: 'Send the invite link', areYou: (n: Any) => `Are you ${n}?`, itsMe: 'Yes, that’s me', later: 'Next hand', copied: 'Link copied',
+      fresh: 'New room', backTo: (l: string[]) => `Back to the room with ${l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' : ''}${l.at(-1)}`, backAlone: 'Back to your room', noRoom: 'That room isn’t there any more. Ask for the link again.', many: 'That’s a lot of new rooms. Try again in an hour.', noMore: 'No more rooms can be made right now.', noNet: 'No connection. Try again.', leave: 'Leave', foldLeave: 'Fold and leave', stay: 'Stay', needChips: 'Someone needs more chips first', invite: 'Send the link', invite1: 'Send the invite link', areYou: (n: Any) => `Are you ${n}?`, itsMe: 'Yes, that’s me', later: 'Next hand', copied: 'Link copied',
       sheet: 'Menu', close: 'Close', replay: 'Play again', over: 'It’s over', up1: (n: Any) => `got up with ${n}`, loan: (from: Any, to: Any, n: Any) => `${to} borrowed ${n} from ${from}`, soFar: 'Won so far', inAll: 'Won', chipsStay: 'Your chips stay.', reset: 'Start over', ranks: 'Order of hands', suits: 'If two hands match, the suit decides', free1: 'Free this place',
       news: { sat: (n: Any) => `${n} sat down`, skip: (n: Any) => `Moved on without ${n}` },
       hand(b: Any) {
@@ -74,7 +72,7 @@ export function client() {
       deal: '카드 돌리기', next: (n: Any) => `카드 돌리는 건 ${n} 차례예요`, won: (k: Any) => `${k} 땄어요`, again0: '다음 판',
       skip: (n: Any) => `${n} 빼고 계속하기`, away: '자리에 없어요', broke: '칩 없음',
       name: '이름', noName: '이름을 적어 주세요.', sit: '들어가기', back: '전에 앉았던 자리', who: '누구세요?', other: '다른 이름으로 들어가기', free: '빈자리', full: '자리가 다 찼어요.', notme: '저 아니에요', taken: '이미 있는 이름이에요.',
-      fresh: '방 만들기', solo: '혼자 하기', backTo: (l: string[]) => l.join(', '), backAlone: '만들어 둔 방', noRoom: '없어진 방이에요. 링크를 다시 받아 주세요.', many: '방을 너무 많이 만들었어요. 한 시간쯤 있다가 다시 해 보세요.', noMore: '지금은 방을 더 만들 수 없어요.', noNet: '인터넷 연결이 안 돼요. 다시 해 보세요.', leave: '나가기', foldLeave: '다이하고 나가기', stay: '아니요, 더 할래요', needChips: '칩 떨어진 분이 칩을 더 받아야 시작해요', invite: '링크 보내기', invite1: '초대 링크 보내기', areYou: (n: Any) => `${n} 맞으세요?`, itsMe: '네, 맞아요', later: '다음 판부터', copied: '링크 복사했어요',
+      fresh: '방 만들기', backTo: (l: string[]) => l.join(', '), backAlone: '만들어 둔 방', noRoom: '없어진 방이에요. 링크를 다시 받아 주세요.', many: '방을 너무 많이 만들었어요. 한 시간쯤 있다가 다시 해 보세요.', noMore: '지금은 방을 더 만들 수 없어요.', noNet: '인터넷 연결이 안 돼요. 다시 해 보세요.', leave: '나가기', foldLeave: '다이하고 나가기', stay: '아니요, 더 할래요', needChips: '칩 떨어진 분이 칩을 더 받아야 시작해요', invite: '링크 보내기', invite1: '초대 링크 보내기', areYou: (n: Any) => `${n} 맞으세요?`, itsMe: '네, 맞아요', later: '다음 판부터', copied: '링크 복사했어요',
       sheet: '메뉴', close: '닫기', replay: '한 판 더', over: '끝났어요', up1: (n: Any) => `${n} 갖고 일어났어요`, loan: (from: Any, to: Any, n: Any) => `${to}: ${from}한테 ${n} 빌렸어요`, soFar: '지금까지 딴 칩', inAll: '딴 칩', chipsStay: '칩은 그대로 있어요.', reset: '처음부터 다시', ranks: '족보', suits: '패가 똑같으면 무늬로 따져요', free1: '자리 비우기',
       news: { sat: (n: Any) => `${n}님이 들어왔어요`, skip: (n: Any) => `${n}님 빼고 계속해요` },
       hand(b: Any) {
@@ -500,14 +498,14 @@ export function client() {
   // On a laptop the round stands under the pile.
   const round = () => (S.hand?.street && !S.hand.over ? `<p class="round" data-k="round">${T.rounds[S.hand.street]}</p>` : '')
   function strip() {
-    const open = !solo && S.me && S.players.length > 1 && S.players.length < 4 && between() && !lost()
+    const open = S.me && S.players.length > 1 && S.players.length < 4 && between() && !lost()
     const link = open ? btn('invite', ui.copied ? T.copied : T.invite, 'send') : ''
     return `<header class="strip" data-k="strip">${wide.matches ? '' : round()}${link}<button class="menu" data-k="sheet" data-do="sheet" aria-label="${T.sheet}"><svg viewBox="3 3 18 18" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg></button></header>`
   }
   // Everyone else's place, from the one on your left on. Before the first hand there are four places, taken or not, and
   // nobody moves when somebody sits down. From then on there are only the people who play. Without a place of your own yet, you'd get
   // the next free one, so sitting down changes nothing but your own side.
-  const early = () => !solo && !S.hands && !S.hand
+  const early = () => !S.hands && !S.hand
   function others(): Any[] {
     const at = S.players.findIndex((p: Any) => p.id === S.me), have = S.players.length, n = Math.max(early() ? 4 : 0, have + +(at < 0)), from = at < 0 ? have : at
     return Array.from({ length: n - 1 }, (_, i) => S.players[(from + 1 + i) % n] ?? null)
@@ -593,7 +591,7 @@ export function client() {
         }
         keys = btn('reset', T.reset, 'go')
       }
-      else if (me.chips < 1) { if (solo) keys = btn('reset', T.reset, 'go') }
+      else if (me.chips < 1) {} // somebody has to lend you some first
       else if (S.deal) keys = btn('deal', S.hands ? T.again0 : T.deal, 'go')
       else if (S.players.length < 2) keys = btn('invite', ui.copied ? T.copied : T.invite1, 'go') // alone, it's the one thing to do, so it stands where that always stands
       else if (!ready()) say = here(p => p.on && p.chips < 1) ? T.needChips : T.wait(all(p => !p.on))
@@ -712,7 +710,7 @@ export function client() {
   // What concerns one person or one thing on the table is done there and not here.
   const aboveMe = () => `${root.querySelector('[data-k=me]')!.getBoundingClientRect().top - 8}px` // your turn can come while it's open
   function sheet() {
-    const h = S.hand, seated = !solo && !!S.me
+    const h = S.hand, seated = !!S.me
     const paper = [...S.paper].sort((a: Any, b: Any) => b.net - a.net), even = paper.every((l: Any) => !l.net)
     const eg = ['Ts Js Qs Ks As', '5h 6h 7h 8h 9h', '9s 9d 9h 9c', 'Ks Kd Kh 4c 4s', '2d 6d 9d Jd Ad', '6c 7d 8s 9h Tc', 'Qs Qd Qc', 'Js Jh 4d 4c', 'As Ac', 'Kd']
     const mini = (s: string) => s.split(' ').map(x => { const u = 'chds'.indexOf(x[1]); return `<span class="${u === 1 || u === 2 ? 'r' : 'k'}">${x[0] === 'T' ? '10' : x[0]}${suit(u)}</span>` }).join('')
@@ -732,9 +730,9 @@ export function client() {
     return `<div class="paper"><div class="scrolling">
       ${even ? '' : `<p class="scores-heading">${T.soFar}</p>`}<ul class="scores">${paper.map(row).join('')}</ul>
       ${S.loans.map((l: Any) => `<p class="loan">${esc(T.loan(l.from, l.to, l.n))}</p>`).join('')}
-      <div class="choices">${solo ? btn('reset', T.reset) : seated ? btn('invite', ui.copied ? T.copied : T.invite) : ''}
+      <div class="choices">${seated ? btn('invite', ui.copied ? T.copied : T.invite) : ''}
         <button data-k="hands" data-do="hands" aria-expanded="${!!ui.hands}">${T.ranks}</button>${ui.hands ? hands : ''}
-        ${solo || seated ? `${tongues}` : ''}</div></div>${btn('sheet', T.close, 'send')}
+        ${seated ? tongues : ''}</div></div>${btn('sheet', T.close, 'send')}
       <div class="way-out">${ui.go ? `<div class="side-by-side">${btn('leave', T.foldLeave, '', '1')}<small>${T.chipsStay}</small></div>` + btn('stay', T.stay) : btn('leave', T.leave)}</div></div>`
   }
 
@@ -1063,7 +1061,7 @@ export function client() {
     doc.documentElement.lang = lang
     const seated = S?.me && S.players.some((p: Any) => p.id === S.me), t = doc.createElement('div')
     if ((!seated || S.sealed) && grip && !grip.on && (grip.kind === 'won' || grip.source)) { stopPreparedGrip(); drawHand() }
-    t.innerHTML = !S ? (key || solo ? `<main class="cloth door"><p class="patch">${ui.slow ? T.opening : ''}</p></main>` : title()) : S.sealed ? ended() : seated ? table() : ui.sent && !S.players.length ? '<main class="cloth door"></main>' : outside()
+    t.innerHTML = !S ? (key ? `<main class="cloth door"><p class="patch">${ui.slow ? T.opening : ''}</p></main>` : title()) : S.sealed ? ended() : seated ? table() : ui.sent && !S.players.length ? '<main class="cloth door"></main>' : outside()
     const was = ui.lie && Object.assign(ui.lie, { on: lie().on }), at0 = seated && ledger.size ? where() : new Map<number, Any>(), here0 = ui.here as string[] | undefined
     const own = ui.own
     added = []
@@ -1345,8 +1343,8 @@ export function client() {
     return done
   }
   function connect() {
-    if ((!key && !solo) || (ws && ws.readyState < 2)) return
-    const w: Any = (ws = solo ? playAlone(() => keep.get('solo' + as0), (t: string) => keep.set('solo' + as0, t)) : new WebSocket(`${location.protocol === 'http:' ? 'ws' : 'wss'}://${location.host}/ws/${key}?me=${token}`))
+    if (!key || (ws && ws.readyState < 2)) return
+    const w: Any = (ws = new WebSocket(`${location.protocol === 'http:' ? 'ws' : 'wss'}://${location.host}/ws/${key}?me=${token}`))
     setTimeout(() => { if (w.readyState === 0) w.close() }, 8000)
     w.onmessage = (e: MessageEvent) => {
       clearTimeout(dead); dead = 0
@@ -1531,7 +1529,7 @@ export function client() {
     },
     notme() { box.close(); return tell({ t: 'notme' }) },
     leave(sure: string) {
-      if (S?.needed && !solo && !sure) { ui.go = true; return draw() }
+      if (S?.needed && !sure) { ui.go = true; return draw() }
       // The table hears it first. If it can't, it finds out by itself that you've gone.
       const w = ws, gone = far()
       ws = null
@@ -1563,8 +1561,8 @@ export function client() {
   // further than the page it's on. It only means that you're not here: cards and chips stay where they are, also in the middle of a hand.
   function pass(k: string, v?: string) { try { const was = sessionStorage.getItem(k); v ? sessionStorage.setItem(k, v) : sessionStorage.removeItem(k); return was } catch { return null } }
   let going = false
-  if ((key || solo) && pass('via') && !history.state) history.replaceState({ via: 1 }, '')
-  const seat = () => { if (!history.state?.seat && !solo && location.protocol !== 'file:') history.pushState({ seat: 1 }, '') }
+  if (key && pass('via') && !history.state) history.replaceState({ via: 1 }, '')
+  const seat = () => { if (!history.state?.seat && location.protocol !== 'file:') history.pushState({ seat: 1 }, '') }
   function goHome() {
     if (going) return
     going = true
@@ -1572,7 +1570,7 @@ export function client() {
     if (!history.state?.seat) return home()
     addEventListener('popstate', () => setTimeout(home), { once: true }); history.back() // Firefox is only there once the event is over
   }
-  addEventListener('popstate', () => { if (!going && S?.me && !solo && !history.state?.seat) go.leave('back') })
+  addEventListener('popstate', () => { if (!going && S?.me && !history.state?.seat) go.leave('back') })
   // Browsers inside chat apps often refuse the new way of copying and still know the old one.
   async function copy(text: string) {
     try { await navigator.clipboard.writeText(text); return true } catch {}
@@ -2121,12 +2119,12 @@ export function client() {
   // The ring round whatever has the focus is only for people moving about with Tab.
   addEventListener('keydown', e => { if (e.key === 'Tab') doc.documentElement.classList.add('typing') }); addEventListener('pointerdown', () => doc.documentElement.classList.remove('typing'))
   doc.addEventListener('click', () => { const el = doc.activeElement as HTMLElement | null; if (el?.matches('button') && !doc.documentElement.classList.contains('typing')) el.blur() })
-  wide.addEventListener('change', () => { if (S) draw() }); addEventListener('resize', () => { if (!S && !key && !solo) draw() })
+  wide.addEventListener('change', () => { if (S) draw() }); addEventListener('resize', () => { if (!S && !key) draw() })
   doc.addEventListener('contextmenu', e => { if (!(e.target as HTMLElement).closest('input,dialog,a')) e.preventDefault() })
   doc.addEventListener('input', e => { ui.draft = (e.target as HTMLInputElement).value })
   doc.addEventListener('submit', e => e.preventDefault()) // the button in the form has been pressed, also when it was the keyboard's own
   draw()
   connect()
-  if (!key && !solo) ask()
+  if (!key) ask()
   setTimeout(() => { if (!S) { ui.slow = true; draw() } }, 900)
 }
