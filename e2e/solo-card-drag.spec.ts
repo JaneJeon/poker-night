@@ -93,6 +93,10 @@ test(
     )
     await expect(outlines).toHaveCount(1)
     expect(await middle(outlines)).toEqual(left)
+    // On a phone the spots overlap. The filled spot must not redirect the
+    // carried card to its free neighbour.
+    await drag(third.id, [right], null)
+    await expect(outlines).toHaveCount(1)
     await drag(second.id, [left], left)
     await expect(outlines).toHaveCount(0)
     await drag(third.id, [right], null)

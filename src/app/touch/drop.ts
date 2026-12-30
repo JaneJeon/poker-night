@@ -122,14 +122,18 @@ export function cardPlaces(s: CardHand, layout: Layout) {
   const held = hand?.moved ? heldCard(s) : undefined
   const free = freeSpots(s.things)
   if (held?.place === 'spots') free.push(held.spot)
-  const places = free.sort().map(spot => ({
+  const places = [0, 1].map(spot => ({
     spot,
     box: cardSpot(layout, { place: 'spots', spot }, AT_REST)
   }))
-  if (!held || !hand) return places.map(place => ({ ...place, isOver: false }))
+  const available = places.filter(place => free.includes(place.spot))
+  if (!held || !hand)
+    return available.map(place => ({ ...place, isOver: false }))
   const card = cardSpot(layout, held, { ...AT_REST, carried: carried(hand) })
   const x = card.x + card.width / 2
   const y = card.y + card.height / 2
+  // The two cards overlap on a phone. First find the spot the card is over,
+  // then check whether it is free. An occupied spot cannot offer its neighbour.
   const landing = places
     .filter(
       ({ box }) =>
@@ -143,7 +147,7 @@ export function cardPlaces(s: CardHand, layout: Layout) {
         Math.abs(x - a.box.x - a.box.width / 2) -
         Math.abs(x - b.box.x - b.box.width / 2)
     )[0]
-  return places.map(place => ({ ...place, isOver: place === landing }))
+  return available.map(place => ({ ...place, isOver: place === landing }))
 }
 
 /** A card lands in the spot it's over, if that's free, and otherwise goes back to its own place. */
