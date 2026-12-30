@@ -277,7 +277,7 @@ export function client() {
   // One of your own hidden cards. It lies face down and stays face down. When you peek, only the edge nearest you bends
   // up, and since that edge comes up towards you, what's printed in its corner reads the right way up.
   // One that was dealt to another of your browsers stays face down in this one.
-  const secret = (c: number | null, i: number, at: number | null) => c == null ? `<li data-k="u${i}" style="--i:${i}"><span class="card back">${back}</span></li>` : `<li data-k="c${c}" class="${c === ui.unseen ? 'fresh' : ui.up ? 'up' : ''}" style="--i:${i}"${at != null ? ` data-at="${at}"` : ''}><span class="card back">${back}</span><span class="card edge ${(c & 3) === 1 || (c & 3) === 2 ? 'r' : 'k'}" aria-hidden="true">${face(c)}</span></li>`
+  const secret = (c: number | null, i: number, at: number | null, place: number) => c == null ? `<li data-k="u${place}" style="--i:${i}"><span class="card back">${back}</span></li>` : `<li data-k="c${c}" class="${c === ui.unseen ? 'fresh' : ui.up ? 'up' : ''}" style="--i:${i}"${at != null ? ` data-at="${at}"` : ''}><span class="card back">${back}</span><span class="card edge ${(c & 3) === 1 || (c & 3) === 2 ? 'r' : 'k'}" aria-hidden="true">${face(c)}</span></li>`
   // While you choose two, your four cards are in your hand: held at the edge of the table nearest you, facing you. A card is one
   // sheet of paper, so you see its face and nothing of its back, except on its way to you.
   const inHand = (c: number, i: number, at: number | null, on = false) => { const g = ui.card?.c === c ? ui.card : null; return `<li data-k="c${c}" class="${on ? 'sel' : ''} ${g ? 'drag' : ''}" style="--f:${i}${g ? `;translate:${g.x}px ${g.y}px` : ''}"${at != null ? ` data-at="${at}"` : ''}><span class="card back">${back}</span><button class="card ${(c & 3) === 1 || (c & 3) === 2 ? 'r' : 'k'}" data-do="mark" data-arg="${c}" aria-pressed="${on}" aria-label="${T.card(R[c >> 2], T.suitName[c & 3])}">${face(c)}</button></li>` }
@@ -420,7 +420,7 @@ export function client() {
     if (between()) return ready() && dealing() ? [dealing()] : []
     if (h.just) return [] // what they just did is said by their word and their chips
     if (h.due) return dealing() ? [dealing()] : []
-    if (!h.street) return h.seats.filter((s: Any) => !s.folded && !s.ready).map((s: Any) => s.id)
+    if (!h.street) return h.seats.filter((s: Any) => !s.folded && !s.ready && !S.blockedPicks?.includes(s.id) && !(s.id === S.me && s.down?.includes(null))).map((s: Any) => s.id)
     return h.turn ? [h.turn] : []
   }
   // Everyone looks at whoever they're waiting for. On a screen, that person's name is lit.
@@ -587,7 +587,7 @@ export function client() {
       // The betting is over, or the chosen cards are up. The next card comes when the dealer deals it.
       if (S.deal) keys = [button('middle', { is: 'deal' }, 'deal')]; else if (slow) say = esc(T.next(who(S.dealer)))
     } else if (picking) {
-      const wait = h.seats.filter((x: Any) => !x.folded && !x.ready && x.id !== S.me).map((x: Any) => esc(who(x.id)))
+      const wait = waiting().filter(id => id !== S.me).map(id => esc(who(id)))
       if (mine && blind) say = T.later
       else if (mine && !set) keys = picked().length === 2 ? [button('middle', { is: 'show these two' }, 'choose')] : []
       else { say = slow && wait.length ? T.choosing(wait.join(', ')) : ''; if (late) keys = [skip(late)] }
@@ -638,7 +638,7 @@ export function client() {
     const kept = !mine || (over && !shown && !s.down) || choosing ? []
       // The newest lies on top. The ones under it stick out to the right, so once the edges are up you can read them all.
       // They keep their places: the empty one on the left is for the last card.
-      : [...down.keys()].sort((a: number, b: number) => (b > 1 ? 1 : 0) - (a > 1 ? 1 : 0) || a - b).map((i: number) => (faced ? card(down[i], { ...end?.(down[i]), at: h.faceUp ? leaves(S.me, true)(i, down.length - 1) : null }) : secret(down[i], i > 1 ? 0 : i + 1, leaves(S.me, true)(i, down.length - 1))))
+      : [...down.keys()].sort((a: number, b: number) => (b > 1 ? 1 : 0) - (a > 1 ? 1 : 0) || a - b).map((i: number) => (faced ? card(down[i], { ...end?.(down[i]), at: h.faceUp ? leaves(S.me, true)(i, down.length - 1) : null }) : secret(down[i], i > 1 ? 0 : i + 1, leaves(S.me, true)(i, down.length - 1), i)))
     const dead = lost(), gone1 = carried && !carried.front ? both(ui.out, carried.cols) : (ui.out as Lift), has1 = plus(me.has, wonBy(S.me), -1), stays = plus(has1, amount(gone1), -1), most = ui.most = (wide.matches ? 4 : 5) - ownLayout.filter((row, i) => !row.length && ownLayout.slice(i).some(other => other.length)).length
     const mine0 = !s || s.folded || picking || !h.street ? '' : over && end ? said(s, h, me.chips) : over ? '' : aside(s, h, me.chips)
     // On your side of the pile: what you've bet, and at the end what you won. What you're laying out is beside it and nearer to you.

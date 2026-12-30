@@ -187,6 +187,7 @@ export class Room {
       was: me ? null : (this.formerPlayerOf[token] ?? null),
       got: this.lastRequestOf[token] ?? null,
       skipIn, // from now, so no clock has to be right
+      blockedPicks: this.waitingFor().filter(p => this.cannotChoose(p)),
       deal: !!me && this.mayDeal(me),
       needed: !!me && E.needed(this.t, me)
     }
