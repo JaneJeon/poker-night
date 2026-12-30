@@ -22,6 +22,9 @@
     opacity: 0;
   }
 }
+[data-is-short='true'] > :not(.your-side) {
+  display: none;
+}
 /* What you're asked at the door, where your things will lie. */
 .your-side {
   position: absolute;

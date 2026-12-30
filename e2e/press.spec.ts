@@ -43,7 +43,7 @@ const appearance = (button: Locator) =>
     }
   })
 
-const isDown = (button: Element) => button.matches('.pressed, [data-pressed]')
+const isDown = (button: Element) => button.matches('[data-pressed]')
 
 async function slideOff(page: Page, button: Locator, touch: boolean) {
   const pointer = await hand(page, touch)
@@ -160,7 +160,7 @@ test(
     await expect.poll(() => asked).toEqual(['act'])
     await page.waitForTimeout(1000)
     await expect(call).toHaveAttribute('data-pending')
-    await expect(page.locator('.why')).toHaveText('No connection. Try again.', {
+    await expect(page.getByText('No connection. Try again.')).toBeVisible({
       timeout: 8500
     })
     await expect(call).not.toHaveAttribute('data-pending')

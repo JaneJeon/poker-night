@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
 // What happens at a room's door and in a room that is over when somebody presses or types. What stands on them is in test/words/.
-import type { ComponentProps } from 'react'
-import { beforeEach, expect, test, vi } from 'vitest'
-import { island } from '../../src/app/island.tsx'
+import type { ComponentProps, ReactNode } from 'react'
+import { flushSync } from 'react-dom'
+import { createRoot, type Root } from 'react-dom/client'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { Door } from '../../src/app/room/Door.tsx'
 import { Sealed } from '../../src/app/room/Sealed.tsx'
+import { WordsContext, wordsIn } from '../../src/app/table/words.ts'
 
 const DAD = { id: 'dad', name: 'Dad' }
 const SIS = { id: 'sis', name: 'Sis' }
@@ -16,10 +18,15 @@ beforeEach(() => {
   vi.clearAllMocks()
   document.documentElement.lang = 'en'
   document.body.innerHTML = '<div></div>'
+  root = createRoot(document.body.firstElementChild!)
 })
+let root: Root
+afterEach(() => root.unmount())
 
-const draw = (part: Parameters<typeof island>[1]) =>
-  island(document.body.firstElementChild!, part)
+const draw = (part: ReactNode) =>
+  flushSync(() =>
+    root.render(<WordsContext value={wordsIn('en')}>{part}</WordsContext>)
+  )
 
 const door = (props: Partial<ComponentProps<typeof Door>> = {}) =>
   draw(

@@ -8,7 +8,6 @@
 // a situation that has no picture, add the question that's missing, and its pictures come by themselves.
 import type { Moment } from '../moments.ts'
 import { possible } from './evenings.ts'
-import { HANDS } from './hands.ts'
 import { NEVER } from './never.ts'
 import {
   about,
@@ -30,17 +29,8 @@ const CROSSED: [Question, Question][] = [
 ]
 const ALONE: Question[] = ['why you only watch']
 
-const fits = (some: Some, answers: Partial<Answers>) =>
-  Object.entries(some).every(([question, list]) =>
-    list.includes(answers[question as Question]!)
-  )
-
-/** The combinations one table shows, with what your own hand is doing. */
-export function shown(answers: Answers, hand?: string) {
-  if (hand)
-    return [
-      `${hand} + ${HANDS[hand].seenWith}: ${answers[HANDS[hand].seenWith]}`
-    ]
+/** The combinations one table shows. */
+export function shown(answers: Answers) {
   return [
     ...CROSSED.map(([a, b]) => `${a}: ${answers[a]} + ${b}: ${answers[b]}`),
     ...ALONE.map(question => `${question}: ${answers[question]}`)
@@ -56,11 +46,6 @@ export function imaginable() {
     ),
     ...ALONE.flatMap(question =>
       QUESTIONS[question].answers.map(answer => `${question}: ${answer}`)
-    ),
-    ...Object.entries(HANDS).flatMap(([hand, { seenWith }]) =>
-      QUESTIONS[seenWith].answers.map(
-        answer => `${hand} + ${seenWith}: ${answer}`
-      )
     )
   ]
 }
@@ -68,15 +53,9 @@ export function imaginable() {
 /** Why a combination can't happen, if it can't. */
 export function whyNever(combination: string) {
   const parts = combination.split(' + ')
-  const hand = HANDS[parts[0]]
   const answers = Object.fromEntries(
-    parts.slice(hand ? 1 : 0).map(part => part.split(': '))
+    parts.map(part => part.split(': '))
   ) as Partial<Answers>
-  if (hand)
-    return hand.needs[hand.seenWith]?.includes(answers[hand.seenWith]!) ===
-      false
-      ? hand.because
-      : undefined
   const isOneOf = (some: Some) =>
     Object.entries(some).some(([question, list]) =>
       list.includes(answers[question as Question] ?? '')
@@ -107,19 +86,11 @@ function title(answers: Answers) {
   return text[0].toUpperCase() + text.slice(1)
 }
 
-/** Everything a moment could be: each table, with your hand at rest and with everything it can do there. */
+/** Every table there could be. */
 function candidates() {
-  return [...possible()].flatMap(([text, view]) => {
+  return [...possible()].map(([text, view]) => {
     const { answers } = JSON.parse(text) as { answers: Answers }
-    const hands = Object.keys(HANDS).filter(
-      hand => fits(HANDS[hand].needs, answers) && HANDS[hand].available(view)
-    )
-    return [undefined, ...hands].map(hand => ({
-      view,
-      answers,
-      hand,
-      shows: shown(answers, hand)
-    }))
+    return { view, answers, shows: shown(answers) }
   })
 }
 export const happens = () => new Set(candidates().flatMap(({ shows }) => shows))
@@ -127,12 +98,7 @@ export const happens = () => new Set(candidates().flatMap(({ shows }) => shows))
 /** Combinations actually represented by these moments. */
 export function coveredBy(moments: Moment[]) {
   return new Set(
-    moments.flatMap(({ view, doing, situationHand }) => {
-      if (!view || (doing && !situationHand)) return []
-      if (situationHand && !HANDS[situationHand])
-        throw new Error(`Unknown situation hand: ${situationHand}`)
-      return shown(about(view as View), situationHand)
-    })
+    moments.flatMap(({ view }) => (view ? shown(about(view as View)) : []))
   )
 }
 
@@ -147,16 +113,14 @@ export function missing(have: Moment[]): Moment[] {
     )
     const most = Math.max(...news)
     if (!most) return added
-    const { answers, view, hand, shows } = all[news.indexOf(most)]
+    const { answers, view, shows } = all[news.indexOf(most)]
     for (const combination of shows) seen.add(combination)
-    const name = hand ? `${title(answers)}: ${hand}` : title(answers)
+    const name = title(answers)
     const isTaken = added.some(other => other.name === name)
     added.push({
       name: isTaken ? `${name}, the deck ${answers.deck}` : name,
       ask: `You ${answers.you}.`,
-      view,
-      situationHand: hand,
-      doing: hand ? HANDS[hand].steps(view) : undefined
+      view
     })
   }
 }

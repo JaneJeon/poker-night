@@ -2,7 +2,6 @@
 import * as E from '../../src/engine.ts'
 import { Room } from '../../src/room.ts'
 import { about, QUESTIONS, type View } from './questions.ts'
-import { HANDS } from './hands.ts'
 
 type Random = (below: number) => number
 
@@ -336,10 +335,7 @@ export function possible(evenings = 12_000, seed = 12) {
         throw new Error(
           `Unknown answer to ${question}: ${answers[question as keyof typeof QUESTIONS]}`
         )
-    const eligibility = Object.entries(HANDS)
-      .filter(([, hand]) => hand.available(view))
-      .map(([name]) => name)
-    const key = JSON.stringify({ answers, eligibility })
+    const key = JSON.stringify({ answers })
     if (!tables.has(key)) tables.set(key, structuredClone(view))
   }
   witnesses(observe)

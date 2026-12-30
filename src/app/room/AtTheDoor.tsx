@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { Layout } from '../layout/layout.ts'
+import type { Layout, Screen } from '../layout/layout.ts'
 import { createTable } from '../state/play.ts'
 import { useLayout } from '../table/context.ts'
 import { useScreen } from '../table/screen.ts'
@@ -31,11 +31,14 @@ export function AtTheDoor(props: AtTheDoorProps) {
     table.store.setState({ quiet: true })
   }, [table, now])
   return (
-    <Table table={table} screen={screen}>
-      <Questions {...props} />
+    <Table table={table} screen={screen} data-is-short={isShort(screen)}>
+      <Questions {...props} isShort={isShort(screen)} />
     </Table>
   )
 }
+
+/** On some phones the keyboard takes its room from the page. Then only the questions are left of it (room.css). */
+const isShort = ({ height }: Screen) => height < 480
 
 /** The cards and chips of a hand that's going on aren't for you yet. */
 const withoutTheGame = (now: OpenNow): Said => ({ ...now, hand: null })
@@ -45,15 +48,16 @@ function Questions({
   visit,
   trouble,
   language,
-  onLanguage
-}: AtTheDoorProps) {
+  onLanguage,
+  isShort
+}: AtTheDoorProps & { isShort: boolean }) {
   const layout = useLayout()
   // Whoever lost a place to another browser can take it back, also while that one is there.
   const away = now.players.filter(p => !p.on || p.id === now.was)
   return (
     <>
       <RoomMenu now={now} visit={visit} language={language} />
-      <div className="your-side" style={yourSide(layout)}>
+      <div className="your-side" style={yourSide(layout, isShort)}>
         <Door
           {...trouble}
           away={away}
@@ -70,8 +74,9 @@ function Questions({
 }
 
 /** From the lower edge of the others to yours. */
-function yourSide({ bigLetters, mine, buttons }: Layout) {
+function yourSide({ bigLetters, mine, buttons }: Layout, isShort: boolean) {
   const { x, width, y, height } = buttons
+  if (isShort) return { left: x, width, top: 12 }
   const top = bigLetters ? mine.word.y + 12 : mine.open.y - 30
   return { left: x, width, top, height: y + height - top }
 }

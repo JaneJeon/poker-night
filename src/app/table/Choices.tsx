@@ -26,7 +26,7 @@ export function Choices({ say }: { say: (say: Say) => Promise<void> }) {
   return (
     <ButtonBar
       buttons={buttons}
-      isWaiting={!!now.hand || !!now.released}
+      isWaiting={!!now.hand || !!now.released || now.said}
       isPreview={!!now.released || !!now.hand?.moved}
     />
   )

@@ -44,7 +44,6 @@ export default defineConfig(
     files: [
       'src/room.ts',
       'src/hub.ts',
-      'src/solo.ts',
       'test/table.ts',
       'test/rooms.test.ts',
       'test/sealing.test.ts'
@@ -62,20 +61,5 @@ export default defineConfig(
     // The same interface as Redis, without anything to wait for.
     files: ['src/store.ts'],
     rules: { '@typescript-eslint/require-await': 'off' }
-  },
-  {
-    // One function of 1,400 lines, until it's split (#16).
-    files: ['src/client.ts'],
-    extends: [tseslint.configs.disableTypeChecked],
-    rules: {
-      '@typescript-eslint/no-explicit-any': 'off',
-      '@typescript-eslint/no-unused-expressions': 'off',
-      '@typescript-eslint/no-unused-vars': 'off',
-      'max-lines': 'off',
-      'no-empty': 'off',
-      'no-sequences': 'off',
-      'one-var': 'off',
-      'prefer-const': 'off'
-    }
   }
 )

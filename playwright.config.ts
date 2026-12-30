@@ -1,5 +1,5 @@
 import { defineConfig, devices } from '@playwright/test'
-import { appPort, partsPort } from './test/ports.ts'
+import { appPort } from './test/ports.ts'
 // An iPhone 17 and a MacBook Air, with what their browsers leave of the screen.
 const phone = {
   viewport: { width: 402, height: 681 },
@@ -48,17 +48,9 @@ export default defineConfig({
     }
   ],
   // The app as it ships: what `npm run build` made, served the way the host serves it.
-  webServer: [
-    {
-      command: 'npm start',
-      url: `http://localhost:${appPort}/`,
-      env: { TABLE_KEY: 'dev', PORT: String(appPort) }
-    },
-    // The parts page isn't in a build (e2e/things.spec.ts). A dev server that runs already doesn't get in the way.
-    {
-      command: `npm run dev:client -- --port ${partsPort} --strictPort --bypass-lock`,
-      url: `http://localhost:${partsPort}/part`,
-      env: { PORT: String(appPort) }
-    }
-  ]
+  webServer: {
+    command: 'npm start',
+    url: `http://localhost:${appPort}/`,
+    env: { TABLE_KEY: 'dev', PORT: String(appPort) }
+  }
 })

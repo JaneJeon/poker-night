@@ -75,6 +75,12 @@ async function open(moment: Moment, lang: string) {
   }
 }
 
+async function openMenu() {
+  document.querySelector<HTMLElement>('.strip-end .icon-button')!.click()
+  await vi.advanceTimersByTimeAsync(500)
+  await new Promise(setImmediate)
+}
+
 const said = (e: Element) => (e.textContent ?? '').replace(/\s+/g, ' ').trim()
 
 /** What stands there, one line for each person, one for the table and one for what can be pressed. */
@@ -102,18 +108,41 @@ function read(view: unknown): string[] {
   rest.querySelectorAll('[data-of],button,input,svg').forEach(e => e.remove())
   for (const e of rest.querySelectorAll('*'))
     if (!e.children.length) add('Beside it', said(e))
+  const menu = document.querySelector('[role=dialog]')
+  for (const e of menu?.querySelectorAll('button,th,td,header > span') ?? [])
+    add('In the menu', e.getAttribute('aria-label') ?? said(e))
   return [...lines].map(([line, words]) => `   ${line}: ${words.join(' · ')}`)
 }
+
+/** Words that were on the table once and have no place on it, and where that's written. */
+const NEVER: [RegExp, string][] = [
+  [/Out of chips|칩 없음/, 'out.outline-of-a-stack'],
+  [/needs more chips|칩 떨어진 분/, 'out.outline-of-a-stack'],
+  [/can lend you|칩을 끌어다/, 'word.no-explaining'],
+  [/every chip|칩을 다 땄어요/, 'out.one-has-everything'],
+  [/Take chips to|칩을 집으면/, 'owe.no-hint'],
+  [
+    /[A-Z]\w+ deals|카드 돌리는 건/,
+    'MODEL.md, words that go: a sentence saying who deals'
+  ],
+  [
+    /[A-Z]\w+’s turn|Waiting for|고르는 중이에요/,
+    'MODEL.md, the signs: the lit name says who the table waits for'
+  ],
+  [/돌아오면 다시 시작해요/, 'leave.others-see-away']
+]
 
 for (const lang of ['en', 'ko'])
   test(`every moment in words: ${lang}`, async () => {
     const pages: string[] = []
     for (const [i, moment] of moments.entries()) {
-      if (moment.doing) continue // that takes a hand on the page
       await open(moment, lang)
+      if (moment.hasMenuOpen) await openMenu()
       pages.push([`${i + 1}. ${moment.name}`, ...read(moment.view)].join('\n'))
     }
+    for (const [word, why] of NEVER)
+      expect(pages.join('\n'), why).not.toMatch(word)
     await expect(pages.join('\n\n') + '\n').toMatchFileSnapshot(
-      `../words/react-${lang}.txt`
+      `../words/${lang}.txt`
     )
   })

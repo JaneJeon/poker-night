@@ -11,7 +11,6 @@ function portAt(offset: number) {
 }
 
 export const appPort = portAt(0)
-export const partsPort = portAt(1)
 export const replacementPort = (worker: number) => portAt(100 + worker)
 export const replacementRedisPort = (worker: number) => portAt(200 + worker)
 export const unitPort = (worker: number) => portAt(1000 + worker * 100)
