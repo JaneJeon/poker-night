@@ -34,6 +34,8 @@ An action such as “Pick two” used to replace the game’s name in the tab. B
 
 11. **Keyboard focus can hide the press on Call.** In a room, tabbing to Call draws a second edge inside the button. The focus style also replaces the shade that shows a press while the table answers. Breaks `press.down-at-once-and-until-done`. The candidate keeps focus outside the button and the shade on its face. The selected language also needs a visible ring. Its text matches the background around it, so the ring uses the colour of the switch’s border.
 
+12. **A parts-table bot stops playing when it cannot pay a bet with its chips.** The unprepared move and its fallback Call can both ask for unavailable change, stopping the hand. Breaks `owe.short-of-a-colour` and `exchange.both-halves-move` on the parts page (#183). The candidate uses the same bot payment and exchange rules as single player, publishing every exchange before the bet. A deterministic parts-table evening reproduced the refusal and now finishes five hands.
+
 ## How the React table lies on the screen
 
 `test/app/lies-clear.test.ts` holds every resting moment of six evenings with four people against a phone and a laptop. Open:
