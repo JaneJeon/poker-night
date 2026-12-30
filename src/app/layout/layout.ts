@@ -96,7 +96,7 @@ export interface Layout {
   others: Record<string, TheirSeat>
   mine: MySeat
   heap: HeapGround
-  heapCount: Box
+  heapCount: Box & { at: 'beside' | 'below' }
   buttons: Box
   /** Along the top edge: what's about the table and not about a thing on it. */
   strip: Box

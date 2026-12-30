@@ -52,8 +52,10 @@ export function phone({ width, height }: Screen, people: string[]): Layout {
   if (!clothLeft) cloth.x = betEnd + gap
   const clothCountX = cloth.x + widthOf(cloth) + gap
   const clothCountWidth = clothLeft ? betX - clothCountX - gap : width * 0.1
-  const heapLeft = Math.max(betEnd, clothCountX + clothCountWidth)
   const heapSize = width * 0.07
+  // The common heap has its own ground, with room for its count to the right.
+  const heapX = right - heapSize * 3.6
+  const heapY = cardsTop - heapSize * 0.95
   const line = (x: number, y: number, h = LINE): Box => {
     return { x, y, width: right - x, height: h }
   }
@@ -110,15 +112,16 @@ export function phone({ width, height }: Screen, people: string[]): Layout {
     heap: {
       is: 'heap',
       size: heapSize,
-      x: (heapLeft + right) / 2,
-      y: cardsTop - heapSize * 0.95,
+      x: heapX,
+      y: heapY,
       spread: { x: 0.75, y: 0.6 }
     },
     heapCount: {
-      x: right - 50,
-      y: middle,
-      width: 50,
-      height: wordHeight
+      x: heapX,
+      y: heapY - wordHeight / 2,
+      width: right - heapX,
+      height: wordHeight,
+      at: 'beside'
     },
     buttons: {
       x: left,

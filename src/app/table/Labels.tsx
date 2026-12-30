@@ -27,8 +27,7 @@ export function Labels() {
     quiet,
     words,
     // A number counts the chips that have landed there.
-    worth: place =>
-      worthOf(chipsIn(things, place).filter(c => !trips.has(c.id)))
+    landed: place => chipsIn(things, place).filter(c => !trips.has(c.id))
   })
   return (
     <>

@@ -9,7 +9,7 @@ import { visibleOutlines } from '../signs/outlines.ts'
 import type { Carrying } from '../state/target.ts'
 import type { ChipPlace } from '../things/place.ts'
 import { personOf, type Said } from '../things/said.ts'
-import { chipsIn, free, KINDS } from '../things/thing.ts'
+import { chipsIn, free, KINDS, worthOf, type Chip } from '../things/thing.ts'
 import { displayName, text, type Words } from '../words/words.ts'
 
 export type Look = 'name' | 'lit' | 'count' | 'tag' | 'said'
@@ -28,13 +28,14 @@ interface Table extends Carrying {
   /** Something is still on its way, so nobody is waited for. */
   quiet: boolean
   words: Words
-  /** What the chips that have landed in a place are worth. */
-  worth: (place: ChipPlace) => number
+  /** The chips that have landed in a place. */
+  landed: (place: ChipPlace) => Chip[]
 }
 
 export function written(at: Table): Written[] {
-  const { layout, table, quiet, words, worth } = at
-  const { seats, me, strip, heapCount } = layout
+  const { layout, table, quiet, words, landed } = at
+  const worth = (place: ChipPlace) => worthOf(landed(place))
+  const { seats, me, strip } = layout
   const said = labels(table, quiet)
   const out = table.players.flatMap(p =>
     aboutPerson(
@@ -89,14 +90,25 @@ export function written(at: Table): Written[] {
       out.push(p.id === me ? byOwnBet(at, word) : word)
     }
   }
-  const heap = worth('heap')
-  if (heap) {
-    const count = line('heap', String(heap), 'count', heapCount)
-    const room = heapCount.width - count.width
-    const x = heapCount.x + (layout.bigLetters ? room : room / 2)
-    out.push({ ...count, x })
-  }
+  const heap = landed('heap')
+  if (heap.length) out.push(byHeap(layout, heap))
   return out.filter((w, i) => out.findLastIndex(o => o.key === w.key) === i)
+}
+
+/** The heap count follows its occupied ground, including only chips already there. */
+function byHeap(layout: Layout, chips: Chip[]): Written {
+  const { heapCount, heap } = layout
+  const count = line('heap', String(worthOf(chips)), 'count', heapCount)
+  if (heapCount.at === 'below') {
+    return { ...count, x: heapCount.x + (heapCount.width - count.width) / 2 }
+  }
+  const spots = chips.map(chip => chipSpot(layout, chip, AT_REST))
+  const right = Math.max(...spots.map(spot => spot.x + spot.width))
+  const top = Math.min(...spots.map(spot => spot.y))
+  const bottom = Math.max(...spots.map(spot => spot.y + spot.height))
+  const x = right + heap.size * 0.12
+  const y = (top + bottom - count.height) / 2
+  return fitted({ ...count, x, y }, heapCount.x + heapCount.width - x)
 }
 
 /** A word belongs immediately above the chips it labels, with room for any outlined chips on top. */
@@ -149,7 +161,7 @@ const PAD = 0.3 // beside the letters of a lit name and of a tag
 /** One line: the name, the number, and what else there is to say. A name that's too long gets a little smaller and is then cut, but
  * never the number. A tag that has no room beside them goes under the name. */
 function aboutPerson(at: Table, who: string, said: Label[]): Written[] {
-  const { layout, table, words, worth } = at
+  const { layout, table, words, landed } = at
   const { name: nameBox, stackCount } = layout.seats[who]
   const gap = nameBox.height * 0.25
   const box =
@@ -161,7 +173,7 @@ function aboutPerson(at: Table, who: string, said: Label[]): Written[] {
   const own = who === layout.me ? '' : nameOf(at, who)
   const called = instead ? text(words, instead.word) : own
   const name = line(`name ${who}`, called, isLit ? 'lit' : 'name', box)
-  const count = worth(`stacks:${who}`)
+  const count = worthOf(landed(`stacks:${who}`))
   const number = line(
     `has ${who}`,
     count ? String(count) : '',
