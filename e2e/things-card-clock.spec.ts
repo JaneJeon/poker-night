@@ -225,6 +225,7 @@ test(
       do {
         const before = face.getBoundingClientRect()
         offset = offset === 0 ? 600 : 0
+        card.style.transition = 'none' // the table's own drawing takes this away too
         card.style.translate = `${offset}px 0`
         const pushed = card.style.translate // as the browser writes it
         const frame = await window.follower.nextFrame()
