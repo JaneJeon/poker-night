@@ -12,8 +12,6 @@ const MOMENTS: Moment[] = [
   named('The last round, 28 to call'),
   named('6 to call and 3 whites'),
   named('The end, cards compared'),
-  named('Two of your four are picked'),
-  named('Chips are laid out in front of you'),
   named('Alone in a new room'),
   {
     ...turn,
@@ -31,7 +29,7 @@ const MOMENTS: Moment[] = [
 
 /** Every button there is: its side, where its face begins and ends, the edge round it, and how far its words are from the middle of its face. */
 const measure = (page: Page) =>
-  page.locator('.bar button').evaluateAll(buttons =>
+  page.locator('.buttons button').evaluateAll(buttons =>
     buttons.map(button => {
       const face = button.getBoundingClientRect()
       const words = document.createRange()
@@ -83,9 +81,9 @@ test(
       'whole'
     ])
     if (!isMobile) return
-    // On a phone they end where the cards and chips above them begin and end.
+    // On a phone they begin and end where the cards and chips above them do.
     const width = 402
-    const line = 14
+    const line = 13
     expect(places.left[0]).toBe(line)
     expect(places.right[1]).toBe(width - line)
     expect(places.whole.slice(0, 2)).toEqual([line, width - line])

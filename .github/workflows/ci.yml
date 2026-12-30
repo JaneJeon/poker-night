@@ -117,25 +117,25 @@ jobs:
       matrix:
         include:
           - name: Layout of every moment on a phone, first half
-            tests: moments choose --project phone --shard 1/2
+            tests: moments --project phone --shard 1/2
             minutes: 5
           - name: Layout of every moment on a phone, second half
-            tests: moments choose --project phone --shard 2/2
+            tests: moments --project phone --shard 2/2
             minutes: 5
           - name: Layout of every moment on a laptop, first half
-            tests: moments choose server --project laptop --shard 1/2
+            tests: moments server --project laptop --shard 1/2
             minutes: 5
           - name: Layout of every moment on a laptop, second half
-            tests: moments choose server --project laptop --shard 2/2
+            tests: moments server --project laptop --shard 2/2
             minutes: 5
-          - name: Presses, grips, and carried chips
-            tests: press grip carry
+          - name: Presses and buttons
+            tests: press buttons
             minutes: 4
-          - name: Menu controls
-            tests: e2e/menu.spec.ts
+          - name: Menu, door, and title
+            tests: e2e/menu.spec.ts door title
             minutes: 4
-          - name: Hands, drags, and rooms
-            tests: things drag play together
+          - name: Hands and rooms
+            tests: play together
             minutes: 6 # Let the whole hands finish and their reports upload.
     services:
       redis: *redis

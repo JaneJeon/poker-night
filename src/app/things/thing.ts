@@ -48,22 +48,11 @@ export const count = (chips: readonly Chip[]) =>
 export const worthOf = (chips: readonly Chip[]) =>
   chips.reduce((sum, c) => sum + VALUE[c.kind], 0)
 
-/** The case as it stands on the title, closed, with every chip in it and the whole deck squared. This list is all there ever is. */
+/** The case as it stands on the title, closed, with every chip in it and the whole deck squared. A room can come to need more (settle.ts). */
 export const CASE: Record<Kind, number> = { black: 40, red: 40, white: 80 }
 export const DECK = 52
 export const unpacked = (): Things => [
-  ...KINDS.flatMap(kind =>
-    Array.from({ length: CASE[kind] }, (_, spot): Chip => {
-      return {
-        id: `${kind}${spot}`,
-        is: 'chip',
-        kind,
-        place: 'case',
-        spot,
-        from: null
-      }
-    })
-  ),
+  ...KINDS.flatMap(kind => inCase(kind, 0, CASE[kind])),
   ...Array.from({ length: DECK }, (_, spot): Card => {
     return {
       id: `card${spot}`,
@@ -75,6 +64,25 @@ export const unpacked = (): Things => [
     }
   })
 ]
+
+/** Chips in the case, from this number up to that one. */
+const inCase = (kind: Kind, from: number, to: number) =>
+  Array.from({ length: Math.max(0, to - from) }, (_, i): Chip => {
+    const spot = from + i
+    const id = `${kind}${spot}`
+    return { id, is: 'chip', kind, place: 'case', spot, from: null }
+  })
+/** With at least so many chips of each colour. */
+export function withAtLeast(things: Things, n: Chips): Things {
+  const more = KINDS.flatMap((kind, i) =>
+    inCase(
+      kind,
+      things.filter(isChip).filter(c => c.kind === kind).length,
+      n[i]
+    )
+  )
+  return more.length ? [...things, ...more] : things
+}
 
 /** The lowest spots nothing lies in. A chip always has the ones below it to lie on. */
 export function free(taken: Iterable<number>, n: number): number[] {

@@ -1,13 +1,11 @@
 import { expect, test } from 'vitest'
 import { browserMoments, everyMoment, layoutMoments } from '../e2e/moments.ts'
 import { possible } from '../e2e/situations/evenings.ts'
-import { HANDS } from '../e2e/situations/hands.ts'
 import {
   coveredBy,
   happens,
   imaginable,
   missing,
-  shown,
   whyNever
 } from '../e2e/situations/index.ts'
 import {
@@ -37,21 +35,6 @@ test('the named combinations have either a witness or a reason they cannot occur
 
 test('a combination declared impossible is never observed', () => {
   expect([...observed].filter(whyNever)).toEqual([])
-})
-
-test('hand action exclusions agree with the actions available on real views', () => {
-  const available = new Set<string>()
-  for (const view of possible().values()) {
-    const answers = about(view)
-    for (const [name, action] of Object.entries(HANDS))
-      if (action.available(view))
-        for (const combination of shown(answers, name))
-          available.add(combination)
-  }
-  expect([...available].filter(whyNever)).toEqual([])
-  expect(
-    [...available].filter(combination => !observed.has(combination))
-  ).toEqual([])
 })
 
 test('every observed answer belongs to its named question', () => {
@@ -99,8 +82,8 @@ test('a returning person alone with one red chip gets a generated still', () => 
   const combination = 'you: wait for more people + your chips: no whites'
   expect(observed.has(combination)).toBe(true)
   expect(coveredBy(browserMoments).has(combination)).toBe(false)
-  const witness = allPictures.find(
-    picture => !picture.doing && coveredBy([picture]).has(combination)
+  const witness = allPictures.find(picture =>
+    coveredBy([picture]).has(combination)
   )!
   expect(witness).toBeDefined()
   const view = witness.view as Exclude<View, { sealed: unknown }>

@@ -52,7 +52,8 @@ export function choices(s: Now): Choice[] {
 
 /** Somebody has every chip, or you have none and nobody can lend you any. */
 const mustStartOver = (table: Said) =>
-  between(table) && (!!table.all || !personOf(table, table.me!)?.chips)
+  between(table) &&
+  (!!table.all || (!!table.nobodyLends && !personOf(table, table.me!)?.chips))
 
 /** The button in the middle names what lies on your cloth. */
 function main(s: Now): Choice | null {

@@ -1,5 +1,6 @@
 // What you can say to a table. The table can't tell where it goes from there.
 import type { Chips, Move } from '../../engine.ts'
+import type { Reason } from '../things/limits.ts'
 import type { Said } from '../things/said.ts'
 
 export type Say =
@@ -29,14 +30,22 @@ export const act = ({ hand }: Said, move: Move): Say => {
 }
 
 export interface Hears {
-  /** How the table you sit at is now. */
-  said: (said: Said) => void
+  /** How the table you sit at is now. `isAnswer` is false while what you said last hasn't been heard there yet. */
+  said: (said: Said, isAnswer?: boolean) => void
   /** What you said doesn't count. The table is as it was. */
-  refused: () => void
+  refused: (why?: Reason) => void
   /** Somebody took up these chips and hasn't said anything yet. */
   lifted: (who: string, chips: Chips) => void
+  /** Somebody lifts the edges of these of their hidden cards. */
+  looks: (who: string, spots: number[]) => void
 }
+/** What your hands do before you say anything. The others at a table see it. */
+export type Gesture =
+  | { is: 'holding'; chips: Chips }
+  /** The edges of these of your hidden cards are up. */
+  | { is: 'looking'; spots: number[] }
 export interface Talk {
   say: (say: Say) => void
+  show?: (gesture: Gesture) => void
   leave: () => void
 }

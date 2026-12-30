@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { useStore } from 'zustand'
 import { onButton } from '../words/button-words.ts'
 import { text, type Words } from '../words/words.ts'
-import { lit } from '../signs/lit.ts'
+import { lit, youChoose } from '../signs/lit.ts'
 import { choices } from '../signs/choices.ts'
 import type { PlayedTable } from '../state/play.ts'
 import type { TableState } from '../state/state.ts'
@@ -30,9 +30,8 @@ function awaitedOfYou(s: TableState, words: Words): string | null {
   if (!table?.me || !lit(table, quiet).includes(table.me)) return null
   if (isYourTurn(table)) return text(words, { say: 'yourTurn' })
   const [choice] = choices(s)
-  return choice
-    ? [onButton(words.button, choice.says)].flat().join('')
-    : text(words, { say: 'pickTwo' })
+  if (choice) return [onButton(words.button, choice.says)].flat().join('')
+  return youChoose(table) ? text(words, { say: 'pickTwo' }) : null
 }
 
 function keepScreenOn() {

@@ -6,7 +6,7 @@ export type Failure =
 
 const PATIENCE = 8000
 
-/** For the next page only (src/client.ts reads it there). */
+/** For the next page only (ways-back.ts and visit.ts read it there). */
 function tell(name: 'via' | 'sit') {
   try {
     sessionStorage.setItem(name, '1')

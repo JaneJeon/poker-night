@@ -1,4 +1,11 @@
 // Moves things to where the table says they lie. This and your own hand (hand.ts) are the only two that can move anything.
+import {
+  CASE as STARTS_WITH,
+  MAX_PLAYERS,
+  NONE,
+  plus,
+  type Chips
+} from '../../engine.ts'
 import { flow } from './flow.ts'
 import { beside, homeward, isBeside } from './home.ts'
 import { listed, type Act } from './moves.ts'
@@ -10,6 +17,7 @@ import {
   chipsIn,
   isChip,
   KINDS,
+  withAtLeast,
   type Chip,
   type Thing,
   type Things
@@ -34,6 +42,7 @@ export function settle(
   act: Act,
   carried?: ReadonlySet<string>
 ): Settled {
+  things = withAtLeast(things, needed(table))
   const next = new Map<string, Thing>([
     ...settleChips(things, table, act, carried),
     ...settleCards(things, table)
@@ -45,6 +54,14 @@ export function settle(
     moved,
     faults: moved.filter(m => !listed(m.from, m.to, act))
   }
+}
+
+/** Whoever gives up a place changes small chips for big ones and takes those along, and somebody new brings small ones again. So a room can
+ * need more of a colour than one case holds. What the next person will bring is there before they come. */
+function needed({ players, hand }: Said): Chips {
+  const start = players.length < MAX_PLAYERS ? STARTS_WITH : NONE
+  const pot = hand && !hand.over ? hand.pot : NONE
+  return players.reduce((sum, p) => plus(sum, p.has), plus(start, pot))
 }
 
 /** What happens when the table changes: usually one thing. But if it needs chips that somebody holds or hasn't stacked yet, those go onto

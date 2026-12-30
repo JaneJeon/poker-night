@@ -30,10 +30,7 @@ export function Title({
   // How many buttons high the ways are. The case takes what's left (title.css).
   const high = open.length + 2 + over.length * 0.8 + (failure ? 0.5 : 0)
   return (
-    <main
-      className="cloth door title"
-      style={{ '--ways': high } as CSSProperties}
-    >
+    <main className="cloth title" style={{ '--ways': high } as CSSProperties}>
       <section className="case">
         <h1>{words.title}</h1>
         <LanguageSwitch language={language} onLanguage={onLanguage} />

@@ -23,7 +23,7 @@
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-50 -50 100 100'%3E%3Ccircle r='49' fill='%23b3202a'/%3E%3Ccircle r='39' fill='none' stroke='%23eeece2' stroke-width='19' stroke-dasharray='17 23.84'/%3E%3C/svg%3E"
     />
     <link rel="preload" as="image" href="/art/courts.webp" />
-    <!-- The sounds are fetched again at the first touch (src/client.ts), and are here by then. -->
+    <!-- The sounds are fetched again at the first touch (src/app/sound/tape.ts), and are here by then. -->
     <link
       rel="preload"
       as="fetch"
@@ -32,14 +32,12 @@
       fetchpriority="low"
     />
     <link rel="stylesheet" href="/src/fonts.css" />
-    <link rel="stylesheet" href="/src/style.css" />
-    <script type="module" src="/src/main.ts"></script>
+    <script type="module" src="/src/app/main.tsx"></script>
   </head>
   <body>
-    <div id="air" aria-hidden="true"></div>
     <div id="app"></div>
     <div id="edge" aria-hidden="true"></div>
     <!-- What React lays over the table: the menu. -->
-    <div id="over" data-island></div>
+    <div id="over"></div>
   </body>
 </html>

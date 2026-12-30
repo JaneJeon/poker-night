@@ -138,3 +138,11 @@
   background: linear-gradient(#0000 60%, #0000001c 82%, #00000052);
   box-shadow: 0 -4px 9px #00000070;
 }
+
+/* Whoever asked for less movement sees things arrive without the way there, at the same moments. */
+@media (prefers-reduced-motion: reduce) {
+  .thing,
+  .thing * {
+    transition-duration: 0s !important;
+  }
+}

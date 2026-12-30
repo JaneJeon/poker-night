@@ -197,6 +197,7 @@ function seen(table: E.Table): Said {
     ...E.view(table, YOU, () => true),
     dealer: table.dealer ?? YOU,
     me: YOU,
-    deal: deals
+    deal: deals,
+    nobodyLends: true
   })
 }

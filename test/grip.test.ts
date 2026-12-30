@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
-import { readGrip, type Point } from '../src/grip.ts'
+import type { Point } from '../src/app/layout/spot.ts'
+import { readGrip } from '../src/app/touch/read-grip.ts'
 
 const LOWEST = 730
 const START = { x: 40, y: 650 }

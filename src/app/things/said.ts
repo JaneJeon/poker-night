@@ -22,6 +22,8 @@ export interface Said extends Omit<View, 'hand'> {
   me: string | null
   /** Whether you may deal now. */
   deal: boolean
+  /** The others are bots, so without chips you're out for good. */
+  nobodyLends?: true
 }
 export type HandSaid = NonNullable<Said['hand']>
 export type SeatSaid = HandSaid['seats'][number]

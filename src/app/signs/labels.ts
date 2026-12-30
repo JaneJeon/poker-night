@@ -4,6 +4,7 @@ import type { Word } from './word.ts'
 import { NONE, worth } from '../../engine.ts'
 import {
   personOf,
+  seatOf,
   wonBy,
   type HandSaid,
   type Said,
@@ -27,6 +28,7 @@ export function labels(said: Said, quiet: boolean): Label[] {
   if (!hand) return [...away, ...ofYou(said, quiet)]
   return [
     ...away,
+    ...ofTheNext(said, hand),
     ...hand.seats.flatMap(seat => ofSeat(hand, seat)),
     ...ofRound(hand),
     ...ofYou(said, quiet),
@@ -54,6 +56,18 @@ function ofSeat(hand: HandSaid, seat: SeatSaid): Label[] {
   return [{ at: 'bet', who, word: { say, n: said.n } }]
 }
 
+/** Whoever is here and has no cards to play, because they came during the hand, gets some with the next one. */
+function ofTheNext(said: Said, hand: HandSaid): Label[] {
+  if (hand.over) return []
+  return said.players
+    .filter(p => {
+      const seat = seatOf(said, p.id)
+      const cannotSee = !seat?.ready && seat?.down?.includes(null)
+      return p.on && (seat ? cannotSee : p.chips)
+    })
+    .map(p => ({ at: 'name', who: p.id, word: { say: 'nextHand' } }))
+}
+
 /** The round, and who starts its betting: from the card landing until the hand is over. */
 function ofRound(hand: HandSaid): Label[] {
   if (hand.over || hand.street === 0) return []
@@ -75,7 +89,8 @@ function ofYou(said: Said, quiet: boolean): Label[] {
   if (!quiet && youChoose(said))
     return [{ at: 'name', who, word: { say: 'pickTwo' } }]
   // The table waits for you, and it's neither for a bet nor for two cards: you have the deck.
-  if (who && lit(said, quiet).includes(who))
+  const waitsForDeal = !said.hand || !!said.hand.over || said.hand.due
+  if (who && waitsForDeal && lit(said, quiet).includes(who))
     return [{ at: 'name', who, word: { say: 'youDeal' } }]
   return []
 }

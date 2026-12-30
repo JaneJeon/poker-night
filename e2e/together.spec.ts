@@ -58,7 +58,11 @@ test.use(PHONE)
 test.describe.configure({ timeout: 60_000 })
 
 const table = (page: Page) => page.locator('#app')
-const mySeat = (page: Page) => page.locator('.me .purse')
+/** Your edge of the table, which is only there once you sit at it. */
+const mySeat = (page: Page) => page.locator('.cloth .buttons').first()
+/** The four you choose from. The others' have only backs. */
+const myFour = (page: Page) =>
+  page.locator('.thing[data-at=hand]:has(.card[data-side=face])')
 
 async function sitDown(page: Page, name: string) {
   await page.getByRole('textbox').fill(name)
@@ -75,21 +79,72 @@ async function makeRoom(page: Page, home = '/') {
   return page.url()
 }
 
+/** One more of the four, if two aren't chosen yet. Each lies over the right part of the one before it. */
+async function chooseOne(page: Page) {
+  const four = myFour(page)
+  if ((await four.count()) < 3) return
+  const { x, y } = (await four.first().boundingBox())!
+  await page.mouse.click(x + 8, y + 24)
+}
+
 // Both do whatever there is to do, until it is as it should be.
 async function playUntil(pages: Page[], done: () => Promise<boolean>) {
   await expect(async () => {
     for (const page of pages) {
-      const fan = page.locator('.choosing .fan [data-do=mark]')
-      const chosen = page.locator('.choosing .pub .sel')
-      const mayChoose =
-        (await fan.count()) && !(await page.locator('.bar.wait').count())
-      if (mayChoose && (await chosen.count()) < 2)
-        await fan.first().click({ timeout: 1000 })
-      const button = page.locator(`${MAIN}:enabled`)
+      await chooseOne(page)
+      const button = page.locator(`${MAIN}:enabled`).first()
       if (await button.count()) await button.click({ timeout: 1000 })
     }
     expect(await done()).toBe(true)
   }).toPass({ intervals: [100], timeout: 45_000 })
+}
+
+const WORTH = { black: 50, red: 10, white: 1 }
+/** What the chips in places of this kind are worth together, whoever they belong to. */
+const chips = (page: Page, at: string) =>
+  page.locator(`.thing[data-at=${at}]`).evaluateAll(
+    (all, worth) =>
+      all.reduce((sum, e) => {
+        const kind = (e as HTMLElement).dataset.id!.replace(/\d+$/, '')
+        return sum + worth[kind as keyof typeof worth]
+      }, 0),
+    WORTH
+  )
+/** The numbers by everybody's stacks, the smallest first. */
+const counts = async (page: Page) => {
+  const all = await page.locator('[data-of^="has "]').allInnerTexts()
+  return all.map(Number).sort((a, b) => a - b)
+}
+
+/** Your own name isn't on your screen, so what was won beside no name is yours. */
+async function hasWon(page: Page) {
+  const won = page.locator('[data-of^="won "]')
+  if (!(await won.count())) return false
+  const [, who] = (await won.getAttribute('data-of'))!.split(' ')
+  return !(await page.locator(`[data-of="name ${who}"]`).count())
+}
+
+/** Everybody goes all in as soon as that can be said. */
+async function playUntilOneHasAll(people: Page[]) {
+  let winner: Page | undefined
+  await expect(async () => {
+    for (const page of people) {
+      if ((await button(page, START_OVER).count()) && (await hasWon(page)))
+        winner = page
+    }
+    if (winner) return
+    for (const page of people) {
+      await chooseOne(page)
+      const push = page.locator(`${ALL_IN}:enabled`)
+      const next = page
+        .locator(`${MAIN}:enabled`)
+        .filter({ hasNotText: START_OVER })
+      if (await push.count()) await push.click({ timeout: 1000 })
+      else if (await next.count()) await next.first().click({ timeout: 1000 })
+    }
+    expect(winner).toBeDefined()
+  }).toPass({ timeout: 60_000, intervals: [100] })
+  return { winner: winner!, loser: people.find(p => p !== winner)! }
 }
 
 // A room with two people in it.
@@ -102,9 +157,9 @@ async function bothSit(page: Page, laptop: Page, home?: string) {
 }
 
 async function playUntilDadChooses(page: Page, laptop: Page) {
-  const choosing = laptop.locator('.choosing .fan')
-  await playUntil([page], async () => (await choosing.count()) > 0)
-  return choosing
+  const four = myFour(laptop)
+  await playUntil([page], async () => (await four.count()) === 4)
+  return four
 }
 
 test.describe('two people', { tag: '@phone' }, () => {
@@ -114,7 +169,7 @@ test.describe('two people', { tag: '@phone' }, () => {
   }) => {
     const link = await makeRoom(await withoutShare(page))
     // Alone there's one thing to do.
-    await expect(page.locator('.bar button')).toHaveCount(1)
+    await expect(page.locator('.buttons button')).toHaveCount(1)
     await button(page, '초대 링크 보내기').click()
     await expect(table(page)).toContainText('링크 복사했어요')
     await laptop.goto(link)
@@ -154,7 +209,7 @@ test.describe('two people', { tag: '@phone' }, () => {
     await laptop.goBack()
     await expect(table(page)).toContainText('자리에 없어요')
     await laptop.getByRole('button', { name: 'Back to' }).click()
-    await expect(cards).toBeVisible()
+    await expect(cards).toHaveCount(4)
   })
 
   test('somebody comes back on the same phone, and then from another browser', async ({
@@ -235,112 +290,73 @@ test.describe('two people', { tag: '@phone' }, () => {
     expect(new URL(page.url()).pathname).toBe('/')
   })
 
-  test('out.lend-by-carrying: the winner picks up winnings, lends one chip and deals again', async ({
+  test('out.lend-by-carrying: the winner carries a chip off the winnings onto the outline of the other', async ({
     page,
     laptop
   }) => {
     test.setTimeout(90_000)
     await bothSit(page, laptop)
-    const people = [page, laptop]
-    const heap = (p: Page) => p.locator('.me .won .heap')
-    const reset = (p: Page) => button(p, START_OVER)
-    const chips = (p: Page, selector: string) =>
-      p.locator(selector).evaluateAll(elements => {
-        const values: Record<string, number> = { k: 50, r: 10, w: 1 }
-        return elements
-          .filter(e => !e.closest('.ghost,.soon'))
-          .reduce((sum, e) => sum + values[(e as SVGElement).dataset.c!], 0)
-      })
-    const own = (p: Page) => chips(p, '.me .purse g.c')
-    const theirs = (p: Page) => chips(p, '.rival .own .stock g.c')
-    const won = (p: Page) => chips(p, '.me .won .heap g.c')
-    const stackCount = (p: Page, at: string) =>
-      p.locator(at).evaluate(e => Number(e.textContent))
+    const { winner, loser } = await playUntilOneHasAll([page, laptop])
+    expect(await chips(winner, 'won')).toBe(600)
+    expect(await chips(winner, 'stacks')).toBe(0)
+    await expect(button(loser, START_OVER)).toBeVisible()
+    await expect(button(winner, NEXT_HAND)).toHaveCount(0)
 
-    // Finish the first round normally and go all in when allowed. Stop before
-    // either player can reset the room or deal a second hand.
-    let winner: Page | undefined
-    // A fan card may still be landing when its locator first appears. Retry the actual steps until somebody wins.
-    await expect(async () => {
-      for (const p of people) {
-        if ((await reset(p).isVisible()) && (await won(p)) === 600) {
-          winner = p
-          return
-        }
-      }
-      for (const p of people) {
-        if (await p.locator('.bar.wait').count()) continue
-        const fan = p.locator('.choosing .fan [data-do=mark]')
-        if (
-          (await fan.count()) &&
-          (await p.locator('.choosing .pub .sel').count()) < 2
-        )
-          await fan.first().click({ timeout: 1000 })
-        const push = p.locator(`${ALL_IN}:enabled`)
-        const next = p
-          .locator(`${MAIN}:enabled`)
-          .filter({ hasNotText: START_OVER })
-        if (await push.isVisible()) await push.click({ timeout: 1000 })
-        else if (await next.isVisible()) await next.click({ timeout: 1000 })
-      }
-      expect(winner).toBeDefined()
-    }).toPass({ timeout: 60_000, intervals: [100] })
-    const holder = winner!
-    const loser = people.find(p => p !== holder)!
-    await expect(reset(loser)).toBeVisible()
-    expect(await own(loser)).toBe(0)
-    expect(await own(holder)).toBe(0)
-    await expect(button(holder, NEXT_HAND)).toHaveCount(0)
-    await expect(holder.locator('.rival .own .ghost').first()).toBeVisible()
-
-    // Lift a real chip off the won heap. It must be in the hand and the rest
-    // must be in the winner's stacks before the loan is said.
-    const from = await middle(heap(holder))
-    const to = await middle(holder.locator('.rival .own'))
-    await holder.mouse.move(from.x, from.y)
-    await holder.mouse.down()
-    await holder.mouse.move(to.x, to.y, { steps: 12 })
-    await expect(holder.locator('.hold g.c')).toHaveCount(1)
-    const loan = await chips(holder, '.hold g.c')
+    const top = await winner.locator('.thing[data-at=won]').evaluateAll(all => {
+      const z = (e: Element) => Number(getComputedStyle(e).zIndex)
+      const e = all.sort((a, b) => z(b) - z(a))[0]
+      const { x, y, width, height } = e.getBoundingClientRect()
+      return { x: x + width / 2, y: y + height / 3 }
+    })
+    const outline = await middle(winner.locator('.chip-outline').first())
+    await winner.mouse.move(top.x, top.y)
+    await winner.mouse.down()
+    await winner.mouse.move(outline.x, outline.y, { steps: 12 })
+    // The rest is on the winner's stacks before the loan is said, for everybody to see.
+    await expect.poll(() => chips(winner, 'fingers')).toBeGreaterThan(0)
+    const loan = await chips(winner, 'fingers')
     expect([1, 10, 50]).toContain(loan)
-    expect(await won(holder)).toBe(0)
-    expect(await own(holder)).toBe(600 - loan)
-    const outline = holder.locator('.rival .stock [data-aim]')
-    await expect(outline.first()).toBeVisible()
-    // Keep the hand still while the other browser receives the stack action and its chips land.
-    await expect(loser.locator('.rival .won')).toHaveCount(0)
-    await expect.poll(() => theirs(loser)).toBe(600)
-    await expect.poll(() => stackCount(loser, '.rival .own .n')).toBe(600)
-    await expect(outline.first()).toBeVisible()
-    await expect(holder.locator('.hold g.c')).toHaveCount(1)
-    expect(await chips(holder, '.hold g.c')).toBe(loan)
-    await holder.mouse.up()
-    await expect.poll(() => own(loser)).toBe(loan)
-    await expect.poll(() => own(holder)).toBe(600 - loan)
-    await expect(holder.locator('.hold,[data-fly]')).toHaveCount(0)
-    await expect(loser.locator('[data-fly]')).toHaveCount(0)
-    await expect.poll(() => theirs(loser)).toBe(600 - loan)
-    await expect.poll(() => theirs(holder)).toBe(loan)
-    await expect.poll(() => stackCount(loser, '.purse .n')).toBe(loan)
-    await expect
-      .poll(() => stackCount(loser, '.rival .own .n'))
-      .toBe(600 - loan)
-    await expect(loser.locator('.rival .won')).toHaveCount(0)
-    await holder.reload()
-    await expect(mySeat(holder)).toBeVisible()
-    await expect.poll(() => own(holder)).toBe(600 - loan)
-    await expect.poll(() => stackCount(holder, '.purse .n')).toBe(600 - loan)
-    await expect.poll(() => theirs(holder)).toBe(loan)
-    await expect(holder.locator('.me .won')).toHaveCount(0)
-    await expect(holder.locator('.me .word.result')).toHaveText(/600/)
-    await expect(button(holder, START_OVER)).toHaveCount(0)
-    const nextHand = button(holder, NEXT_HAND)
-    await expect(nextHand).toBeVisible()
-    await nextHand.click()
-    for (const p of people)
-      await expect(p.locator('.choosing .fan [data-do=mark]')).toHaveCount(4)
-    await expect.poll(() => own(holder)).toBe(599 - loan)
-    await expect.poll(() => own(loser)).toBe(loan - 1)
+    await expect.poll(() => chips(winner, 'won')).toBe(0)
+    expect(await chips(winner, 'stacks')).toBe(600 - loan)
+    await expect.poll(() => chips(loser, 'won')).toBe(0)
+    await winner.mouse.up()
+    for (const p of [winner, loser]) {
+      await expect.poll(() => counts(p)).toEqual([loan, 600 - loan])
+      expect(await chips(p, 'stacks')).toBe(600)
+    }
+    await winner.reload()
+    await expect.poll(() => counts(winner)).toEqual([loan, 600 - loan])
+    await expect(button(winner, START_OVER)).toHaveCount(0)
+    await button(winner, NEXT_HAND).click()
+    for (const p of [winner, loser]) {
+      await expect(myFour(p)).toHaveCount(4)
+      await expect
+        .poll(() => counts(p))
+        .toEqual([loan - 1, 599 - loan].filter(Boolean))
+    }
+  })
+
+  test('room.sealed-leads-to-one-next-room: both see how it ended and go on to the same room', async ({
+    page,
+    laptop
+  }) => {
+    test.setTimeout(90_000)
+    const link = await bothSit(page, laptop)
+    const { winner, loser } = await playUntilOneHasAll([page, laptop])
+    await button(winner, START_OVER).click()
+    for (const p of [winner, loser]) {
+      await expect(table(p)).toContainText('+300')
+      await expect(table(p)).toContainText('−300')
+    }
+    const again = /^(Play again|한 판 더|다시 하기)/
+    for (const p of [winner, loser]) {
+      await p.getByRole('button', { name: again }).click()
+      await expect(mySeat(p)).toBeVisible()
+    }
+    expect(winner.url()).not.toBe(link)
+    expect(new URL(loser.url()).pathname).toBe(new URL(winner.url()).pathname)
+    await expect(table(page)).toContainText('Dad')
+    await expect(table(laptop)).toContainText('엄마')
   })
 
   test('the hand survives a server replacement and a short outage goes unnoticed', async ({

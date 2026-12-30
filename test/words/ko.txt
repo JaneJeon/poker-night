@@ -1,265 +1,351 @@
 1. Before the first hand
-   Mom · 300
-   Dad · 300
-   Sis · 300
-   [검은 칩 50, ×4] · [빨간 칩 10, ×8] · [흰 칩 1, ×10] · [흰 칩 1, ×10] · 300
+   Ann: 300
+   Mom: Mom · 300
+   Dad: Dad · 300
+   Sis: Sis · 300
+   To press: 메뉴
 
 2. Before the first hand, you have the deck
-   Mom · 300
-   Dad · 300
-   Sis · 300
-   [검은 칩 50, ×4] · [빨간 칩 10, ×8] · [흰 칩 1, ×10] · [흰 칩 1, ×10] · 300 · [카드 돌리기]
-   [카드 돌리기]
+   Ann: 카드 돌릴 차례 · 300
+   Mom: Mom · 300
+   Dad: Dad · 300
+   Sis: Sis · 300
+   To press: 카드 돌리기 · 메뉴
 
 3. Choose two to show
-   Mom · 299
-   Dad · 299
-   Sis · 299
-   판돈 4
-   두 장 고르세요 · [다이아 5] · [다이아 2] · [하트 9] · [다이아 A] · [검은 칩 50, ×4] · [빨간 칩 10, ×8] · [흰 칩 1, ×10] · [흰 칩 1, ×9] · 299
+   Ann: 두 장 고르세요 · 299
+   Mom: Mom · 299
+   Dad: Dad · 299
+   Sis: Sis · 299
+   Table: 4
+   To press: 메뉴
 
 4. You have chosen, Mom hasn’t
-   Mom · 299
-   Dad · 299 · 하트 4 · 하트 J
-   Sis · 299 · 하트 7 · 클로버 5
-   판돈 4
-   다이아 5 · 다이아 2 · [내 카드 보기] · [검은 칩 50, ×4] · [빨간 칩 10, ×8] · [흰 칩 1, ×10] · [흰 칩 1, ×9] · 299
+   Ann: 299
+   Mom: Mom · 299
+   Dad: Dad · 299
+   Sis: Sis · 299
+   Table: 4
+   To press: 메뉴
 
 5. Everyone’s two are up
-   Mom · 299 · 스페이드 3 · 다이아 Q
-   Dad · 299 · 하트 4 · 하트 J
-   Sis · 299 · 하트 7 · 클로버 5
-   판돈 4
-   다이아 5 · 다이아 2 · [내 카드 보기] · [검은 칩 50, ×4] · [빨간 칩 10, ×8] · [흰 칩 1, ×10] · [흰 칩 1, ×9] · 299
+   Ann: 299
+   Mom: Mom · 299
+   Dad: Dad · 299
+   Sis: Sis · 299
+   Table: 4
+   To press: 메뉴
 
 6. Round 1, Mom starts
-   Mom · 선 · 299 · 클로버 2 · 클로버 7 · 클로버 A
-   Dad · 299 · 하트 4 · 스페이드 8 · 하트 10
-   Sis · 299 · 하트 J · 다이아 6 · 다이아 8
-   판돈 4
-   하트 9 · 스페이드 2 · 클로버 4 · [내 카드 보기] · [검은 칩 50, ×4] · [빨간 칩 10, ×8] · [흰 칩 1, ×10] · [흰 칩 1, ×9] · 299
+   Ann: 299
+   Mom: Mom · 299 · 선
+   Dad: Dad · 299
+   Sis: Sis · 299
+   Table: 첫 베팅 · 4
+   To press: 메뉴
 
 7. Mom has bet 4
-   Mom · 선 · 베팅 4 · 295 · 클로버 2 · 클로버 7 · 클로버 A
-   Dad · 4 · 299 · 하트 4 · 스페이드 8 · 하트 10
-   Sis · 4 · 299 · 하트 J · 다이아 6 · 다이아 8
-   판돈 8
-   4 · 하트 9 · 스페이드 2 · 클로버 4 · [내 카드 보기] · [검은 칩 50, ×4] · [빨간 칩 10, ×8] · [흰 칩 1, ×10] · [흰 칩 1, ×9] · 299
+   Ann: 299 · 4
+   Mom: Mom · 295 · 선 · 베팅 4
+   Dad: Dad · 299 · 4
+   Sis: Sis · 299 · 4
+   Table: 첫 베팅 · 4
+   To press: 메뉴
 
 8. Your turn, 4 to call
-   Mom · 선 · 베팅 4 · 295 · 클로버 2 · 클로버 7 · 클로버 A
-   Dad · 콜 · 295 · 하트 4 · 스페이드 8 · 하트 10
-   Sis · 콜 · 295 · 하트 J · 다이아 6 · 다이아 8
-   판돈 16
-   내 차례 · 칩을 집으면 레이즈 · 4 · 하트 9 · 스페이드 2 · 클로버 4 · [내 카드 보기] · [검은 칩 50, ×4] · [빨간 칩 10, ×8] · [흰 칩 1, ×10] · [흰 칩 1, ×9] · 299
-   [다이] · [콜 4]
+   Ann: 내 차례 · 299 · 4
+   Mom: Mom · 295 · 선 · 베팅 4
+   Dad: Dad · 295 · 콜
+   Sis: Sis · 295 · 콜
+   Table: 첫 베팅 · 4
+   To press: 다이 · 콜 4 · 메뉴
 
 9. You raised to 12
-   Mom · 선 · 8 · 295 · 클로버 2 · 클로버 7 · 클로버 A
-   Dad · 8 · 295 · 하트 4 · 스페이드 8 · 하트 10
-   Sis · 8 · 295 · 하트 J · 다이아 6 · 다이아 8
-   판돈 28
-   레이즈 12 · 하트 9 · 스페이드 2 · 클로버 4 · [내 카드 보기] · [검은 칩 50, ×4] · [빨간 칩 10, ×7] · [흰 칩 1, ×10] · [흰 칩 1, ×7] · 287
+   Ann: 287 · 레이즈 12
+   Mom: Mom · 295 · 선 · 12
+   Dad: Dad · 295 · 12
+   Sis: Sis · 295 · 12
+   Table: 첫 베팅 · 4
+   To press: 메뉴
 
 10. Two have called, Sis hasn’t
-   Mom · 선 · 콜 · 287 · 클로버 2 · 클로버 7 · 클로버 A
-   Dad · 콜 · 287 · 하트 4 · 스페이드 8 · 하트 10
-   Sis · 8 · 295 · 하트 J · 다이아 6 · 다이아 8
-   판돈 44
-   레이즈 12 · 하트 9 · 스페이드 2 · 클로버 4 · [내 카드 보기] · [검은 칩 50, ×4] · [빨간 칩 10, ×7] · [흰 칩 1, ×10] · [흰 칩 1, ×7] · 287
+   Ann: 287 · 레이즈 12
+   Mom: Mom · 287 · 선 · 콜
+   Dad: Dad · 287 · 콜
+   Sis: Sis · 295 · 12
+   Table: 첫 베팅 · 4
+   To press: 메뉴
 
 11. Round 1 is over
-   Mom · 선 · 콜 · 287 · 클로버 2 · 클로버 7 · 클로버 A
-   Dad · 콜 · 287 · 하트 4 · 스페이드 8 · 하트 10
-   Sis · 295 · 다이
-   판돈 44
-   레이즈 12 · 하트 9 · 스페이드 2 · 클로버 4 · [내 카드 보기] · [검은 칩 50, ×4] · [빨간 칩 10, ×7] · [흰 칩 1, ×10] · [흰 칩 1, ×7] · 287
+   Ann: 287 · 레이즈 12
+   Mom: Mom · 287 · 선 · 콜
+   Dad: Dad · 287 · 콜
+   Sis: Sis · 295 · 다이
+   Table: 첫 베팅 · 4
+   To press: 메뉴
 
 12. Round 2, your turn, nobody has bet
-   Mom · 287 · 클로버 2 · 클로버 7 · 클로버 A · 다이아 5
-   Dad · 287 · 하트 4 · 스페이드 8 · 하트 10 · 클로버 9
-   Sis · 295 · 다이
-   판돈 44
-   선 · 내 차례 · 칩을 집으면 베팅 · 하트 9 · 스페이드 2 · 클로버 4 · 다이아 9 · [내 카드 보기] · [검은 칩 50, ×4] · [빨간 칩 10, ×7] · [흰 칩 1, ×10] · [흰 칩 1, ×7] · 287
-   [다이] · [체크] · [올인 287]
+   Ann: 내 차례 · 287 · 선
+   Mom: Mom · 287
+   Dad: Dad · 287
+   Sis: Sis · 295 · 다이
+   Table: 두 번째 베팅 · 44
+   To press: 다이 · 체크 · 올인 287 · 메뉴
 
 13. Mom has bet 137
-   Mom · 베팅 137 · 150 · 클로버 2 · 클로버 7 · 클로버 A · 다이아 5
-   Dad · 콜 · 150 · 하트 4 · 스페이드 8 · 하트 10 · 클로버 9
-   Sis · 295 · 다이
-   판돈 318
-   선 · 내 차례 · 칩을 집으면 레이즈 · 137 · 하트 9 · 스페이드 2 · 클로버 4 · 다이아 9 · [내 카드 보기] · [검은 칩 50, ×4] · [빨간 칩 10, ×7] · [흰 칩 1, ×10] · [흰 칩 1, ×7] · 287
-   [다이] · [콜 137] · [올인 287]
+   Ann: 내 차례 · 287 · 선 · 137
+   Mom: Mom · 150 · 베팅 137
+   Dad: Dad · 150 · 콜
+   Sis: Sis · 295 · 다이
+   Table: 두 번째 베팅 · 44
+   To press: 다이 · 콜 137 · 올인 287 · 메뉴
 
 14. The end, cards compared
-   Mom · 5 원페어 · 150 · 5 원페어
-   Dad · A탑 · 150 · A탑
-   Sis · 295 · 다이
-   9 원페어 · [455 땄어요] · 9 원페어 · 클로버 8 · 클로버 6 · 클로버 K · [검은 칩 50, ×2] · [빨간 칩 10, ×4] · [흰 칩 1, ×10] · 150 · [카드 돌리기]
-   [다음 판]
+   Ann: 카드 돌릴 차례 · 150 · 9 원페어 · 455 땄어요
+   Mom: Mom · 150 · 5 원페어
+   Dad: Dad · 150 · A탑
+   Sis: Sis · 295 · 다이
+   To press: 다음 판 · 메뉴
 
 15. Everyone else folded
-   Mom · 299 · 4 땄어요 · 클로버 2 · 클로버 7 · 클로버 A
-   Dad · 299 · 다이
-   Sis · 299 · 다이
-   다이 · [검은 칩 50, ×4] · [빨간 칩 10, ×8] · [흰 칩 1, ×10] · [흰 칩 1, ×9] · 299
+   Ann: 299 · 다이
+   Mom: Mom · 299 · 4 땄어요
+   Dad: Dad · 299 · 다이
+   Sis: Sis · 299 · 다이
+   To press: 메뉴
 
 16. You deal and it’s your turn
-   Mom · 299 · 하트 J · 다이아 6 · 다이아 8
-   Dad · 299 · 하트 9 · 스페이드 2 · 클로버 4
-   Sis · 선 · 체크 · 299 · 클로버 2 · 클로버 7 · 클로버 A
-   판돈 4
-   내 차례 · 칩을 집으면 베팅 · 하트 4 · 스페이드 8 · 하트 10 · [내 카드 보기] · [검은 칩 50, ×4] · [빨간 칩 10, ×8] · [흰 칩 1, ×10] · [흰 칩 1, ×9] · 299
-   [다이] · [체크]
+   Ann: 내 차례 · 299
+   Mom: Mom · 299
+   Dad: Dad · 299
+   Sis: Sis · 299 · 선 · 체크
+   Table: 첫 베팅 · 4
+   To press: 다이 · 체크 · 메뉴
 
 17. 4 to call and no whites
-   Mom · 선 · 베팅 4 · 295 · 클로버 2 · 클로버 7 · 클로버 A
-   Dad · 콜 · 295 · 하트 4 · 스페이드 8 · 하트 10
-   Sis · 콜 · 304 · 하트 J · 다이아 6 · 다이아 8
-   판돈 16
-   내 차례 · 4 · 하트 9 · 스페이드 2 · 클로버 4 · [내 카드 보기] · [검은 칩 50, ×4] · [빨간 칩 10, ×9] · 290
-   [다이] · [Sis한테서 바꾸기→10]
+   Ann: 내 차례 · 290 · 4
+   Mom: Mom · 295 · 선 · 베팅 4
+   Dad: Dad · 295 · 콜
+   Sis: Sis · 304 · 콜
+   Table: 첫 베팅 · 4
+   To press: 다이 · Sis한테서 바꾸기→10 · 메뉴
 
 18. Everybody is all in
-   Mom · 올인 295 · 클로버 5 · 스페이드 9 · 클로버 2 · 클로버 7 · 클로버 A · 다이아 5
-   Dad · 올인 295 · 하트 2 · 스페이드 A · 하트 4 · 스페이드 8 · 하트 10 · 클로버 9
-   Sis · 올인 295 · 하트 7 · 스페이드 5 · 하트 J · 다이아 6 · 다이아 8 · 다이아 9
-   판돈 1200
-   올인 295 · 하트 9 · 스페이드 2 · 클로버 4 · 클로버 8 · 클로버 6 · 클로버 K
+   Ann: 올인 295
+   Mom: Mom · 선 · 올인 295
+   Dad: Dad · 올인 295
+   Sis: Sis · 올인 295
+   Table: 두 번째 베팅 · 20
+   To press: 메뉴
 
 19. Three are out of chips
-   Mom · 5 원페어 · 5 원페어
-   Dad · A탑 · A탑
-   Sis · 9 스트레이트 · 1200 땄어요 · 9 스트레이트
-   2 원페어 · 2 원페어 · 다이아 2 · 클로버 6 · 클로버 K · 칩 없음
-   [처음부터 다시]
+   Ann: 2 원페어
+   Mom: Mom · 5 원페어
+   Dad: Dad · A탑
+   Sis: Sis · 9 스트레이트 · 1200 땄어요
+   To press: 처음부터 다시 · 메뉴
 
 20. Sis is out of chips
-   Mom · 299 · 하트 9 · 다이아 6 · 스페이드 5
-   Dad · 599 · 하트 4 · 클로버 2 · 클로버 K
-   Sis · 칩 없음
-   판돈 3
-   선 · 내 차례 · 칩을 집으면 베팅 · 하트 J · 스페이드 8 · 스페이드 A · [내 카드 보기] · [검은 칩 50, ×4] · [빨간 칩 10, ×8] · [흰 칩 1, ×10] · [흰 칩 1, ×9] · 299
-   [다이] · [체크]
+   Ann: 내 차례 · 299 · 선
+   Mom: Mom · 299
+   Dad: Dad · 599
+   Sis: Sis
+   Table: 첫 베팅 · 3
+   To press: 다이 · 체크 · 메뉴
 
 21. Only two of you
-   Mom · 선 · 체크 · 299 · 스페이드 8 · 하트 A · 스페이드 5
-   판돈 2
-   내 차례 · 칩을 집으면 베팅 · 하트 3 · 스페이드 9 · 스페이드 6 · [내 카드 보기] · [검은 칩 50, ×4] · [빨간 칩 10, ×8] · [흰 칩 1, ×10] · [흰 칩 1, ×9] · 299
-   [다이] · [체크]
+   Ann: 내 차례 · 299
+   Mom: Mom · 299 · 선 · 체크
+   Table: 첫 베팅 · 2
+   To press: 다이 · 체크 · 메뉴
 
 22. 6 to call and 3 whites
-   Mom · 선 · 베팅 6 · 293 · 클로버 2 · 클로버 7 · 클로버 A · 다이아 5
-   Dad · 콜 · 293 · 하트 4 · 스페이드 8 · 하트 10 · 클로버 9
-   Sis · 콜 · 309 · 하트 J · 다이아 6 · 다이아 8 · 다이아 9
-   판돈 22
-   내 차례 · 6 · 하트 9 · 스페이드 2 · 클로버 4 · 클로버 8 · [내 카드 보기] · [검은 칩 50, ×4] · [빨간 칩 10, ×8] · [흰 칩 1, ×3] · 283
-   [다이] · [Sis한테서 바꾸기→10] · [올인 283]
+   Ann: 내 차례 · 283 · 6
+   Mom: Mom · 293 · 선 · 베팅 6
+   Dad: Dad · 293 · 콜
+   Sis: Sis · 309 · 콜
+   Table: 두 번째 베팅 · 4
+   To press: 다이 · Sis한테서 바꾸기→10 · 올인 283 · 메뉴
 
 23. Long names, and one of them is rich
-   할아버지할머니 · 선 · 베팅 3 · 68 · 클로버 2 · 클로버 7 · 클로버 A
-   Grandma Soonja · 콜 · 524 · 하트 4 · 스페이드 8 · 하트 10
-   Maximiliana · 콜 · 296 · 하트 J · 다이아 6 · 다이아 8
-   판돈 13
-   내 차례 · 칩을 집으면 레이즈 · 3 · 하트 9 · 스페이드 2 · 클로버 4 · [내 카드 보기] · [검은 칩 50, ×4] · [빨간 칩 10, ×8] · [흰 칩 1, ×10] · [흰 칩 1, ×9] · 299
-   [다이] · [콜 3]
+   Ann: 내 차례 · 299 · 3
+   할아버지할머니: 할아버지할머니 · 68 · 선 · 베팅 3
+   Grandma Soonja: Grandma Soonja · 524 · 콜
+   Maximiliana: Maximiliana · 296 · 콜
+   Table: 첫 베팅 · 4
+   To press: 다이 · 콜 3 · 메뉴
 
 24. The end, with long names
-   할아버지할머니 · 5 원페어 · 53 · 5 원페어
-   Grandma Soonja · A탑 · 509 · A탑
-   Maximiliana · 9 스트레이트 · 281 · 76 땄어요 · 9 스트레이트
-   2 원페어 · 2 원페어 · 다이아 2 · 클로버 6 · 클로버 K · [검은 칩 50, ×4] · [빨간 칩 10, ×7] · [흰 칩 1, ×10] · [흰 칩 1, ×1] · 281
+   Ann: 281 · 2 원페어
+   할아버지할머니: 할아버지할머니 · 53 · 5 원페어
+   Grandma Soonja: Grandma Soonja · 509 · A탑
+   Maximiliana: Maximiliana · 281 · 9 스트레이트 · 76 땄어요
+   To press: 메뉴
 
 25. The last round, 28 to call
-   Mom · 선 · 베팅 28 · 271 · 클로버 2 · 클로버 7 · 클로버 A · 다이아 5
-   Dad · 콜 · 271 · 하트 4 · 스페이드 8 · 하트 10 · 클로버 9
-   Sis · 콜 · 271 · 하트 J · 다이아 6 · 다이아 8 · 다이아 9
-   판돈 88
-   내 차례 · 칩을 집으면 레이즈 · 28 · 하트 9 · 스페이드 2 · 클로버 4 · 클로버 8 · [내 카드 보기] · [검은 칩 50, ×4] · [빨간 칩 10, ×8] · [흰 칩 1, ×10] · [흰 칩 1, ×9] · 299
-   [다이] · [콜 28] · [올인 299]
+   Ann: 내 차례 · 299 · 28
+   Mom: Mom · 271 · 선 · 베팅 28
+   Dad: Dad · 271 · 콜
+   Sis: Sis · 271 · 콜
+   Table: 마지막 베팅 · 4
+   To press: 다이 · 콜 28 · 올인 299 · 메뉴
 
 26. Alone in a new room
-   빈자리
-   빈자리
-   빈자리
-   [검은 칩 50, ×4] · [빨간 칩 10, ×8] · [흰 칩 1, ×10] · [흰 칩 1, ×10] · 300
-   [초대 링크 보내기]
+   Ann: 300
+   Table: 빈자리 · 빈자리 · 빈자리
+   To press: 메뉴 · 초대 링크 보내기
 
 27. Two of four there, you have the deck
-   Mom · 300
-   빈자리
-   빈자리
-   [검은 칩 50, ×4] · [빨간 칩 10, ×8] · [흰 칩 1, ×10] · [흰 칩 1, ×10] · 300 · [카드 돌리기]
-   [카드 돌리기]
+   Ann: 카드 돌릴 차례 · 300
+   Mom: Mom · 300
+   Table: 빈자리 · 빈자리
+   To press: 카드 돌리기 · 링크 보내기 · 메뉴
 
 28. Three of four there, Mom has the deck
-   Dad · 300
-   빈자리
-   Mom · 300
-   [검은 칩 50, ×4] · [빨간 칩 10, ×8] · [흰 칩 1, ×10] · [흰 칩 1, ×10] · 300
+   Mom: Mom · 300
+   Ann: 300
+   Dad: Dad · 300
+   Table: 빈자리
+   To press: 링크 보내기 · 메뉴
 
 29. A new room before you sit down
-   빈자리
-   빈자리
-   빈자리
-   이름 · [] · [들어가기] · [한국어] · [English]
+   Table: 빈자리 · 빈자리 · 빈자리
+   To press: 메뉴 · a field to write in · 들어가기 · 한국어 · English
+   Beside it: 이름
 
 30. A link before you sit down
-   빈자리
-   Mom · 300
-   Dad · 300
-   이름 · [] · [들어가기] · [한국어] · [English]
+   Mom: Mom · 300
+   Dad: Dad · 300
+   Table: 빈자리
+   To press: 메뉴 · a field to write in · 들어가기 · 한국어 · English
+   Beside it: 이름
 
 31. The same link, and Dad was here before but isn’t now
-   빈자리
-   Mom · 300
-   Dad · 자리에 없어요 · 300
-   Dad 맞으세요? · [네, 맞아요] · [다른 이름으로 들어가기] · [한국어] · [English]
+   Mom: Mom · 300
+   Dad: Dad · 300 · 자리에 없어요
+   Table: 빈자리
+   To press: 메뉴 · 네, 맞아요 · 다른 이름으로 들어가기 · 한국어 · English
+   Beside it: Dad 맞으세요?
 
 32. The same link, and two people aren’t here right now
-   Mom · 300
-   Dad · 자리에 없어요 · 300
-   Sis · 자리에 없어요 · 300
-   누구세요? · [Dad] · [Sis] · [다른 이름으로 들어가기] · [한국어] · [English]
+   Mom: Mom · 300
+   Dad: Dad · 300 · 자리에 없어요
+   Sis: Sis · 300 · 자리에 없어요
+   To press: 메뉴 · Dad · Sis · 다른 이름으로 들어가기 · 한국어 · English
+   Beside it: 누구세요?
 
 33. A full room, seen from outside
-   Grandma Soonja · 300
-   Mom · 300
-   Dad · 300
-   Sis · 300 · 자리가 다 찼어요. · [나가기] · [한국어] · [English]
-   Sis · 300
+   Grandma Soonja: Grandma Soonja · 300
+   Mom: Mom · 300
+   Dad: Dad · 300
+   Sis: Sis · 300
+   To press: 메뉴 · 나가기 · 한국어 · English
+   Beside it: 자리가 다 찼어요.
 
 34. A link in the middle of a hand
-   Ann · 299
-   Mom · 299
-   Dad · 299
-   이름 · [] · [들어가기] · [한국어] · [English]
+   Ann: Ann · 299
+   Mom: Mom · 299
+   Dad: Dad · 299
+   To press: 메뉴 · a field to write in · 들어가기 · 한국어 · English
+   Beside it: 이름
 
 35. Between hands with a free place, and Dad is away
-   Mom · 5 트리플 · 299 · 5 트리플
-   Dad · 4, 2 투페어 · 299 · 4, 2 투페어
-   J 스트레이트 · [3 땄어요] · J 스트레이트 · 하트 10 · 클로버 7 · 클로버 6 · [검은 칩 50, ×4] · [빨간 칩 10, ×8] · [흰 칩 1, ×10] · [흰 칩 1, ×9] · 299 · [카드 돌리기]
-   [다음 판]
+   Ann: 카드 돌릴 차례 · 299 · J 스트레이트 · 3 땄어요
+   Mom: Mom · 299 · 5 트리플
+   Dad: Dad · 299 · 자리에 없어요 · 4, 2 투페어
+   To press: 다음 판 · 링크 보내기 · 메뉴
 
 36. The title screen, first time
-   포커 한판 · [한국어] · [English]
-   [방 만들기] · [혼자 하기]
+   To press: 한국어 · English · 방 만들기 · 혼자 하기
+   Beside it: 포커 한판
 
 37. The title screen, back again
-   포커 한판 · [한국어] · [English]
-   [Mom, Dad] · [방 만들기] · [혼자 하기]
+   To press: 한국어 · English · Mom, Dad · 방 만들기 · 혼자 하기
+   Beside it: 포커 한판
 
 38. The title screen, three rooms and long names
-   포커 한판 · [한국어] · [English]
-   [할아버지할머니, Grandma Soonja, Maximiliana] · [엄마, 아빠] · [만들어 둔 방] · [방 만들기] · [혼자 하기]
+   To press: 한국어 · English · 할아버지할머니, Grandma Soonja, Maximiliana · 엄마, 아빠 · 만들어 둔 방 · 방 만들기 · 혼자 하기
+   Beside it: 포커 한판
 
-43. A link to a room that isn’t there any more
-   포커 한판 · [한국어] · [English]
-   없어진 방이에요. 링크를 다시 받아 주세요. · [방 만들기] · [혼자 하기]
+39. The room is open while it’s your turn
+   Ann: 내 차례 · 299
+   Mom: Mom · 299 · 선 · 체크
+   Dad: Dad · 299 · 체크
+   Sis: Sis · 299 · 체크
+   Table: 첫 베팅 · 4
+   To press: 다이 · 체크 · 메뉴
+   In the menu: 닫기 · Ann · Mom · Dad · Sis · 링크 보내기 · 족보 · 한국어 · English · 저 아니에요Ann · 나가기
 
-44. A room that is over
-   끝났어요 · 딴 칩 · 할아버지할머니 · +912 · Maximiliana · −12 · Grandma Soonja · −300 · 엄마 · −300 · Kate · −300 · [한 판 더] · [한국어] · [English] · [나가기]
+40. Leaving while you hold cards
+   Ann: 내 차례 · 299
+   Mom: Mom · 299 · 선 · 체크
+   Dad: Dad · 299 · 체크
+   Sis: Sis · 299 · 체크
+   Table: 첫 베팅 · 4
+   To press: 다이 · 체크 · 메뉴
+   In the menu: 닫기 · Ann · Mom · Dad · Sis · 링크 보내기 · 족보 · 한국어 · English · 저 아니에요Ann · 다이하고 나가기
 
-45. The title screen, and one of the rooms is over
-   포커 한판 · [한국어] · [English]
-   [Mom, Dad] · [방 만들기] · [혼자 하기] · [아빠, Sis, Kate · 끝났어요]
+41. Dad is away while the hand waits for him
+   Ann: 299 · 선 · 체크
+   Mom: Mom · 299 · 체크
+   Dad: Dad · 299 · 자리에 없어요
+   Table: 첫 베팅 · 3
+   To press: 메뉴 · Dad 빼고 계속하기
+
+42. Sis sits down during the hand
+   Ann: 내 차례 · 299 · 선
+   Mom: Mom · 299
+   Dad: Dad · 299
+   Sis: Sis · 300 · 다음 판부터
+   Table: 첫 베팅 · 3
+   To press: 다이 · 체크 · 메뉴
+
+43. You sit down during the hand
+   Mom: Mom · 299
+   Dad: Dad · 299
+   Sis: Sis · 299 · 선
+   Ann: 300 · 다음 판부터
+   Table: 첫 베팅 · 3
+   To press: 메뉴
+
+44. The others checked for you
+   Ann: 299 · 선 · 체크
+   Mom: Mom · 299
+   Dad: Dad · 299
+   Table: 첫 베팅 · 3
+   To press: 메뉴
+   Beside it: 연결이 끊긴 사이에 체크로 넘어갔어요
+
+45. You deal the next card
+   Ann: 카드 돌릴 차례 · 299
+   Mom: Mom · 299
+   Dad: Dad · 299
+   Table: 3
+   To press: 카드 돌리기 · 메뉴
+
+46. Dad is away from a full table
+   Ann: 카드 돌릴 차례 · 300
+   Mom: Mom · 300
+   Dad: Dad · 300
+   Sis: Sis · 300
+   To press: 카드 돌리기 · 메뉴 · 자리 비우기
+
+47. The room is open, and Dad has borrowed from Mom
+   Ann: 300
+   엄마: 엄마 · 500
+   Dad: Dad · 100
+   Sis: Sis · 300
+   To press: 메뉴
+   In the menu: 지금까지 딴 칩 · 닫기 · 엄마 · +300 · Ann · 0 · Sis · 0 · Dad엄마한테 100 빌렸어요 · −300 · 링크 보내기 · 족보 · 한국어 · English · 저 아니에요Ann · 나가기
+
+48. A link to a room that isn’t there any more
+   To press: 한국어 · English · 방 만들기 · 혼자 하기
+   Beside it: 포커 한판 · 없어진 방이에요. 링크를 다시 받아 주세요.
+
+49. A room that is over
+   To press: 한 판 더 · 한국어 · English · 나가기
+   Beside it: 끝났어요 · 딴 칩 · 할아버지할머니 · +912 · Maximiliana · −12 · Grandma Soonja · −300 · 엄마 · −300 · Kate · −300
+
+50. The title screen, and one of the rooms is over
+   To press: 한국어 · English · Mom, Dad · 방 만들기 · 혼자 하기 · 아빠, Sis, Kate · 끝났어요
+   Beside it: 포커 한판
