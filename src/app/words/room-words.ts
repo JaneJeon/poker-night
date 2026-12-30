@@ -21,6 +21,8 @@ export interface RoomWords {
   thatsMe: string
   anotherName: string
   allPlacesTaken: string
+  noNewBuyIn: string
+  notEnoughChips: string
   connectionLost: string
   noConnection: string
   leave: string

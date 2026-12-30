@@ -16,6 +16,7 @@ export const STACK = 300 // one starting stack: see test/stack.ts for where this
 export const MAX_PLAYERS = 4
 
 export type Chips = [number, number, number] // blacks, reds, whites
+export const CASE_CAPACITY: Chips = [40, 40, 80]
 export const CASE: Chips = [4, 8, 20] // what everyone starts with: 300
 export const NONE: Chips = [0, 0, 0]
 export const worth = (c: Chips) => c[0] * 50 + c[1] * 10 + c[2]
@@ -116,7 +117,7 @@ export interface News {
   c?: Chips
   back?: Chips
 }
-// Somebody whose place was given to somebody else. Their chips are back in the case, and exactly those come out again if they sit down again:
+// Somebody whose place was given to somebody else. Their chips are back in the case, and they get the same value back if they sit down again:
 // nobody takes 300 out of the case twice in one room.
 export interface PutAway {
   name: string
@@ -291,16 +292,72 @@ export const total = (t: Table) =>
   places(t).reduce((c, at) => plus(c, lies(t, at)), NONE)
 const small = (c: Chips) => c[1] * 10 + c[2]
 
-// A starting stack out of the case, or what they got up with. If the table has run short of small chips (somebody left with nearly
-// everything), it's the same amount with fewer blacks in it, so that everybody can go on changing.
+// Each person needs their own white remainder and can take only whole blacks.
+// The remaining tens can come from reds or groups of ten whites.
+function claimsFit(available: Chips, claims: number[]) {
+  let whites = 0
+  let tens = 0
+  let blacks = 0
+  for (const amount of claims) {
+    whites += amount % 10
+    tens += Math.floor(amount / 10)
+    blacks += Math.floor(amount / 50)
+  }
+  return (
+    whites <= available[2] &&
+    tens - 5 * Math.min(blacks, available[0]) <=
+      available[1] + Math.floor((available[2] - whites) / 10)
+  )
+}
+
+export function seatMix(t: Table, name?: string): Chips | null {
+  const before = t.putAway.find(p => p.name === name)
+  const takes = before?.has ?? CASE
+  const amount = worth(takes)
+  const out = total(t)
+  const remaining = plus(CASE_CAPACITY, out, -1)
+  // Older rooms can have too many chips of one colour. Only returning players
+  // can take chips from the other colours while that shortage lasts.
+  if (!before && remaining.some(n => n < 0)) return null
+  const available = remaining.map(n => Math.max(n, 0)) as Chips
+  const others = t.putAway.filter(p => p !== before).map(p => worth(p.has))
+  if (!claimsFit(available, [...others, amount])) {
+    // If the room already owes more than it can pay, honour an exact saved stack when possible.
+    return before && theirs(available, takes) ? takes : null
+  }
+  const fits = (mix: Chips) =>
+    theirs(available, mix) && claimsFit(plus(available, mix, -1), others)
+
+  // Keep enough small chips in play for change whenever the case allows it.
+  const wanted = (t.players.length + 1) * small(CASE)
+  const missing = wanted - small(out) - small(takes)
+  const fewer = Math.min(takes[0], Math.max(0, Math.ceil(missing / 50)))
+  const preferred = plus(takes, [-1, 4, 10], fewer)
+  if (fits(preferred)) return preferred
+
+  // Move the least value between colours. Trying fewer blacks first breaks ties.
+  let best: Chips | null = null
+  let cost = Infinity
+  for (let k = 0; k <= available[0] && k * 50 <= amount; k++)
+    for (let r = 0; r <= available[1] && k * 50 + r * 10 <= amount; r++) {
+      const mix: Chips = [k, r, amount - k * 50 - r * 10]
+      if (!fits(mix)) continue
+      const distance = worth(
+        mix.map((n, i) => Math.abs(n - preferred[i])) as Chips
+      )
+      if (distance < cost) {
+        best = mix
+        cost = distance
+      }
+    }
+  return best
+}
+
 export function sit(t: Table, id: string, name: string) {
   must(t.players.length < MAX_PLAYERS, 'full')
   const before = t.putAway.find(p => p.name === name)
-  const takes = before?.has ?? CASE
-  const wanted = (t.players.length + 1) * small(CASE)
-  const missing = wanted - small(total(t)) - small(takes)
-  const fewer = Math.min(takes[0], Math.max(0, Math.ceil(missing / 50)))
-  const has = plus(takes, [-1, 4, 10], fewer)
+  const has = seatMix(t, name)
+  if (!has) throw new Nope('case')
   t.players.push({ id, name, chips: worth(has), has, lent: before?.lent ?? 0 })
   t.putAway = t.putAway.filter(p => p !== before)
   say(t, 'sat', id)
@@ -555,8 +612,7 @@ export function owes(t: Table, id: string): Owes | null {
       }
 }
 // Counts an amount out of the pile and gives it to somebody. If the chips there can't make it, one is changed first: with them if they
-// can, else with somebody who can. Somebody always can: it would take everybody and the pile having less than 50 in small chips, or fewer
-// than 10 whites. The case gives everyone 100 and 20, and sit and leave see to it that it stays enough.
+// can, else with somebody who can.
 function count(
   t: Table,
   id: string,

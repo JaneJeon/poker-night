@@ -677,7 +677,7 @@ export function client() {
     for (const at of within.querySelectorAll('[data-k=langs]')) island(at, createElement(LanguageSwitch, { language: lang, onLanguage: go.lang }))
     for (const at of within.querySelectorAll('[data-k=menu]')) island(at, menu())
     // Whoever lost a place to another browser can take it back, also while that one is there.
-    for (const at of within.querySelectorAll('[data-k=door]')) island(at, createElement(Door, { away: S.players.filter((p: Any) => !p.on || p.id === S.was), isFull: S.players.length > 3, isLost: lost(), refusal: ui.err, rememberedName: ui.draft, onSitDown: go.sit, onThatsMe: go.claim, onLeave: go.leave }))
+    for (const at of within.querySelectorAll('[data-k=door]')) island(at, createElement(Door, { away: S.players.filter((p: Any) => !p.on || p.id === S.was), isFull: S.players.length > 3, newBuyIn: S.newBuyIn, isLost: lost(), refusal: ui.err, rememberedName: ui.draft, onSitDown: go.sit, onThatsMe: go.claim, onLeave: go.leave }))
     for (const at of within.querySelectorAll('[data-k=sealed]')) island(at, createElement(Sealed, { lines: S.sealed, isLost: lost(), refusal: ui.err, language: lang, onLanguage: go.lang, onPlayAgain: go.again, onLeave: go.leave }))
   }
 

@@ -79,7 +79,8 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 | `room.four-places` | A room has four places and never seats a fifth person. | both | |
 | `room.full-says-so` | At the door of a full room you are told the table is full and who sits there, and you see nothing of the game. | both | D |
 | `place.free-is-an-outline` | Until the first hand is dealt, each free place shows the outline of the chips that will stand there. | both | |
-| `place.sit-brings-300` | Sitting down in a free place brings 4 black, 8 red and 20 white from the case to it, and you see them arrive. | both | |
+| `place.sit-brings-300` | A new player sees 300 arrive from the case, normally 4 black, 8 red and 20 white. | both | |
+| `place.case-reserves-returns` | The case keeps enough chips to pay every saved amount. If it cannot also pay a new 300, the door says so and still accepts returning names. | both | |
 | `place.sit-mid-hand-waits` | Someone who sits down during a hand gets cards from the next deal, and the running hand is not changed. | both | D |
 | `place.no-second-helping` | Nobody gets a second 300 from the case in one room. | both | |
 | `place.take-back-when-not-here` | At the door, a place whose person is not here can be sat in under its name ("That's me"), with everything that lies there. | both | |
