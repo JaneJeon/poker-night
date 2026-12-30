@@ -254,6 +254,8 @@ html[data-drag],html[data-drag] *{cursor:grabbing!important}html[data-drag=deck]
 .rival{padding-block:3px}
 .strip{height:26px;font-size:16px}.pot{min-height:36px}.pot .heap{height:30px}.status{font-size:20px}.small{font-size:14px}.me{padding-block:2px 6px}.say small{font-size:13.5px}.say .word,.me .won .word{font-size:18px}.me>.deck{width:32px;right:11px}
 .purse{gap:7px}.purse .n{font-size:20px}.purse .stock{gap:5px}}
+/* After a shown hand's winnings are stacked, the result fits beside the hand name in the narrow bet lane. */
+@media (max-width:440px) and (max-aspect-ratio:1/1){.rival:has(.cards.told) .lane:has(.word.result){justify-content:flex-end}.rival:has(.cards.told) .lane .word.result{white-space:normal;width:min-content;word-break:keep-all;text-align:right;line-height:1.1}}
 /* On narrow upright phones the count stands close to its stocks, clear of the fixed bet lane. */
 @media (max-width:390px) and (max-aspect-ratio:1/1){.rival .own{gap:1px}}
 /* The keyboard is up, and in some browsers the page itself gets smaller then. Nothing matters but what you're typing. */

@@ -28,6 +28,8 @@ This page names observed breaks in the live app and the status of candidate corr
 
 11. **A stock count can overlap chips in the next column on a narrow phone.** The 360×640 table placed a count of 295 over the side of a bet stack. Breaks `word.never-overlaps`. The candidate fits the count into the room beside the stock before the fixed bet lane, without moving either stack. Two affected views passed focused local measurements in English and Korean. Hosted and live verification remain open.
 
+11. **The word for a collected win can lie on the stack count or cards on a phone.** After stacking all 1200 chips, the winner’s result overlaps nearby words or cards at 360×640 and 402×681. Breaks `word.never-overlaps`. The candidate fits the result in the existing bet lane beside the hand name and keeps the count and cards in place. Hosted and live verification remain open.
+
 ## How the React table lies on the screen
 
 `test/app/lies-clear.test.ts` holds every resting moment of six evenings with four people against a phone and a laptop. Open:
