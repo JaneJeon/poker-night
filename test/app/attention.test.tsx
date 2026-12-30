@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { expect, test, vi } from 'vitest'
-import { island } from '../../src/app/island.tsx'
+import { createRoot } from 'react-dom/client'
+import { flushSync } from 'react-dom'
 import { createTable } from '../../src/app/state/play.ts'
 import { useAttention } from '../../src/app/table/attention.ts'
 import { WordsContext } from '../../src/app/table/words.ts'
@@ -33,20 +34,23 @@ test('tab.names-the-game: single player marks an awaited action and clears it wh
     })
   }
   const at = document.body.firstElementChild!
-  island(
-    at,
-    <WordsContext value={en}>
-      <Attention />
-    </WordsContext>
+  const root = createRoot(at)
+  flushSync(() =>
+    root.render(
+      <WordsContext value={en}>
+        <Attention />
+      </WordsContext>
+    )
   )
   await check('Poker night', chip)
   show('Choose two to show')
   await check('Poker night (Pick two)', markedChip)
-  island(
-    at,
-    <WordsContext value={ko}>
-      <Attention />
-    </WordsContext>
+  flushSync(() =>
+    root.render(
+      <WordsContext value={ko}>
+        <Attention />
+      </WordsContext>
+    )
   )
   await check('포커 한판 (두 장 고르세요)', markedChip)
   show('Choose two to show', true)
@@ -55,4 +59,5 @@ test('tab.names-the-game: single player marks an awaited action and clears it wh
   await check('포커 한판 (내 차례)', markedChip)
   show('You have chosen, Mom hasn’t')
   await check('포커 한판', chip)
+  root.unmount()
 })

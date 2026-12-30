@@ -21,6 +21,9 @@ test(
         current: null as TestSocket | null
       }
       class TestSocket {
+        static CONNECTING = 0
+        static OPEN = 1
+        static CLOSING = 2
         readyState = 0
         onmessage: ((event: MessageEvent) => void) | null = null
         onclose: ((event: CloseEvent) => void) | null = null
@@ -61,7 +64,7 @@ test(
       Object.assign(window, { retryProbe: probe, WebSocket: TestSocket })
     }, moment.view)
     await page.goto('/t/dev?lang=en')
-    await expect(page.locator('.me .purse')).toBeVisible()
+    await expect(page.locator('.cloth .buttons').first()).toBeVisible()
     await page.evaluate(() => {
       const app = document.getElementById('app')!
       const { retryProbe } = window as unknown as {
@@ -132,7 +135,7 @@ test(
     await page.clock.runFor(650)
     expect((await state()).warnings).toEqual([])
     await expect(page.locator('#app')).not.toContainText('Connection lost')
-    await expect(page.locator('.me .purse')).toBeVisible()
+    await expect(page.locator('.cloth .buttons').first()).toBeVisible()
 
     await disconnect(Number.POSITIVE_INFINITY)
     await page.clock.runFor(3300)
@@ -148,6 +151,6 @@ test(
     await page.clock.runFor(5000)
     await expect.poll(async () => (await state()).connections).toBe(3)
     await expect(page.locator('#app')).not.toContainText('Connection lost')
-    await expect(page.locator('.me .purse')).toBeVisible()
+    await expect(page.locator('.cloth .buttons').first()).toBeVisible()
   }
 )

@@ -1,0 +1,54 @@
+/* A page of the room without a table on it. */
+.whole-page {
+  display: grid;
+  align-content: center;
+  height: 100dvh;
+  padding: 16px 13px;
+}
+.whole-page.sealed {
+  justify-items: center;
+}
+.whole-page .ending {
+  width: 100%;
+  max-width: 480px;
+}
+/* Most of the time the room is there before anybody would wonder. */
+.opening {
+  text-align: center;
+  animation: opening 0.2s 0.9s backwards;
+}
+@keyframes opening {
+  from {
+    opacity: 0;
+  }
+}
+[data-is-short='true'] > :not(.your-side) {
+  display: none;
+}
+/* What you're asked at the door, where your things will lie. */
+.your-side {
+  position: absolute;
+  z-index: 900;
+  display: grid;
+  grid-template-columns: minmax(0, 460px);
+  align-content: start;
+  justify-content: center;
+  justify-items: start;
+  gap: 14px;
+}
+.strip-end .text-button {
+  min-height: 0;
+  margin-right: 18px;
+  font-size: 16px;
+}
+.free-this-place {
+  position: absolute;
+  z-index: 800;
+}
+.free-this-place .button {
+  min-height: 0;
+  padding: 0.15em 4px 0;
+  font-size: 15px;
+  line-height: 1.05;
+  white-space: normal;
+}

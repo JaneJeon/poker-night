@@ -1,4 +1,4 @@
-// What this browser remembers from one page to the next. The old client reads and writes the same.
+// What this browser remembers from one page to the next.
 import type { Language } from '../words/words.ts'
 
 /** A room this browser has a place in. */
@@ -16,7 +16,12 @@ const query = () => new URLSearchParams(location.search)
 /** With `?as=2` a second person shares this browser, in a tab of their own. */
 const names = () => {
   const as = query().get('as') ?? ''
-  return { rooms: `rooms${as}`, language: `langme${as}`, name: `name${as}` }
+  return {
+    token: `me${as}`,
+    rooms: `rooms${as}`,
+    language: `langme${as}`,
+    name: `name${as}`
+  }
 }
 
 /** A browser that keeps nothing for a page throws at every try. */
@@ -35,7 +40,32 @@ function write(name: string, value: string) {
   }
 }
 
+const TOKEN = /^[0-9a-f]{32}$/
+const YEAR = 31536000
+
+/** Whose browser this is. Browsers inside chat apps, and Safari after a week, forget what a page wrote down, so the server puts the same in
+ * a cookie. */
+export function yourToken(): string {
+  const { token: name } = names()
+  const isAlone = name === 'me'
+  const kept = read(name)
+  const cookie = isAlone && /(?:^|; )me=([0-9a-f]{32})/.exec(document.cookie)
+  const token =
+    kept && TOKEN.test(kept) ? kept : cookie ? cookie[1] : newToken()
+  write(name, token)
+  if (isAlone) {
+    const secure = location.protocol === 'https:' ? ';secure' : ''
+    document.cookie = `me=${token};path=/;max-age=${YEAR};samesite=lax${secure}`
+  }
+  return token
+}
+const newToken = () =>
+  [...crypto.getRandomValues(new Uint8Array(16))]
+    .map(byte => byte.toString(16).padStart(2, '0'))
+    .join('')
+
 export const yourName = () => read(names().name)?.trim() ?? ''
+export const keepName = (name: string) => write(names().name, name)
 
 /** The newest first. */
 export function yourRooms(): YourRoom[] {
@@ -47,6 +77,32 @@ export function yourRooms(): YourRoom[] {
 }
 export const keepRooms = (rooms: YourRoom[]) =>
   write(names().rooms, JSON.stringify(rooms))
+
+const MOST_ROOMS = 12
+const MINUTE = 60_000
+
+/** You sit there now, with these people. */
+export function rememberRoom(key: string, who: string[]) {
+  const rooms = yourRooms()
+  const [newest] = rooms
+  const isSame =
+    newest?.key === key &&
+    String(newest.who) === String(who) &&
+    Date.now() - newest.at < MINUTE
+  if (isSame) return
+  const others = rooms.filter(room => room.key !== key)
+  keepRooms([{ key, who, at: Date.now() }, ...others].slice(0, MOST_ROOMS))
+}
+export function rememberItIsOver(key: string) {
+  keepRooms(
+    yourRooms().map(room => (room.key === key ? { ...room, over: true } : room))
+  )
+}
+export function forgetRoom(key: string) {
+  const rooms = yourRooms()
+  const others = rooms.filter(room => room.key !== key)
+  if (others.length < rooms.length) keepRooms(others)
+}
 
 export function yourLanguage(): Language {
   const language =

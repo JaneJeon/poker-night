@@ -14,10 +14,10 @@ export interface Moment {
   path?: string // where it is, if not in a room
   keep?: Record<string, string> // what the browser has written down
   gone?: boolean // a room that isn't there
-  doing?: Step[] // what your own hand is doing, which nobody else at the table knows of
-  situationHand?: string // the named hand action covered by a generated moment
+  hasMenuOpen?: boolean
+  doing?: Step[]
+  situationHand?: string
 }
-// `which` counts from the left, and from the right if it's negative.
 export type Step = [
   what: 'tap' | 'carry' | 'press' | 'lift' | 'lay',
   selector: string,
@@ -45,6 +45,8 @@ const keep = (
     view: {
       ...v,
       me: 'me',
+      got: null,
+      needed: E.needed(t, 'me'),
       was: null,
       skipIn: {},
       deal:
@@ -295,7 +297,16 @@ const outside = (
   out.push({
     name,
     ask,
-    view: { ...view, me: null, was: null, skipIn: {}, deal: false, ...extra }
+    view: {
+      ...view,
+      me: null,
+      got: null,
+      needed: false,
+      was: null,
+      skipIn: {},
+      deal: false,
+      ...extra
+    }
   })
 }
 const title = (
@@ -320,8 +331,9 @@ const sealed = (name: string, ask: string, nets: Record<string, number>) => {
     view: { v: 1, sealed: rows, me: null, players: [], hand: null, skipIn: {} }
   })
 }
-const press = (what: string) => {
-  out.at(-1)!.doing = [['tap', what]]
+/** The same, with the menu open. */
+const openMenu = () => {
+  out.at(-1)!.hasMenuOpen = true
 }
 const without = (...away: string[]) =>
   t.players.map(p => ({ ...p, on: !away.includes(p.id) }))
@@ -399,19 +411,43 @@ keep(
   'The room is open while it’s your turn',
   'Look, and still be able to call.'
 )
-press('.strip .icon-button')
+openMenu()
 keep('Leaving while you hold cards', 'Fold and leave, or stay.', {
   needed: true
 })
-press('.strip .icon-button')
+openMenu()
+
+firstRound(['me', 'mom', 'dad'])
+until('dad')
+keep('Dad is away while the hand waits for him', 'Go on without him.', {
+  players: without('dad'),
+  skipIn: { dad: 0 }
+})
+
+firstRound(['me', 'mom', 'dad'])
+E.sit(t, 'sis', 'Sis')
+keep('Sis sits down during the hand', 'Play on.')
+
+firstRound(['mom', 'dad', 'sis'])
+E.sit(t, 'me', 'Ann')
+keep('You sit down during the hand', 'Watch until the next one.')
+
+firstRound(['me', 'mom', 'dad'])
+until('me')
+E.skip(t, 'me')
+keep('The others checked for you', 'Watch until the next one.')
+
+fresh(['me', 'mom', 'dad'])
+run(s1, 'me')
+show()
+keep('You deal the next card', 'Deal.', { deal: true })
 
 fresh(['me', 'mom', 'dad', 'sis'])
-keep(
-  'Dad is away from a full table, and somebody touches his name',
-  'Free his place.',
-  { dealer: 'me', players: without('dad') }
-)
-press('.rival h2 button')
+keep('Dad is away from a full table', 'Free his place.', {
+  dealer: 'me',
+  deal: true,
+  players: without('dad')
+})
 
 fresh(['me', 'mom', 'dad', 'sis'])
 t.players[1].name = '엄마'
@@ -422,7 +458,7 @@ keep(
   'The room is open, and Dad has borrowed from Mom',
   'See how everybody stands.'
 )
-press('.strip .icon-button')
+openMenu()
 
 out.push({
   name: 'A link to a room that isn’t there any more',
@@ -444,42 +480,6 @@ title(
     { key: 'a', who: ['Mom', 'Dad'] },
     { key: 'b', who: ['아빠', 'Sis', 'Kate'], over: true }
   ]
-)
-
-// what your own hand is doing, which nobody else at the table knows of
-const doing = (name: string, ask: string, moment: string, steps: Step[]) =>
-  out.push({ ...out.find(m => m.name === moment)!, name, ask, doing: steps })
-const card = '.fan [data-do=mark]'
-const whites = '.purse .slot[data-arg=w]'
-doing('One of your four is picked', 'Pick one more.', 'Choose two to show', [
-  ['tap', card, 1]
-])
-doing(
-  'Two of your four are picked',
-  'Show them, or put one back.',
-  'Choose two to show',
-  [
-    ['tap', card, 0],
-    ['tap', card, 0]
-  ]
-)
-doing(
-  'A card is in your fingers',
-  'Let go over an empty place.',
-  'Choose two to show',
-  [['carry', card, 2]]
-)
-doing(
-  'Chips are in your fingers',
-  'Let go over the pile, or in front of you.',
-  'Your turn, 4 to call',
-  [['carry', whites, -1]]
-)
-doing(
-  'Chips are laid out in front of you',
-  'Raise, or take them back.',
-  'Your turn, 4 to call',
-  [['tap', whites, -1]]
 )
 
 export { out as moments }

@@ -8,9 +8,10 @@ import { chipsIn, isCard } from '../things/thing.ts'
 import { toggleCard } from '../touch/drop.ts'
 
 /** The keyboard makes the same choices as the physical controls. It does not bypass a pending gesture or move. */
-export function useTableKeyboard(table: PlayedTable) {
+export function useTableKeyboard(table: PlayedTable, isLost = false) {
   useEffect(() => {
     function keyDown(event: KeyboardEvent) {
+      if (isLost) return
       const target = event.target
       if (
         event.repeat ||
@@ -42,15 +43,15 @@ export function useTableKeyboard(table: PlayedTable) {
       }
       const side =
         key === ' ' || key === 'enter'
-          ? 'middle'
+          ? ':is([data-side="middle"], [data-side="whole"])'
           : key === 'f'
-            ? 'left'
+            ? '[data-side="left"]'
             : key === 'a'
-              ? 'right'
+              ? '[data-side="right"]'
               : null
       if (side) {
         const button = document.querySelector<HTMLButtonElement>(
-          `.cloth .buttons [data-side="${side}"] button`
+          `.cloth .buttons ${side} button`
         )
         if (
           !button ||
@@ -81,7 +82,7 @@ export function useTableKeyboard(table: PlayedTable) {
     }
     window.addEventListener('keydown', keyDown, true)
     return () => window.removeEventListener('keydown', keyDown, true)
-  }, [table])
+  }, [table, isLost])
 }
 
 /** One white goes from the top of your last stack to the cloth, or comes back. */

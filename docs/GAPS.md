@@ -39,8 +39,8 @@ An action such as “Pick two” used to replace the game’s name in the tab. B
 `test/app/lies-clear.test.ts` holds every resting moment of six evenings with four people against a phone and a laptop. Open:
 
 - **The first-bettor label can stay after betting is over for the hand.** Issue #32 was fixed in the legacy client in #44. React now has the same check in the candidate, covered by a test of `first.label-by-name` for equal and unequal all-in stacks. Browser and live verification remain open.
-- **The model still has two places for your bet.** `MODEL.md` names the cloth and the bet spot. In the React table, chips you lay out stand on top of your bet, so saying the bet moves nothing.
-- **Two and three people haven't been checked.** Their rows on a phone have a layout of their own that no picture and no test covers.
+- **The cloth and the paid bet.** The shared-table candidate uses the separate places from #130; three independent browsers on a local room confirmed that the same staged white goes to the paid spot and that the heap stays separate. Hosted and deployment checks remain open.
+- **Two and three people.** The room candidate was tested locally with independent fictional seats at 402×681, 1470×800 and 1490×1040, including two private hands, a reclaim, and a connection interruption. Hosted and deployment checks remain open.
 - **"Away" beside a long name isn't tested.** A label with no room beside the name goes under it, where the top of a fifth stack can be.
 - **A long name is cut with "…".** At least four letters of it stay.
 - **Things on their way aren't tested.** What lies over what is only checked at rest, not in a flight or while something is carried.

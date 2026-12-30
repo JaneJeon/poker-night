@@ -7,7 +7,8 @@ import { aroundOf } from '../state/around.ts'
 import type { TableState } from '../state/state.ts'
 import { stackOf } from '../things/hand.ts'
 import { at } from '../things/place.ts'
-import { seatOf, type Said } from '../things/said.ts'
+import type { Said } from '../things/said.ts'
+import { youChoose } from '../signs/lit.ts'
 import { cardsIn, type Card, type Chip } from '../things/thing.ts'
 import type { Grip } from '../state/grip.ts'
 
@@ -55,7 +56,9 @@ function ofCard(card: Card, table: Said, s: TableState): Grip | null {
     return { is: 'peek', from: s.peek }
   if (s.quiet || s.trips.get(card.id)?.covered) return null
   if (card.place === 'spots' || card.place === `hand:${me}`)
-    return seatOf(table, me)?.ready ? null : { is: 'card', id: card.id }
+    return card.face !== null && youChoose(table)
+      ? { is: 'card', id: card.id }
+      : null
   if (card.place === 'deck')
     return table.deal && !s.quiet ? { is: 'deck', id: topOfDeck(s) } : null
   if (at(card.place) === 'open' && card.place === `open:${me}` && table.options)

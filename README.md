@@ -23,10 +23,10 @@ It tries to be the kitchen table and nothing else: chips, cards and a deck that 
 | `src/ending.ts`, `src/links.ts` | The end of a room and the way to the next one, and what a link is. |
 | `src/server.ts` | The server: the page, new rooms, connections. It keeps nothing itself. |
 | `solo.html`, `src/app/`, `src/bot.ts` | Single player: the table in React, and its bots, all in the page. |
-| `src/grip.ts` | How many chips a finger grips. |
-| `src/client.ts` | Everything in the browser: words, drawing, movement, sound. |
+| `src/app/touch/read-grip.ts` | How many chips a finger grips. |
+| `src/app/table/PlayingTable.tsx` | Everything in the browser: words, drawing, movement, sound. |
 | `src/app/` | The parts of the page that React draws. |
-| `index.html`, `src/style.css`, `src/sprite.ts` | The page itself: layout for each screen size, the chip face, the card back. |
+| `index.html`, `src/app/draw/` | The page itself: layout for each screen size, the chip face, the card back. |
 | `art/` | Court cards, the picture shown when the link is shared, and the recordings of chips and cards. |
 
 ## Running it

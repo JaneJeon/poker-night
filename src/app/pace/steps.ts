@@ -89,8 +89,11 @@ function aside(was: Said, now: Said): Act {
   const chips = (t: Said) =>
     t.players.map(p => [p.id, ...p.has].join()).join(' ')
   if (chips(was) === chips(now)) return 'say'
+  if (was.players.some(p => !now.players.some(q => q.id === p.id)))
+    return 'free'
   if (more !== 1) return 'look'
   const k = now.news!.k
+  if (k === 'sat') return 'sit'
   if (k === 'swap') return 'exchange'
   if (k === 'lend') return 'lend'
   return 'look'

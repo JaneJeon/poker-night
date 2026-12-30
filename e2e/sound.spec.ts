@@ -164,10 +164,10 @@ test('a phone tap collects a room’s won chips with sound @phone', async ({
 }) => {
   await watchSound(page)
   const room = await openRoom(page, wonTable())
-  const won = page.locator('.me button[data-do="stack"]')
-  await expect(won).toBeVisible()
-  await won.tap()
-  await expect(won).toHaveCount(0)
+  const won = (await mine(page, 'won'))[0]
+  const at = middleOf(won)
+  await page.touchscreen.tap(at.x, at.y)
+  await expect.poll(() => mine(page, 'won')).toHaveLength(0)
   expect(room.t.hand!.over!.stacked).toContain('me')
   await heard(page)
 })
@@ -186,7 +186,9 @@ test('a second phone gesture recovers a room’s failed recording request @phone
   await page.evaluate(() => {
     window.audioProof.allowTape = true
   })
-  await page.locator('.fan [data-do=mark]').first().tap()
+  const card = (await mine(page, 'hand', 'card'))[0]
+  const at = middleOf(card)
+  await page.touchscreen.tap(at.x, at.y)
   await heard(page)
 })
 

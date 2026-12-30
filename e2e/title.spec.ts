@@ -78,6 +78,6 @@ test(
     await page.goBack()
     await expect(page.getByRole('button', { name: '방 만들기' })).toBeVisible()
     await page.getByRole('button', { name: '혼자 하기' }).click()
-    await expect(page.locator('.me .purse')).toBeVisible()
+    await expect(page.locator('.cloth .buttons')).toBeVisible()
   }
 )

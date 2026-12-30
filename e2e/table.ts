@@ -1,6 +1,10 @@
 import type { Page } from '@playwright/test'
-import type { Moment, Step } from './moments.ts'
-import { middle } from './hand.ts'
+import type { Moment } from './moments.ts'
+import { layoutFor } from '../src/app/layout/layout.ts'
+import { chipSpot, AT_REST } from '../src/app/layout/spot.ts'
+import { seatedAround } from '../src/app/layout/seats.ts'
+import type { Said } from '../src/app/things/said.ts'
+import type { Kind } from '../src/app/things/thing.ts'
 
 const NO_SUCH_ROOM = 4404
 
@@ -23,44 +27,50 @@ export async function open(page: Page, moment: Moment, lang: string) {
   await page.clock.install()
   await page.goto(`${path}?lang=${lang}`)
   await settle(page)
-  if (moment.doing) await act(page, moment.doing)
-}
-
-async function act(page: Page, steps: Step[]) {
-  for (const [what, selector, which = 0] of steps) {
-    const thing = page.locator(selector).nth(which)
-    if (what === 'tap') await thing.click()
-    else if (what === 'press') {
-      await thing.hover()
+  for (const [action, selector, which = 0] of moment.doing ?? []) {
+    const target = page.locator(selector).nth(which)
+    const box = (await target.boundingBox())!
+    const isChip = selector.includes('stacks:')
+    const x = box.x + (isChip ? box.width / 2 : Math.min(8, box.width / 2))
+    const y =
+      box.y +
+      (action === 'lift' ? box.height - 8 : Math.min(20, box.height / 3))
+    if (action === 'tap' && !selector.includes('.thing')) await target.click()
+    else if (action === 'tap') await page.mouse.click(x, y)
+    else if (action === 'press') {
+      await target.hover()
       await page.mouse.down()
-    } else if (what === 'lay') {
-      // A mouse click lifts chips above their stack. To lay one on the cloth,
-      // take the top chip and release it over the actual staging place.
-      const { x, y } = await thing.evaluate(slot => {
-        const chip = [...slot.querySelectorAll('g.c')].at(-1)!
-        const box = chip.getBoundingClientRect()
-        const x = box.x + box.width / 2
-        for (let y = box.top + 1; y < box.bottom; y++)
-          if (document.elementFromPoint(x, y)?.closest('.slot') === slot)
-            return { x, y }
-        throw new Error('Top chip is outside its stack hit area')
-      })
-      await page.mouse.move(x, y)
-      await page.mouse.down()
-      const spot = await middle(page.locator('.me .spot'))
-      await page.mouse.move(spot.x, spot.y, { steps: 8 })
-      await page.mouse.up()
     } else {
-      const box = (await thing.boundingBox())!
-      const x = box.x + box.width / 2
-      const y =
-        what === 'lift' ? box.y + box.height - 8 : box.y + box.height / 4
       await page.mouse.move(x, y)
       await page.mouse.down()
-      await page.mouse.move(what === 'lift' ? x : x - 20, y - 60, { steps: 5 })
+      if (action === 'lay') {
+        const id = (await target.getAttribute('data-id'))!
+        const kind = id.replace(/\d+$/, '') as Kind
+        const layout = layoutFor(
+          page.viewportSize()!,
+          seatedAround(view as Said)
+        )
+        const spot = chipSpot(
+          layout,
+          { place: 'cloth', kind, spot: 0 },
+          AT_REST
+        )
+        await page.mouse.move(
+          spot.x + spot.width / 2,
+          spot.y + spot.width / 3,
+          { steps: 8 }
+        )
+        await page.mouse.up()
+      } else
+        await page.mouse.move(x - (action === 'lift' ? 0 : 20), y - 60, {
+          steps: 5
+        })
     }
     await settle(page)
   }
+  if (!moment.hasMenuOpen) return
+  await page.locator('.strip-end .icon-button').click()
+  await settle(page)
 }
 
 // Everything that moves arrives, without anyone waiting for it: the page's clock is moved on, and what it animates is ended.

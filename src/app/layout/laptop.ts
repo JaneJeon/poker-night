@@ -9,7 +9,7 @@ import {
   type TheirSeat
 } from './layout.ts'
 import { widthOf } from './spot.ts'
-import { BET, FOUR_WIDE } from './stands.ts'
+import { BET, CLOTH, FOUR_WIDE } from './stands.ts'
 
 const DESIGNED = { width: 1470, height: 800 }
 const EDGE = 32
@@ -38,9 +38,9 @@ export function laptop({ width, height }: Screen, people: string[]): Layout {
     1: [across],
     2: [atTheLeft, atTheRight],
     3: [atTheLeft, across, atTheRight]
-  }[ids.length]
+  }[Math.min(3, ids.length)]
   const others = Object.fromEntries(
-    ids.map((id, i) => [id, places![i]({ width, s, deck })])
+    ids.slice(0, 3).map((id, i) => [id, places![i]({ width, s, deck })])
   )
 
   const card = 123 * s
@@ -64,10 +64,11 @@ export function laptop({ width, height }: Screen, people: string[]): Layout {
     floor: floor - card * CARD_HEIGHT - 10 * s,
     stands: BET
   }
+  const cloth = { ...bet, x: bet.x + widthOf(bet) + 20 * s, stands: CLOTH }
   const word = {
     x: bet.x,
     y: bet.floor - bet.size * BETS - line,
-    width: 300 * s,
+    width: cloth.x - bet.x - 6 * s,
     height: line
   }
   const nameY = floor - stackSize * STACKS - line - 2 * s
@@ -81,6 +82,13 @@ export function laptop({ width, height }: Screen, people: string[]): Layout {
     },
     stacks,
     bet,
+    cloth,
+    clothCount: {
+      x: cloth.x + widthOf(cloth) + 6 * s,
+      y: cloth.floor - line,
+      width: 65 * s,
+      height: line
+    },
     word,
     won: { is: 'heap', size: 42 * s, x: bet.x + 60 * s, y: bet.floor - 26 * s },
     wonWord: word,
@@ -90,12 +98,6 @@ export function laptop({ width, height }: Screen, people: string[]): Layout {
       x: right - deck,
       y: floor - deck * CARD_HEIGHT,
       step: 0
-    },
-    action: {
-      x: stacks.x,
-      y: nameY - line - 4 * s,
-      width: right - stacks.x,
-      height: line
     },
     why: {
       x: stacks.x,
@@ -112,7 +114,8 @@ export function laptop({ width, height }: Screen, people: string[]): Layout {
     width,
     height,
     me,
-    seats: { ...others, [me]: mine },
+    // Whoever looks in from the door of a full room sees the fourth person where their own place would be.
+    seats: { ...others, [me]: mine, ...(ids[3] && { [ids[3]]: mine }) },
     others,
     mine,
     heap: {
@@ -210,7 +213,7 @@ function atTheSide(
       y: floor - deck * CARD_HEIGHT,
       step: 0
     },
-    action: underCards,
+    action: { ...word, y: betFloor - 46 * s, height: 44 * s },
     handName: underCards,
     cards: {
       is: 'row',
@@ -269,7 +272,7 @@ function across({ width, s, deck }: Side): TheirSeat {
       y: floor - deck * CARD_HEIGHT,
       step: 0
     },
-    action: underStacks,
+    action: { ...word, y: bet.floor - 46 * s, width: 140 * s, height: 44 * s },
     handName: underStacks,
     cards: {
       is: 'row',

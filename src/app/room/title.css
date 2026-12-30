@@ -1,4 +1,10 @@
 /* The title: the open case at the top, and the ways on below it. On a laptop they're side by side. */
+.title {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  overflow: auto;
+}
 .case {
   position: relative;
   flex: none;

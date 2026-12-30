@@ -37,9 +37,9 @@ test(
       ws.send(JSON.stringify(room.view('Ben')))
     })
     await page.goto('/t/dev?lang=en')
-    await expect(page.locator('.me .purse')).toBeVisible()
-    const stock = page.locator('.rival[data-id=Ann] .stock')
-    const lifted = stock.locator('g.c.up1[data-id]')
+    await expect(page.locator('.cloth .buttons')).toBeVisible()
+    const stock = page.locator('.thing[data-place="stacks:Ann"]')
+    const lifted = stock.and(page.locator('[data-raised=true]'))
     const send = (message: unknown) => socket.send(JSON.stringify(message))
     const hold = room.glance('Ann', { t: 'hold', x: [0, 0, 8] })
     if (!hold || !('held' in hold)) throw new Error('Expected hold')
@@ -49,13 +49,13 @@ test(
     // A black for reds does not touch Ann's held whites.
     E.swap(room.t, 'Cam', 0, 'Ann')
     send(room.view('Ben'))
-    await expect(stock.locator('g.c[data-c=r]')).toHaveCount(3)
+    await expect(stock.and(page.locator('[data-id^=red]'))).toHaveCount(3)
     await expect(lifted).toHaveCount(8)
 
     // Ann still has enough whites to pay 8, but the actual held chips may have moved.
     E.swap(room.t, 'Ben', 1, 'Ann')
     send(room.view('Ben'))
-    await expect(stock.locator('g.c[data-c=w]')).toHaveCount(9)
+    await expect(stock.and(page.locator('[data-id^=white]'))).toHaveCount(9)
     await expect(lifted).toHaveCount(0)
 
     // Accept a fresh feasible hold and ignore an impossible delayed one.

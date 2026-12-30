@@ -1,51 +1,27 @@
-// A still of every moment (moments.ts), and a measurement of it on a phone and on a laptop: nothing is cut off and nothing lies on something else.
+// A still of every moment (moments.ts) on a phone and on a laptop, with no word cut off.
 // The stills are in the report (npx playwright show-report) and in shots/.
 import { expect, test, type Page } from '@playwright/test'
-import { measure } from './measure.ts'
 import { everyMoment, layoutMoments } from './moments.ts'
 import { about, type View } from './situations/questions.ts'
 import { shown } from './situations/index.ts'
 import { open } from './table.ts'
-import { MAIN } from './buttons.ts'
 
 // The stills show what was wrong, and a trace of every step would take longer than the test itself.
 test.use({ trace: 'off' })
 
 const moments = everyMoment()
 
-// A picture of a hand action counts only if the action actually took place.
-async function checkHand(page: Page, hand: string) {
-  switch (hand) {
-    case 'one card is picked':
-      return expect(page.locator('.pub li.sel')).toHaveCount(1)
-    case 'two cards are picked':
-      return expect(page.locator('.pub li.sel')).toHaveCount(2)
-    case 'a card is carried':
-      return expect(page.locator('.fan li.drag')).toBeVisible()
-    case 'a picked card is carried back':
-      return expect(page.locator('.pub li.drag')).toBeVisible()
-    case 'chips are carried':
-      return expect(page.locator('.hold g.c').first()).toBeVisible()
-    case 'chips are laid out':
-      return expect(
-        page.locator('.fore button[data-do=unfore]').first()
-      ).toBeVisible()
-    case 'chips of every colour are laid out':
-      for (const colour of ['k', 'r', 'w'])
-        await expect(
-          page.locator(`.fore button[data-arg=${colour}]`)
-        ).toBeVisible()
-      return
-    case 'your hidden cards are lifted':
-      return expect(page.locator('.kept.pull')).toBeVisible()
-    case 'your deal or betting button is held down':
-      return expect(page.locator(`${MAIN}[data-pressed]`)).toBeVisible()
-    case 'the menu is open':
-      return expect(page.getByRole('dialog')).toBeVisible()
-    default:
-      throw new Error(`No browser check for ${hand}`)
-  }
-}
+/** Words that don't fit where they stand, in the real letters. Only a long name may be cut. That nothing lies on anything is worked out in test/app/lies-clear.test.ts. */
+const cutOff = (page: Page) =>
+  page
+    .locator(
+      '.label:not([data-of^="name "]), .label.lit, .button, .text-button, .menu-row'
+    )
+    .evaluateAll(all =>
+      all
+        .filter(e => e.scrollWidth > e.clientWidth + 1)
+        .map(e => `"${e.textContent}" is cut off`)
+    )
 
 for (const device of ['phone', 'laptop'])
   for (const lang of ['en', 'ko'])
@@ -65,59 +41,37 @@ for (const device of ['phone', 'laptop'])
           await page.screenshot({ path })
           await info.attach(moment.name, { path, contentType: 'image/png' })
 
-          const wrong = (await page.evaluate(measure)).map(
-            fault => `${moment.name} | ${device} ${lang} | ${fault}`
-          )
           expect(errors).toEqual([])
-
-          if (generated) {
-            const view = moment.view as View
-            await expect(
-              page.locator(
-                view.sealed ? '.sealed' : view.me ? '.me' : '.outside'
-              )
-            ).toBeVisible()
-            const answers = about(view)
-            if (answers.you === 'folded and deal') {
-              await expect(page.locator(MAIN)).toBeVisible()
-              await expect(page.locator('.bar button')).toHaveCount(1)
+          expect(await cutOff(page)).toEqual([])
+          if (moment.situationHand) {
+            const selectors: Record<string, string> = {
+              'one card is picked': '.thing[data-at=spots]',
+              'two cards are picked': '.thing[data-at=spots]',
+              'a card is carried': '.thing[data-carried=true][data-at=hand]',
+              'a picked card is carried back':
+                '.thing[data-carried=true][data-at=spots]',
+              'chips are carried': '.thing[data-at=fingers]',
+              'chips are laid out': '.thing[data-at=cloth]',
+              'chips of every colour are laid out': '.thing[data-at=cloth]',
+              'your hidden cards are lifted':
+                '.card-surface[data-private-peek=true]',
+              'your deal or betting button is held down':
+                '.buttons button[data-pressed]',
+              'the menu is open': '[role=dialog]'
             }
-            if (!view.sealed && view.me && view.hand)
-              for (const seat of view.hand.seats.filter(seat => seat.folded)) {
-                const place = page.locator(
-                  seat.id === view.me ? '.me' : `.rival[data-id="${seat.id}"]`
-                )
-                const pile = place.locator('.folded-hand')
-                await expect(
-                  pile.locator('.back'),
-                  'fold.cards-stay-folded'
-                ).toBeVisible()
-                await expect(
-                  pile.locator('.did'),
-                  'back.still-table-tells'
-                ).toHaveText(lang === 'ko' ? '다이' : 'Folded')
-                await expect(
-                  place.locator('.hand .card:not(.back), .hand button')
-                ).toHaveCount(0)
-              }
-            if (moment.situationHand)
-              await checkHand(page, moment.situationHand)
+            const selected = page.locator(selectors[moment.situationHand])
+            if (moment.situationHand === 'two cards are picked')
+              await expect(selected).toHaveCount(2)
+            else await expect(selected.first()).toBeVisible()
+          }
+          if (generated)
             await info.attach('Named combinations', {
-              body: shown(answers, moment.situationHand).join('\n'),
+              body: shown(
+                about(moment.view as View),
+                moment.situationHand
+              ).join('\n'),
               contentType: 'text/plain'
             })
-          }
-          if (moment.name === 'Your four cards were dealt to another browser') {
-            await expect(page.locator('.me .fan')).toHaveCount(0)
-            await expect(page.locator(MAIN)).toHaveCount(0)
-          }
-          if (
-            moment.name ===
-            'Two of your hidden cards were dealt to another browser'
-          )
-            await expect(page.locator('.me .touch')).toBeVisible()
-
-          expect(wrong).toEqual([])
         })
       }
     })

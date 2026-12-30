@@ -11,8 +11,9 @@ import {
 } from './questions.ts'
 import { ASKED, BETTING } from './words.ts'
 
-const CARD = '.fan [data-do=mark]'
-const stack = (colour: number) => `.purse .slot[data-arg=${'krw'[colour]}]`
+const CARD = '.thing[data-at=hand]:has(.card[data-side=face])'
+const stack = (view: View, colour: number) =>
+  `.thing[data-place="stacks:${view.me}"][data-id^=${['black', 'red', 'white'][colour]}]`
 const colours = (view: View) => {
   if (view.sealed || !view.me) return []
   const has = you(view).has
@@ -95,7 +96,7 @@ export const HANDS: Record<string, Hand> = {
     available: mayChoose,
     steps: () => [
       ['tap', CARD, 0],
-      ['carry', '.pub [data-do=mark]', 0]
+      ['carry', '.thing[data-at=spots]', 0]
     ]
   },
   'chips are carried': {
@@ -106,7 +107,7 @@ export const HANDS: Record<string, Hand> = {
     because: 'nobody can take up chips they don’t have',
     seenWith: 'your chips',
     available: view => colours(view).length > 0,
-    steps: view => [['carry', stack(colours(view).at(-1)!), -1]]
+    steps: view => [['carry', stack(view, colours(view).at(-1)!), -1]]
   },
   'chips are laid out': {
     needs: {
@@ -116,7 +117,7 @@ export const HANDS: Record<string, Hand> = {
     because: 'chips are laid out for a bet, by whoever has some',
     seenWith: 'your chips',
     available: view => stageable(view).length > 0,
-    steps: view => [['lay', stack(stageable(view).at(-1)!), -1]]
+    steps: view => [['lay', stack(view, stageable(view).at(-1)!), -1]]
   },
   'chips of every colour are laid out': {
     needs: { you: ASKED, when: ['round 2', 'last round'] },
@@ -134,7 +135,7 @@ export const HANDS: Record<string, Hand> = {
         view.options.max - seat.bet >= 61
       )
     },
-    steps: () => [0, 1, 2].map(colour => ['lay', stack(colour), -1])
+    steps: view => [0, 1, 2].map(colour => ['lay', stack(view, colour), -1])
   },
   'your hidden cards are lifted': {
     needs: {
@@ -161,7 +162,7 @@ export const HANDS: Record<string, Hand> = {
         !(hand.over ? hand.over.shown.includes(view.me) : hand.faceUp)
       )
     },
-    steps: () => [['lift', '.touch']]
+    steps: view => [['lift', `.thing[data-place="hidden:${view.me}"]`]]
   },
   'your deal or betting button is held down': {
     needs: { you: [...ASKED, 'deal', 'folded and deal'] },
@@ -178,6 +179,6 @@ export const HANDS: Record<string, Hand> = {
     because: 'the open room has a menu, including before anyone sits',
     seenWith: 'people',
     available: view => !view.sealed,
-    steps: () => [['tap', '.strip .icon-button']]
+    steps: () => [['tap', '.strip-end .icon-button']]
   }
 }

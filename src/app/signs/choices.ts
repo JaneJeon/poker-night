@@ -11,6 +11,7 @@ import {
   type Said
 } from '../things/said.ts'
 import type { Saying } from './buttons.ts'
+import { youChoose } from './lit.ts'
 import { cardsIn, chipsIn, count } from '../things/thing.ts'
 import { bet, type Offer } from '../things/offers.ts'
 import { callRemainder } from '../things/call.ts'
@@ -35,10 +36,11 @@ export function choices(s: Now): Choice[] {
     const is = between(table) && table.hands ? 'next hand' : 'deal'
     return [{ says: { is }, hears: { t: 'deal' }, side: 'middle' }]
   }
-  const cards = cardsIn(s.things, 'spots').map(c => c.face)
-  const seat = seatOf(table, table.me)
-  if (cards.length === 2 && seat && !seat.ready) {
-    const hears: Say = { t: 'pick', cards: cards.map(face => face!) }
+  const cards = cardsIn(s.things, 'spots').flatMap(c =>
+    c.face === null ? [] : [c.face]
+  )
+  if (cards.length === 2 && youChoose(table)) {
+    const hears: Say = { t: 'pick', cards }
     return [{ says: { is: 'show these two' }, hears, side: 'middle' }]
   }
   if (!table.options || !isYourTurn(table)) return []
@@ -52,7 +54,8 @@ export function choices(s: Now): Choice[] {
 
 /** Somebody has every chip, or you have none and nobody can lend you any. */
 const mustStartOver = (table: Said) =>
-  between(table) && (!!table.all || !personOf(table, table.me!)?.chips)
+  between(table) &&
+  (!!table.all || (!!table.nobodyLends && !personOf(table, table.me!)?.chips))
 
 /** The button in the middle names what lies on your cloth. */
 function main(s: Now): Choice | null {

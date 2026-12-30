@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { flushSync } from 'react-dom'
 import { expect, test } from 'vitest'
-import { island } from '../../src/app/island.tsx'
+import { createRoot } from 'react-dom/client'
 import type { Layout } from '../../src/app/layout/layout.ts'
 import { createTable } from '../../src/app/state/play.ts'
 import { useLayout } from '../../src/app/table/context.ts'
@@ -17,11 +17,13 @@ test('a fresh snapshot keeps the layout until someone changes seats', () => {
     layouts.push(useLayout())
     return null
   }
-  island(
-    at,
-    <Table table={table} screen={{ width: 390, height: 844 }}>
-      <Seats />
-    </Table>
+  const root = createRoot(at)
+  flushSync(() =>
+    root.render(
+      <Table table={table} screen={{ width: 390, height: 844 }}>
+        <Seats />
+      </Table>
+    )
   )
   expect(layouts).toHaveLength(0)
   const view = [...evening({ seed: 1, people: 3, hands: 0 })].at(-1)!
@@ -36,5 +38,6 @@ test('a fresh snapshot keeps the layout until someone changes seats', () => {
   changed.players.reverse()
   update(changed)
   expect(layouts.at(-1)!.others.p0).toEqual(first.others.p2)
+  root.unmount()
   at.remove()
 })

@@ -10,12 +10,15 @@ import {
   type StackGround,
   type TheirSeat
 } from './layout.ts'
-import { BET, FOUR_WIDE, SIX_WIDE } from './stands.ts'
+import { BET, CLOTH, FOUR_WIDE, SIX_WIDE } from './stands.ts'
 import { widthOf } from './spot.ts'
 
 const STRIP = 30
 const LINE = 24 // a line of words
-const STACK = 1.45 // how high a stack of ten is, for a chip 1 wide
+// For a chip 1 wide:
+const STACK = 1.45 // how high a stack of ten is
+const STACKS = 2.1 // with two more rows behind it
+const BETS = 1.65 // and the highest a bet gets
 
 export function phone({ width, height }: Screen, people: string[]): Layout {
   const [me, ...ids] = people
@@ -46,6 +49,13 @@ export function phone({ width, height }: Screen, people: string[]): Layout {
     stands: BET
   }
   const betEnd = betX + widthOf(bet)
+  const gap = width * 0.015
+  const cloth = { ...bet, x: left, stands: CLOTH }
+  const clothLeft = betX > left + gap
+  if (!clothLeft) cloth.x = betEnd + gap
+  const clothCountX = cloth.x + widthOf(cloth) + gap
+  const clothCountWidth = clothLeft ? betX - clothCountX - gap : width * 0.1
+  const heapLeft = Math.max(betEnd, clothCountX + clothCountWidth)
   const heapSize = width * 0.07
   const line = (x: number, y: number, h = LINE): Box => {
     return { x, y, width: right - x, height: h }
@@ -65,7 +75,19 @@ export function phone({ width, height }: Screen, people: string[]): Layout {
       stands: SIX_WIDE
     },
     bet,
-    word: { x: betX, y: middle, width: right - 50 - betX, height: wordHeight },
+    cloth,
+    clothCount: {
+      x: clothCountX,
+      y: cloth.floor - wordHeight,
+      width: clothCountWidth,
+      height: wordHeight
+    },
+    word: {
+      x: betX,
+      y: middle,
+      width: clothLeft ? right - 50 - betX : cloth.x - betX - gap,
+      height: wordHeight
+    },
     won: wonHeap(bet),
     wonWord: { x: betX, y: middle, width: right - betX, height: wordHeight },
     deck: {
@@ -75,7 +97,6 @@ export function phone({ width, height }: Screen, people: string[]): Layout {
       y: ownFloor - deck * CARD_HEIGHT,
       step: 0
     },
-    action: line(left + 90, ownLine),
     why: line(left + 170, ownLine),
     open: row(left, ownCard * 0.44),
     hand: row(handX, (right - ownCard - handX) / 3),
@@ -91,7 +112,7 @@ export function phone({ width, height }: Screen, people: string[]): Layout {
     heap: {
       is: 'heap',
       size: heapSize,
-      x: (betEnd + right) / 2,
+      x: (heapLeft + right) / 2,
       y: cardsTop - heapSize * 0.95,
       spread: { x: 0.75, y: 0.6 }
     },
@@ -129,16 +150,16 @@ interface Rows {
   top: number
   bottom: number
 }
-/** The fewer people there are, the more room each of them gets. */
+/** Two others have the same places as three, with more air between them. One has all the room there is. */
 function theirSeats(ids: string[], rows: Rows): Record<string, TheirSeat> {
   const high = (rows.bottom - rows.top) / Math.max(1, ids.length)
-  const seat = ids.length > 2 ? besideTheBet : overTheBet
+  const seat = ids.length > 1 ? besideTheBet : overTheBet
   return Object.fromEntries(
     ids.map((id, i) => [id, seat(rows, rows.top + i * high, high)])
   )
 }
 
-/** With three others everything stands side by side: stacks, bet, deck and cards. */
+/** Everything stands side by side: stacks, bet, deck and cards. */
 function besideTheBet(rows: Rows, top: number, high: number): TheirSeat {
   const { left, right, deck } = rows
   const width = right + left
@@ -183,7 +204,7 @@ function besideTheBet(rows: Rows, top: number, high: number): TheirSeat {
       y: bottom - deck * CARD_HEIGHT,
       step: 0
     },
-    action: { ...word, width: right - bet.x },
+    action: { ...word, y: nameY + LINE + 2, height: bottom - nameY - LINE - 6 },
     handName: { inNameUpTo: shownX },
     cards: {
       is: 'row',
@@ -201,17 +222,17 @@ function besideTheBet(rows: Rows, top: number, high: number): TheirSeat {
   }
 }
 
-/** With one or two others there is height to spare: their bet stands under their stacks, and their cards get the width. */
+/** With only one other there is height to spare: their bet stands under their stacks, and their cards get the width. */
 function overTheBet(rows: Rows, top: number, high: number): TheirSeat {
   const { left, right, deck } = rows
   const width = right + left
-  const size = Math.min(width * 0.12, (high - 2 * LINE - 6) / (2 * STACK))
+  const size = Math.min(width * 0.12, (high - 2 * LINE - 6) / (STACKS + BETS))
   const bottom = top + high
   const stacks: StackGround = {
     is: 'stacks',
     size,
     x: left,
-    floor: top + 3 + LINE + size * STACK,
+    floor: top + 3 + LINE + size * STACKS,
     stands: FOUR_WIDE
   }
   const bet = { ...stacks, floor: bottom - 1, stands: BET }
@@ -224,7 +245,7 @@ function overTheBet(rows: Rows, top: number, high: number): TheirSeat {
   )
   const word = {
     x: left,
-    y: stacks.floor + 1,
+    y: bet.floor - size * BETS - LINE + 2,
     width: cardsX - 6 - left,
     height: LINE - 2
   }
@@ -242,14 +263,14 @@ function overTheBet(rows: Rows, top: number, high: number): TheirSeat {
       y: stacks.floor - deck * CARD_HEIGHT,
       step: 0
     },
-    action: word,
+    action: { ...word, y: word.y + LINE, height: bottom - word.y - LINE - 4 },
     handName: { inNameUpTo: cardsX },
     cards: {
       is: 'row',
       size: card,
       from: 'right',
       x: right,
-      y: bottom - card * CARD_HEIGHT,
+      y: top + 3,
       width: right - cardsX,
       step: {
         open: card * 0.3,

@@ -1,4 +1,4 @@
-// The picture of the family's own case. What it's made of (the chip's face, the card's back, the metal) is in src/sprite.ts.
+// The picture of the family's own case. What it's made of (the chip's face, the card's back, the metal) is in src/app/draw/.
 
 /** Every drawing that lies exactly over this one has the same. */
 export const BOX = {
