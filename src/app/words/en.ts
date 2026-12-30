@@ -48,6 +48,7 @@ export const en: Words = {
   away: () => 'Away',
   yourTurn: () => 'Your turn',
   pickTwo: () => 'Pick two',
+  youDeal: () => 'You deal',
   round: ({ round }) => ['Round 1', 'Round 2', 'Last round'][round - 1],
   won: ({ n }) => `Won ${n}`,
   hand: ({ best }) => hand(best),

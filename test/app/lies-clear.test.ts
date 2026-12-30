@@ -10,6 +10,8 @@ import { seatedAround } from '../../src/app/table/Table.tsx'
 import { written, type Written } from '../../src/app/table/written.ts'
 import type { Said } from '../../src/app/things/said.ts'
 import { chipsIn, KINDS, worthOf } from '../../src/app/things/thing.ts'
+import { labels } from '../../src/app/signs/labels.ts'
+import { lit } from '../../src/app/signs/lit.ts'
 import { en } from '../../src/app/words/en.ts'
 import { ko } from '../../src/app/words/ko.ts'
 import type { Words } from '../../src/app/words/words.ts'
@@ -29,6 +31,7 @@ const moments = [1, 2, 3, 4, 5, 6].flatMap(seed =>
     .map(moment => moment(ME))
     .filter(said => said.players.length === 4)
 )
+const AWAITED = ['pickTwo', 'youDeal', 'yourTurn']
 const heard = (said: Said, names: string[]): TableState => {
   const table = createTable()
   const players = said.players.map((p, i) => ({ ...p, name: names[i] }))
@@ -204,4 +207,16 @@ test('chip.off-the-table-never: every card and chip lies wholly on both screens'
       )
       expect(off.map(t => `${device}: ${t.is}`)).toEqual([])
     }
+})
+
+test('wait.you-deal: whenever the table waits for you, a word says so where your name would be', () => {
+  const words = new Set<string>()
+  for (const said of moments) {
+    const yours = labels(said, false).filter(
+      l => l.at === 'name' && l.who === ME && AWAITED.includes(l.word.say)
+    )
+    expect(yours).toHaveLength(lit(said, false).includes(ME) ? 1 : 0)
+    for (const { word } of yours) words.add(word.say)
+  }
+  expect([...words].sort()).toEqual([...AWAITED].sort()) // all three came up
 })

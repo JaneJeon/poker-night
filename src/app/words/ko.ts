@@ -44,6 +44,7 @@ export const ko: Words = {
   away: () => '자리에 없어요',
   yourTurn: () => '내 차례',
   pickTwo: () => '두 장 고르세요',
+  youDeal: () => '카드 돌릴 차례',
   round: ({ round }) => ['첫 베팅', '두 번째 베팅', '마지막 베팅'][round - 1],
   won: ({ n }) => `${n} 땄어요`,
   hand: ({ best }) => hand(best),
