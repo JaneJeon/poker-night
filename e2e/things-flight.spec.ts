@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import * as E from '../src/engine.ts'
-import { button } from './buttons.ts'
+import { button, NEXT_HAND } from './buttons.ts'
 
 // One whole path can cross most of a laptop, even when both ends belong to the same player.
 // Sample the actual paused browser animations, so a busy machine doesn't hide an overly fast flight.
@@ -87,7 +87,7 @@ test(
         })
       )
     )
-    await button(page, 'Deal').click()
+    await button(page, NEXT_HAND).click()
     await page.waitForFunction(() => window.chipFlights.length > 0)
     const { count, wrong } = await page.evaluate(previous => {
       const fromHeap = window.chipFlights.filter(f =>

@@ -231,9 +231,10 @@ test(
         const frame = await window.follower.nextFrame()
         const after = face.getBoundingClientRect()
         const moved = Math.hypot(after.x - before.x, after.y - before.y)
-        // The table may draw itself in between, and puts the card back.
+        // The table may draw itself in between. It puts the card back, and lets it slide there.
         const stayed = card.isConnected && card.style.translate === pushed
-        if (stayed && frame.ms <= 50) return { ...frame, moved, id }
+        const slides = card.getAnimations().length > 0
+        if (stayed && !slides && frame.ms <= 50) return { ...frame, moved, id }
       } while (performance.now() < deadline)
       throw new Error('No follower observation within 50ms after stopping load')
     })
