@@ -98,6 +98,11 @@
 .paper tbody th {
   overflow-wrap: anywhere;
 }
+/* Several notes read as separate lines, even when one wraps beside the name. */
+.paper th:has(small + small) small {
+  display: block;
+  margin-left: 0;
+}
 .paper :is([data-place='away'], [data-place='got up']) th {
   color: #74777d;
 }

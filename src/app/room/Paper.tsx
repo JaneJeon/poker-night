@@ -40,7 +40,7 @@ export function Paper({ lines }: { lines: PaperLine[] }) {
               <th scope="row">
                 {line.name}
                 {notes(line).map(note => (
-                  <small key={note}>{note}</small>
+                  <small key={note}> {note}</small>
                 ))}
               </th>
               <td>{line.place === 'got up' ? '—' : line.chips}</td>
