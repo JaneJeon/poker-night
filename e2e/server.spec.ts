@@ -66,7 +66,7 @@ test.describe('the server', { tag: '@laptop' }, () => {
     )
     page.on('response', r => r.status() >= 400 && missing.push(r.url()))
     await page.goto('/solo')
-    await page.waitForSelector('.me')
+    await page.waitForSelector('.thing')
     expect(
       await page.evaluate(() =>
         document.fonts.ready.then(f => [...f].some(x => x.status === 'loaded'))
