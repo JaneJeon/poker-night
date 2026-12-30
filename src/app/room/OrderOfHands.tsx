@@ -1,7 +1,7 @@
 import { Link } from 'react-aria-components/Link'
 import { useWords } from '../table/words.ts'
 
-/** The suits in the order of their pictures (src/sprite.ts), which is also from the lowest to the highest. */
+/** The suits in the order of their pictures (src/app/draw/SuitSymbols.tsx), which is also from the lowest to the highest. */
 const SUITS = 'chds'
 const isRed = (suit: number) => suit === 1 || suit === 2
 
@@ -21,7 +21,7 @@ const EXAMPLES = [
 
 function Suit({ suit }: { suit: number }) {
   return (
-    <svg className={`suit ${isRed(suit) ? 'r' : 'k'}`} aria-hidden="true">
+    <svg data-red={isRed(suit) || undefined} aria-hidden="true">
       <use href={`#s${suit}`} />
     </svg>
   )

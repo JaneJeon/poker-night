@@ -37,6 +37,7 @@ button {
   color: inherit;
   border: 0;
   background: none;
+  cursor: pointer;
 }
 ul,
 ol {

@@ -42,7 +42,7 @@ Before building any way of touching something, say what a hand does with the rea
 
 Then ask three more things. Can you tell before touching whether it will come? If it cannot be done, is it simply not offered? When you let go in the wrong place, does it go back where it was?
 
-How something feels is tried on the parts page (`npm run dev`, then `/part`), which is one piece of the table on its own. It takes seconds to change and try. A whole hand takes minutes.
+How something feels is tried in single player (`npm run dev`, then `/solo`). It needs no server and nobody else, and is there again after a reload.
 
 ## A fresh reader
 
@@ -67,7 +67,7 @@ Cheapest first. Do not run a slow check to answer a question a cheap one can ans
 | Stills of the hand-picked moments (both languages) and generated named situations (alternating languages), on laptop and phone (`npx playwright test moments`) | Signs with two meanings, words in the wrong place, overlaps, things off the screen, a moment with nothing to do | Movement, timing, questions the generator has not been asked, and hand actions outside the pictured moments. The four cards in your hand sit low until the pointer is near. |
 | A fresh reader on those stills | What a newcomer actually believes | Movement, feel |
 | The parts page by hand | How taking, carrying and putting down feel | Everything outside that part |
-| `npx playwright test drag`, in Firefox and WebKit | Chips left hanging, lost, doubled; outlines left behind; a place that moved | Whether it feels right |
+| `npx playwright test play`, in Firefox and WebKit | Chips left hanging, lost, doubled; outlines left behind; a place that moved | Whether it feels right |
 | Two frames, before and after one act | A thing that jumps, vanishes, turns twice, or moves with no cause | Longer stretches |
 | `npx playwright test play`, whole hands | Errors and dead ends over a full hand | Meaning. It passes a table nobody understands |
 | A real person on a real phone | Everything else | Nothing, but it is the most expensive, so it must not be the first check |
