@@ -133,9 +133,12 @@ jobs:
           - name: Presses, grips, and carried chips
             tests: press grip carry
             minutes: 4
-          - name: Buttons, menus, and room entry
-            tests: buttons door menu title
+          - name: Buttons, title, and room entry
+            tests: buttons door title
             minutes: 5
+          - name: Menu controls
+            tests: e2e/menu.spec.ts
+            minutes: 4
           - name: Hands, drags, and rooms
             tests: things drag play together
             minutes: 6 # Let the whole hands finish and their reports upload.
