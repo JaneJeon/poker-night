@@ -131,6 +131,9 @@ jobs:
           - name: Presses, grips, and carried chips
             tests: press grip carry
             minutes: 4
+          - name: Mobile table sounds
+            tests: e2e/sound.spec.ts --project phone
+            minutes: 4
           - name: Hands, drags, and rooms
             tests: things drag play together
             minutes: 6 # Let the whole hands finish and their reports upload.
