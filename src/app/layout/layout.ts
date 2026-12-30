@@ -42,14 +42,18 @@ export interface CardGround {
   /** How far one card is from the next. */
   step: number
 }
-/** Ground for all the cards somebody else has. However many there are, the row ends at `right`. */
+/** Ground for all the cards somebody else has, however many there are. */
 export interface RowGround {
   is: 'row'
   size: number
-  right: number
+  /** The line the row begins on or ends on. */
+  from: 'left' | 'right'
+  x: number
   y: number
   /** How far an open card is from the next, a hidden one, and any of them once all are turned over. */
   step: { open: number; hidden: number; shown: number }
+  /** How wide the row may get while a word stands beside it. The hidden ones lie closer together before it gets wider. */
+  width: number
 }
 /** One side of the table: a person's things and the words about them. */
 export interface Seat {
@@ -69,6 +73,8 @@ export interface Seat {
 }
 export interface TheirSeat extends Seat {
   cards: RowGround
+  /** What their cards make, once hands are compared. On a phone it goes on in the line of the name, which then reaches to here. */
+  handName: Box | { inNameUpTo: number }
 }
 export interface MySeat extends Seat {
   hand: CardGround
