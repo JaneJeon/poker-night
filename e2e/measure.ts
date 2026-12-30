@@ -71,10 +71,11 @@ export function measure() {
   if (all('.purse .stack').some(e => e.getBoundingClientRect().width < 34))
     out.push('your chips are too small to touch')
 
-  // The paper is over the others' part of the table, not over yours.
+  // While you hold cards your turn can come, so the paper is over the others' part of the table then, not over yours.
   const paper = document.querySelector('[role=dialog]')?.getBoundingClientRect()
   const place = document.querySelector('.me')?.getBoundingClientRect()
-  if (paper && place && over(paper, place) > 2)
+  const holdsCards = !!document.querySelector('.me .cards li')
+  if (paper && place && holdsCards && over(paper, place) > 2)
     out.push(
       `the paper lies ${Math.round(paper.bottom - place.top)} over your own place`
     )
