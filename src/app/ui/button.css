@@ -23,6 +23,7 @@
   cursor: pointer;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
+  transition: opacity 0.15s;
 }
 .button[data-look='goes on'] {
   border-inline-width: 9px;
@@ -44,6 +45,7 @@
 }
 .button[data-disabled] {
   opacity: 0.45;
+  transition-delay: 0.3s; /* an answer that comes at once dims nothing */
   box-shadow: 0 3px 0 var(--side);
   cursor: default;
 }

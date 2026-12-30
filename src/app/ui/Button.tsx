@@ -24,8 +24,9 @@ export function Button({
     <AriaButton
       className="button"
       data-look={look}
-      isDisabled={isDisabled}
+      isDisabled={isDisabled && !isPending}
       isPending={isPending}
+      preventFocusOnPress // the space bar does the main thing, not the last one you touched
       onPressStart={onPressStart}
       onPress={() => start(async () => await onPress())}
     >
