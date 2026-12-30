@@ -42,7 +42,10 @@ export function written(at: Table): Written[] {
   for (const label of said) {
     if (standsByName(label)) continue
     const word = text(words, label.word)
-    if (!label.who) out.push(line('round', word, 'said', strip, 0.7))
+    if (!label.who)
+      out.push(
+        line('round', word, 'said', strip, layout.bigLetters ? 0.84 : 0.7)
+      )
     else if (label.at === 'won' || label.at === 'result')
       out.push(
         fitted(

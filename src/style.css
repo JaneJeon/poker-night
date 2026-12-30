@@ -49,7 +49,7 @@ background:url(../art/weave.webp) 0 0/108px,url(../art/folds.webp) 50% 50%/cover
 h2{font-weight:600}.n{font-size:var(--f);font-weight:500;color:var(--soft)}.purse .n{color:var(--ink)}.own{display:flex;align-items:flex-end;gap:7px}
 .id{display:grid;grid-template-columns:minmax(40px,calc(var(--bx) - var(--in))) max-content;align-items:center;height:var(--nl)}.nm{display:flex;align-items:center;gap:6px;min-width:0;padding-right:6px}.line{display:flex;padding-right:7px}.line .word{line-height:21px}.line .word.top1{font-size:var(--f)}.line .cost{margin:0!important}.who h2{font-size:16px;line-height:21px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:3px}
 /* how far the hand has come: the three cards that come one by one, two open and one face down */
-.round{font-size:min(20px,4.8vw);font-weight:700;line-height:1.2;white-space:nowrap}
+.round{font-size:24px;font-weight:700;line-height:1.08;white-space:nowrap}
 /* who started, and the cards that made them */
 .lead{flex:none;align-self:center;font-style:normal;font-size:14px;font-weight:700;line-height:1;padding:3px 6px 2px;border-radius:4px;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink);white-space:nowrap}.by{display:flex;align-items:center;gap:8px}.by:empty{display:none}.cards li{transition:translate .35s cubic-bezier(.3,.7,.3,1)}
 .did{font-size:15.5px;line-height:20px;font-weight:500;font-style:normal;color:var(--soft);white-space:nowrap}.hand>.did{align-self:center;padding-right:6px}
@@ -207,7 +207,7 @@ html[data-drag],html[data-drag] *{cursor:grabbing!important}html[data-drag=deck]
 
 /* tablet, upright: the same rows, bigger */
 @media (min-width:600px) and (max-aspect-ratio:1/1){.cloth{--dk:56px;--bx:38vw;--rw:40px;--w1:80px;--wr:46px;--wb:60px;--lh:118px;--ph:122px;--nl:32px;--f:25px;--say:34px}.patch{padding-inline:24px}
-.who h2{font-size:24px;line-height:31px}.did,.say small{font-size:22px}.word{line-height:30px}.say .word,.me .won .word,.round{font-size:29px}
+.who h2{font-size:24px;line-height:31px}.did,.say small{font-size:22px}.word{line-height:30px}.say .word,.me .won .word,.round{font-size:29px}.round{line-height:1.2}
 .pot{min-height:80px}.pot .heap{height:72px}.status{font-size:33px}.small{font-size:21px}.strip{height:44px;padding-inline:24px;font-size:24px}
 .purse{gap:16px}.purse .n{font-size:32px}.purse .stock{gap:12px}.me>.deck{width:66px;right:24px}}
 
@@ -227,7 +227,7 @@ html[data-drag],html[data-drag] *{cursor:grabbing!important}html[data-drag=deck]
 :is(.n1 .rival,.n3 .rival:nth-child(2)) .who{grid-area:1/1;justify-self:end;align-self:start;width:var(--across-owner)}
 /* Keep the centered name and status on their own side of the cards, using the free space to their left. */
 :is(.n1 .rival,.n3 .rival:nth-child(2)) .id{max-width:calc((100cqw - var(--across-hand))/2);translate:min(-50%,calc(var(--across-owner)/2 + var(--across-gap) - 100%)) 0}:is(.n1 .rival,.n3 .rival:nth-child(2)) .who .deck{right:auto;left:calc(100% + 2*var(--across-gap) + var(--across-hand));width:clamp(46px,4.6vw,76px);bottom:auto;top:0}:is(.n1 .rival,.n3 .rival:nth-child(2)) .hand{grid-area:1/2;align-self:start;width:var(--across-hand);display:flex;justify-content:center}:is(.n1 .rival,.n3 .rival:nth-child(2)) .hand .cards{--st:calc(var(--cw)*.55)}:is(.n1 .rival,.n3 .rival:nth-child(2)) .hand .open{--st:calc(var(--cw)*2.3/6)}:is(.n1 .rival,.n3 .rival:nth-child(2)) .lane{grid-area:2/2;justify-self:center;align-self:start;height:52px}
-.pot{--w:38px;grid-area:1/2/3/3;align-self:end;display:grid;grid-template:calc(var(--w)*1.5) calc(var(--w)*2) calc(var(--w)*1.5) auto/minmax(0,1fr) auto minmax(0,1fr);gap:4px 10px;align-items:center;justify-items:center;text-align:center;padding:0 0 calc(10px + var(--up,0px));min-height:0;pointer-events:none}.pot>*{pointer-events:auto}.words{grid-area:4/1/5/4;display:flex;align-items:baseline;gap:14px;padding:0}.pot>:is(.heap,.deck){grid-area:2/2}.round{font-size:21px;font-weight:600}.pot .heap{--w:inherit;width:max(var(--hw),3em);height:calc(var(--w)*2)}
+.pot{--w:38px;grid-area:1/2/3/3;align-self:end;display:grid;grid-template:calc(var(--w)*1.5) calc(var(--w)*2) calc(var(--w)*1.5) auto/minmax(0,1fr) auto minmax(0,1fr);gap:4px 10px;align-items:center;justify-items:center;text-align:center;padding:0 0 calc(10px + var(--up,0px));min-height:0;pointer-events:none}.pot>*{pointer-events:auto}.words{grid-area:4/1/5/4;display:flex;align-items:baseline;gap:14px;padding:0}.pot>:is(.heap,.deck){grid-area:2/2}.round{font-size:21px;font-weight:600;line-height:1.2}.pot .heap{--w:inherit;width:max(var(--hw),3em);height:calc(var(--w)*2)}
 /* each person's side of the pile */
 .side{display:flex;align-items:flex-end;gap:8px;white-space:nowrap}.side .bets{display:flex;align-items:flex-end;gap:2px;--w:inherit}.side .cost,.side .word{align-self:center}.side.t{grid-area:1/1/2/4;align-self:end}.side.b{grid-area:3/1/4/4;align-self:start}.side.l{grid-area:2/1;justify-self:end}.side.r{grid-area:2/3;justify-self:start}.side:is(.l,.r){flex-direction:column;align-items:center;gap:2px}.side .word{font-size:calc(var(--f)*1.02);line-height:1.15}.status{font-size:32px}.small{font-size:19px}
 .strip{position:absolute;top:12px;right:24px;padding:0;font-size:19px}

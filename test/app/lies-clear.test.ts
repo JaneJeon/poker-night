@@ -119,6 +119,21 @@ for (const [device, screen] of Object.entries(screens))
     })
   }
 
+test('round.word-in-strip: the round reads as easily on a phone as on a laptop', () => {
+  for (const round of [1, 2, 3]) {
+    const said = moments.find(s => s.hand?.street === round && !s.hand.over)!
+    const state = heard(said, NAMES.bots)
+    for (const language of Object.values(languages)) {
+      const phone = words(state, PHONE, language).find(w => w.key === 'round')!
+      const laptop = words(state, LAPTOP, language).find(
+        w => w.key === 'round'
+      )!
+      expect(phone.text).toBe(laptop.text)
+      expect(phone.size).toBeGreaterThanOrEqual(laptop.size)
+    }
+  }
+})
+
 test('others.as-big-as-the-room-allows: nothing on a phone is smaller than in the client before', () => {
   const { mine, others } = layoutFor(PHONE, ['a', 'b', 'c', 'd'])
   expect(mine.stacks.size).toBeGreaterThanOrEqual(50)
