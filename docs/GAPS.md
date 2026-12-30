@@ -26,8 +26,9 @@ This page names observed breaks in the live app and the status of candidate corr
 
 ## How the React table lies on the screen
 
-`test/app/lies-clear.test.ts` holds every resting moment of six evenings with four people against a phone and a laptop. Open:
+`test/app/lies-clear.test.ts` holds every resting moment of six evenings with four people against a phone and two laptop screen sizes. Open:
 
+- **The React migration scattered the laptop table.** The candidate restores the grouped seats, counts beside stacks, wider card rows, and positions that follow the screen height. Legacy and React stills of the same hand cover 1470×800 and 1490×1040. Live verification remains open. Breaks `others.as-big-as-the-room-allows`.
 - **The model still has two places for your bet.** `MODEL.md` names the cloth and the bet spot. In the React table, chips you lay out stand on top of your bet, so saying the bet moves nothing.
 - **Two and three people haven't been checked.** Their rows on a phone have a layout of their own that no picture and no test covers.
 - **"Away" beside a long name isn't tested.** A label with no room beside the name goes under it, where the top of a fifth stack can be.

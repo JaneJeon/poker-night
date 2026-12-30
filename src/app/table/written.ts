@@ -104,7 +104,7 @@ const PAD = 0.3 // beside the letters of a lit name and of a tag
  * never the number. A tag that has no room beside them goes under the name. */
 function aboutPerson(at: Table, who: string, said: Label[]): Written[] {
   const { layout, table, words, worth } = at
-  const { name: box } = layout.seats[who]
+  const { name: box, stackCount } = layout.seats[who]
   const gap = box.height * 0.25
   const isLit = lit(table, at.quiet).includes(who)
   const instead = said.find(l => FOR_YOUR_NAME.has(l.word.say))
@@ -112,7 +112,12 @@ function aboutPerson(at: Table, who: string, said: Label[]): Written[] {
   const called = instead ? text(words, instead.word) : own
   const name = line(`name ${who}`, called, isLit ? 'lit' : 'name', box)
   const count = worth(`stacks:${who}`)
-  const number = line(`has ${who}`, count ? String(count) : '', 'count', box)
+  const number = line(
+    `has ${who}`,
+    count ? String(count) : '',
+    'count',
+    stackCount ?? box
+  )
   const tags = said
     .filter(l => l.word.say === 'first' || l.word.say === 'away')
     .map(l => line(`tag ${who} ${l.word.say}`, text(words, l.word), 'tag', box))
@@ -123,7 +128,8 @@ function aboutPerson(at: Table, who: string, said: Label[]): Written[] {
   let room = hand?.inName
     ? hand.end - box.x - textWidth(hand.text, HAND_AT_LEAST) - gap
     : box.width
-  room = Math.min(room, box.width) - (count ? number.width + gap : 0)
+  room =
+    Math.min(room, box.width) - (count && !stackCount ? number.width + gap : 0)
   const beside = tags.filter(tag => {
     const fits = room - tag.width - gap >= leastOf(name)
     if (fits) room -= tag.width + gap
@@ -131,8 +137,19 @@ function aboutPerson(at: Table, who: string, said: Label[]): Written[] {
   })
 
   const out: Written[] = []
-  let x = box.x
-  for (const w of [cut(name, room), number, ...beside]) {
+  const group = [
+    cut(name, room),
+    ...(stackCount ? [] : [number]),
+    ...beside
+  ].filter(w => w.text)
+  const groupWidth = group.reduce((sum, w) => sum + w.width + gap, -gap)
+  let x =
+    box.x +
+    (stackCount && who !== layout.me
+      ? Math.max(0, (box.width - groupWidth) / 2)
+      : 0)
+  if (stackCount && count) out.push(fitted(number, stackCount.width))
+  for (const w of group) {
     if (!w.text) continue
     out.push({ ...w, x })
     x += w.width + gap

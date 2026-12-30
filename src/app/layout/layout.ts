@@ -60,6 +60,8 @@ export interface Seat {
   /** Who it is, how much they have, and what else there is to say about them, in one line. */
   name: Box
   stacks: StackGround
+  /** A separate count beside the stacks where the table has room for it. */
+  stackCount?: Box
   /** What they have bet this round. What they still owe and what they lay out stand here too. */
   bet: StackGround
   /** What they said. It begins where their bet begins. */

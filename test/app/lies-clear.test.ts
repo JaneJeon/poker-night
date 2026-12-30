@@ -18,6 +18,7 @@ import { evening } from './evening.ts'
 const ME = 'p0'
 const PHONE = { width: 402, height: 681 }
 const LAPTOP = { width: 1470, height: 800 }
+const TALL_LAPTOP = { width: 1490, height: 1040 }
 const NAMES = {
   bots: ['~me', '~1', '~2', '~3'],
   long: ['Ann', 'Grandma Soonja', '할아버지할머니', 'Maximiliana B.']
@@ -91,7 +92,7 @@ const over = (a: Box, b: Box) =>
 /** A chip is round, and a pixel of it is not to be seen. */
 const TOUCH = 1.5
 
-const screens = { phone: PHONE, laptop: LAPTOP }
+const screens = { phone: PHONE, laptop: LAPTOP, tallLaptop: TALL_LAPTOP }
 const languages = { en, ko }
 for (const [device, screen] of Object.entries(screens))
   for (const [who, names] of Object.entries(NAMES)) {

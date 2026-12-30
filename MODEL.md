@@ -157,6 +157,8 @@ The link of a sealed room shows how it ended: the paper, as it was sealed. From 
 
 **An action belongs to the thing it acts on.** What acts on a chip, a card or a place is done there. The corner opens from the three lines. It holds only what belongs to the table as a whole: the paper, "Send the link", the order of hands, the language, and, set apart, "Fold and leave". There is no sitting out and no ending the room for everyone.
 
+On a laptop, the people at the sides have their names and stacks together above their cards. Across the table, their cards are on the middle line, beside their stacks. Stack counts lie beside the stacks. Your deck lies to the left of your cards and your stacks to their right. The seat and pot positions use the height of the screen.
+
 ## The screens, and every way between them
 
 | From | By | To |
