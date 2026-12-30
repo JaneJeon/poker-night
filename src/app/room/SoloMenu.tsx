@@ -25,10 +25,7 @@ export function SoloMenu({ say, ...menu }: SoloMenuProps) {
     borrowed: []
   }))
   return (
-    <div
-      className="strip-end"
-      style={{ left: strip.x, width: strip.width, height: strip.height }}
-    >
+    <div className="strip-end" style={{ left: strip.x, width: strip.width }}>
       <Menu
         {...menu}
         lines={lines}

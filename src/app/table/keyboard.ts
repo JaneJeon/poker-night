@@ -27,7 +27,11 @@ export function useTableKeyboard(table: PlayedTable) {
         )
       )
         return
-      if (target instanceof Element && target.closest('button:focus-visible'))
+      // React Aria's focus ring can be visible before the browser's :focus-visible agrees.
+      if (
+        target instanceof Element &&
+        target.closest('button:is(:focus-visible, [data-focus-visible])')
+      )
         return
       const state = table.store.getState()
       if (!state.table || state.quiet || state.said || state.hand) return

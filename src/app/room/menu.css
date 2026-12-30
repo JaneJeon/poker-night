@@ -2,7 +2,7 @@
    where everything else does. */
 .menu-sheet {
   display: flex;
-  width: min(394px, 100vw - 8px);
+  width: min(394px, 100vw - 18px);
   background: #fbfaf5;
   color: var(--ink);
   box-shadow:
@@ -30,7 +30,8 @@
   flex: none;
   display: flex;
   justify-content: flex-end;
-  padding: var(--sheet-padding) var(--sheet-padding) 0;
+  align-items: center;
+  padding: var(--header-padding) var(--header-padding) 0;
 }
 .menu-sheet header > :first-child:not(:last-child) {
   margin-right: auto;
@@ -56,6 +57,7 @@
 .menu-sheet header span {
   font-size: 15px;
   line-height: 26px;
+  padding-left: calc(var(--sheet-padding) - var(--header-padding));
   color: var(--soft);
 }
 .paper {

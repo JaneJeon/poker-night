@@ -95,7 +95,7 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 | Name | Expectation | With | |
 |---|---|---|---|
 | `strip.holds-what-is-about-the-table` | The word for the round, "Send the link" and the sign for the corner stand in the strip along the edge, and none of them on the cloth. | both | |
-| `strip.corner-is-three-lines` | The corner opens from a sign of three lines with no word on it. | both | |
+| `strip.corner-is-three-lines` | The corner opens from a visible button with three lines and no word. Its cross closes it from the same place. The button is at least 44 pixels square and shows hover, press and keyboard focus. | both | |
 | `corner.what-it-holds` | A room's corner holds the paper, "Send the link", the order of hands, the language, and, set apart, "Fold and leave". | both | |
 | `corner.solo` | The single player table's corner holds the order of hands, the language, "Start afresh" and "Fold and leave". | both | D |
 | `corner.nothing-else` | Nothing that acts on a chip, a card or one person's place is in the corner. | both | |

@@ -24,6 +24,8 @@ This page names observed breaks in the live app and the status of candidate corr
 
 9. **Collecting a won heap can erase who won the finished hand.** Both screens remove the "Won" word with the heap, even though another person may now hold the deck. Breaks `back.still-table-tells` and `end.won-heap-can-be-stacked`. The standalone legacy candidate kept the result at the winner's place after collection, with a four-seat test of two separate pot winners. Integrated browser and live verification remain open.
 
+10. **The corner was hard to find and press.** The visible three lines were too near the top in single player; their invisible extra target also left no visible hover feedback. Breaks `strip.corner-is-three-lines`. A shared 44-pixel button, with the cross in the same place, is the candidate correction.
+
 ## How the React table lies on the screen
 
 `test/app/lies-clear.test.ts` holds every resting moment of six evenings with four people against a phone and a laptop. Open:
