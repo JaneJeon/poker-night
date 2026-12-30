@@ -53,6 +53,10 @@ An action such as “Pick two” used to replace the game’s name in the tab. B
 
 - **Chips nobody matched can come out of somebody else's bet.** The rules count them out of everything in the middle. If the small chips for it lie only in another person's bet, they go from there to their new owner. It happened once in 240 random evenings of `test/app/things.test.ts`, which follows 60.
 
+## The title screen
+
+- **Taking the top card on the title takes the whole deck.** The case already lets the front chip of every row come with the hand. Its deck is drawn as a single draggable group. Breaks `title.case-can-be-touched` and `drag.what-can-be-dragged`. The candidate leaves the deck in the case and carries only its top card. Live verification remains open.
+
 ## Not looked at on `master`
 
 The expectations were written from stills of 29 December and from the model. Since then the table got fixed places and rooms. Nobody has compared the lines below with `master`:
