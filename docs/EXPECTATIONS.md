@@ -50,6 +50,7 @@ True at every moment, on every screen.
 | `app.no-thinking` | During a hand the app names no hand and marks no card. | both | |
 | `app.no-clock` | Nothing counts down and nothing happens because time passed. | both | |
 | `sound.table-only` | The only sounds are the ones chips, cards and knuckles make on a table. | both | |
+| `sound.card-bends` | Bending or settling your hidden cards makes a quiet card sound once for each deliberate bend and each return to flat, even though the cards stay in the same place. Nothing is heard on a rejected touch or from a restored view. | both | D |
 | `act.gives-feedback` | Every touch on something of yours shows an answer at once, also when the answer is "not now". | both | |
 | `act.not-offered-if-impossible` | A button is there only while what it says can be said now. | both | |
 | `act.forbidden-goes-back-with-why` | A thing put where the house rules forbid it goes back where it was, and the reason stands by it in table words until you touch something else. | both | |
@@ -290,7 +291,7 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 | `end.all-turn-at-once` | After the last bet all hidden cards of everyone still in turn over together. | both | |
 | `end.cards-stay` | Every card stays in the place and order it lay in. | both | |
 | `end.counting-cards-lifted` | In each shown hand the five cards that count are lifted and the other two are in shade. | both | |
-| `end.hand-is-named` | The name of each shown hand stands by its lifted cards. | both | |
+| `end.hand-is-named` | Once every shown card lies face up, the name of each shown hand stands by its lifted cards. | both | |
 | `end.read-before-chips` | No chip of the pile moves until the hands lie lifted and named. | both | |
 | `end.pile-goes-whole` | The very chips of the pile go to the winner's place as one heap. | both | |
 | `end.won-stays-a-heap` | The won heap lies beside the winner's stacks with "Won 136" on it until the next deal, and the winner's own stacks and their number are unchanged. | both | |

@@ -6,10 +6,11 @@ import { trips } from '../pace/trips.ts'
 import type { Exchange } from '../talk/talk.ts'
 import type { Said } from '../things/said.ts'
 import { happen, settle, type Settled } from '../things/settle.ts'
-import { chipsIn, type Things } from '../things/thing.ts'
+import { chipsIn, isCard, type Things } from '../things/thing.ts'
+import { whose } from '../things/place.ts'
 import { contactsFor } from './contacts.ts'
 import { heldAt } from './grip.ts'
-import { EMPTY, type TableState } from './state.ts'
+import { EMPTY, type Reveal, type TableState } from './state.ts'
 
 export interface PlayedTable {
   store: StoreApi<TableState>
@@ -54,7 +55,11 @@ export function createTable(): PlayedTable {
     waiting.length = 0
     playing = false
     contacts.start(null)
-    store.setState(s => ({ trips: new Map(), soundEpoch: s.soundEpoch + 1 }))
+    store.setState(s => ({
+      trips: new Map(),
+      reveal: null,
+      soundEpoch: s.soundEpoch + 1
+    }))
   }
 
   function next() {
@@ -77,6 +82,36 @@ export function createTable(): PlayedTable {
     const { going, soundState } = contacts.forStep(step, now)
     const dropsHeld =
       now.act === 'home' && now.moved.some(m => m.from === 'fingers')
+    const shown = step.table.hand?.over?.shown
+    let facesReady = false
+    let travelDone = false
+    const read = () => {
+      if (facesReady && travelDone) after(step.read, next)
+    }
+    const reveal: Reveal | null =
+      !later.length && step.act === 'turn' && shown?.length
+        ? {
+            cards: now.things
+              .filter(isCard)
+              .filter(c => shown.includes(whose(c.place)))
+              .map(c => c.id),
+            finish(as) {
+              if (store.getState().reveal !== reveal) return
+              if (as === 'look away' && newest) {
+                stop()
+                waiting.push(...steps(null, newest))
+                next()
+                return
+              }
+              store.setState({
+                reveal: null,
+                ...(as === 'snap' && { snap: true })
+              })
+              facesReady = true
+              read()
+            }
+          }
+        : null
     const rest = contacts.send(now.things, going, {
       ...(answers && { released: null }),
       ...(dropsHeld && { hand: null, target: null, pointed: null }),
@@ -84,10 +119,19 @@ export function createTable(): PlayedTable {
       table: step.table,
       quiet: step.quiet || later.length > 0 || waiting[0]?.act === 'deck',
       lifted: null,
-      snap
+      snap,
+      reveal
     })
     if (later.length) after(rest, () => begin(step, later, answers))
-    else if (rest || step.read || waiting.length) after(rest + step.read, next)
+    else if (reveal) {
+      const landed = () => {
+        travelDone = true
+        read()
+      }
+      if (rest) after(rest, landed)
+      else landed()
+    } else if (rest || step.read || waiting.length)
+      after(rest + step.read, next)
     else next()
   }
 

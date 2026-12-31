@@ -1,4 +1,4 @@
-import { memo } from 'react'
+import { memo, useLayoutEffect, useRef } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { CardBack } from '../draw/CardBack.tsx'
 import { CardFace } from '../draw/CardFace.tsx'
@@ -10,7 +10,7 @@ import { comingBack } from '../signs/landings.ts'
 import { peekCards } from '../state/peek.ts'
 import { liftedChips } from '../state/lifted.ts'
 import { carriesCard } from '../state/grip.ts'
-import type { TableState } from '../state/state.ts'
+import type { Reveal, TableState } from '../state/state.ts'
 import { at } from '../things/place.ts'
 import { HIGH, type Card, type Chip, type Thing } from '../things/thing.ts'
 import { aroundOf } from '../state/around.ts'
@@ -27,11 +27,16 @@ export function Things() {
   const privateCards = useTable(useShallow(s => peekCards(s).map(c => c.id)))
   const peek = useTable(s => s.peek)
   const pulling = useTable(s => s.hand?.grip.is === 'peek' && s.hand.moved)
-  const ends = table ? Object.values(shown(table)) : []
+  const reveal = useTable(s => s.reveal)
+  const layer = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    if (reveal) return waitForFaces(layer.current, reveal)
+  }, [reveal])
+  const ends = table && !reveal ? Object.values(shown(table)) : []
   const lifted = new Set(ends.flatMap(hand => hand.lifted))
   const shaded = new Set(ends.flatMap(hand => hand.shaded))
   return (
-    <div className="things">
+    <div className="things" ref={layer}>
       {things.map(t => {
         const face = t.is === 'card' ? t.face : null
         return (
@@ -86,6 +91,7 @@ const OneThing = memo(function OneThing(props: OneThingProps) {
       data-id={thing.id}
       data-at={at(thing.place)}
       data-shaded={shaded}
+      data-snap={snap}
       style={style}
     >
       {thing.is === 'chip' ? (
@@ -161,5 +167,80 @@ function CardOnTable({
         </div>
       )}
     </div>
+  )
+}
+
+/** The cards have turned when the browser has presented their faces. A change
+ * to reduced motion or another style can cancel a transition before it ends. */
+function waitForFaces(layer: HTMLElement | null, reveal: Reveal): () => void {
+  let active = true
+  let frame = 0
+  let guard: ReturnType<typeof setTimeout> | undefined
+  const finish = (as: Parameters<Reveal['finish']>[0]) => {
+    if (!active) return
+    active = false
+    clearTimeout(guard)
+    reveal.finish(as)
+  }
+  function lookAway() {
+    if (document.hidden) finish('look away')
+  }
+  function check() {
+    if (!active) return
+    if (document.hidden) return finish('look away')
+    const cards = reveal.cards.map(id =>
+      layer?.querySelector<HTMLElement>(`[data-id="${id}"]`)
+    )
+    // Reading styles first makes the browser calculate the newly applied sides.
+    const readable = cards.map(faceRead)
+    const moving = cards.flatMap(c =>
+      (c?.getAnimations({ subtree: true }) ?? []).filter(
+        a =>
+          a instanceof CSSTransition &&
+          (a.transitionProperty === 'transform' ||
+            a.transitionProperty === 'visibility') &&
+          a.playState !== 'finished' &&
+          a.playState !== 'idle'
+      )
+    )
+    if (!moving.length)
+      return finish(readable.every(Boolean) ? 'readable' : 'snap')
+    if (moving.some(a => a.playState === 'paused')) return finish('snap')
+    // Pausing a transition does not settle its finished promise. Allow it
+    // an extra full transition interval, then present the faces at rest.
+    const longest = Math.max(
+      ...moving.map(a => Number(a.effect?.getComputedTiming().endTime ?? 0))
+    )
+    guard = setTimeout(
+      () => finish(document.hidden ? 'look away' : 'snap'),
+      Number.isFinite(longest) ? longest * 2 : 0
+    )
+    // Cancellation settles the promise too, possibly leaving a new transition.
+    void Promise.allSettled(moving.map(a => a.finished)).then(() => {
+      clearTimeout(guard)
+      if (active) frame = requestAnimationFrame(check)
+    })
+  }
+  document.addEventListener('visibilitychange', lookAway)
+  if (document.hidden) lookAway()
+  else frame = requestAnimationFrame(check)
+  return () => {
+    active = false
+    cancelAnimationFrame(frame)
+    clearTimeout(guard)
+    document.removeEventListener('visibilitychange', lookAway)
+  }
+}
+
+function faceRead(thing: HTMLElement | null | undefined): boolean {
+  const card = thing?.querySelector<HTMLElement>('.card')
+  const face = card?.querySelector('.face')
+  const back = card?.querySelector('.back')
+  if (!card || !face || !back || card.dataset.side !== 'face') return false
+  const { transform } = getComputedStyle(card)
+  return (
+    getComputedStyle(face).visibility === 'visible' &&
+    getComputedStyle(back).visibility === 'hidden' &&
+    (transform === 'none' || new DOMMatrixReadOnly(transform).m11 >= 0.999)
   )
 }

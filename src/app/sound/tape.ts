@@ -12,6 +12,7 @@ const BLIP = 0.05 // so far into the tape there's a blip, to find its beginning 
 
 export async function loadRecordings(): Promise<Recordings> {
   const file = await fetch(tape)
+  if (!file.ok) throw new Error('Could not load the recordings')
   const decoder = new OfflineAudioContext(1, 1, 44100)
   const samples = await decoder.decodeAudioData(await file.arrayBuffer())
   const blip = samples.getChannelData(0).findIndex(s => Math.abs(s) >= 0.35)

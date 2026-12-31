@@ -23,6 +23,18 @@ export interface Released {
   ids: ReadonlySet<string>
 }
 
+/** Which cards must lie face up before their hands can be read. */
+export interface Reveal {
+  cards: readonly string[]
+  finish: (as: 'readable' | 'snap' | 'look away') => void
+}
+
+/** A physical change that makes contact in place, without a trip. Each contact is a new object. */
+export interface PhysicalContact {
+  kind: 'card bend' | 'card settle'
+  ids: readonly string[]
+}
+
 export interface TableState {
   /** What the table says, as far as it has been shown. Null until the first word from it. */
   table: Said | null
@@ -33,10 +45,13 @@ export interface TableState {
   trips: ReadonlyMap<string, Trip>
   /** Things are simply where they are: nothing is shown on its way there. */
   snap: boolean
+  /** The shown hands are still turning. */
+  reveal: Reveal | null
   /** Goes up when everything that's still to be heard is out of date. */
   soundEpoch: number
   /** What has just begun to happen, for what's heard of it. */
   soundAct: Act | null
+  contact: PhysicalContact | null
   hand: Hand | null
   /** How far the near edges of your hidden cards are bent, from flat to a full peek. */
   peek: number
@@ -66,8 +81,10 @@ export const EMPTY: TableState = {
   things: unpacked(),
   trips: new Map(),
   snap: false,
+  reveal: null,
   soundEpoch: 0,
   soundAct: null,
+  contact: null,
   hand: null,
   peek: 0,
   lifted: null,

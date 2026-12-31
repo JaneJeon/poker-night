@@ -7,6 +7,7 @@ import type { TableState } from '../state/state.ts'
 import { at, whose, type Place } from '../things/place.ts'
 import { HIGH, type Thing } from '../things/thing.ts'
 import {
+  cardEdge,
   cardsLaid,
   cardsSwept,
   chipsPushed,
@@ -50,6 +51,22 @@ export function heard(
     const isYours = id === layout.me
     return { things: [], ...soundFrom(spots, isYours, knuckles(random)) }
   })
+  const contact = now.contact
+  if (contact && contact !== was.contact) {
+    const cards = now.things.filter(t => contact.ids.includes(t.id))
+    if (cards.length) {
+      const spots = cards.map(t => spotOf(layout, t, aroundOf(now, t)))
+      return [
+        ...arrivals,
+        ...checks,
+        {
+          contact: true,
+          things: cards.map(t => t.id),
+          ...soundFrom(spots, true, [cardEdge(contact.kind === 'card settle')])
+        }
+      ]
+    }
+  }
   return [...arrivals, ...checks]
 }
 

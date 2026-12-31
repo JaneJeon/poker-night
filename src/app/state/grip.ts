@@ -11,7 +11,7 @@ export type Grip =
   /** One of the four you choose from. */
   | { is: 'card'; id: string }
   /** Lift the near edges of your hidden cards together. */
-  | { is: 'peek'; from: number }
+  | { is: 'peek'; from: number; bent?: boolean }
   /** The top card of the deck. */
   | { is: 'deck'; id: string }
   /** All your cards, to throw them in. */

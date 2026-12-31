@@ -23,6 +23,8 @@ interface Table {
   table: Said
   /** Something is still on its way, so nobody is waited for. */
   quiet: boolean
+  /** The shown hands have finished turning. */
+  revealing?: boolean
   words: Words
   /** What the chips that have landed in a place are worth. */
   worth: (place: ChipPlace) => number
@@ -31,7 +33,9 @@ interface Table {
 export function written(at: Table): Written[] {
   const { layout, table, quiet, words, worth } = at
   const { seats, me, strip, heapCount } = layout
-  const said = labels(table, quiet)
+  const said = labels(table, quiet).filter(
+    l => !at.revealing || l.word.say !== 'hand'
+  )
   const out = table.players.flatMap(p =>
     aboutPerson(
       at,

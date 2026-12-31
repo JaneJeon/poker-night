@@ -3,94 +3,8 @@ import * as E from '../src/engine.ts'
 import { Room, type Message } from '../src/room.ts'
 import { button } from './buttons.ts'
 import { middleOf, mine } from './solo.ts'
-
-interface AudioProof {
-  runningStarts: number
-  signal: number
-  blockedTapeFetches: number
-  allowTape: boolean
-}
-declare global {
-  interface Window {
-    audioProof: AudioProof
-  }
-}
-
-/** Listen to the native output graph without changing the game's audio, volume or mute state. */
-async function watchSound(page: Page, failFirstTape = false) {
-  await page.addInitScript(failFirstTape => {
-    const proof = (window.audioProof = {
-      runningStarts: 0,
-      signal: 0,
-      blockedTapeFetches: 0,
-      allowTape: !failFirstTape
-    })
-    if (failFirstTape) {
-      const fetch0 = window.fetch.bind(window)
-      window.fetch = (...args: Parameters<typeof fetch>) => {
-        const input = args[0]
-        const url =
-          typeof input === 'string'
-            ? input
-            : input instanceof URL
-              ? input.href
-              : input.url
-        if (!proof.allowTape && url.endsWith('.mp3')) {
-          proof.blockedTapeFetches++
-          return Promise.reject(
-            new TypeError('controlled tape network failure')
-          )
-        }
-        return fetch0(...args)
-      }
-    }
-    const start = Reflect.get(AudioBufferSourceNode.prototype, 'start')
-    AudioBufferSourceNode.prototype.start = function (
-      when = 0,
-      offset = 0,
-      duration?: number
-    ) {
-      if (duration === undefined) start.call(this, when, offset)
-      else start.call(this, when, offset, duration)
-      if (this.context.state === 'running') proof.runningStarts++
-    }
-    const connect = Reflect.get(AudioNode.prototype, 'connect')
-    const analysers = new WeakMap<BaseAudioContext, AnalyserNode>()
-    AudioNode.prototype.connect = function (
-      this: AudioNode,
-      ...args: unknown[]
-    ) {
-      const result = Reflect.apply(connect, this, args) as AudioNode
-      const engine = this.context
-      if (args[0] === engine.destination) {
-        let analyser = analysers.get(engine)
-        if (!analyser) {
-          analyser = engine.createAnalyser()
-          analyser.fftSize = 1024
-          analysers.set(engine, analyser)
-          const samples = new Float32Array(analyser.fftSize)
-          const listening = analyser
-          setInterval(() => {
-            listening.getFloatTimeDomainData(samples)
-            for (const sample of samples)
-              proof.signal = Math.max(proof.signal, Math.abs(sample))
-          }, 12)
-        }
-        Reflect.apply(connect, this, [analyser])
-      }
-      return result
-    }
-  }, failFirstTape)
-}
-
-async function heard(page: Page) {
-  await expect
-    .poll(() => page.evaluate(() => window.audioProof.runningStarts))
-    .toBeGreaterThan(0)
-  await expect
-    .poll(() => page.evaluate(() => window.audioProof.signal))
-    .toBeGreaterThan(0.00001)
-}
+import { hand, middle } from './hand.ts'
+import { watchSound, heard, starts, oneCardSound } from './audio.ts'
 
 function freshTable() {
   const table = E.newTable()
@@ -238,4 +152,226 @@ test('a second phone gesture recovers single-player’s failed recording request
     .poll(async () => (await mine(page, 'spots', 'card')).length)
     .toBe(1)
   await heard(page)
+})
+
+function hiddenTable() {
+  const table = freshTable()
+  E.deal(table, () => 0, Date.now(), 'me')
+  for (const seat of table.hand!.seats)
+    E.pick(table, seat.id, seat.down.slice(0, 2))
+  E.nextCard(table)
+  const h = table.hand!
+  while (h.seats[h.turn].id !== 'me')
+    E.act(table, h.seats[h.turn].id, { k: 'check' })
+  return table
+}
+
+const privateEdges = (page: Page) =>
+  page.locator(
+    '.thing[data-at="hidden"] .card-surface[data-private-peek="true"]'
+  )
+const otherHidden = (page: Page) =>
+  page.locator('.thing[data-at="hidden"]').filter({
+    has: page.locator('.card-surface[data-private-peek="false"]')
+  })
+const peel = (page: Page) =>
+  privateEdges(page).evaluateAll(cards =>
+    cards.map(card =>
+      Number((card as HTMLElement).style.getPropertyValue('--peel'))
+    )
+  )
+async function openHiddenSolo(page: Page, sampleEvery = 100) {
+  await page.addInitScript(
+    saved => localStorage.setItem('react-solo', saved),
+    JSON.stringify({ table: hiddenTable(), wants: null })
+  )
+  await watchSound(page, false, sampleEvery)
+  await page.goto('/solo?lang=en')
+  await expect(privateEdges(page)).toHaveCount(2)
+  await expect.poll(() => peel(page)).toEqual([0, 0])
+  await expect(otherHidden(page).locator('.face')).toHaveCount(0)
+  const [card] = await mine(page, 'hidden', 'card')
+  return middleOf(card)
+}
+
+test('sound.card-bends: a phone tap lifts and settles the same private cards @phone @finger', async ({
+  page
+}) => {
+  const { x, y } = await openHiddenSolo(page, 500)
+  const ids = await privateEdges(page).evaluateAll(cards =>
+    cards.map(c => c.parentElement!.dataset.id)
+  )
+  expect(await starts(page)).toBe(0)
+  await page.touchscreen.tap(x, y)
+  await expect.poll(() => peel(page)).toEqual([1, 1])
+  await oneCardSound(page, 0)
+  await page.touchscreen.tap(x, y)
+  await expect.poll(() => peel(page)).toEqual([0, 0])
+  await oneCardSound(page, 1)
+  expect(
+    await privateEdges(page).evaluateAll(cards =>
+      cards.map(c => c.parentElement!.dataset.id)
+    )
+  ).toEqual(ids)
+  const other = (await otherHidden(page).first().boundingBox())!
+  await page.touchscreen.tap(
+    other.x + other.width / 2,
+    other.y + other.height / 2
+  )
+  await page.waitForTimeout(400)
+  expect(await starts(page)).toBe(2)
+  expect(await peel(page)).toEqual([0, 0])
+  await expect(otherHidden(page).locator('.face')).toHaveCount(0)
+  await page.reload()
+  await expect(privateEdges(page)).toHaveCount(2)
+  await page.waitForTimeout(400)
+  expect(await starts(page)).toBe(0)
+  expect(await peel(page)).toEqual([0, 0])
+})
+
+test('sound.card-bends: the first keyboard gesture lifts and settles the cards @phone @laptop', async ({
+  page
+}) => {
+  await openHiddenSolo(page)
+  await page.keyboard.press('p')
+  await expect.poll(() => peel(page)).toEqual([1, 1])
+  await oneCardSound(page, 0)
+  await page.keyboard.press('p')
+  await expect.poll(() => peel(page)).toEqual([0, 0])
+  await oneCardSound(page, 1)
+})
+
+test('sound.card-bends: a real drag sounds on bend and return, without repeating on other frames @phone @finger', async ({
+  page
+}, info) => {
+  const at = await openHiddenSolo(page)
+  let sounds = 0
+  const realTouch = info.project.name === 'finger'
+  const finger = await hand(page, realTouch)
+  if (realTouch) {
+    // The first touch unlocks audio on release. The return must still be heard.
+    await finger.down(at)
+    await finger.move({ x: at.x, y: at.y - 25 })
+    await expect.poll(async () => (await peel(page))[0]).toBeGreaterThan(0.08)
+    expect(await starts(page)).toBe(sounds)
+    await finger.up()
+    await expect.poll(() => peel(page)).toEqual([0, 0])
+    await oneCardSound(page, sounds++)
+  } else {
+    await page.touchscreen.tap(at.x, at.y)
+    await oneCardSound(page, sounds++)
+    await page.touchscreen.tap(at.x, at.y)
+    await oneCardSound(page, sounds++)
+  }
+  await finger.down(at)
+  await finger.move({ x: at.x, y: at.y - 25 })
+  await expect.poll(async () => (await peel(page))[0]).toBeGreaterThan(0.08)
+  await oneCardSound(page, sounds++)
+  await finger.move({ x: at.x, y: at.y - 40 })
+  await finger.move({ x: at.x, y: at.y - 20 })
+  expect(await starts(page)).toBe(sounds)
+  await finger.up()
+  await expect.poll(() => peel(page)).toEqual([0, 0])
+  await oneCardSound(page, sounds++)
+  await finger.down(at)
+  await finger.move({ x: at.x, y: at.y + 25 })
+  await finger.up()
+  await page.waitForTimeout(400)
+  expect(await starts(page)).toBe(sounds)
+  expect(await peel(page)).toEqual([0, 0])
+})
+
+test('sound.card-bends: the room prepares its tape before the first touch @phone', async ({
+  page
+}) => {
+  await watchSound(page, false, 100, 500)
+  await openRoom(page, hiddenTable())
+  const target = page.locator('.me button.touch')
+  await expect(target).toHaveAttribute('aria-pressed', 'false')
+  expect(
+    await page.evaluate(() => window.audioProof.tapeFetches)
+  ).toBeGreaterThan(0)
+  expect(await starts(page)).toBe(0)
+  // Wait for the controlled fetch latency, while audio is still locked.
+  await page.waitForTimeout(500)
+  await target.tap()
+  await expect(target).toHaveAttribute('aria-pressed', 'true')
+  await oneCardSound(page, 0)
+})
+
+test('sound.card-bends: a room has the same quiet tap, drag and return @phone @finger', async ({
+  page
+}, info) => {
+  await watchSound(page)
+  const room = await openRoom(page, hiddenTable())
+  const target = page.locator('.me button.touch')
+  await expect(target).toHaveAttribute('aria-pressed', 'false')
+  expect(await starts(page)).toBe(0)
+  const at = await middle(target)
+  let sounds = 0
+  const realTouch = info.project.name === 'finger'
+  const pointer = await hand(page, realTouch)
+  const roomPeel = () =>
+    page
+      .locator('.me .sec')
+      .evaluate(sec =>
+        Number((sec as HTMLElement).style.getPropertyValue('--p'))
+      )
+  if (realTouch) {
+    await pointer.down(at)
+    await pointer.move({ x: at.x, y: at.y - 25 })
+    await expect.poll(roomPeel).toBeGreaterThan(0.08)
+    expect(await starts(page)).toBe(sounds)
+    await pointer.up()
+    await expect(target).toHaveAttribute('aria-pressed', 'false')
+    await oneCardSound(page, sounds++)
+  }
+  await page.touchscreen.tap(at.x, at.y)
+  await expect(target).toHaveAttribute('aria-pressed', 'true')
+  await oneCardSound(page, sounds++)
+  await page.touchscreen.tap(at.x, at.y)
+  await expect(target).toHaveAttribute('aria-pressed', 'false')
+  await oneCardSound(page, sounds++)
+  await pointer.down(at)
+  await pointer.move({ x: at.x, y: at.y - 25 })
+  await expect.poll(roomPeel).toBeGreaterThan(0.08)
+  await oneCardSound(page, sounds++)
+  await pointer.move({ x: at.x, y: at.y - 35 })
+  expect(await starts(page)).toBe(sounds)
+  await pointer.up()
+  await expect(target).toHaveAttribute('aria-pressed', 'false')
+  await oneCardSound(page, sounds++)
+  await pointer.down(at)
+  await pointer.move({ x: at.x, y: at.y + 25 })
+  await pointer.up()
+  await page.waitForTimeout(400)
+  expect(await starts(page)).toBe(sounds)
+  await expect(target).toHaveAttribute('aria-pressed', 'false')
+  await page.keyboard.press('p')
+  await expect(target).toHaveAttribute('aria-pressed', 'true')
+  await oneCardSound(page, sounds++)
+  await page.keyboard.press('p')
+  await expect(target).toHaveAttribute('aria-pressed', 'false')
+  await oneCardSound(page, sounds++)
+  if (realTouch) {
+    const session = await page.context().newCDPSession(page)
+    await session.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: [at]
+    })
+    await session.send('Input.dispatchTouchEvent', {
+      type: 'touchMove',
+      touchPoints: [{ x: at.x, y: at.y - 25 }]
+    })
+    await oneCardSound(page, sounds++)
+    await session.send('Input.dispatchTouchEvent', {
+      type: 'touchCancel',
+      touchPoints: []
+    })
+    await expect(target).toHaveAttribute('aria-pressed', 'false')
+    await oneCardSound(page, sounds)
+  }
+  // Peeking never says a move or changes what lies on the table.
+  expect(room.t.hand?.street).toBe(1)
+  expect(room.t.hand?.seats.find(s => s.id === 'me')?.down).toHaveLength(2)
 })
