@@ -10,6 +10,8 @@ This page names observed breaks in the live app and the status of candidate corr
 
 - **An unsaid bet is lost when you drop it nowhere.** In single player, taking all the chips off your cloth and letting go where they cannot land returns them to your stacks, and the same happens when the pointer is cancelled. Breaks `chip.back-if-nowhere` and `cloth.carried-as-one`. The React candidate puts them back on the cloth while the same turn is valid. Putting them on your own stacks still brings them home. When that turn ends, any chips held from the cloth go home. The return after a refused request from the table still needs work.
 
+- **Taking a chip just after resizing can take a card instead.** The resting things were still moving to their new screen positions while the hand already used the new positions. Breaks `drag.is-the-thing`. The candidate redraws the resting things together when the layout itself changes, leaving actual chip and card movements to their own trips.
+
 ## Returning to a place
 
 - **Taking back an existing place replays its chips arriving.** A reload already shows the chips at rest, but the door treated taking back a place just like sitting at a new place. Breaks `place.take-back-when-not-here`. The candidate remembers which places were already occupied at the door.

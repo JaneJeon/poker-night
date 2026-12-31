@@ -41,7 +41,7 @@ export function PlayingTable({ join, children }: PlayingTableProps) {
     () => createTouch({ table, layout, say: s => void say(s) }),
     [table, layout, say]
   )
-  useLayoutEffect(touch.watch, [touch])
+  useLayoutEffect(() => touch.watch(), [touch])
   useLayoutEffect(() => touch.redraw(), [touch, screen])
   useEffect(() => listen(table.store, layout, speaker), [table, layout])
 

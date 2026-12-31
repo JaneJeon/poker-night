@@ -43,7 +43,10 @@ test(
         y: top.top + top.height / 4
       })
       await grip.move(finger(point))
-      await expect(page.locator('.thing[data-at="fingers"]')).toHaveCount(1)
+      await expect(page.locator('.thing[data-at="fingers"]')).toHaveAttribute(
+        'data-id',
+        top.id
+      )
       await expect(preview).toHaveCount(0)
     }
     const resize = async () => {
@@ -69,7 +72,6 @@ test(
       'height',
       `${original.height}px`
     )
-    await settle(page)
     await takeRed()
     await resize()
     const away = points.find(

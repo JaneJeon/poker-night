@@ -77,7 +77,13 @@ const OneThing = memo(function OneThing(props: OneThingProps) {
     width: full.size,
     transform: `translate(${spot.x}px, ${spot.y}px) scale(${spot.width / full.size})`,
     zIndex: trip ? spot.z + 1000 : spot.z,
-    transitionDuration: `${snap ? 0 : (trip?.ms ?? (isHeld ? 0 : SHIFTS))}ms`,
+    transitionDuration: snap
+      ? '0ms'
+      : trip
+        ? `${trip.ms}ms`
+        : isHeld
+          ? '0ms'
+          : `var(--rest-shift, ${SHIFTS}ms)`,
     transitionDelay: `${trip?.delay ?? 0}ms`
   }
   return (
