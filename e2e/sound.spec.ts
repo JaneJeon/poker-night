@@ -245,27 +245,39 @@ test('sound.card-bends: a real drag sounds on bend and return, without repeating
   page
 }, info) => {
   const at = await openHiddenSolo(page)
-  // Warm audio with the same real action, so a touch browser can play during the following drag.
-  await page.touchscreen.tap(at.x, at.y)
-  await oneCardSound(page, 0)
-  await page.touchscreen.tap(at.x, at.y)
-  await oneCardSound(page, 1)
-  const finger = await hand(page, info.project.name === 'finger')
+  let sounds = 0
+  const realTouch = info.project.name === 'finger'
+  const finger = await hand(page, realTouch)
+  if (realTouch) {
+    // The first touch unlocks audio on release. The return must still be heard.
+    await finger.down(at)
+    await finger.move({ x: at.x, y: at.y - 25 })
+    await expect.poll(async () => (await peel(page))[0]).toBeGreaterThan(0.08)
+    expect(await starts(page)).toBe(sounds)
+    await finger.up()
+    await expect.poll(() => peel(page)).toEqual([0, 0])
+    await oneCardSound(page, sounds++)
+  } else {
+    await page.touchscreen.tap(at.x, at.y)
+    await oneCardSound(page, sounds++)
+    await page.touchscreen.tap(at.x, at.y)
+    await oneCardSound(page, sounds++)
+  }
   await finger.down(at)
   await finger.move({ x: at.x, y: at.y - 25 })
   await expect.poll(async () => (await peel(page))[0]).toBeGreaterThan(0.08)
-  await oneCardSound(page, 2)
+  await oneCardSound(page, sounds++)
   await finger.move({ x: at.x, y: at.y - 40 })
   await finger.move({ x: at.x, y: at.y - 20 })
-  expect(await starts(page)).toBe(3)
+  expect(await starts(page)).toBe(sounds)
   await finger.up()
   await expect.poll(() => peel(page)).toEqual([0, 0])
-  await oneCardSound(page, 3)
+  await oneCardSound(page, sounds++)
   await finger.down(at)
   await finger.move({ x: at.x, y: at.y + 25 })
   await finger.up()
   await page.waitForTimeout(400)
-  expect(await starts(page)).toBe(4)
+  expect(await starts(page)).toBe(sounds)
   expect(await peel(page)).toEqual([0, 0])
 })
 
@@ -278,43 +290,52 @@ test('sound.card-bends: a room has the same quiet tap, drag and return @phone @f
   await expect(target).toHaveAttribute('aria-pressed', 'false')
   expect(await starts(page)).toBe(0)
   const at = await middle(target)
+  let sounds = 0
+  const realTouch = info.project.name === 'finger'
+  const pointer = await hand(page, realTouch)
+  const roomPeel = () =>
+    page
+      .locator('.me .sec')
+      .evaluate(sec =>
+        Number((sec as HTMLElement).style.getPropertyValue('--p'))
+      )
+  if (realTouch) {
+    await pointer.down(at)
+    await pointer.move({ x: at.x, y: at.y - 25 })
+    await expect.poll(roomPeel).toBeGreaterThan(0.08)
+    expect(await starts(page)).toBe(sounds)
+    await pointer.up()
+    await expect(target).toHaveAttribute('aria-pressed', 'false')
+    await oneCardSound(page, sounds++)
+  }
   await page.touchscreen.tap(at.x, at.y)
   await expect(target).toHaveAttribute('aria-pressed', 'true')
-  await oneCardSound(page, 0)
+  await oneCardSound(page, sounds++)
   await page.touchscreen.tap(at.x, at.y)
   await expect(target).toHaveAttribute('aria-pressed', 'false')
-  await oneCardSound(page, 1)
-  const pointer = await hand(page, info.project.name === 'finger')
+  await oneCardSound(page, sounds++)
   await pointer.down(at)
   await pointer.move({ x: at.x, y: at.y - 25 })
-  await expect
-    .poll(() =>
-      page
-        .locator('.me .sec')
-        .evaluate(sec =>
-          Number((sec as HTMLElement).style.getPropertyValue('--p'))
-        )
-    )
-    .toBeGreaterThan(0.08)
-  await oneCardSound(page, 2)
+  await expect.poll(roomPeel).toBeGreaterThan(0.08)
+  await oneCardSound(page, sounds++)
   await pointer.move({ x: at.x, y: at.y - 35 })
-  expect(await starts(page)).toBe(3)
+  expect(await starts(page)).toBe(sounds)
   await pointer.up()
   await expect(target).toHaveAttribute('aria-pressed', 'false')
-  await oneCardSound(page, 3)
+  await oneCardSound(page, sounds++)
   await pointer.down(at)
   await pointer.move({ x: at.x, y: at.y + 25 })
   await pointer.up()
   await page.waitForTimeout(400)
-  expect(await starts(page)).toBe(4)
+  expect(await starts(page)).toBe(sounds)
   await expect(target).toHaveAttribute('aria-pressed', 'false')
   await page.keyboard.press('p')
   await expect(target).toHaveAttribute('aria-pressed', 'true')
-  await oneCardSound(page, 4)
+  await oneCardSound(page, sounds++)
   await page.keyboard.press('p')
   await expect(target).toHaveAttribute('aria-pressed', 'false')
-  await oneCardSound(page, 5)
-  if (info.project.name === 'finger') {
+  await oneCardSound(page, sounds++)
+  if (realTouch) {
     const session = await page.context().newCDPSession(page)
     await session.send('Input.dispatchTouchEvent', {
       type: 'touchStart',
@@ -324,13 +345,13 @@ test('sound.card-bends: a room has the same quiet tap, drag and return @phone @f
       type: 'touchMove',
       touchPoints: [{ x: at.x, y: at.y - 25 }]
     })
-    await oneCardSound(page, 6)
+    await oneCardSound(page, sounds++)
     await session.send('Input.dispatchTouchEvent', {
       type: 'touchCancel',
       touchPoints: []
     })
     await expect(target).toHaveAttribute('aria-pressed', 'false')
-    await oneCardSound(page, 7)
+    await oneCardSound(page, sounds)
   }
   // Peeking never says a move or changes what lies on the table.
   expect(room.t.hand?.street).toBe(1)
