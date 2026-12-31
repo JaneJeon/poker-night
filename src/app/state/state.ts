@@ -23,6 +23,12 @@ export interface Released {
   ids: ReadonlySet<string>
 }
 
+/** Which cards must lie face up before their hands can be read. */
+export interface Reveal {
+  cards: readonly string[]
+  finish: (as: 'readable' | 'snap' | 'look away') => void
+}
+
 export interface TableState {
   /** What the table says, as far as it has been shown. Null until the first word from it. */
   table: Said | null
@@ -33,6 +39,8 @@ export interface TableState {
   trips: ReadonlyMap<string, Trip>
   /** Things are simply where they are: nothing is shown on its way there. */
   snap: boolean
+  /** The shown hands are still turning. */
+  reveal: Reveal | null
   /** Goes up when everything that's still to be heard is out of date. */
   soundEpoch: number
   /** What has just begun to happen, for what's heard of it. */
@@ -66,6 +74,7 @@ export const EMPTY: TableState = {
   things: unpacked(),
   trips: new Map(),
   snap: false,
+  reveal: null,
   soundEpoch: 0,
   soundAct: null,
   hand: null,

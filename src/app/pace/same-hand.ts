@@ -72,6 +72,7 @@ export function cardComes(last: Said, now: Said): Step[] {
   const { pot } = last.hand!
   const table = {
     ...now,
+    dealer: now.hand!.over ? last.dealer : now.dealer,
     players: last.players,
     hand: { ...now.hand!, pot, over: null, turn: null }
   }
@@ -96,7 +97,9 @@ export function theEnd(last: Said, now: Said): Step[] {
   const read = { ...hand, pot: table.hand!.pot, over: { ...over, got: {} } }
   add(step('turn', { ...table, hand: read }, over.showdown ? HANDS : 500))
   for (const swap of swaps) add(changedInPile(table, swap))
-  add(step('win', now, 300))
+  // The winner first receives the pile, then takes the same deck from its holder.
+  add(step('win', { ...now, dealer: table.dealer }, 300))
+  if (table.dealer !== now.dealer) add(step('deck', now, 0))
   return out
 }
 

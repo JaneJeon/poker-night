@@ -12,9 +12,9 @@ import { LEADING, written } from './written.ts'
 export function Labels() {
   const layout = useLayout()
   const words = useWords()
-  const { table, quiet, things, trips } = useTable(
-    useShallow(({ table, quiet, things, trips }) => {
-      return { table, quiet, things, trips }
+  const { table, quiet, things, trips, reveal } = useTable(
+    useShallow(({ table, quiet, things, trips, reveal }) => {
+      return { table, quiet, things, trips, reveal }
     })
   )
   if (!table) return null
@@ -22,6 +22,7 @@ export function Labels() {
     layout,
     table,
     quiet,
+    revealing: !!reveal,
     words,
     // A number counts the chips that have landed there.
     worth: place =>

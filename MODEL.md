@@ -99,7 +99,7 @@ A change made entirely from the loose heap leaves the chips on every bet spot wh
 
 Never: turned twice for one act. Reordered. Lifted during play for any reason but being held. Shown to others before it is said.
 
-The deck lies with the dealer for the whole hand, then goes to the winner. It is one size and always wholly on the cloth.
+The deck lies with the dealer for the whole hand and while the pile travels. Once the pile has landed, the same deck travels to the winner if someone else dealt. It is one size and always wholly on the cloth.
 
 ## The room and its paper
 
@@ -197,7 +197,7 @@ On the title, the front chip of each row in the open case and the top card of th
 - **Round.** The cards show it: three open, four open, a third hidden card. The word for it ("Round 1", "Last round") is something the dealer would say. It is about the table and labels no one thing on it, so it stands in the strip. No counter, no squares.
 - **What it costs you.** The outline of the very chips "Call" would pay, colour by colour, on your bet spot.
 - **Exchange.** One act, two halves, both shown before and while it happens, on a real stack or the heap. The chips shown coming back are the very colours and counts the exchange delivers. The word is "Exchange", with whom.
-- **Winner.** Where the pile went. First the counting cards of every shown hand are lifted and the rest shaded. Then the pile goes. After a winner stacks their heap, the same "Won" word stands by their place, beside their hand's name if shown, until the next deal. It says how much they won in this hand. The stack count still counts the chips lying there now.
+- **Winner.** Where the pile went. Once every shown card lies face up, the counting cards of each shown hand are lifted, the rest shaded, and the hand named. Then the pile goes. After a winner stacks their heap, the same "Won" word stands by their place, beside their hand's name if shown, until the next deal. It says how much they won in this hand. The stack count still counts the chips lying there now.
 - **Out of chips.** No stacks. An outline of a stack stands where they stood.
 
 ## Every word on the table, and the thing it labels

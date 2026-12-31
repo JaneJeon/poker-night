@@ -1,6 +1,6 @@
 // Whole random evenings, followed thing by thing: where everything lies after every step.
 import { describe, expect, it } from 'vitest'
-import { worth } from '../../src/engine.ts'
+import * as E from '../../src/engine.ts'
 import { steps } from '../../src/app/pace/steps.ts'
 import { happen } from '../../src/app/things/settle.ts'
 import { chipsSaid, type Said } from '../../src/app/things/said.ts'
@@ -12,7 +12,7 @@ import {
   worthOf
 } from '../../src/app/things/thing.ts'
 import { whose } from '../../src/app/things/place.ts'
-import { evening, type Evening, type Moment } from './evening.ts'
+import { dice, evening, saidTo, type Evening, type Moment } from './evening.ts'
 
 const EVENINGS = Array.from({ length: 60 }, (_, seed) => {
   const e: Evening = { seed, people: 2 + (seed % 3), hands: 4 }
@@ -69,8 +69,11 @@ describe('things', () => {
             chips
           })
         const out = things.filter(isChip).filter(c => c.place !== 'case')
-        const pot = table.hand ? worth(table.hand.pot) : 0
-        const owned = table.players.reduce((sum, p) => sum + worth(p.has), pot)
+        const pot = table.hand ? E.worth(table.hand.pot) : 0
+        const owned = table.players.reduce(
+          (sum, p) => sum + E.worth(p.has),
+          pot
+        )
         expect(worthOf(out)).toBe(owned)
       }
   })
@@ -91,4 +94,31 @@ it('deal.clockwise-from-the-best-open-hand: the first card off the deck goes to 
       if (first !== table.dealer) begins++
     }
   expect(begins).toBeGreaterThan(20)
+})
+
+it('end.deck-goes-to-winner: the last all-in card comes from the old dealer before the award', () => {
+  const table = E.newTable()
+  for (const id of ['a', 'b']) {
+    E.sit(table, id, id)
+    const player = E.player(table, id)
+    player.has = [0, 0, 1]
+    player.chips = 1
+  }
+  E.deal(table, dice(0), 0, 'a')
+  for (const seat of table.hand!.seats)
+    E.pick(table, seat.id, seat.down.slice(0, 2))
+  E.nextCard(table)
+  E.nextCard(table)
+  const before = saidTo('a', table)
+  E.nextCard(table)
+  expect(table.dealer).toBe('b')
+  const sequence = steps(before, saidTo('a', table))
+  expect(sequence.map(s => [s.act, s.table.dealer, s.quiet])).toEqual([
+    ['gather', 'a', true],
+    ['card', 'a', true],
+    ['turn', 'a', true],
+    ['win', 'a', true],
+    ['deck', 'b', true],
+    ['say', 'b', false]
+  ])
 })
