@@ -165,8 +165,14 @@ jobs:
           - name: Chip drags
             tests: drag
             minutes: 4
-          - name: Hands against the bots
-            tests: play
+          - name: Table play, part 1
+            tests: play --shard 1/3
+            minutes: 4
+          - name: Table play, part 2
+            tests: play --shard 2/3
+            minutes: 4
+          - name: Table play, part 3
+            tests: play --shard 3/3
             minutes: 4
           - name: Playing together and reconnecting
             tests: together
