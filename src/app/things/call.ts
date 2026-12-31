@@ -12,7 +12,24 @@ export function callRemainder(
   const own = personOf(table, table.me!)!.has
   const { pay } = table
   if (!already && pay?.n === owed && pay.c && !worth(pay.back)) return pay.c
-  const left = plus(own, laid, -1)
-  if (left.some(n => n < 0)) return null
-  return exact(left, owed - already, table.hand!.street > 1)
+  return exactRemainder(own, laid, owed, table.hand!.street > 1)
+}
+
+/** Count an amount using the chosen chips before taking anything else out of the stacks. */
+export function exactRemainder(
+  has: Chips,
+  selected: Chips,
+  amount: number,
+  black: boolean
+): Chips | null {
+  const left = plus(has, selected, -1)
+  const n = amount - worth(selected)
+  if (
+    n < 0 ||
+    selected.some(c => c < 0) ||
+    left.some(c => c < 0) ||
+    (!black && selected[0])
+  )
+    return null
+  return exact(left, n, black)
 }

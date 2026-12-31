@@ -10,6 +10,10 @@ This page names observed breaks in the live app and the status of candidate corr
 
 - **A room can restore an open corner history entry with the corner closed.** The room deliberately closes the corner on reload, and Forward can restore its history entry without opening it. Breaks `corner.follows-history`. This room gap remains open. The direct invitation door has a separate Back issue, #190.
 
+## What a carried chip can say
+
+- **A moved drop target can change what you say.** On a phone, when a third person sits down during a hand, the heap can move under chips you were laying out. A one-pixel movement bets them. If the newcomer takes another person’s place on screen, letting go can exchange with the old person, while one pixel of movement exchanges with the newcomer. An exchange over the heap can also turn into a bet while you hold it there. A newer room view can arrive while the old exchange is still shown, so releasing it can return a different mix. Releasing while disconnected can leave a new request to be sent on reconnection. Breaks `chip.keeps-entered-offer` and `pile.keeps-the-offer`. The candidate preserves an exact entered offer while it remains valid and withdraws it when the place or act changes. A withdrawn offer needs a new entry. Release checks the latest known view and does not send a new act while disconnected.
+
 ## Returning to a place
 
 - **Taking back an existing place replays its chips arriving.** A reload already shows the chips at rest, but the door treated taking back a place just like sitting at a new place. Breaks `place.take-back-when-not-here`. The candidate remembers which places were already occupied at the door.
@@ -25,6 +29,10 @@ An action such as “Pick two” used to replace the game’s name in the tab. B
 ## Chips for returning players
 
 **A free place can cost more chips than the case holds.** After a late player leaves, the table can already hold all 80 whites. The old buy-in issues another 20. Breaks `place.case-reserves-returns`. The room now checks each colour and every saved amount before seating anyone. Older rooms keep their balances even when the case cannot cover them. An unpaid amount stays on the paper.
+
+## Betting words and payments
+
+Issue #188 breaks `button.each-is-sayable` and `allin.chips-on-bet-spot`: the right button says All in even when the legal cap leaves chips in your stacks. The room button can also round the payment down, or select a different mix when it cannot complete a staged call. Breaks `button.says-the-cloth` and `bet.button-uses-the-chosen-chips`. The candidate checks the remaining chips and names the exact action in both clients. A staged Call that needs an oversized payment with change remains unavailable if there is no separate exchange to supply the exact mix. In an older sparse table, calling 15 with two reds and taking five whites back may strip three whites from another paid bet. The paid-source recovery still belongs to #9 and #87. Taking back the selected chips lets the ordinary payment controls be seen again.
 
 ## The paper
 
@@ -63,6 +71,14 @@ Lifting the edge of a hidden card is silent in single player because the sound f
 11. **Keyboard focus can hide the press on Call.** In a room, tabbing to Call draws a second edge inside the button. The focus style also replaces the shade that shows a press while the table answers. Breaks `press.down-at-once-and-until-done`. The candidate keeps focus outside the button and the shade on its face. The selected language also needs a visible ring. Its text matches the background around it, so the ring uses the colour of the switch’s border.
 
 12. **A keyboard hint can cover the words on a button.** The same break occurs in the room and single player because they share the table buttons. Breaks `word.never-overlaps`. The candidate gives the hint its own place on the button face.
+
+## Incoming chip exchanges
+
+**A red chip jumps to your stacks when another player exchanges with you.** A Firefox parts-table run showed an incoming red skip its flight and your previously observed red stacks being packed again. Breaks `chip.moves-from-where-it-is` and `stack.keeps-its-spot`. The candidate uses a single observed exchange and matching balance to keep known stack places and move the incoming chip there.
+
+## The parts page
+
+**A parts-table bot stops playing when it cannot pay a bet with its chips.** Both its first move and its fallback Call can ask for unavailable change, stopping the hand. Breaks `owe.short-of-a-colour` and `exchange.both-halves-move` (#183). The candidate makes the same payment and exchange decisions as single player, showing each exchange before the bet.
 
 ## How the React table lies on the screen
 

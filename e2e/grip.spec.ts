@@ -272,6 +272,10 @@ test(
     const pot = await middle(page.locator('.pot .heap'))
     await pointer.move({ x: pot.x, y: pot.y + ABOVE })
     expect((await look(page)).held).toBe(11)
+    // The same hand cannot put a carried white back with another input.
+    await page.keyboard.press('ArrowDown')
+    expect((await look(page)).held).toBe(11)
+    expect((await look(page)).stacks.w0).toBe(before.stacks.w0 - 1)
     await pointer.up()
     await expect(button(page, 'Fold')).toHaveCount(0)
     await expect.poll(async () => (await look(page)).front).toBe(0)

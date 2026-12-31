@@ -59,12 +59,12 @@ For what a player can say or open, use the [React Aria controls](../src/app/ui/)
 |---|---|
 | `Button look="goes on"` | Cream with a 2px navy edge all round. On the title, return to the newest open room or make one if none is listed. At the door, sit down or reclaim a place. After sealing, Play again leads to the next room. |
 | `Button look="dark"` | Another way in, such as Single player or using another name. At the table, Fold stays on the left. |
-| `Button look="light"` | White. The separate All in option stays on the right when available. |
+| `Button look="light"` | White. The legal cap stands on the right when it can be paid exactly. |
 | `TextButton` | An underlined alternative, such as leaving the final scores. |
 | `IconButton` | Give the icon a spoken name. The X replaces the three lines in the same corner. Back changes what the open sheet shows. |
 | `MenuRow` | One action across the sheet. Use `about` for its subject. Set `costs` to show in red that leaving will fold your cards. |
 
-Rooms supply actions from [the room client](../src/client.ts). Single player skips the door and gets them from [choices](../src/app/signs/choices.ts). Both use [Buttons](../src/app/table/Buttons.tsx) to pick the look by position. Deal, Show these two, Check or Call, and Next hand use the same cream button position in the middle. A long action can span the bar when it stands alone. Omit impossible moves, such as Show these two before both spots fill.
+Rooms supply actions from [the room client](../src/client.ts). Single player skips the door and gets them from [choices](../src/app/signs/choices.ts). Both use the same [wager choices](../src/app/signs/wager.ts) for the betting words and payment and [Buttons](../src/app/table/Buttons.tsx) to pick the look by position. Deal, Show these two, Check or Call, and Next hand use the same cream button position in the middle. A long action can span the bar when it stands alone. Omit impossible moves, such as Show these two before both spots fill.
 
 A press lowers a button, fades an underlined word or icon, or darkens a row. Sliding off cancels the press. Keyboard focus stays visible during a press.
 
@@ -166,5 +166,5 @@ Every run of the checks starts by looking up whether exactly these files have pa
 - **A mix is `[black, red, white]`**, and black is 50, not 100.
 - **`data-k` is identity.** `morph` matches elements by it. Change a key and the element is rebuilt, and whatever was moving jumps. What lies inside a `data-island` belongs to React, and `morph` leaves it alone.
 - **Reduced motion.** With that setting on, nothing flies. Things fade in where they end up, at the same moments, with the same sounds. Check both.
-- The tape is decoded silently before either table receives its first touch. **Sound starts only after a touch**, and on iPhones the audio engine can get stuck after a trip to another app, so it is restarted if asking once did not help. A touch browser can wait until the finger is released to permit audio. A first drag that bends a hidden card still makes its return sound when released.
+- The tape starts decoding silently before either table receives its first touch. **Sound starts only after a touch**, and on iPhones the audio engine can get stuck after a trip to another app, so it is restarted if asking once did not help. A touch browser can wait until the finger is released to permit audio. A first drag that bends a hidden card still makes its return sound when released.
 - **Single player has nobody else in it.** A fault that shows only with real people needs more than one browser to see: `npx playwright test together`.
