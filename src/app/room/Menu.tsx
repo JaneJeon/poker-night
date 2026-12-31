@@ -15,7 +15,7 @@ import { Paper, type PaperLine } from './Paper.tsx'
 import './menu.css'
 
 /** What isn't there to do has no act, and isn't in the menu. */
-interface MenuProps {
+export interface MenuProps {
   /** The room's paper, or the scores in single player. */
   lines?: PaperLine[]
   /** Where the player's own place begins, measured from the top of the screen. */

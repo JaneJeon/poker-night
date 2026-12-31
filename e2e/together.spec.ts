@@ -113,9 +113,11 @@ test.describe('two people', { tag: '@phone' }, () => {
     laptop
   }) => {
     const link = await makeRoom(await withoutShare(page))
-    // Alone there's one thing to do.
-    await expect(page.locator('.bar button')).toHaveCount(1)
-    await button(page, '초대 링크 보내기').click()
+    await expect(page.locator('.bar button')).toHaveCount(0)
+    await page
+      .locator('.strip')
+      .getByRole('button', { name: '링크 보내기' })
+      .click()
     await expect(table(page)).toContainText('링크 복사했어요')
     await laptop.goto(link)
     await expect(table(laptop)).toContainText('엄마')
