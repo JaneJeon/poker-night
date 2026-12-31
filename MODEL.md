@@ -63,7 +63,7 @@ These are all the moves there are. Anything else is a fault.
 | Fingers to cloth, cloth to fingers | Only on your turn, only chips that may be bet now |
 | Cloth, fingers or stacks to bet spot | You say a bet: the button, or putting the chips on your bet spot or the heap. Only on your turn, only an amount the rules allow |
 | Fingers to another person's stacks, and equal worth back from there | An exchange. Any time. Both halves at once |
-| Fingers to the heap, and equal worth back from it | An exchange, when it is not your turn. On your turn chips put on the heap are a bet and go to your bet spot |
+| Fingers to the heap, and equal worth back from it | An exchange, when it is not your turn. On your turn a fresh entry onto the heap offers a bet that goes to your bet spot |
 | Fingers to the outline of someone who is out of chips | Lending |
 | Stacks to heap | The ante, when the dealer says "Next hand" |
 | Bet spot to heap | When the next card is dealt, or the last bet is answered |
@@ -75,6 +75,8 @@ These are all the moves there are. Anything else is a fault.
 Never: taken from the middle of a stack. Moved by anyone but the owner. Left lying in the heap as this round's bet. Exchanged with a bet spot while the heap or another person could make the change. A stack moving over because its neighbour emptied.
 
 A change made entirely from the loose heap leaves the chips on every bet spot where they lie.
+
+Where you bring your chips and what the table offers you there determine what letting go says. If a place moves under your chips, or an offered exchange can no longer return the same chips, that does not choose a new act. The offer goes away. Your chips stay in your hand until you bring them to a place again or let go. A wobble of your hand cannot choose a new act. If the table already knows the offer cannot be kept, or cannot be reached, letting go cannot say it. An exchange already offered on the heap stays the same exchange, even when it becomes your turn, as long as the same chips can come back. Carrying them away and back on your turn offers a bet.
 
 ## Cards
 

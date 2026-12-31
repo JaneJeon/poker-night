@@ -10,6 +10,10 @@ This page names observed breaks in the live app and the status of candidate corr
 
 - **A room can restore an open corner history entry with the corner closed.** The room deliberately closes the corner on reload, and Forward can restore its history entry without opening it. Breaks `corner.follows-history`. This room gap remains open. The direct invitation door has a separate Back issue, #190.
 
+## What a carried chip can say
+
+- **A moved drop target can change what you say.** On a phone, when a third person sits down during a hand, the heap can move under chips you were laying out. A one-pixel movement bets them. If the newcomer takes another person’s place on screen, letting go can exchange with the old person, while one pixel of movement exchanges with the newcomer. An exchange over the heap can also turn into a bet while you hold it there. A newer room view can arrive while the old exchange is still shown, so releasing it can return a different mix. Releasing while disconnected can leave a new request to be sent on reconnection. Breaks `chip.keeps-entered-offer` and `pile.keeps-the-offer`. The candidate preserves an exact entered offer while it remains valid and withdraws it when the place or act changes. A withdrawn offer needs a new entry. Release checks the latest known view and does not send a new act while disconnected.
+
 ## Returning to a place
 
 - **Taking back an existing place replays its chips arriving.** A reload already shows the chips at rest, but the door treated taking back a place just like sitting at a new place. Breaks `place.take-back-when-not-here`. The candidate remembers which places were already occupied at the door.
