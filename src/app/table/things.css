@@ -82,6 +82,12 @@
     filter 0.35s;
 }
 
+/* A fresh view is already at rest, including the card's two sides. */
+.thing[data-snap='true'] .card,
+.thing[data-snap='true'] .card > * {
+  transition: none;
+}
+
 @property --peel {
   syntax: '<number>';
   inherits: true;
