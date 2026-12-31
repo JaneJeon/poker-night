@@ -124,6 +124,8 @@ test(
       await peer.keyboard.press('Space')
       await expect.poll(() => !!release).toBe(true)
 
+      // The owner's animation is what this test observes. Keep it foregrounded.
+      await page.bringToFront()
       await page.evaluate(() => {
         const ids = [
           ...document.querySelectorAll<HTMLElement>(
