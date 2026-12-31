@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import * as E from '../../src/engine.ts'
 import {
-  largestWager,
+  cappedWager,
   mainWager,
   type WagerChoice
 } from '../../src/app/signs/wager.ts'
@@ -16,7 +16,7 @@ const see = (t: E.Table) => ({
 const main = (t: E.Table, selected: E.Chips = E.NONE) =>
   mainWager(see(t), selected)
 const right = (t: E.Table, selected: E.Chips = E.NONE) =>
-  largestWager(see(t), selected)
+  cappedWager(see(t), selected)
 
 function commit(table: E.Table, choice: WagerChoice | null) {
   if (!choice || !('move' in choice)) throw Error('expected a wager')
@@ -166,7 +166,7 @@ test('bet.round1-limits: a capped opening, a black and the all-in shortcut stay 
   E.nextCard(t)
   const id = current(t)
   const view = { ...E.view(t, id, () => true), me: id, deal: false }
-  expect(largestWager(view, E.NONE)).toBeNull()
+  expect(cappedWager(view, E.NONE)).toBeNull()
   expect(mainWager(view, [0, 0, 5])).toBeNull()
   expect(mainWager(view, [1, 0, 0])).toBeNull()
   expect(mainWager(view, [0, 0, 4])).toMatchObject({

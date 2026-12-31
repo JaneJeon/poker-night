@@ -59,12 +59,12 @@ For what a player can say or open, use the [React Aria controls](../src/app/ui/)
 |---|---|
 | `Button look="goes on"` | Cream with a 2px navy edge all round. On the title, return to the newest open room or make one if none is listed. At the door, sit down or reclaim a place. After sealing, Play again leads to the next room. |
 | `Button look="dark"` | Another way in, such as Single player or using another name. At the table, Fold stays on the left. |
-| `Button look="light"` | White. The separate All in option stays on the right when available. |
+| `Button look="light"` | White. The legal cap stands on the right when it can be paid exactly. |
 | `TextButton` | An underlined alternative, such as leaving the final scores. |
 | `IconButton` | Give the icon a spoken name. The X replaces the three lines in the same corner. Back changes what the open sheet shows. |
 | `MenuRow` | One action across the sheet. Use `about` for its subject. Set `costs` to show in red that leaving will fold your cards. |
 
-Rooms supply actions from [the room client](../src/client.ts). Single player skips the door and gets them from [choices](../src/app/signs/choices.ts). Both use [Buttons](../src/app/table/Buttons.tsx) to pick the look by position. Deal, Show these two, Check or Call, and Next hand use the same cream button position in the middle. A long action can span the bar when it stands alone. Omit impossible moves, such as Show these two before both spots fill.
+Rooms supply actions from [the room client](../src/client.ts). Single player skips the door and gets them from [choices](../src/app/signs/choices.ts). Both use the same [wager choices](../src/app/signs/wager.ts) for the betting words and payment and [Buttons](../src/app/table/Buttons.tsx) to pick the look by position. Deal, Show these two, Check or Call, and Next hand use the same cream button position in the middle. A long action can span the bar when it stands alone. Omit impossible moves, such as Show these two before both spots fill.
 
 A press lowers a button, fades an underlined word or icon, or darkens a row. Sliding off cancels the press. Keyboard focus stays visible during a press.
 

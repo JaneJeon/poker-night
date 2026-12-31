@@ -14,7 +14,7 @@ import type { Saying } from './buttons.ts'
 import { cardsIn, chipsIn, count } from '../things/thing.ts'
 import type { Offer } from '../things/offers.ts'
 import {
-  largestWager,
+  cappedWager,
   mainWager,
   wagerSaying,
   type WagerChoice
@@ -56,7 +56,7 @@ export function choices(s: Now): Choice[] {
   return [
     fold,
     choice(table, mainWager(table, selected), 'middle'),
-    choice(table, largestWager(table, selected), 'right')
+    choice(table, cappedWager(table, selected), 'right')
   ].filter(b => b !== null)
 }
 

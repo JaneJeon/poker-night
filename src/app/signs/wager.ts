@@ -91,7 +91,7 @@ function callChange(table: Said, left: Chips): Change | null {
 }
 
 /** From round two, offer the capped wager only if every selected chip can be part of it. */
-export function largestWager(table: Said, selected: Chips): WagerChoice | null {
+export function cappedWager(table: Said, selected: Chips): WagerChoice | null {
   const o = table.options
   if (!o || !table.me || table.hand!.street < 2) return null
   const me = personOf(table, table.me)!

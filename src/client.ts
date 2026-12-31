@@ -19,7 +19,7 @@ import { TitleScreen } from './app/room/TitleScreen.tsx'
 import { nameTab } from './app/room/tab.ts'
 import { Buttons } from './app/table/Buttons.tsx'
 import type { TableButton } from './app/signs/buttons.ts'
-import { largestWager, mainWager, type WagerChoice } from './app/signs/wager.ts'
+import { cappedWager, mainWager, type WagerChoice } from './app/signs/wager.ts'
 import { STACK_HEIGHT, addStacks, chooseStacks, countAt, removeStacks, stackLayout, type StackLayout } from './stack-layout.ts'
 
 export function client() {
@@ -503,7 +503,7 @@ export function client() {
     const moment = at(), says = wager.says
     return { side, says, onPress() {
       if (!S.options || ui.sent || ui.hand || S.hand.no !== moment.no || S.hand.n !== moment.n) return
-      const current = side === 'middle' ? mainWager(S, ui.bag) : largestWager(S, ui.bag)
+      const current = side === 'middle' ? mainWager(S, ui.bag) : cappedWager(S, ui.bag)
       if (JSON.stringify(wager) !== JSON.stringify(current)) return
       ui.why = ''
       if ('change' in wager) return tell({ t: 'swap', k: wager.change.k, with: wager.change.who })
@@ -597,9 +597,9 @@ export function client() {
     } else if (o) {
       if (o.call > worth(ui.fore)) gap = true
       keys = [button('left', { is: 'fold' }, 'fold')]
-      const main = wagerButton('middle', mainWager(S, ui.bag)), largest = wagerButton('right', largestWager(S, ui.bag))
+      const main = wagerButton('middle', mainWager(S, ui.bag)), cap = wagerButton('right', cappedWager(S, ui.bag))
       if (main) keys.push(main)
-      if (largest) keys.push(largest)
+      if (cap) keys.push(cap)
     } else {
       say = slow && h.turn && h.turn !== S.me && !h.just ? esc(T.turn(who(h.turn))) : ''
       if (late) keys = [skip(late)]
