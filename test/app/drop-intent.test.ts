@@ -9,7 +9,7 @@ import { carriedTo } from '../../src/app/state/target.ts'
 import { dropChoice } from '../../src/app/signs/choices.ts'
 import { createTouch, type Pointer } from '../../src/app/touch/touch.ts'
 import { chipsIn, worthOf } from '../../src/app/things/thing.ts'
-import { stackFromTop, take } from '../../src/app/things/hand.ts'
+import { layOut, stackFromTop, take } from '../../src/app/things/hand.ts'
 import type { Say } from '../../src/app/talk/talk.ts'
 import { onSecondRound, saidTo } from './evening.ts'
 
@@ -259,4 +259,108 @@ it('unsaid.untouched-by-others: a source chip needed by another accepted act ret
   expect(rig.held()).toBe(0)
   rig.release(into)
   expect(rig.sends).toEqual([])
+})
+
+/** Two colours lie on the cloth, then the owner takes both into one hand. */
+function takeCloth(
+  rig: ReturnType<typeof tableWith>,
+  laid: ('white' | 'red')[] = ['red', 'white']
+) {
+  const { things } = rig.state()
+  const picked = laid.map(kind => stackFromTop(things, YOU, kind, 0)[0])
+  rig.table.move(layOut(take(things, picked)), 0)
+  const [chip] = chipsIn(rig.state().things, 'cloth')
+  const spot = chipSpot(rig.lay(), chip, AT_REST)
+  const locations = chipsIn(rig.state().things, 'cloth').map(
+    ({ id, spot, from }) => ({ id, spot, from })
+  )
+  const at = {
+    x: spot.x + spot.width / 2,
+    y: spot.y + spot.height / 4,
+    by: 'mouse' as const,
+    id: 1
+  }
+  expect(rig.touch.down(at)).toBe(true)
+  return locations
+}
+const onCloth = (rig: ReturnType<typeof tableWith>) =>
+  chipsIn(rig.state().things, 'cloth').map(({ id, spot, from }) => ({
+    id,
+    spot,
+    from
+  }))
+
+describe('cloth.carried-as-one', () => {
+  it('chip.back-if-nowhere: restores the entire unsaid bet to its own places when dropped nowhere', () => {
+    const rig = tableWith(onSecondRound())
+    const before = takeCloth(rig)
+    const away = points().find(p => placeUnder(rig.lay(), p) === null)!
+    rig.move(away)
+    expect(rig.held()).toBe(11)
+    rig.release(away)
+    expect(onCloth(rig)).toEqual(before)
+    expect(rig.sends).toEqual([])
+  })
+
+  it('chip.back-if-nowhere: cancellation restores the entire unsaid bet to its own places', () => {
+    const rig = tableWith(onSecondRound())
+    const before = takeCloth(rig)
+    rig.move(rig.lay().heap)
+    expect(rig.held()).toBe(11)
+    rig.touch.cancel(1)
+    expect(onCloth(rig)).toEqual(before)
+    expect(rig.sends).toEqual([])
+  })
+
+  it('chip.back-if-nowhere: choosing your stacks returns all the carried chips there', () => {
+    const rig = tableWith(onSecondRound())
+    takeCloth(rig)
+    const stacks = points(402, 681).find(
+      p => placeUnder(rig.lay(), p) === `stacks:${YOU}`
+    )!
+    rig.move(stacks)
+    expect(rig.held()).toBe(11)
+    rig.release(stacks)
+    expect(onCloth(rig)).toEqual([])
+    expect(rig.held()).toBe(0)
+    expect(worthOf(chipsIn(rig.state().things, 'stacks:me'))).toBe(299)
+    expect(rig.sends).toEqual([])
+  })
+
+  it('act.forbidden-goes-back-with-why: an incomplete call stays laid out if rejected', () => {
+    const game = seated()
+    E.deal(game, n => n - 1, 0, '~0')
+    const h = game.hand!
+    for (const seat of h.seats) E.pick(game, seat.id, seat.down.slice(0, 2))
+    E.nextCard(game)
+    // Have another person open, then call around the table until it waits for you.
+    while (h.seats[h.turn].id === YOU) E.act(game, YOU, { k: 'check' })
+    E.act(game, h.seats[h.turn].id, { k: 'raise', to: 4 })
+    while (h.seats[h.turn].id !== YOU)
+      E.act(game, h.seats[h.turn].id, { k: 'call' })
+    const rig = tableWith(game)
+    expect(rig.state().table!.options!.call).toBe(4)
+    const before = takeCloth(rig, ['white'])
+    rig.move(rig.lay().heap)
+    expect(rig.choice()).toBeNull()
+    rig.release(rig.lay().heap)
+    expect(onCloth(rig)).toEqual(before)
+    expect(rig.state().why).toEqual({ why: 'more to call', n: 3 })
+    expect(rig.sends).toEqual([])
+  })
+
+  it('cloth.empties-when-turn-ends: chips held from the cloth go home when another browser ends your turn', () => {
+    const game = onSecondRound()
+    const rig = tableWith(game)
+    takeCloth(rig)
+    rig.move(rig.lay().heap)
+    expect(rig.held()).toBe(11)
+    E.act(game, YOU, { k: 'check' })
+    rig.hear()
+    expect(rig.state().hand).toBeNull()
+    expect(onCloth(rig)).toEqual([])
+    expect(rig.held()).toBe(0)
+    rig.release(rig.lay().heap)
+    expect(rig.sends).toEqual([])
+  })
 })

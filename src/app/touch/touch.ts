@@ -5,7 +5,7 @@ import type { PlayedTable } from '../state/play.ts'
 import { act, type Say } from '../talk/talk.ts'
 import { letGo, stackFromTop, take, takeBack } from '../things/hand.ts'
 import { chipsIn } from '../things/thing.ts'
-import { dropCard, dropChips, dropDeck, tapCard } from './drop.ts'
+import { dropCard, dropChips, dropDeck, returnChips, tapCard } from './drop.ts'
 import { lowerPeek } from '../state/peek.ts'
 import type { Hand } from '../state/grip.ts'
 import { carriedTo, observedTarget } from '../state/target.ts'
@@ -216,6 +216,7 @@ export function createTouch({ table, layout, say }: Hands): Touch {
     const { grip } = hand
     if (grip.is === 'peek') return lowerPeek(store)
     if (grip.is === 'deck') return dropDeck(here, true)
+    if (grip.is === 'cloth') return returnChips(here, null, true)
     if (grip.is === 'won' && !hand.moved)
       return store.setState({ hand: null, target: null })
     const cards = grip.is === 'hand' ? grip.ids : 'id' in grip ? [grip.id] : []

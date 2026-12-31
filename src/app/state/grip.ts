@@ -1,11 +1,12 @@
 // What your hand holds, and where.
 import type { Point } from '../layout/spot.ts'
 import type { Kind } from '../things/thing.ts'
+import { isYourTurn, type Said } from '../things/said.ts'
 
 export type Grip =
   /** Chips off one stack. On the cloth it's everything that lies there. */
   | { is: 'chips'; kind: Kind; stack: number }
-  | { is: 'cloth'; kind: Kind }
+  | { is: 'cloth'; kind: Kind; no: number; n: number }
   /** A chip on your won heap. Taking it stacks the rest before it is carried. */
   | { is: 'won'; id: string; no: number }
   /** One of the four you choose from. */
@@ -47,3 +48,16 @@ export const carriesCard = ({ grip }: Hand, id: string) =>
 /** The completed hand that a carried chip came from, when it was taken from a won heap. */
 export const fromWon = (hand: Hand | null) =>
   hand?.grip.is === 'won' ? hand.grip.no : undefined
+
+/** The same unsaid bet still lies in front of you only while this turn continues. */
+export function clothTurn(
+  grip: Extract<Grip, { is: 'cloth' }>,
+  table: Said | null
+) {
+  return (
+    !!table &&
+    isYourTurn(table) &&
+    table.hand?.no === grip.no &&
+    table.hand.n === grip.n
+  )
+}

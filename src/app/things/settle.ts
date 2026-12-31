@@ -53,7 +53,8 @@ export function happen(
   things: Things,
   table: Said,
   act: Act,
-  carried?: ReadonlySet<string>
+  carried?: ReadonlySet<string>,
+  returnCloth = false
 ): Settled[] {
   const before: Settled[] = []
   let done = settle(things, table, act, carried)
@@ -67,7 +68,9 @@ export function happen(
     before.push(home)
     done = settle(home.things, table, act, carried)
   }
-  const left = isYourTurn(table) ? [] : chipsIn(done.things, 'cloth')
+  const left =
+    isYourTurn(table) && !returnCloth ? [] : chipsIn(done.things, 'cloth')
+  if (returnCloth) left.push(...chipsIn(done.things, 'fingers'))
   const after = left.length ? [goHome(done.things, left, table)] : []
   return [...before, done, ...after]
 }

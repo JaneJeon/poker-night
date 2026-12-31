@@ -59,8 +59,8 @@ These are all the moves there are. Anything else is a fault.
 |---|---|
 | Case to stacks | Someone sits down: 300, once in a room. Or someone whose place was freed comes back: what they got up with |
 | Stacks to fingers | The owner touches their own stack, any time |
-| Fingers to the stack they came from | Let go where nothing takes them, or over your own stacks |
-| Fingers to cloth, cloth to fingers | Only on your turn, only chips that may be bet now |
+| Fingers to the stack they came from | Let go over your own stacks, or where nothing takes chips whose home is on those stacks |
+| Fingers to cloth, cloth to fingers | Only on your turn, only chips that may be bet now. If you let go of chips taken up from your cloth where nothing takes them, or your hand is interrupted, they lie on your cloth again while they can still lie there on that turn |
 | Cloth, fingers or stacks to bet spot | You say a bet: the button, or putting the chips on your bet spot or the heap. Only on your turn, only an amount the rules allow |
 | Fingers to another person's stacks, and equal worth back from there | An exchange. Any time. Both halves at once |
 | Fingers to the heap, and equal worth back from it | An exchange, when it is not your turn. On your turn a fresh entry onto the heap offers a bet that goes to your bet spot |
