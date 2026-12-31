@@ -7,7 +7,7 @@ import { act, type Say } from '../talk/talk.ts'
 import { letGo, stackFromTop, take, takeBack } from '../things/hand.ts'
 import { chipsIn } from '../things/thing.ts'
 import { dropCard, dropChips, dropDeck, tapCard } from './drop.ts'
-import { lowerPeek } from '../state/peek.ts'
+import { bendPeek, finishPeek } from '../state/peek.ts'
 import { heldAt, type Hand } from '../state/grip.ts'
 import { targetAtPlace } from '../state/target.ts'
 import { chipsPointedAt } from './pointed.ts'
@@ -101,9 +101,9 @@ export function createTouch({ table, layout, say }: Hands): Touch {
       const up = hand.start.y - hand.at.y
       if (!hand.moved && Math.abs(up) < 5) return
       const tall = layout().mine.hidden.size * 2.8 * 0.435
-      store.setState({
-        hand: { ...hand, moved: true },
-        peek: Math.max(0, Math.min(1, hand.grip.from + up / tall))
+      bendPeek(store, Math.max(0, Math.min(1, hand.grip.from + up / tall)), {
+        ...hand,
+        moved: true
       })
       return
     }
@@ -167,7 +167,7 @@ export function createTouch({ table, layout, say }: Hands): Touch {
       const peek = hand.moved
         ? !!grip.from && store.getState().peek > 0.65
         : !grip.from
-      return store.setState({ hand: null, peek: peek ? 1 : 0 })
+      return finishPeek(store, peek ? 1 : 0)
     }
     if (grip.is === 'card') return hand.moved ? dropCard(here) : tapCard(here)
     if (grip.is === 'hand') {
@@ -210,7 +210,7 @@ export function createTouch({ table, layout, say }: Hands): Touch {
     const { hand, things, table: said } = store.getState()
     if (hand?.pointer !== id) return
     const { grip } = hand
-    if (grip.is === 'peek') return lowerPeek(store)
+    if (grip.is === 'peek') return finishPeek(store, grip.from)
     if (grip.is === 'deck') return dropDeck(here, true)
     if (grip.is === 'won' && !hand.moved)
       return store.setState({ hand: null, target: null })

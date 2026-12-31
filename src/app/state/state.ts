@@ -29,6 +29,12 @@ export interface Reveal {
   finish: (as: 'readable' | 'snap' | 'look away') => void
 }
 
+/** A physical change that makes contact in place, without a trip. Each contact is a new object. */
+export interface PhysicalContact {
+  kind: 'card bend' | 'card settle'
+  ids: readonly string[]
+}
+
 export interface TableState {
   /** What the table says, as far as it has been shown. Null until the first word from it. */
   table: Said | null
@@ -45,6 +51,7 @@ export interface TableState {
   soundEpoch: number
   /** What has just begun to happen, for what's heard of it. */
   soundAct: Act | null
+  contact: PhysicalContact | null
   hand: Hand | null
   /** How far the near edges of your hidden cards are bent, from flat to a full peek. */
   peek: number
@@ -77,6 +84,7 @@ export const EMPTY: TableState = {
   reveal: null,
   soundEpoch: 0,
   soundAct: null,
+  contact: null,
   hand: null,
   peek: 0,
   lifted: null,

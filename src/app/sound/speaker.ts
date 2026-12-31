@@ -4,6 +4,8 @@ import { createTakes } from './takes.ts'
 import { loadRecordings, playKnock, type Recordings } from './tape.ts'
 
 export interface Speaker {
+  /** Decode the tape without asking to use the device speaker. */
+  prepare: () => void
   /** Somebody touched the page or came back to it, so now it may be heard. */
   wake: () => void
   play: (sound: Sound) => void
@@ -27,6 +29,10 @@ export function createSpeaker(): Speaker {
   let recordings: Promise<Recordings | null> | null = null
   let ready: Promise<Recordings | null> = Promise.resolve(null)
 
+  function prepare() {
+    return (recordings ??= loadRecordings().catch(() => (recordings = null)))
+  }
+
   function wake() {
     const runs = engine?.state === 'running'
     if (runs && recordings) {
@@ -46,8 +52,7 @@ export function createSpeaker(): Speaker {
     } catch {
       return
     }
-    recordings ??= loadRecordings().catch(() => (recordings = null))
-    ready = Promise.all([recordings, engine.resume()]).then(
+    ready = Promise.all([prepare(), engine.resume()]).then(
       ([loaded]) => loaded,
       () => null
     )
@@ -95,7 +100,13 @@ export function createSpeaker(): Speaker {
     for (const sound of playing.keys()) cancel(sound)
     asked = null
   }
-  return { wake, play: sound => void play(sound), cancel, hush }
+  return {
+    prepare: () => void prepare(),
+    wake,
+    play: sound => void play(sound),
+    cancel,
+    hush
+  }
 }
 
 /** The page has one. */
