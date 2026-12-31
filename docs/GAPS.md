@@ -70,6 +70,8 @@ An action such as “Pick two” used to replace the game’s name in the tab. B
 
 ## What moves on the React table
 
+- **Putting the loose card back on the deck can deal and take everyone's ante.** Breaks `deal.by-pulling` (#207). The candidate tests where the carried card lies when released and keeps the deal available after a return. The shared React table is used by single player today.
+
 - **Chips nobody matched can come out of somebody else's bet.** The rules count them out of everything in the middle. If the small chips for it lie only in another person's bet, they go from there to their new owner. It happened once in 240 random evenings of `test/app/things.test.ts`, which follows 60.
 
 ## The title screen

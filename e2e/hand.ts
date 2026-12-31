@@ -50,6 +50,12 @@ export async function hand(page: Page, touch: boolean) {
         type: 'touchEnd',
         touchPoints: []
       })
+    },
+    async cancel() {
+      await session.send('Input.dispatchTouchEvent', {
+        type: 'touchCancel',
+        touchPoints: []
+      })
     }
   }
 }
