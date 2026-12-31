@@ -14,7 +14,7 @@ const MOMENTS: Moment[] = [
   named('The end, cards compared'),
   named('Two of your four are picked'),
   named('Chips are laid out in front of you'),
-  named('Alone in a new room'),
+  named('Two of four there, you have the deck'),
   {
     ...turn,
     name: 'Somebody with a long name is away',

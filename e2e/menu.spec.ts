@@ -291,7 +291,7 @@ test(
       table
     )
     await page.reload()
-    await menu.click()
+    await expect(paper).toBeVisible()
     const winnerRow = paper.getByRole('row').filter({ hasText: /^You/ })
     const loserRow = paper
       .getByRole('row')

@@ -2,7 +2,8 @@ import { useLayout, useTable } from '../table/context.ts'
 import { useWords } from '../table/words.ts'
 import type { Say } from '../talk/talk.ts'
 import { displayName, type Language } from '../words/words.ts'
-import { Menu } from './Menu.tsx'
+import { ControlledMenu } from './Menu.tsx'
+import { useSoloCornerHistory } from './back.ts'
 import type { PaperLine } from './Paper.tsx'
 import './solo-menu.css'
 
@@ -14,6 +15,7 @@ interface SoloMenuProps {
 }
 /** The menu at the end of the strip, with the practice scores and no room link. */
 export function SoloMenu({ say, ...menu }: SoloMenuProps) {
+  const [isOpen, setOpen] = useSoloCornerHistory()
   const { strip, mine } = useLayout()
   const words = useWords()
   const scores = useTable(s => s.table?.paper) ?? []
@@ -35,8 +37,10 @@ export function SoloMenu({ say, ...menu }: SoloMenuProps) {
       className="strip-end"
       style={{ left: strip.x, width: strip.width, height: strip.height }}
     >
-      <Menu
+      <ControlledMenu
         {...menu}
+        isOpen={isOpen}
+        setOpen={setOpen}
         lines={lines}
         paperBottom={Math.min(mine.word.y, mine.hand.y, mine.name.y)}
         onStartOver={() => say({ t: 'start over' })}

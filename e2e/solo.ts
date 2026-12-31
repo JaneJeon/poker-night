@@ -49,6 +49,30 @@ export async function mine(page: Page, at: string, kind?: Kind | 'card') {
 export const worthOf = (chips: Seen[]) =>
   chips.reduce((sum, s) => sum + WORTH[kindOf(s) as Kind], 0)
 
+/** Your turn in round 2, and nobody has bet. */
+export function yourTurn() {
+  const table = E.newTable()
+  for (const [id, name] of PEOPLE) E.sit(table, id, name)
+  E.deal(table, n => n - 1, 0, 'me')
+  for (const seat of table.hand!.seats)
+    E.pick(table, seat.id, seat.down.slice(0, 2))
+  E.nextCard(table)
+  while (!table.hand!.due) check(table)
+  E.nextCard(table)
+  while (current(table) !== 'me') check(table)
+  return table
+}
+export const PEOPLE = [
+  ['me', '~me'],
+  ['~0', '~1'],
+  ['~1', '~2'],
+  ['~2', '~3']
+]
+export const current = (table: E.Table) =>
+  table.hand!.seats[table.hand!.turn].id
+export const check = (table: E.Table) =>
+  E.act(table, current(table), { k: 'check' })
+
 /** The table as the browser keeps it. */
 export const kept = (page: Page) =>
   page.evaluate(() => {

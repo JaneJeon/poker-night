@@ -104,11 +104,12 @@ h2{font-weight:600}.n{font-size:var(--f);font-weight:500;color:var(--soft)}.purs
   font-size:17px;
 }
 .strip .round{grid-column:1}
-.strip .send{grid-column:2}
-.strip [data-k=menu]{grid-column:3}
+.strip>.text-button{grid-column:2;min-height:26px}
+.strip>.icon-button{grid-column:3}
+.words>[data-k=round]{display:contents}
 /* a finger needs more room than the word */
-.strip button{position:relative;white-space:nowrap}
-.strip button::after{content:"";position:absolute;inset:-4px -10px -14px}
+.strip>button{position:relative;white-space:nowrap}
+.strip>button::after{content:"";position:absolute;inset:-4px -10px -14px}
 .send{
   font-weight:700;
   color:var(--navy);
