@@ -1,6 +1,6 @@
 // A table where it's your turn and somebody has bet, with three simple others. It stands in for the server: `sit` is told what to do
 // with every message to the page, and what it returns takes everything the page says.
-import { choose, decide, STYLES } from '../src/bot.ts'
+import { carry, choose, decide, STYLES } from '../src/bot.ts'
 import * as E from '../src/engine.ts'
 
 type Act =
@@ -52,18 +52,31 @@ function yourTurn(): E.Table {
   return bet && next() ? t : yourTurn()
 }
 
-function otherMoves(t: E.Table, who: string) {
+// One visible act: pick two, exchange a chip, or make the bet. Like practice,
+// keep the original decision while a bot makes the exchanges it needs.
+function otherMoves(
+  t: E.Table,
+  who: string,
+  want: E.Move | null
+): E.Move | null {
   const seat = t.hand!.seats.find(s => s.id === who)!
   if (!t.hand!.street) {
     E.pick(t, who, choose(seat.down))
-    return
+    return null
   }
-  try {
-    const view = E.view(t, who, everyoneIsHere)
-    E.act(t, who, decide(view, who, STYLES[Number(who[1])], rng))
-  } catch {
-    E.act(t, who, { k: E.options(t, who)!.check ? 'check' : 'call' })
+  want ??= decide(
+    E.view(t, who, everyoneIsHere),
+    who,
+    STYLES[Number(who[1])],
+    rng
+  )
+  const { move, change } = carry(t, who, want)
+  if (change) {
+    E.swap(t, who, change.k, change.who)
+    return want
   }
+  E.act(t, who, move)
+  return null
 }
 
 function youDo(t: E.Table, m: Message): E.Table {
@@ -89,6 +102,7 @@ export function sit(tell: (text: string) => void, quick = false) {
   let t = yourTurn()
   let timer: ReturnType<typeof setTimeout> | undefined
   let got: string | null = null
+  let wants: E.Move | null = null
 
   function show() {
     const more = {
@@ -109,7 +123,7 @@ export function sit(tell: (text: string) => void, quick = false) {
     if (!who || who === ME) return
     timer = setTimeout(
       () => {
-        otherMoves(t, who)
+        wants = otherMoves(t, who, wants)
         show()
       },
       quick ? 60 : hand.street ? 1500 : 700
@@ -126,6 +140,10 @@ export function sit(tell: (text: string) => void, quick = false) {
     }
     try {
       t = youDo(t, m)
+      if (m.t === 'reset') {
+        clearTimeout(timer)
+        wants = null
+      }
       if (m.i) got = m.i
     } catch (e) {
       tell(JSON.stringify({ no: (e as Error).message }))

@@ -54,6 +54,10 @@ Issue #188 breaks `button.each-is-sayable` and `allin.chips-on-bet-spot`: the ri
 
 12. **A keyboard hint can cover the words on a button.** The same break occurs in the room and single player because they share the table buttons. Breaks `word.never-overlaps`. The candidate gives the hint its own place on the button face.
 
+## The parts page
+
+**A parts-table bot stops playing when it cannot pay a bet with its chips.** Both its first move and its fallback Call can ask for unavailable change, stopping the hand. Breaks `owe.short-of-a-colour` and `exchange.both-halves-move` (#183). The candidate makes the same payment and exchange decisions as single player, showing each exchange before the bet.
+
 ## How the React table lies on the screen
 
 `test/app/lies-clear.test.ts` holds every resting moment of six evenings with four people against a phone and a laptop. Open:
