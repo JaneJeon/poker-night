@@ -68,6 +68,10 @@ Issue #188 breaks `button.each-is-sayable` and `allin.chips-on-bet-spot`: the ri
 
 12. **A keyboard hint can cover the words on a button.** The same break occurs in the room and single player because they share the table buttons. Breaks `word.never-overlaps`. The candidate gives the hint its own place on the button face.
 
+## Incoming chip exchanges
+
+**A red chip jumps to your stacks when another player exchanges with you.** A Firefox parts-table run showed an incoming red skip its flight and your previously observed red stacks being packed again. Breaks `chip.moves-from-where-it-is` and `stack.keeps-its-spot`. The candidate uses a single observed exchange and matching balance to keep known stack places and move the incoming chip there.
+
 ## The parts page
 
 **A parts-table bot stops playing when it cannot pay a bet with its chips.** Both its first move and its fallback Call can ask for unavailable change, stopping the hand. Breaks `owe.short-of-a-colour` and `exchange.both-halves-move` (#183). The candidate makes the same payment and exchange decisions as single player, showing each exchange before the bet.

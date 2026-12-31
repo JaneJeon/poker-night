@@ -1182,7 +1182,7 @@ export function client() {
   let steps: Step[] = [], beat: Any = 0, newest: Any = null
   // Long enough to see it happen and take it in, even while half listening to someone on the phone.
   const PACE: Any = { check: 750, fold: 900, call: 1050, bet: 1150, raise: 1300 }
-  // Local, observed stack places. Only a matching answer gives us the source of a payment or a single exchange.
+  // Local, observed stack places. Keep a source we know from a matching answer or a single observed exchange.
   // The server still owns the chip totals; this layout never leaves the browser.
   type LocalTransfer = { i: string; me: string; no: number; n: number; news: number; kind: string; with?: string; c: Mix; has: Mix; columns: StackLayout; take: Lift; reserved?: Lift }
   let localTransfer: LocalTransfer | null = null
@@ -1220,6 +1220,21 @@ export function client() {
     if (!matches || !sameMix(move.c, sent.c) || !move.back) return null
     return { paid: sent.kind !== 'swap', columns: addStacks(removeStacks(sent.columns, sent.take), move.back, sent.reserved), reserved: sent.reserved }
   }
+  // A peer's exchange names both halves. If we saw just that exchange, the
+  // chips returned from our stacks and received there have known colours and counts.
+  // Keep their existing columns instead of rebuilding every stack of that colour.
+  function receivedExchangeColumns(m: Any, before: Any, owner: Any): StackLayout | undefined {
+    const news = m.news, columns = before.localColumns as StackLayout | undefined
+    if (!columns || newest.hand.over || m.hand.over || newest.hand.n !== m.hand.n ||
+      news?.k !== 'swap' || news.to !== owner.id || news.who === owner.id ||
+      news.n !== (newest.news?.n ?? 0) + 1 || !news.c || !news.back) return
+    if (!sameMix(plus(plus(before.has, news.back, -1), news.c), owner.has)) return
+    // Leave recovery of an uncertain held source to the existing gesture checks.
+    const affected = (n: number, i: number) => n > 0 && (news.c[i] || news.back[i])
+    if ((ui.bag as Mix).some(affected) || (ui.hand?.c as Mix | undefined)?.some(affected)) return
+    const take = chooseStacks(columns, news.back)
+    if (take) return addStacks(removeStacks(columns, take), news.c)
+  }
   const sparseKinds = (columns?: StackLayout) => {
     if (!columns) return []
     const was = columns.map(row => row.reduce((n, m) => n + m, 0)) as Mix, packed = stackLayout(was)
@@ -1255,7 +1270,7 @@ export function client() {
     if (forget.length) m.players = m.players.map((p: Any) => p.id === m.me ? { ...p, localReset: resetsFor(forget) } : p)
     if (localTransfer && (m.got === localTransfer.i || !same || !continuous || doc.hidden || b.n !== localTransfer.n || (m.news?.n ?? 0) > localTransfer.news)) localTransfer = null
     if (same && continuous && !doc.hidden && before && owner && before.id === owner.id) {
-      let columns: StackLayout | undefined = transfer?.columns ?? before.localColumns
+      let columns: StackLayout | undefined = transfer?.columns ?? receivedExchangeColumns(m, before, owner) ?? before.localColumns
       const news = m.news, knownBack = b.over?.back && !b.over.swaps?.length && b.over.back.id === owner.id && !a.over ? b.over.back.c : null
       if (columns && knownBack) columns = addStacks(columns, knownBack)
       const collected = a.over && !a.over.stacked?.includes(owner.id) && b.over?.stacked?.includes(owner.id)
