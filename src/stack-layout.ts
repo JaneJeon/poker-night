@@ -83,12 +83,18 @@ export function removeStacks(
   ) as StackLayout
 }
 
-/** Fill existing places first, starting with the last stack; open a new place only if none has room. */
-export function addStacks(layout: StackLayout, chips: Chips): StackLayout {
+/** Fill existing unreserved places first, starting with the last stack. */
+export function addStacks(
+  layout: StackLayout,
+  chips: Chips,
+  reserved: StackTake = {}
+): StackLayout {
   return layout.map((row, j) => {
     let left = chips[j]
     const next = [...row]
     for (let i = next.length - 1; i >= 0 && left > 0; i--) {
+      // Incoming change is set beside chips their owner has already taken up.
+      if (reserved[`${KEYS[j]}${i}`]) continue
       const n = Math.min(left, STACK_HEIGHT - next[i])
       next[i] += n
       left -= n

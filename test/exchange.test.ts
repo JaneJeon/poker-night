@@ -158,3 +158,30 @@ test('exchange.not-possible-goes-back: the heap does not offer a black exchange 
   expect(E.changer(t, '0', 0)?.get).toEqual([0, 4, 10])
   expect(() => room.take('0', { t: 'swap', with: 'pot', k: 0 })).toThrow('none')
 })
+
+test('chip.keeps-entered-offer: an exact return remains available when a new return becomes possible', () => {
+  const held: E.Chips = [0, 5, 0]
+  const own: E.Chips = [0, 5, 20]
+  const before: E.Chips = [0, 5, 50]
+  const after: E.Chips = [1, 0, 50]
+  const first = planExchange(held, before, own)!
+  expect(first).toEqual({ get: [0, 0, 50], by: [1, 1, 1, 1, 1] })
+  expect(planExchange(held, after, own)).toEqual({ get: [1, 0, 0], by: [3] })
+  const exact = planExchange(held, after, own, first.get)!
+  expect(exact).toEqual(first)
+  const room = roomWith(own, after)
+  for (const k of exact.by) room.take('0', { t: 'swap', with: '1', k })
+  expect(E.player(room.t, '0').has).toEqual([0, 0, 70])
+  expect(planExchange(held, [1, 0, 40], own, first.get)).toBeNull()
+})
+
+test('chip.keeps-entered-offer: the same quoted return can need a different swap sequence', () => {
+  const held: E.Chips = [1, 0, 0]
+  const own: E.Chips = [1, 8, 0]
+  const first = planExchange(held, [0, 4, 20], own)!
+  expect(first).toEqual({ get: [0, 4, 10], by: [0] })
+  expect(planExchange(held, [0, 5, 10], own, first.get)).toEqual({
+    get: first.get,
+    by: [0, 1]
+  })
+})

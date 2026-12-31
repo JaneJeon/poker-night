@@ -42,7 +42,12 @@ export function exchangeRules() {
 
   // own includes the carried chips; has is the other holder's available chips.
   // Replay the same single swaps the room will take, using the chips left after each swap.
-  function planExchange(c: Chips, has: Chips, own: Chips): ExchangePlan | null {
+  function planExchange(
+    c: Chips,
+    has: Chips,
+    own: Chips,
+    wanted?: Chips
+  ): ExchangePlan | null {
     if (c.filter(n => n).length !== 1 || !hasChips(own, c)) return null
     const [k, r, w] = c
     const left = plus(own, c, -1)
@@ -73,7 +78,11 @@ export function exchangeRules() {
     if (w && w % 10 === 0) tryPlan(times(2, w / 10))
     const short = (get: Chips) =>
       Math.min(...get.map((n, i) => (n ? left[i] / [4, 8, 20][i] : 9)))
-    return choices.sort((a, b) => short(a.get) - short(b.get))[0] ?? null
+    // The player may already have chosen a return. Only offer that exact mix again.
+    const matching = wanted
+      ? choices.filter(p => p.get.every((n, i) => n === wanted[i]))
+      : choices
+    return matching.sort((a, b) => short(a.get) - short(b.get))[0] ?? null
   }
 
   return { SWAPS, gives, planExchange }

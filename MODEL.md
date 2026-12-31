@@ -63,7 +63,7 @@ These are all the moves there are. Anything else is a fault.
 | Fingers to cloth, cloth to fingers | Only on your turn, only chips that may be bet now |
 | Cloth, fingers or stacks to bet spot | You say a bet: the button, or putting the chips on your bet spot or the heap. Only on your turn, only an amount the rules allow |
 | Fingers to another person's stacks, and equal worth back from there | An exchange. Any time. Both halves at once |
-| Fingers to the heap, and equal worth back from it | An exchange, when it is not your turn. On your turn chips put on the heap are a bet and go to your bet spot |
+| Fingers to the heap, and equal worth back from it | An exchange, when it is not your turn. On your turn a fresh entry onto the heap offers a bet that goes to your bet spot |
 | Fingers to the outline of someone who is out of chips | Lending |
 | Stacks to heap | The ante, when the dealer says "Next hand" |
 | Bet spot to heap | When the next card is dealt, or the last bet is answered |
@@ -75,6 +75,8 @@ These are all the moves there are. Anything else is a fault.
 Never: taken from the middle of a stack. Moved by anyone but the owner. Left lying in the heap as this round's bet. Exchanged with a bet spot while the heap or another person could make the change. A stack moving over because its neighbour emptied.
 
 A change made entirely from the loose heap leaves the chips on every bet spot where they lie.
+
+Where you bring your chips and what the table offers you there determine what letting go says. If a place moves under your chips, or an offered exchange can no longer return the same chips, that does not choose a new act. The offer goes away. Your chips stay in your hand until you bring them to a place again or let go. A wobble of your hand cannot choose a new act. If the table already knows the offer cannot be kept, or cannot be reached, letting go cannot say it. An exchange already offered on the heap stays the same exchange, even when it becomes your turn, as long as the same chips can come back. Carrying them away and back on your turn offers a bet.
 
 ## Cards
 
@@ -158,7 +160,7 @@ The link of a sealed room shows how it ended: the paper, as it was sealed. From 
 
 ## Buttons
 
-A button says what you can do now. The main action has a cream face with the same thin navy edge on all four sides. A solid ring outside the button shows where a key press will go. The face still goes down when pressed and stays down until the answer shows. Dashed outlines belong to missing chips and cards. See [Choosing a control](docs/IMPLEMENTATION.md#choosing-a-control) for the React components and their states.
+A button says what you can do now. The middle betting button uses the chips you chose, adding only what is missing for a call. From round 2, the right button offers the legal cap when you can pay that exact amount using the chosen chips and what is still in your stacks. It says Bet or Raise if you would keep some chips. All in means you are paying every chip you still have. Call and All in say how many more chips you will pay. A raise names the total bet for this round. If the chosen chips cannot make an amount, no button quietly chooses another amount or replaces those chips. The main action has a cream face with the same thin navy edge on all four sides. A solid ring outside the button shows where a key press will go. The face still goes down when pressed and stays down until the answer shows. Dashed outlines belong to missing chips and cards. See [Choosing a control](docs/IMPLEMENTATION.md#choosing-a-control) for the React components and their states.
 
 ## The strip and the corner
 
@@ -200,7 +202,7 @@ On the title, the front chip of each row in the open case and the top card of th
 - **First.** A small flat label by the name of who starts the betting, with a plain edge. From the card landing until the next deal or the hand ends. If no one can bet any more and the remaining hands turn face up, the label goes then.
 - **Round.** The cards show it: three open, four open, a third hidden card. The word for it ("Round 1", "Last round") is something the dealer would say. It is about the table and labels no one thing on it, so it stands in the strip. No counter, no squares.
 - **What it costs you.** The outline of the very chips "Call" would pay, colour by colour, on your bet spot.
-- **Exchange.** One act, two halves, both shown before and while it happens, on a real stack or the heap. The chips shown coming back are the very colours and counts the exchange delivers. The word is "Exchange", with whom.
+- **Exchange.** One act, two halves, both shown before and while it happens, on a real stack or the heap. The chips shown coming back are the very colours and counts the exchange delivers. The word is "Exchange", with whom. When a bot needs different chips for its bet, it makes the exchange first, and then the bet it can pay.
 - **Winner.** Where the pile went. First the counting cards of every shown hand are lifted and the rest shaded. Then the pile goes. After a winner stacks their heap, the same "Won" word stands by their place, beside their hand's name if shown, until the next deal. It says how much they won in this hand. The stack count still counts the chips lying there now.
 - **Out of chips.** No stacks. An outline of a stack stands where they stood.
 

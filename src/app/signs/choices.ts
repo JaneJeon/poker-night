@@ -1,5 +1,5 @@
 // What you could say right now. A button is there only while what it says can be said.
-import { exact, plus, worth, type Change, type Chips } from '../../engine.ts'
+import { worth } from '../../engine.ts'
 import { fromWon } from '../state/grip.ts'
 import type { TableState } from '../state/state.ts'
 import { act, type Exchange, type Say } from '../talk/talk.ts'
@@ -12,8 +12,13 @@ import {
 } from '../things/said.ts'
 import type { Saying } from './buttons.ts'
 import { cardsIn, chipsIn, count } from '../things/thing.ts'
-import { bet, type Offer } from '../things/offers.ts'
-import { callRemainder } from '../things/call.ts'
+import type { Offer } from '../things/offers.ts'
+import {
+  cappedWager,
+  mainWager,
+  wagerSaying,
+  type WagerChoice
+} from './wager.ts'
 import { exchangeOf, offeredAt } from '../state/target.ts'
 
 /** Something you could say: the words on its button, and what the table hears. */
@@ -47,70 +52,49 @@ export function choices(s: Now): Choice[] {
     hears: act(table, { k: 'fold' }),
     side: 'left'
   }
-  return [fold, main(s), allIn(s)].filter(b => b !== null)
+  const selected = count(chipsIn(s.things, 'cloth'))
+  return [
+    fold,
+    choice(table, mainWager(table, selected), 'middle'),
+    choice(table, cappedWager(table, selected), 'right')
+  ].filter(b => b !== null)
 }
 
 /** Somebody has every chip, or you have none and nobody can lend you any. */
 const mustStartOver = (table: Said) =>
   between(table) && (!!table.all || !personOf(table, table.me!)?.chips)
 
-/** The button in the middle names what lies on your cloth. */
-function main(s: Now): Choice | null {
-  const table = s.table!
-  const o = table.options!
-  const laid = count(chipsIn(s.things, 'cloth'))
-  const n = worth(laid)
-  const side = 'middle'
-  if (n && n < o.call) return restOfCall(table, laid) ?? changeChoice(s)
-  if (n) {
-    const offer = bet(table, laid)
-    return offer.does === 'bet' ? betChoice(table, offer) : null
+function choice(
+  table: Said,
+  wager: WagerChoice | null,
+  side: Choice['side']
+): Choice | null {
+  if (!wager) return null
+  if ('change' in wager) {
+    const { k, who, give, get } = wager.change
+    return exchangeChoice(table, {
+      t: 'exchange',
+      with: who,
+      c: give,
+      back: get,
+      by: [k]
+    })
   }
-  if (o.check)
-    return { says: { is: 'check' }, hears: act(table, { k: 'check' }), side }
-  const own = personOf(table, table.me!)!
-  const payable = exact(own.has, o.call, table.hand!.street > 1)
-  const change = payable ? null : changeChoice(s)
-  if (change) return change
-  const is = o.call === own.chips ? 'all in' : 'call'
-  return { says: { is, n: o.call }, hears: act(table, { k: 'call' }), side }
+  return { says: wager.says, hears: act(table, wager.move), side }
 }
 
-/** One of your chips is too big for what you owe, so it has to be changed first. */
-function changeChoice({ table, things }: Now): Choice | null {
-  const laid = count(chipsIn(things, 'cloth'))
-  const has = plus(personOf(table!, table!.me!)!.has, laid, -1)
-  const [black, red] = table!.changes
-  const choices = [table!.pay?.change, has[1] ? red : black, red, black]
-  const isYours = (change: Change | null | undefined) =>
-    !!change && change.give.every((n, i) => n <= has[i])
-  const change = choices.find(isYours)
-  if (!change) return null
-  const { k, who, give, get } = change
-  return exchangeChoice(table!, {
-    t: 'exchange',
-    with: who,
-    c: give,
-    back: get,
-    by: [k]
-  })
-}
-
-/** The same word for the actual wager, whether it's on the cloth or on its way to the bet spot. */
+/** The same word on the button and on a chip held over a bet spot. */
 function betChoice(
   table: Said,
   offer: Extract<Offer, { does: 'bet' }>
 ): Choice {
-  const n = worth(offer.chips)
-  const hears = act(table, offer.move)
-  const { high } = table.hand!
-  const says = (): Saying => {
-    if (n === personOf(table, table.me!)!.chips) return { is: 'all in', n }
-    if (offer.move.k !== 'raise') return { is: 'call', n }
-    const { to } = offer.move
-    return high ? { is: 'raise', from: high, to } : { is: 'bet', n: to }
+  const move = offer.move
+  if (move.k === 'fold') throw Error('A bet cannot fold')
+  return {
+    says: wagerSaying(table, move),
+    hears: act(table, move),
+    side: 'middle'
   }
-  return { says: says(), hears, side: 'middle' }
 }
 
 /** While you hold a chip over a committing place, these words say what releasing there would mean. */
@@ -136,30 +120,4 @@ export function exchangeChoice(table: Said, hears: Exchange): Choice {
   const { with: other, c: give, back: get } = hears
   const name = personOf(table, other)?.name
   return { says: { is: 'exchange', name, give, get }, hears, side: 'middle' }
-}
-
-/** Too little lies there for a call, so the button brings what's missing. */
-function restOfCall(table: Said, laid: Chips): Choice | null {
-  const { call } = table.options!
-  const rest = callRemainder(table, laid, call)
-  if (!rest) return null
-  const hears = act(table, { k: 'call', c: plus(laid, rest) })
-  return { says: { is: 'call', n: call }, hears, side: 'middle' }
-}
-
-/** All you have, or as much as anybody else could still match. */
-function allIn(s: Now): Choice | null {
-  const table = s.table!
-  const { max, call } = table.options!
-  const me = personOf(table, table.me!)!
-  if (table.hand!.street < 2 || !max || call >= me.chips) return null
-  const on = seatOf(table, me.id)!.bet
-  const laid = worth(count(chipsIn(s.things, 'cloth')))
-  const chips = exact(me.has, max - on)
-  if (!chips || laid >= max - on) return null
-  return {
-    says: { is: 'all in', n: max - on },
-    hears: act(table, { k: 'raise', to: max, c: chips }),
-    side: 'right'
-  }
 }
