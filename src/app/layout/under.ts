@@ -10,7 +10,7 @@ import {
 } from './layout.ts'
 import { spotOf, widthOf, type Around, type Point } from './spot.ts'
 
-const inside = (p: Point, b: Box, margin = 0) =>
+export const inside = (p: Point, b: Box, margin = 0) =>
   p.x >= b.x - margin &&
   p.x <= b.x + b.width + margin &&
   p.y >= b.y - margin &&

@@ -6,8 +6,6 @@ export type Saying =
   | { is: 'deal' }
   | { is: 'next hand' }
   | { is: 'start over' }
-  | { is: 'send the link' }
-  | { is: 'link copied' }
   | { is: 'show these two' }
   | { is: 'fold' }
   | { is: 'check' }

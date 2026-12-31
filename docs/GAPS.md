@@ -4,9 +4,19 @@ The model is `MODEL.md`. Each break names the line of `docs/EXPECTATIONS.md` it 
 
 This page names observed breaks in the live app and the status of candidate corrections. Issues use the same names from the expectations.
 
+## Leaving single player
+
+- **Leave closes the corner without leaving the table.** The corner has a history step of its own. A first press on Leave goes back to the uncovered table, and reload or Forward can restore a corner history step without showing the corner. Breaks `leave.goes-to-title` and `corner.follows-history`. The single-player candidate follows the actual history entry and leaves the game intact. Duplicate corner entries already created by older builds may still require another browser Back press. Close and single-player Leave pass those entries in one press. See #108.
+
+- **A room can restore an open corner history entry with the corner closed.** The room deliberately closes the corner on reload, and Forward can restore its history entry without opening it. Breaks `corner.follows-history`. This room gap remains open. The direct invitation door has a separate Back issue, #190.
+
 ## Returning to a place
 
 - **Taking back an existing place replays its chips arriving.** A reload already shows the chips at rest, but the door treated taking back a place just like sitting at a new place. Breaks `place.take-back-when-not-here`. The candidate remembers which places were already occupied at the door.
+
+## The room strip
+
+- **An invitation leaves the strip when you are alone or when a hand is in progress.** The lone player sees a large invitation on the cloth, and during play the invitation is hidden inside the corner even when a place is free. Breaks `room.alone-shows-send` and `strip.holds-what-is-about-the-table`. The candidate offers the room's link beside the corner while a place is free, including during a hand. The corner still offers it when all places are occupied. A person returning to a freed place can need the link even when the case cannot offer a new 300.
 
 ## Browser tab
 
@@ -73,6 +83,8 @@ Issue #188 breaks `button.each-is-sayable` and `allin.chips-on-bet-spot`: the ri
 - **On a laptop the heap's number stands very close under a big heap.** Your own bet's number comes right after it.
 
 ## What moves on the React table
+
+- **Putting the loose card back on the deck can deal and take everyone's ante.** Breaks `deal.by-pulling` (#207). The candidate tests where the carried card lies when released and keeps the deal available after a return. The shared React table is used by single player today.
 
 - **Chips nobody matched can come out of somebody else's bet.** The rules count them out of everything in the middle. If the small chips for it lie only in another person's bet, they go from there to their new owner. It happened once in 240 random evenings of `test/app/things.test.ts`, which follows 60.
 

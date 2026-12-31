@@ -88,7 +88,7 @@ Check [the expectations](EXPECTATIONS.md) for `button.keeps-its-place` and `pres
 | The end of a hand | `hand.over` | `told` for the cards, `said` for the words |
 | Another person, the middle, you | | `rival`, `middle`, `table` |
 | Title and room door | | `src/app/room/TitleScreen.tsx` and `src/app/room/Door.tsx` |
-| The menu | `paper`, `loans` | `src/app/room/Menu.tsx`, with what `menu` takes from the table |
+| The strip and menu | `hand.street`, `paper`, `loans` | `src/app/room/RoomStrip.tsx` and `Menu.tsx`, with what `roomStrip` takes from the table |
 | A free place | | `free`, `others` for who sits where |
 
 **A mix is always `[black, red, white]`.** Black is 50, red is 10, white is 1. Amounts are counted in whites. Mixing the order up is the easiest mistake to make in this code.
