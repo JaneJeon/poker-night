@@ -54,6 +54,7 @@ An action such as “Pick two” used to replace the game’s name in the tab. B
 
 `test/app/lies-clear.test.ts` holds every resting moment of six evenings with four people against a phone and a laptop. Open:
 
+- **A raise can erase the previous paid act and display the future bet total over paid chips.** Issue #184 covers `other.bet-by-their-chips`, `other.word-is-what-was-said`, `owe.outline-is-exact` and `back.last-acts-stand`. The candidate keeps the act, the actual laid-out count and the remaining outlined amount distinct. Live verification remains open.
 - **The first-bettor label can stay after betting is over for the hand.** Issue #32 was fixed in the legacy client in #44. React now has the same check in the candidate, covered by a test of `first.label-by-name` for equal and unequal all-in stacks. Browser and live verification remain open.
 - **The model still has two places for your bet.** `MODEL.md` names the cloth and the bet spot. In the React table, chips you lay out stand on top of your bet, so saying the bet moves nothing.
 - **Two and three people haven't been checked.** Their rows on a phone have a layout of their own that no picture and no test covers.
