@@ -193,12 +193,12 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 | `chip.empty-spot-is-bare` | An emptied stack leaves a bare spot with no outline when nothing is carried. | both | D |
 | `chip.back-if-nowhere` | Chips let go where nothing takes them go back to the stack they came from. | both | |
 | `chip.one-colour-in-fingers` | The fingers hold chips from one stack at a time; colours are mixed on the cloth. | both | D |
-| `cloth.fixed-spots` | Each colour has one fixed spot on your cloth, no words share that ground, and nothing there moves unless you move it. | both | |
+| `cloth.fixed-spots` | Each colour has one fixed spot on your cloth, no words share that ground, and nothing there moves unless you move it. Your cloth, bet spot and the heap keep their ground when someone joins. | both | |
 | `cloth.only-on-turn` | The cloth takes chips only on your turn, and only chips that may be bet now. | both | D |
 | `cloth.has-one-number` | The chips on your cloth show one number, their worth. | both | |
 | `cloth.apart-from-bet-spot` | Your cloth and your bet spot are two places that cannot be mistaken for each other. | both | |
 | `cloth.carried-as-one` | What lies on the cloth is one bet: touch it anywhere and drag, and all of it comes along, all colours, and it can go only to your bet spot, the heap, or home. | both | |
-| `cloth.to-spot-says-it` | Putting the cloth's chips on your bet spot or the heap says the same as the main button. | both | |
+| `cloth.to-spot-says-it` | Putting the cloth's chips on your bet spot or the heap says that exact bet if it is legal. If it is too little for a call, those chips return. The Call button can bring the missing chips from your stacks. | both | |
 | `cloth.empties-when-turn-ends` | When your turn ends by anything other than betting those chips, every chip on your cloth goes back to its stack, seen moving. | both | D |
 | `unsaid.others-see-lifted` | Chips another person has taken up show as lifted on that person's own stacks, and their number does not change. | both | |
 | `unsaid.untouched-by-others` | What you hold is not moved by anything another person does, unless their act needs those very chips; then yours go home first. | both | D |
@@ -240,7 +240,7 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 | Name | Expectation | With | |
 |---|---|---|---|
 | `owe.outline-on-bet-spot` | The outline of what you owe stands on your bet spot, on top of what you already put in this round. | both | |
-| `owe.outline-is-exact` | The outline shows the very chips "Call" would pay, colour by colour, and its number is the number on the Call button. | both | D |
+| `owe.outline-is-exact` | The outline shows the very chips "Call" would pay, colour by colour, and its number is the number on the Call button even after you lay out chips. A prior paid bet keeps its act's word, with the additional amount marked by a plus sign. | both | D |
 | `owe.call-one-press` | "Call 4" with nothing laid out takes exactly those chips from your stacks to your bet spot. | both | |
 | `owe.short-of-a-colour` | If your chips cannot make the amount, the main button offers the exchange that makes it possible and says what for what and with whom. | both | |
 | `owe.too-big-chip-is-two-acts` | Paying with a chip that is too big shows as an exchange first and then the call, in that order. | both | D |

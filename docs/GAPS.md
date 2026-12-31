@@ -52,16 +52,17 @@ An action such as “Pick two” used to replace the game’s name in the tab. B
 
 ## How the React table lies on the screen
 
-`test/app/lies-clear.test.ts` holds every resting moment of six evenings with four people against a phone and a laptop. Open:
+`test/app/lies-clear.test.ts` checks resting moments of games with two, three, and four people against a phone and two laptop sizes in both languages. Open:
 
 - **The first-bettor label can stay after betting is over for the hand.** Issue #32 was fixed in the legacy client in #44. React now has the same check in the candidate, covered by a test of `first.label-by-name` for equal and unequal all-in stacks. Browser and live verification remain open.
-- **The model still has two places for your bet.** `MODEL.md` names the cloth and the bet spot. In the React table, chips you lay out stand on top of your bet, so saying the bet moves nothing.
-- **Two and three people haven't been checked.** Their rows on a phone have a layout of their own that no picture and no test covers.
+- **The React table’s unsaid and paid chips shared a place.** The candidate separates cloth, paid spot and heap, and keeps those three places fixed when another person sits down. The paid word and exact additional Call amount stand by their chips for either viewer. The built solo tests cover staging, undoing, a short drag, pressing Call and a drag that commits a raise. The legacy room and the React room integration still need to be checked live. Breaks `cloth.apart-from-bet-spot`, `cloth.fixed-spots`, `owe.outline-is-exact`, `other.bet-by-their-chips`, and `back.last-acts-stand`.
+- **Seats other than your own can move when someone joins.** With two or three people, their cards and chips use more of the available space. The resting checks now include these seats and enough room for the name, stock and bet. Their places still close up on arrival. The React interaction guard and an actual room joining test must establish that this cannot change an act in progress.
 - **"Away" beside a long name isn't tested.** A label with no room beside the name goes under it, where the top of a fifth stack can be.
 - **A long name is cut with "…".** At least four letters of it stay.
 - **Things on their way aren't tested.** What lies over what is only checked at rest, not in a flight or while something is carried.
 - **The words for a refused move aren't in the test.** They could lie on something in your own place.
-- **Little air between the others' rows on a phone.** About eight pixels lie between one person's cards and the next.
+- **Little air between the others' rows on a phone.** About eight pixels lie between one person's cards and the next. The candidate keeps the previous card width at 402 pixels and leaves the menu corner free by placing the dealer’s deck in its own outer column. On narrower phones the card size leaves room for all seven ranks and the winner’s words to stay readable.
+- **The heap count on a phone stood under another person's cards.** The candidate lays it beside the actual landed chips. The built solo tests cover a loose heap of 4, the gathering to 56, a compact phone with 400 and 1,000, and the 1,200 heap as it is won and collected.
 - **On a laptop the heap's number stands very close under a big heap.** Your own bet's number comes right after it.
 
 ## What moves on the React table

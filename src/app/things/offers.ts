@@ -71,7 +71,7 @@ function layOut(table: Said, held: Chips, there: Chips): Offer {
   return why === false ? { does: 'lay out' } : { does: 'nothing', why }
 }
 
-/** A bet that says itself. Too little for a call is nothing, unless it's everything you have. */
+/** A bet that says itself: putting down chips says only those chips. */
 export function bet(table: Said, chips: Chips): Offer {
   const o = table.options!
   const n = worth(chips)
