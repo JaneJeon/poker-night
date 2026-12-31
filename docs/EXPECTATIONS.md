@@ -146,7 +146,7 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 |---|---|---|---|
 | `deal.dealer-presses` | Each round of cards comes with one press of "Deal" by the dealer, one card to each person still in, each from the deck to its place. | both | |
 | `deal.starts-at-best-open` | Every round of cards is dealt clockwise from whoever shows the best face-up cards at that moment, also when that isn't the dealer. Suits decide a tie. | both | |
-| `deal.by-pulling` | The dealer pulling the top card off the deck deals that round, the same as "Deal". | both | D |
+| `deal.by-pulling` | The dealer pulling the top card off the deck deals that round, the same as "Deal". Laying the carried card back on the deck deals nothing. | both | D |
 | `deal.waits-for-dealer` | When the betting is done, the dealer's name is lit and the deck is loose, so everyone sees why it has stopped. | both | |
 | `bet.joins-heap-at-deal` | When the next card is dealt, the chips on every bet spot go into the heap by themselves, and the heap's number grows by exactly that. | both | |
 | `first.label-by-name` | A flat "1st" stands by the name of whoever starts the betting, from the card landing until the next deal or the hand ends. It goes early if the remaining hands turn face up because nobody can bet any more. | both | |

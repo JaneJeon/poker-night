@@ -1,6 +1,7 @@
 // Letting go: what you hold lands in the place it's over, and if that says something, it's said.
-import { cardSpot } from '../layout/spot.ts'
-import { placeUnder } from '../layout/under.ts'
+import type { Layout } from '../layout/layout.ts'
+import { cardSpot, type Spot } from '../layout/spot.ts'
+import { inside, placeUnder } from '../layout/under.ts'
 import { aroundOf } from '../state/around.ts'
 import { act } from '../talk/talk.ts'
 import type { TableState } from '../state/state.ts'
@@ -20,6 +21,7 @@ import { fromWon, heldAt } from '../state/grip.ts'
 import { exchangeOf, offeredAt } from '../state/target.ts'
 import type { Offer } from '../things/offers.ts'
 import type { Hands } from './touch.ts'
+import { deckToDeal } from './target.ts'
 
 const SETTLES = 130 // onto its spot, right under your hand
 const GOES_OVER = 240 // after a tap
@@ -121,13 +123,12 @@ export function dropCard({ table, layout }: Hands) {
   if (!card) return
   const l = layout()
   const held = cardSpot(l, card, aroundOf(s, card))
-  const middle = { x: held.x + held.width / 2, y: held.y + held.height / 2 }
+  const middle = middleOf(held)
   const own = card.place === 'spots' ? [card.spot] : []
   const near = [...freeSpots(s.things), ...own]
     .map(spot => {
       const there = cardSpot(l, { place: 'spots', spot }, aroundOf(s, null))
-      const x = there.x + there.width / 2
-      const y = there.y + there.height / 2
+      const { x, y } = middleOf(there)
       return { spot, far: Math.hypot(x - middle.x, y - middle.y) }
     })
     .filter(({ far }) => far < held.width * 0.7)
@@ -140,6 +141,36 @@ export function dropCard({ table, layout }: Hands) {
     near ? SETTLES : GOES_BACK,
     !near && card.place !== 'spots'
   )
+}
+/** The loose card deals when tapped or laid clear of the deck. Its centre, not the point of grip, determines where it lands. */
+export function dropDeck({ table, layout, say }: Hands, cancelled = false) {
+  const s = table.store.getState()
+  const hand = s.hand
+  if (hand?.grip.is !== 'deck') return
+  const { id } = hand.grip
+  const card = deckToDeal(s)
+  if (
+    !cancelled &&
+    card?.id === id &&
+    (!hand.moved || !backOnDeck(s, card, layout()))
+  )
+    say({ t: 'deal' })
+  // If someone else already dealt this card, leave its trip alone.
+  const { things, trips } = table.store.getState()
+  if (things.some(t => t.id === id && t.place === 'deck') && !trips.has(id))
+    table.move(things, GOES_BACK, { ...LET_GO }, [id], true)
+  else table.store.setState({ ...LET_GO })
+}
+
+const middleOf = ({ x, y, width, height }: Spot) => ({
+  x: x + width / 2,
+  y: y + height / 2
+})
+function backOnDeck(s: TableState, card: Card, l: Layout) {
+  const held = cardSpot(l, card, aroundOf(s, card))
+  const home = cardSpot(l, card, aroundOf(s, null))
+  // Leave the same forgiving 12px edge as the room table.
+  return inside(middleOf(held), home, 12)
 }
 function putCard(
   { table }: Pick<Hands, 'table'>,

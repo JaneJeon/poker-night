@@ -35,7 +35,7 @@ Four. Each means one thing, everywhere. A new look for anything must be one of t
 | **Lifted** | During a hand: taken up by its owner and not yet said. At the very end: the cards that make up each shown hand. | "Newest". Anything else during play. |
 | **Shade** | At the end: these cards are not part of that person's hand. | Hints, names, being out of chips, being away |
 
-The deck has one state of its own: top card loose means its holder can deal now.
+The deck has one state of its own: top card loose means its holder can deal now. Tapping that card or pulling it clear of the deck and letting go says to deal. Laying it back on the deck says nothing.
 
 ## Chips
 
