@@ -19,6 +19,7 @@ import { TitleScreen } from './app/room/TitleScreen.tsx'
 import { nameTab } from './app/room/tab.ts'
 import { Buttons } from './app/table/Buttons.tsx'
 import type { TableButton } from './app/signs/buttons.ts'
+import { largestWager, mainWager, type WagerChoice } from './app/signs/wager.ts'
 import { STACK_HEIGHT, addStacks, chooseStacks, countAt, removeStacks, stackLayout, type StackLayout } from './stack-layout.ts'
 
 export function client() {
@@ -496,6 +497,19 @@ export function client() {
   }
   // One of the buttons at the bottom. A touch there also takes back why something couldn't be done, and puts the paper away.
   const button = (side: TableButton['side'], says: TableButton['says'], act: string, arg = ''): TableButton => ({ side, says, onPress() { ui.why = ''; return go[act](arg) } })
+  // Make the payment that was offered, including the chips already chosen.
+  function wagerButton(side: 'middle' | 'right', wager: WagerChoice | null): TableButton | null {
+    if (!wager) return null
+    const moment = at(), says = wager.says
+    return { side, says, onPress() {
+      if (!S.options || ui.sent || ui.hand || S.hand.no !== moment.no || S.hand.n !== moment.n) return
+      const current = side === 'middle' ? mainWager(S, ui.bag) : largestWager(S, ui.bag)
+      if (JSON.stringify(wager) !== JSON.stringify(current)) return
+      ui.why = ''
+      if ('change' in wager) return tell({ t: 'swap', k: wager.change.k, with: wager.change.who })
+      return tell({ t: 'act', move: wager.move, ...moment })
+    } }
+  }
 
   // Everyone here knows the game, so nothing explains its rules. MODEL.md says what there is on the table and what can happen
   // to it. Every chip moves because someone moved it, every card because the dealer dealt it, and the only buttons are the
@@ -523,12 +537,18 @@ export function client() {
     const ownLayout = visibleOwnColumns(me)
     if (o && ui.hadColumns) {
       const changed = (k: string) => unknown(k) || countAt(ui.hadColumns, k) !== countAt(ownLayout, k)
-      if (Object.keys(both(ui.out, ui.lift)).some(changed)) {
+      const reserved = both(ui.out, ui.lift), accepted = S.reserved as Lift | undefined
+      const retained = accepted && Object.keys(both(accepted, reserved)).every(col => accepted[col] === reserved[col] && reserved[col] <= countAt(ownLayout, col) && !unknown(col))
+      if (retained) ui.retainedLift = Object.entries(ui.lift as Lift).map(([col, n]) => ({
+        col, n, before: countAt(ui.hadColumns, col) - (ui.out[col] ?? 0), after: countAt(ownLayout, col) - (ui.out[col] ?? 0)
+      }))
+      if (Object.keys(reserved).some(changed) && !retained) {
         const remaining = (held: Lift) => recovery.length ? Object.fromEntries(Object.entries(held).filter(([col]) => !changed(col))) : {}
         const out = remaining(ui.out), lift = remaining(ui.lift), fore = amount(out), bag = plus(fore, amount(lift))
         Object.assign(ui, { bag, lift, out, fore, x: worth(bag) })
       }
     }
+    delete S.reserved
     cancelStaleGrip(ownLayout, recovery)
     // A finger has already picked up one chip, but can still deepen its grip. Its source, not another colour, decides if it stays valid.
     if (pendingTouch && ui.hand) ui.hand.has = me.has
@@ -575,21 +595,11 @@ export function client() {
       else if (mine && !set) keys = picked().length === 2 ? [button('middle', { is: 'show these two' }, 'choose')] : []
       else { say = slow && wait.length ? T.choosing(wait.join(', ')) : ''; if (late) keys = [skip(late)] }
     } else if (o) {
-      // Only what you could say right now, and each always in the same place: fold on the left, what goes on in the middle, all in
-      // on the right. You can fold even when it costs nothing to stay: then nobody ever sees your cards.
-      const raise = ui.x > o.call, sum = s.bet + ui.x, first1 = S.changes?.[me.has[1] ? 1 : 0] ?? S.changes?.[1] ?? S.changes?.[0]
       if (o.call > worth(ui.fore)) gap = true
-      const everything = me.chips === ui.x, short = !raise && !(o.check && !ui.x) && o.call && !exact(me.has, o.call, black()) && first1
-      keys = [
-        button('left', { is: 'fold' }, 'fold'),
-        // Call says what it costs you, which is what the empty spots show. A raise says what it's raised to, as people do.
-        raise ? button('middle', everything ? { is: 'all in', n: ui.x } : h.high ? { is: 'raise', from: h.high, to: sum } : { is: 'bet', n: sum }, 'raise')
-          : o.check && !ui.x ? button('middle', { is: 'check' }, 'check')
-          // Short of the right chips? Then one has to be changed first, and the button says what for what. It's with whoever really has them.
-          : short ? button('middle', { is: 'exchange', name: who(short.who) || undefined, give: short.give, get: short.get }, 'swap', `${short.k} ${short.who}`)
-          : button('middle', { is: o.call === me.chips ? 'all in' : 'call', n: o.call }, 'call'),
-      ]
-      if (!everything && h.street > 1 && o.max && ui.x < o.max - s.bet && o.call < me.chips) keys.push(button('right', { is: 'all in', n: o.max - s.bet }, 'push'))
+      keys = [button('left', { is: 'fold' }, 'fold')]
+      const main = wagerButton('middle', mainWager(S, ui.bag)), largest = wagerButton('right', largestWager(S, ui.bag))
+      if (main) keys.push(main)
+      if (largest) keys.push(largest)
     } else {
       say = slow && h.turn && h.turn !== S.me && !h.just ? esc(T.turn(who(h.turn))) : ''
       if (late) keys = [skip(late)]
@@ -832,6 +842,17 @@ export function client() {
     for (const count of counts) count.incoming = now.filter(s => s.g === count.g && (flying.has(s.id!) || fading.has(s.id!)))
     countLandings()
   }
+  // An accepted change may take a chip from below the lifted ones. Keep those lifted
+  // identities on top of the shorter stack and send the chip beneath them away.
+  function keepLiftedIds() {
+    for (const { col, n, before, after } of ui.retainedLift ?? []) {
+      if (after >= before) continue
+      const keys = Array.from({ length: before }, (_, i) => `s:${S.me}/${col}/${i}`)
+      const ids = keys.map(k => ledger.get(k))
+      const order = [...ids.slice(0, after - n), ...ids.slice(before - n), ...ids.slice(after - n, before - n)]
+      keys.forEach((key, i) => { if (order[i] != null) ledger.set(key, order[i]!) })
+    }
+  }
   function moveChips(was: Map<number, Any>, out0: string[], recovery: string[] = []) {
     const now = lying(), left = new Map(ledger), next = new Map<string, number>(), open: Spot[] = []
     for (const s of now) { const id = ledger.get(s.key); if (id != null && colour.get(id) === s.k) { s.id = id; next.set(s.key, id); left.delete(s.key) } else open.push(s) }
@@ -1009,7 +1030,7 @@ export function client() {
   }
   const settled = () => {
     const left = still - performance.now(), bar = root.querySelector('.bar')
-    if (bar) island(bar, createElement(Buttons, { buttons: left > 0 ? [] : ui.buttons, isWaiting: ui.sent }))
+    if (bar) island(bar, createElement(Buttons, { buttons: left > 0 ? [] : ui.buttons, isWaiting: ui.sent || !!ui.hand }))
     bar?.classList.toggle('wait', left > 0)
     for (const d of root.querySelectorAll('.deck')) d.classList.toggle('off', left <= 0 && d.classList.contains('soon'))
     clearTimeout(ui.calmed)
@@ -1022,11 +1043,13 @@ export function client() {
     if (!S && !key) return island(root, createElement(TitleScreen, { roomIsGone: true }))
     T = W[lang]
     ui.buttons = []
+    ui.retainedLift = null
     doc.documentElement.lang = lang
     const seated = S?.me && S.players.some((p: Any) => p.id === S.me), t = doc.createElement('div')
     if ((!seated || S.sealed) && grip && !grip.on && (grip.kind === 'won' || grip.source)) { stopPreparedGrip(); drawHand() }
     t.innerHTML = !S ? `<main class="cloth door"><p class="patch">${ui.slow ? T.opening : ''}</p></main>` : S.sealed ? ended() : seated ? table() : ui.sent && !S.players.length ? '<main class="cloth door"></main>' : outside()
     const was = ui.lie && Object.assign(ui.lie, { on: lie().on }), at0 = seated && ledger.size ? where() : new Map<number, Any>(), here0 = ui.here as string[] | undefined
+    keepLiftedIds()
     added = []
     morph(root, Object.assign(t, { id: 'app' }))
     islands(root)
@@ -1150,7 +1173,7 @@ export function client() {
   const PACE: Any = { check: 750, fold: 900, call: 1050, bet: 1150, raise: 1300 }
   // Local, observed stack places. Only a matching answer gives us the source of a payment or a single exchange.
   // The server still owns the chip totals; this layout never leaves the browser.
-  type LocalTransfer = { i: string; me: string; no: number; n: number; news: number; kind: string; with?: string; c: Mix; has: Mix; columns: StackLayout; take: Lift }
+  type LocalTransfer = { i: string; me: string; no: number; n: number; news: number; kind: string; with?: string; c: Mix; has: Mix; columns: StackLayout; take: Lift; reserved?: Lift }
   let localTransfer: LocalTransfer | null = null
   const sameMix = (a?: Mix, b?: Mix) => !!a && !!b && a.every((n, i) => n === b[i])
   const ownerOf = (table: Any) => table?.players.find((p: Any) => p.id === table.me)
@@ -1171,8 +1194,12 @@ export function client() {
     if (!owner || !h || h.over) return null
     const c: Mix = kind === 'swap' ? SWAPS[m.k]?.[0] : m.move.c ?? S.pay?.c
     if (!c) return null
-    const columns = stackLayout(owner.has, owner.localColumns), selected = kind === 'swap' ? (ui.hand?.done && !ui.hand.front ? ui.hand.cols : {}) : ui.hand?.done ? (ui.hand.front ? ui.out : both(ui.out, ui.hand.cols)) : both(ui.out, ui.lift), take = chooseStacks(columns, c, selected)
-    return take ? { i: m.i, me: owner.id, no: h.no, n: h.n, news: S.news?.n ?? 0, kind, with: m.with, c: [...c], has: [...(owner.has as Mix)], columns, take } : null
+    const columns = stackLayout(owner.has, owner.localColumns), staged = both(ui.out, ui.lift)
+    const reserved = kind === 'swap' && !ui.hand?.done && Object.keys(staged).length ? staged : undefined
+    const selected = kind === 'swap' ? (ui.hand?.done && !ui.hand.front ? ui.hand.cols : {}) : ui.hand?.done ? (ui.hand.front ? ui.out : both(ui.out, ui.hand.cols)) : staged
+    const all = reserved ? chooseStacks(columns, plus(c, amount(reserved)), reserved) : null
+    const take = reserved ? all && both(all, reserved, -1) : chooseStacks(columns, c, selected)
+    return take ? { i: m.i, me: owner.id, no: h.no, n: h.n, news: S.news?.n ?? 0, kind, with: m.with, c: [...c], has: [...(owner.has as Mix)], columns, take, reserved } : null
   }
   function acceptedTransfer(m: Any, continuous: boolean) {
     const sent = localTransfer, before = ownerOf(newest), h = m.hand
@@ -1180,7 +1207,7 @@ export function client() {
     const move = sent.kind === 'swap' ? m.news : h.did
     const matches = sent.kind === 'swap' ? h.n === sent.n && m.news?.n === sent.news + 1 && move?.k === 'swap' && move.who === sent.me && (!sent.with || move.to === sent.with) : h.n === sent.n + 1 && move?.id === sent.me && (sent.kind === 'call' ? move.k === 'call' : move.k === 'bet' || move.k === 'raise')
     if (!matches || !sameMix(move.c, sent.c) || !move.back) return null
-    return { paid: sent.kind !== 'swap', columns: addStacks(removeStacks(sent.columns, sent.take), move.back) }
+    return { paid: sent.kind !== 'swap', columns: addStacks(removeStacks(sent.columns, sent.take), move.back, sent.reserved), reserved: sent.reserved }
   }
   const sparseKinds = (columns?: StackLayout) => {
     if (!columns) return []
@@ -1212,6 +1239,7 @@ export function client() {
     glimpses.update(newest, m, performance.now())
     const a = newest?.hand, b = m.hand, same = a && b && a.no === b.no
     const transfer = acceptedTransfer(m, continuous), before = ownerOf(newest), owner = ownerOf(m)
+    if (transfer?.reserved) m.reserved = transfer.reserved
     const forget = same && (!continuous || doc.hidden) && before?.id === owner?.id ? sparseKinds(before?.localColumns) : []
     if (forget.length) m.players = m.players.map((p: Any) => p.id === m.me ? { ...p, localReset: resetsFor(forget) } : p)
     if (localTransfer && (m.got === localTransfer.i || !same || !continuous || doc.hidden || b.n !== localTransfer.n || (m.news?.n ?? 0) > localTransfer.news)) localTransfer = null
@@ -1472,8 +1500,6 @@ export function client() {
     peek,
     fold: () => tell({ t: 'act', move: { k: 'fold' }, ...at() }),
     check: () => tell({ t: 'act', move: { k: 'check' }, ...at() }),
-    // Chips you've already put forward count towards the call, and the rest is counted out of your stacks.
-    call() { const o = S.options, rest = ui.x && exact(plus(mine(), ui.bag, -1), o.call - ui.x, black()); return tell({ t: 'act', move: { k: 'call', ...(rest ? { c: plus(rest, ui.bag) } : {}) }, ...at() }) },
     // A touch on the empty spots brings what's missing, when it's your turn.
     fill() { const n = S.options.call - worth(ui.fore), left = plus(mine(), ui.fore, -1), c = lacks(n, left); if (n > 0) c.every((n, i) => n <= left[i]) ? hold(both(ui.out, off0(c, stackLayout(mine(), S.players.find((p: Any) => p.id === S.me).localColumns), ui.out))) : ui.buttons.find((b: TableButton) => b.says.is === 'exchange')?.onPress() },
     // Up and down on the keyboard: one more, one fewer.
@@ -1486,10 +1512,6 @@ export function client() {
       return tell({ t: 'stack', no: S.hand.no })
     },
     take(k: string) { const col = Object.keys(ui.lift).filter(c => c[0] === k).sort().at(-1); if (col) hold(ui.out, both(ui.lift, { [col]: 1 }, -1)); else go.unfore(k) },
-    // All in, or as much as anyone could still match. It's one thing to say, so it's one press.
-    push() { const s = S.hand.seats.find((s: Any) => s.id === S.me); for (let n = S.options.max - s.bet; n > 0; n--) { const c = exact(mine(), n, black()); if (c) return tell({ t: 'act', move: n > S.options.call ? { k: 'raise', to: s.bet + n, c } : { k: 'call', c }, ...at() }) } },
-    raise() { return tell({ t: 'act', move: { k: 'raise', to: S.hand.seats.find((s: Any) => s.id === S.me).bet + ui.x, c: ui.bag }, ...at() }) },
-    swap(what: string) { const [k, who] = what.split(' '); hold({}); return tell({ t: 'swap', k: +k, with: who }) },
     reset: () => tell({ t: 'reset' }), deal: () => tell({ t: 'deal', v: S.v }),
     skip: (id: string) => (ui.skip === id ? tell({ t: 'skip', id, ...at() }) : soft('skip', id, 4000)), claim: (id: string) => (ui.sent ? undefined : tell({ t: 'claim', id })), remove: (id: string) => tell({ t: 'remove', id }),
     who: (id: string) => soft('who', ui.who === id ? '' : id, 5000), again: () => tell({ t: 'again' }),

@@ -158,7 +158,7 @@ The link of a sealed room shows how it ended: the paper, as it was sealed. From 
 
 ## Buttons
 
-A button says what you can do now. The main action has a cream face with the same thin navy edge on all four sides. A solid ring outside the button shows where a key press will go. The face still goes down when pressed and stays down until the answer shows. Dashed outlines belong to missing chips and cards. See [Choosing a control](docs/IMPLEMENTATION.md#choosing-a-control) for the React components and their states.
+A button says what you can do now. The middle betting button uses the chips you chose, adding only what is missing for a call. From round 2, the right button offers the largest legal wager that can be paid with those chips and what is still in your stacks. It says Bet or Raise if you would keep some chips. All in means you are paying every chip you still have. Call and All in say how many more chips you will pay. A raise names the total bet for this round. If the chosen chips cannot make an amount, no button quietly chooses another amount or replaces those chips. The main action has a cream face with the same thin navy edge on all four sides. A solid ring outside the button shows where a key press will go. The face still goes down when pressed and stays down until the answer shows. Dashed outlines belong to missing chips and cards. See [Choosing a control](docs/IMPLEMENTATION.md#choosing-a-control) for the React components and their states.
 
 ## The strip and the corner
 

@@ -26,7 +26,7 @@ export type Saying =
 
 export interface TableButton {
   says: Saying
-  /** Folding at the left, what goes on in the middle, all in at the right. A long sentence that stands alone takes the whole bar. */
+  /** Folding at the left, what goes on in the middle, largest payable wager at the right. A long sentence that stands alone takes the whole bar. */
   side: 'left' | 'middle' | 'right' | 'whole'
   /** If it takes a while it returns a promise, and the button stays down until that's kept. */
   onPress: () => void | Promise<void>

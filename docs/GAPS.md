@@ -16,6 +16,10 @@ An action such as “Pick two” used to replace the game’s name in the tab. B
 
 **A free place can cost more chips than the case holds.** After a late player leaves, the table can already hold all 80 whites. The old buy-in issues another 20. Breaks `place.case-reserves-returns`. The room now checks each colour and every saved amount before seating anyone. Older rooms keep their balances even when the case cannot cover them. An unpaid amount stays on the paper.
 
+## Betting words and payments
+
+Issue #188 breaks `button.each-is-sayable` and `allin.chips-on-bet-spot`: the right button says All in even when the legal cap leaves chips in your stacks. The room button can also round the payment down, or select a different mix when it cannot complete a staged call. Breaks `button.says-the-cloth` and `bet.button-uses-the-chosen-chips`. The candidate checks the remaining chips and names the exact action in both clients.
+
 ## The paper
 
 **The paper hides current holdings and zero scores.** The shared room and practice menu shows the chips won or lost only when somebody is up or down. The candidate keeps both amounts visible, includes loans on both lines, and distinguishes chips someone took away. Longer papers scroll above the player’s place with the headings and controls visible. Breaks `paper.line-says` and `paper.live-in-corner`. See #136.

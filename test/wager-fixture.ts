@@ -1,0 +1,42 @@
+import * as E from '../src/engine.ts'
+
+export const ME = 'me'
+export const PEOPLE = [ME, '~0', '~1', '~2']
+export const COVERING: E.Chips[] = [
+  [8, 16, 21],
+  [0, 0, 17],
+  [4, 8, 19],
+  [4, 8, 19]
+]
+
+export const current = (table: E.Table) =>
+  table.hand!.seats[table.hand!.turn].id
+export const check = (table: E.Table) =>
+  E.act(table, current(table), { k: 'check' })
+
+// A normal deal with four antes, then redistribute the same set of physical chips.
+export function roundTwo(mixes: E.Chips[] = COVERING) {
+  const t = E.newTable()
+  for (const [i, id] of PEOPLE.entries()) E.sit(t, id, `Player ${i + 1}`)
+  E.deal(t, n => n - 1, 0, ME)
+  for (const seat of t.hand!.seats) E.pick(t, seat.id, seat.down.slice(0, 2))
+  E.nextCard(t)
+  while (!t.hand!.due) check(t)
+  E.nextCard(t)
+  while (current(t) !== ME) check(t)
+  const total = E.total(t)
+  t.players.forEach((p, i) => {
+    p.has = [...mixes[i]]
+    p.chips = E.worth(p.has)
+  })
+  if (E.total(t).join() !== total.join())
+    throw Error('Redistribution must keep the same chips')
+  return t
+}
+
+export function owes(t: E.Table, n: number) {
+  check(t)
+  E.act(t, current(t), { k: 'raise', to: n })
+  while (current(t) !== ME) E.act(t, current(t), { k: 'call' })
+  return t
+}
