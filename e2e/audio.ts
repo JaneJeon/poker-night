@@ -4,6 +4,8 @@ interface AudioProof {
   runningStarts: number
   offsets: number[]
   signal: number
+  resetSignal: () => void
+  tapeFetches: number
   blockedTapeFetches: number
   allowTape: boolean
 }
@@ -14,18 +16,33 @@ declare global {
 }
 
 /** Listen to the native output graph without changing the game's audio, volume or mute state. */
-export async function watchSound(page: Page, failFirstTape = false) {
-  await page.addInitScript(failFirstTape => {
-    const proof: AudioProof = (window.audioProof = {
-      runningStarts: 0,
-      offsets: [],
-      signal: 0,
-      blockedTapeFetches: 0,
-      allowTape: !failFirstTape
-    })
-    if (failFirstTape) {
+export async function watchSound(
+  page: Page,
+  failFirstTape = false,
+  sampleEvery = 100,
+  tapeDelay = 0
+) {
+  await page.addInitScript(
+    ({ failFirstTape, sampleEvery, tapeDelay }) => {
+      const listening = new Map<
+        BaseAudioContext,
+        { analyser: AnalyserNode; from: number }
+      >()
+      const proof: AudioProof = (window.audioProof = {
+        runningStarts: 0,
+        offsets: [],
+        signal: 0,
+        resetSignal: () => {
+          proof.signal = 0
+          for (const [engine, observer] of listening)
+            observer.from = engine.currentTime
+        },
+        tapeFetches: 0,
+        blockedTapeFetches: 0,
+        allowTape: !failFirstTape
+      })
       const fetch0 = window.fetch.bind(window)
-      window.fetch = (...args: Parameters<typeof fetch>) => {
+      window.fetch = async (...args: Parameters<typeof fetch>) => {
         const input = args[0]
         const url =
           typeof input === 'string'
@@ -33,55 +50,66 @@ export async function watchSound(page: Page, failFirstTape = false) {
             : input instanceof URL
               ? input.href
               : input.url
-        if (!proof.allowTape && url.endsWith('.mp3')) {
-          proof.blockedTapeFetches++
-          return Promise.reject(
-            new TypeError('controlled tape network failure')
-          )
+        if (url.endsWith('.mp3')) {
+          proof.tapeFetches++
+          if (!proof.allowTape) {
+            proof.blockedTapeFetches++
+            throw new TypeError('controlled tape network failure')
+          }
+          if (tapeDelay)
+            await new Promise(resolve => setTimeout(resolve, tapeDelay))
         }
         return fetch0(...args)
       }
-    }
-    const start = Reflect.get(AudioBufferSourceNode.prototype, 'start')
-    AudioBufferSourceNode.prototype.start = function (
-      when = 0,
-      offset = 0,
-      duration?: number
-    ) {
-      if (duration === undefined) start.call(this, when, offset)
-      else start.call(this, when, offset, duration)
-      if (this.context.state === 'running') {
-        proof.runningStarts++
-        proof.offsets.push(offset)
-      }
-    }
-    const connect = Reflect.get(AudioNode.prototype, 'connect')
-    const analysers = new WeakMap<BaseAudioContext, AnalyserNode>()
-    AudioNode.prototype.connect = function (
-      this: AudioNode,
-      ...args: unknown[]
-    ) {
-      const result = Reflect.apply(connect, this, args) as AudioNode
-      const engine = this.context
-      if (args[0] === engine.destination) {
-        let analyser = analysers.get(engine)
-        if (!analyser) {
-          analyser = engine.createAnalyser()
-          analyser.fftSize = 1024
-          analysers.set(engine, analyser)
-          const samples = new Float32Array(analyser.fftSize)
-          const listening = analyser
-          setInterval(() => {
-            listening.getFloatTimeDomainData(samples)
-            for (const sample of samples)
-              proof.signal = Math.max(proof.signal, Math.abs(sample))
-          }, 12)
+      const start = Reflect.get(AudioBufferSourceNode.prototype, 'start')
+      AudioBufferSourceNode.prototype.start = function (
+        when = 0,
+        offset = 0,
+        duration?: number
+      ) {
+        if (duration === undefined) start.call(this, when, offset)
+        else start.call(this, when, offset, duration)
+        if (this.context.state === 'running') {
+          proof.runningStarts++
+          proof.offsets.push(offset)
         }
-        Reflect.apply(connect, this, [analyser])
       }
-      return result
-    }
-  }, failFirstTape)
+      const connect = Reflect.get(AudioNode.prototype, 'connect')
+      AudioNode.prototype.connect = function (
+        this: AudioNode,
+        ...args: unknown[]
+      ) {
+        const result = Reflect.apply(connect, this, args) as AudioNode
+        const engine = this.context
+        if (args[0] === engine.destination) {
+          let observer = listening.get(engine)
+          if (!observer) {
+            const analyser = engine.createAnalyser()
+            // The main thread can miss a short cut. Retain about two thirds of a second of actual audio.
+            analyser.fftSize = 32768
+            const state = { analyser, from: engine.currentTime }
+            observer = state
+            listening.set(engine, state)
+            const samples = new Float32Array(analyser.fftSize)
+            setInterval(() => {
+              analyser.getFloatTimeDomainData(samples)
+              // Only count audio after the last measurement reset, in the audio engine's own clock.
+              const since = Math.max(0, engine.currentTime - state.from)
+              const count = Math.min(
+                samples.length,
+                Math.floor(since * engine.sampleRate)
+              )
+              for (let i = samples.length - count; i < samples.length; i++)
+                proof.signal = Math.max(proof.signal, Math.abs(samples[i]))
+            }, sampleEvery)
+          }
+          Reflect.apply(connect, this, [observer.analyser])
+        }
+        return result
+      }
+    },
+    { failFirstTape, sampleEvery, tapeDelay }
+  )
 }
 
 export async function heard(page: Page) {
@@ -108,6 +136,6 @@ export async function oneCardSound(page: Page, before: number) {
   expect(proof.offsets.at(-1)).toBeGreaterThan(4.8)
   expect(proof.offsets.at(-1)).toBeLessThan(7.8)
   await page.evaluate(() => {
-    window.audioProof.signal = 0
+    window.audioProof.resetSignal()
   })
 }

@@ -4,13 +4,13 @@ import interactjs from 'interactjs'
 import { createElement } from 'react'
 import courts from '../art/courts.webp'
 import cuts from '../art/cuts.json'
-import recordings from '../art/tape.mp3'
 import { exact, MAX_PLAYERS, NONE, plus, worth, type Chips as Mix } from './engine.ts'
 import { gives, planExchange, SWAPS } from './exchange.ts'
 import { readGrip } from './grip.ts'
 import { GLIMPSE_AGAIN, Glimpses } from './glimpses.ts'
 import { island } from './app/island.tsx'
 import { cardEdge } from './app/sound/knocks.ts'
+import { loadRecordings } from './app/sound/tape.ts'
 import { Door } from './app/room/Door.tsx'
 import { LanguageSwitch } from './app/room/Language.tsx'
 import { RoomStrip, Round } from './app/room/RoomStrip.tsx'
@@ -1099,20 +1099,10 @@ export function client() {
     if (tape || loadingTape) return
     loadingTape = true
     // Unlocking the speaker can succeed even if fetching the tape fails. A later gesture can retry.
-    void load().catch(() => {}).finally(() => { loadingTape = false })
+    void loadRecordings().then(({ samples, zero: start }) => { tape = samples; zero = start }).catch(() => {}).finally(() => { loadingTape = false })
   }
-  async function load() {
-    const response = await fetch(recordings)
-    if (!response.ok) throw new Error('Could not load the recordings')
-    const buf = await response.arrayBuffer()
-    const samples: AudioBuffer = await new Promise((yes, no) => audio.decodeAudioData(buf, yes, no))
-    const d = samples.getChannelData(0)
-    let i = 0
-    while (i < d.length && Math.abs(d[i]) < 0.35) i++
-    if (i === d.length) throw new Error('The tape has no starting mark')
-    tape = samples
-    zero = i / samples.sampleRate - 0.05
-  }
+  // Decoding doesn't need the device speaker. Prepare the tape before the first gesture.
+  loadTape()
   // Nothing at a real table sounds the same twice. There are many recordings of every kind of knock, they come in a new order
   // each time, and each is played a little faster or slower, brighter or duller, louder or softer, from where it happens on the table.
   const CUTS: Any = cuts, bags: Any = {}

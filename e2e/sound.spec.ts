@@ -180,12 +180,12 @@ const peel = (page: Page) =>
       Number((card as HTMLElement).style.getPropertyValue('--peel'))
     )
   )
-async function openHiddenSolo(page: Page) {
+async function openHiddenSolo(page: Page, sampleEvery = 100) {
   await page.addInitScript(
     saved => localStorage.setItem('react-solo', saved),
     JSON.stringify({ table: hiddenTable(), wants: null })
   )
-  await watchSound(page)
+  await watchSound(page, false, sampleEvery)
   await page.goto('/solo?lang=en')
   await expect(privateEdges(page)).toHaveCount(2)
   await expect.poll(() => peel(page)).toEqual([0, 0])
@@ -197,7 +197,7 @@ async function openHiddenSolo(page: Page) {
 test('sound.card-bends: a phone tap lifts and settles the same private cards @phone @finger', async ({
   page
 }) => {
-  const { x, y } = await openHiddenSolo(page)
+  const { x, y } = await openHiddenSolo(page, 500)
   const ids = await privateEdges(page).evaluateAll(cards =>
     cards.map(c => c.parentElement!.dataset.id)
   )
@@ -279,6 +279,24 @@ test('sound.card-bends: a real drag sounds on bend and return, without repeating
   await page.waitForTimeout(400)
   expect(await starts(page)).toBe(sounds)
   expect(await peel(page)).toEqual([0, 0])
+})
+
+test('sound.card-bends: the room prepares its tape before the first touch @phone', async ({
+  page
+}) => {
+  await watchSound(page, false, 100, 500)
+  await openRoom(page, hiddenTable())
+  const target = page.locator('.me button.touch')
+  await expect(target).toHaveAttribute('aria-pressed', 'false')
+  expect(
+    await page.evaluate(() => window.audioProof.tapeFetches)
+  ).toBeGreaterThan(0)
+  expect(await starts(page)).toBe(0)
+  // Wait for the controlled fetch latency, while audio is still locked.
+  await page.waitForTimeout(500)
+  await target.tap()
+  await expect(target).toHaveAttribute('aria-pressed', 'true')
+  await oneCardSound(page, 0)
 })
 
 test('sound.card-bends: a room has the same quiet tap, drag and return @phone @finger', async ({
