@@ -154,7 +154,7 @@ jobs:
             tests: e2e/title.spec.ts e2e/door.spec.ts
             minutes: 4
           - name: Menu controls
-            tests: e2e/menu.spec.ts
+            tests: e2e/menu.spec.ts e2e/room-strip.spec.ts
             minutes: 4
           - name: Mobile table sounds
             tests: e2e/sound.spec.ts --project phone

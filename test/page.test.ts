@@ -5,12 +5,15 @@
 import { readFileSync } from 'node:fs'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { moments, type Moment } from '../e2e/moments.ts'
+import { worth, type Chips } from '../src/engine.ts'
+import { Room } from '../src/room.ts'
 import chip from '../art/tab.svg'
 import markedChip from '../art/tab-awaited.svg'
 
 const NO_SUCH_ROOM = 4404
-// A person's place, the pot, the buttons, and the drawer on the title screen.
-const PARTS = '#app .patch, #app .title-ways, #app .pot, #app .bar, #app .case'
+// The strip, a person's place, the pot, the buttons and the drawer on the title.
+const PARTS =
+  '#app .strip, #app .patch, #app .title-ways, #app .pot, #app .bar, #app .case'
 
 const shell = readFileSync('index.html', 'utf8').match(
   /<body>(.*)<\/body>/s
@@ -182,3 +185,41 @@ test.each([
     }
   }
 )
+
+test('a freed place can still receive an invitation when the case cannot supply a new buy-in', async () => {
+  const room = new Room()
+  const seated: Record<string, Chips> = {
+    Ari: [7, 21, 40],
+    Gia: [20, 16, 40],
+    Hal: [6, 0, 0]
+  }
+  for (const [name, has] of Object.entries(seated)) {
+    room.t.players.push({ id: name, name, has, chips: worth(has) })
+    room.playerOf[name] = name
+    room.heard[`${name} socket`] = room.now
+  }
+  room.t.putAway.push(
+    { name: 'Dane', has: [6, 0, 0], lent: 0 },
+    ...['Bo', 'Cleo', 'Eli', 'Fran'].map(name => ({
+      name,
+      has: [0, 0, 0] as Chips,
+      lent: 0
+    }))
+  )
+  expect(room.view('guest')).toMatchObject({ newBuyIn: false })
+  const before = room.view('Ari')
+  expect(() => room.take('guest', { t: 'sit', name: 'Ivy' })).toThrow('case')
+  expect(room.take('guest', { t: 'sit', name: 'Dane' })).toBe(true)
+  expect(room.nameOf('guest')).toBe('Dane')
+  await open(
+    {
+      name: 'A free place with only enough chips for a return',
+      ask: 'Send the link.',
+      view: before
+    },
+    'en'
+  )
+  expect(document.querySelector('.strip .text-button')?.textContent).toBe(
+    'Send the link'
+  )
+})
