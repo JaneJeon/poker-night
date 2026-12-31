@@ -2,6 +2,7 @@
 // after a reload.
 import { carry, choose, decide, STYLES } from '../../bot.ts'
 import * as E from '../../engine.ts'
+import { planExchange } from '../../exchange.ts'
 import type { Said } from '../things/said.ts'
 import type { Exchange, Hears, Say, Talk } from './talk.ts'
 
@@ -183,7 +184,8 @@ function take(session: Session, say: Say) {
     case 'stack':
       return E.stackWinnings(table, YOU)
     case 'exchange':
-      return exchange(table, say)
+      session.table = exchange(table, say)
+      return
     case 'lend':
       return E.lend(table, YOU, say.to, say.c, say.fromWon !== undefined)
     case 'start over':
@@ -191,12 +193,29 @@ function take(session: Session, say: Say) {
   }
 }
 
-/** One exchange may take several of the rules' single ones. What's told of it is the whole. */
-function exchange(table: E.Table, say: Exchange) {
-  const before = table.news?.n ?? 0
-  for (const k of say.by)
-    E.swap(table, YOU, k, say.with, say.fromWon !== undefined)
-  table.news = { ...table.news!, n: before + 1, c: say.c, back: say.back }
+/** A quote is for these chips with this holder. All its single swaps count together, or none do. */
+function exchange(table: E.Table, say: Exchange): E.Table {
+  const fromWon = say.fromWon
+  const won = fromWon !== undefined
+  if (fromWon !== undefined && (table.hand?.no !== fromWon || !table.hand.over))
+    throw new E.Nope('late')
+  const own = won ? E.player(table, YOU).has : E.stacks(table, YOU)
+  const pile = say.with === 'pot'
+  if (pile && !E.playing(table)) throw new E.Nope('late')
+  const has = pile ? E.loosePile(table.hand!) : E.stacks(table, say.with)
+  // The engine may allow the paid chips as a last resort when nobody can make the change.
+  const plan =
+    planExchange(say.c, has, own, say.back) ??
+    (pile ? planExchange(say.c, table.hand!.pot, own, say.back) : null)
+  if (!plan) throw new E.Nope('late')
+
+  const next = structuredClone(table)
+  const left = E.plus(E.player(next, YOU).has, say.c, -1)
+  for (const k of plan.by) E.swap(next, YOU, k, say.with, won, true)
+  const back = E.plus(E.player(next, YOU).has, left, -1)
+  if (!back.every((n, i) => n === say.back[i])) throw new E.Nope('late')
+  next.news = { ...next.news!, n: (table.news?.n ?? 0) + 1, c: say.c, back }
+  return next
 }
 
 /** The next hand is always yours to start, so you can look at the cards as long as you like. */
