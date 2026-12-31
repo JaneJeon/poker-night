@@ -10,6 +10,7 @@ import { gives, planExchange, SWAPS } from './exchange.ts'
 import { readGrip } from './grip.ts'
 import { GLIMPSE_AGAIN, Glimpses } from './glimpses.ts'
 import { island } from './app/island.tsx'
+import { cardEdge } from './app/sound/knocks.ts'
 import { Door } from './app/room/Door.tsx'
 import { LanguageSwitch } from './app/room/Language.tsx'
 import { Menu } from './app/room/Menu.tsx'
@@ -1076,6 +1077,7 @@ export function client() {
     loadTape()
   }
   for (const e of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(e, listen, { capture: true, passive: true })
+  addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') listen() }, { capture: true, passive: true })
   // The very first tap is still waking the engine up when its own sound is due, so that one waits a moment.
   function when(play: () => void) {
     if (doc.hidden || !audio) return
@@ -1440,11 +1442,20 @@ export function client() {
   // A peek. Your hidden cards stay where they are, face down, and their near edges come up together. Do it again
   // and they drop. The others see that you're looking, as they would.
   const faces = () => (S.hand?.seats.find((s: Any) => s.id === S.me)?.down ?? []) as number[]
+  function edgeFeedback(settles: boolean) {
+    const cards = root.querySelector('.me .sec')?.getBoundingClientRect()
+    if (!cards || !root.querySelector('.touch')) return
+    hear(cards.x + cards.width / 2)
+    const edge = cardEdge(settles)
+    sound(edge.recording, edge.at, edge.loud, { slow: edge.speed, dull: edge.dull })
+  }
   function peek() {
-    const fresh = ui.unseen != null && ui.unseen >= 0
+    if (!root.querySelector('.touch')) return
+    const was = !!ui.up, fresh = ui.unseen != null && ui.unseen >= 0
     ui.up = fresh || !ui.up; learn('look')
     if (fresh) { keep.set('seen', `${S.hand.no}.${ui.unseen}`); ui.unseen = -1 }
-    flick(0); draw()
+    if (was !== !!ui.up) edgeFeedback(!ui.up)
+    draw()
   }
   // When something can't go in, it does what it does at the table: the chip is picked up, somebody says why, and it's put back.
   // The words stay until you touch something else.
@@ -1622,29 +1633,37 @@ export function client() {
     const b = e.button || peel ? null : (e.target as HTMLElement).closest('.touch')
     if (!b) return
     const sec = root.querySelector('.sec') as HTMLElement, card = sec.querySelector('li:last-child') as HTMLElement
-    peel = { id: e.pointerId, y: e.clientY, from: ui.up ? 1 : 0, tall: card.offsetWidth * 2.8 * (+getComputedStyle(sec).getPropertyValue('--deep') || 0.435) }
+    peel = { id: e.pointerId, no: S.hand?.no, cards: faces().join(), y: e.clientY, from: ui.up ? 1 : 0, tall: card.offsetWidth * 2.8 * (+getComputedStyle(sec).getPropertyValue('--deep') || 0.435) }
     bend(peel.p = ui.up ? 0.92 : 0.1)
     publishGlimpses()
   }
+  const samePeel = (g: Any) => g.no === S.hand?.no && g.cards === faces().join() && !!root.querySelector('.touch')
   function curl(e: PointerEvent) {
     if (!peel || e.pointerId !== peel.id) return
+    if (!samePeel(peel)) { peel = null; bend(null); publishGlimpses(); return }
     const up = peel.y - e.clientY
     if (!peel.on) {
       if (Math.abs(up) < 5) return
-      peel.on = true; flick(0)
+      peel.on = true
       if (ui.unseen != null && ui.unseen >= 0) { keep.set('seen', `${S.hand.no}.${ui.unseen}`); ui.unseen = -1; draw() } // the new card is picked up with the others
       learn('look')
     }
     peel.up = up
     bend(peel.p = Math.max(0, Math.min(1, peel.from + up / peel.tall)))
+    if (!peel.bent && Math.abs(peel.p - peel.from) >= 0.08) {
+      peel.bent = true
+      edgeFeedback(false)
+    }
     publishGlimpses()
   }
   const flat = (e: PointerEvent, off = false) => {
     const g = peel
     if (!g || e.pointerId !== g.id) return
     peel = null; bend(null)
+    if (!samePeel(g)) { publishGlimpses(); return }
     if (!g.on) { if (off) publishGlimpses(); else peek(); return }
     const stay = g.from ? off || g.p > 0.65 : false
+    if (!stay && (g.bent || g.from)) edgeFeedback(true)
     if (stay !== !!ui.up) { ui.up = stay; draw() }
     publishGlimpses()
   }
