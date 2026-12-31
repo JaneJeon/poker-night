@@ -87,6 +87,21 @@ jobs:
           name: dist
           path: dist
 
+  selection:
+    name: Every browser test is assigned to exactly one CI job
+    needs: lookup
+    if: ${{ !needs.lookup.outputs.passed }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - *files
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --prefer-offline
+      - run: bash .github/scripts/browser-selection.sh
+
   hands:
     name: Twenty thousand random hands
     needs: check
@@ -105,7 +120,7 @@ jobs:
 
   browser:
     name: ${{ matrix.name }}
-    needs: check
+    needs: [check, selection]
     runs-on: ubuntu-latest
     timeout-minutes: ${{ matrix.minutes }}
     # The same version as @playwright/test in package.json.
@@ -122,17 +137,21 @@ jobs:
           - name: Layout of every moment on a phone, second half
             tests: moments choose --project phone --shard 2/2
             minutes: 5
+          # A bare "server" also matches "observer" in the chip tests.
           - name: Layout of every moment on a laptop, first half
-            tests: moments choose server --project laptop --shard 1/2
+            tests: moments choose e2e/server.spec.ts --project laptop --shard 1/2
             minutes: 5
           - name: Layout of every moment on a laptop, second half
-            tests: moments choose server --project laptop --shard 2/2
+            tests: moments choose e2e/server.spec.ts --project laptop --shard 2/2
             minutes: 5
           - name: Presses, grips, and carried chips
-            tests: press grip carry e2e/title.spec.ts
+            tests: press grip carry
             minutes: 4
           - name: Button layout and feedback
             tests: e2e/buttons.spec.ts
+            minutes: 4
+          - name: Title and room entry
+            tests: e2e/title.spec.ts e2e/door.spec.ts
             minutes: 4
           - name: Menu controls
             tests: e2e/menu.spec.ts
@@ -161,7 +180,13 @@ jobs:
         with:
           name: dist
           path: dist
-      - run: npx playwright test ${{ matrix.tests }}
+      - name: Run the selected Playwright cases
+        shell: bash
+        env:
+          BROWSER_TESTS: ${{ matrix.tests }}
+        run: |
+          read -r -a args <<< "$BROWSER_TESTS"
+          npx playwright test "${args[@]}"
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
@@ -192,7 +217,7 @@ jobs:
 
   remember:
     name: Remember that these files passed
-    needs: [lookup, check, hands, browser, image] # it's skipped unless each of them ran and passed
+    needs: [lookup, check, selection, hands, browser, image] # it's skipped unless each of them ran and passed
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
