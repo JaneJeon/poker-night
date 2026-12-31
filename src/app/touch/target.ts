@@ -56,13 +56,20 @@ function ofCard(card: Card, table: Said, s: TableState): Grip | null {
   if (s.quiet || s.trips.get(card.id)?.covered) return null
   if (card.place === 'spots' || card.place === `hand:${me}`)
     return seatOf(table, me)?.ready ? null : { is: 'card', id: card.id }
-  if (card.place === 'deck')
-    return table.deal && !s.quiet ? { is: 'deck', id: topOfDeck(s) } : null
+  if (card.place === 'deck') {
+    const top = deckToDeal(s)
+    return top ? { is: 'deck', id: top.id } : null
+  }
   if (at(card.place) === 'open' && card.place === `open:${me}` && table.options)
     return { is: 'hand', ids: yourCards(s, me!) }
   return null
 }
-const topOfDeck = (s: TableState) => cardsIn(s.things, 'deck').at(-1)!.id
+/** The card you can deal by moving, while the table waits for your word. */
+export function deckToDeal(s: TableState) {
+  if (!s.table?.deal || s.quiet || s.said) return
+  const top = cardsIn(s.things, 'deck').at(-1)
+  if (top && !s.trips.get(top.id)?.covered) return top
+}
 const yourCards = (s: TableState, me: string) =>
   [
     ...cardsIn(s.things, `open:${me}`),
