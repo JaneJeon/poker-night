@@ -188,6 +188,7 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 | `chip.held-has-number` | The chips you carry show their own count the whole time. | both | |
 | `chip.held-stays-visible` | The chips you carry are never hidden under the finger or the arrow. | both | D |
 | `chip.lands-where-it-is` | The place that answers and takes the chips is the one the carried chips are over. | both | D |
+| `chip.keeps-entered-offer` | While you carry chips, a change to the table can withdraw the offer you chose, but cannot choose a new place or act for you. Letting go or a wobble cannot say the new act. Bringing the chips to a place again asks for a fresh offer. Letting go says the entered act only while the table can still make it. | both | |
 | `chip.outline-where-it-can-go` | While you carry, each place that would take the chips shows their outline on itself, with no boxes, zones or separate labels. | both | |
 | `chip.home-shows-while-carried` | While you carry chips, the stack they came from shows their outline, also when it is now empty. | both | D |
 | `chip.empty-spot-is-bare` | An emptied stack leaves a bare spot with no outline when nothing is carried. | both | D |
@@ -257,9 +258,10 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 | `exchange.both-halves-move` | On letting go, your chips go there and the others come back to your stacks, both seen moving. | both | |
 | `exchange.from-real-chips` | The chips that come back are chips that lay in that stack or the heap. | both | |
 | `exchange.not-possible-goes-back` | If that holder cannot make the amount, nothing shows there and the chips go back to your stack. | both | |
-| `pile.on-turn-is-a-bet` | On your turn, chips put on the heap or on your bet spot are a bet. | both | |
+| `pile.on-turn-is-a-bet` | On your turn, chips freshly brought to the heap or your bet spot are offered as a bet. | both | |
 | `pile.off-turn-is-an-exchange` | When it is not your turn, chips put on the heap are an exchange with it. | both | |
 | `pile.outline-says-which` | While you carry chips over the heap, what shows there tells which it will be: your bet's outline on your bet spot, or the chips that would come back lifting off the heap. | both | D |
+| `pile.keeps-the-offer` | A heap exchange already offered stays exactly that exchange through a turn change while the chips remain over it. If it cannot return the same chips now, release puts the held chips back. Leaving and entering the heap again asks for a fresh offer. | both | |
 | `exchange.bet-spot-only-as-last-resort` | An exchange takes chips from a bet spot only when neither the heap nor any other person can make the change, and the bet stays worth what it was. | both | |
 | `exchange.from-stacks-only` | An exchange starts from your stacks, not from your cloth. | both | D |
 | `exchange.worth-unchanged` | After an exchange both holders are worth what they were before. | both | |
@@ -387,4 +389,4 @@ The person looked at a call, the kitchen or another app. The page was hidden or 
 | `lost.anyone-can-deal` | If the dealer is away, anyone still in the hand can deal. | both | |
 | `lost.back-in-your-place` | When the connection returns you are in your place with the table as it now is, and if it is still your turn your cloth is as you left it. | both | |
 | `lost.went-on-means-turn-ended` | If the others went on without you, your cloth's chips go back to your stacks as at any end of turn. | both | D |
-| `lost.said-once` | Something said just as the connection dropped happens once or not at all, and the table shows which when you are back. | both | D |
+| `lost.said-once` | Something said just as the connection dropped happens once or not at all, and the table shows which when you are back. Letting go of held chips while the table cannot be reached says nothing. | both | D |
