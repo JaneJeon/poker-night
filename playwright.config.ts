@@ -24,29 +24,33 @@ export default defineConfig({
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure'
   },
-  projects: [
-    {
-      name: 'phone',
-      grep: /@phone/,
-      use: { ...devices['Desktop Safari'], ...phone }
-    },
-    {
-      name: 'laptop',
-      grep: /@laptop/,
-      use: { ...devices['Desktop Safari'], ...laptop }
-    },
-    {
-      name: 'firefox',
-      grep: /@firefox/,
-      use: { ...devices['Desktop Firefox'], ...laptop }
-    },
-    // The only one of the three that a test can drag a finger in.
-    {
-      name: 'finger',
-      grep: /@finger/,
-      use: { ...devices['Desktop Chrome'], ...phone }
-    }
-  ],
+  // The CI selection check also lists tests without a project tag.
+  projects:
+    process.env.PLAYWRIGHT_DISCOVER_ALL === '1'
+      ? [{ name: 'all' }]
+      : [
+          {
+            name: 'phone',
+            grep: /@phone/,
+            use: { ...devices['Desktop Safari'], ...phone }
+          },
+          {
+            name: 'laptop',
+            grep: /@laptop/,
+            use: { ...devices['Desktop Safari'], ...laptop }
+          },
+          {
+            name: 'firefox',
+            grep: /@firefox/,
+            use: { ...devices['Desktop Firefox'], ...laptop }
+          },
+          // The only one of the three that a test can drag a finger in.
+          {
+            name: 'finger',
+            grep: /@finger/,
+            use: { ...devices['Desktop Chrome'], ...phone }
+          }
+        ],
   // The app as it ships: what `npm run build` made, served the way the host serves it.
   webServer: [
     {

@@ -96,6 +96,7 @@ test(
     await page.goBack()
     await expect(page.getByRole('button', { name: '방 만들기' })).toBeVisible()
     await page.getByRole('button', { name: '혼자 하기' }).click()
+    await expect(page).toHaveURL(url => url.pathname === '/solo')
     await expect(
       page.getByRole('button', { name: /카드 돌리기/ })
     ).toBeVisible()
