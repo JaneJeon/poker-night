@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useState,
   type ReactNode
@@ -15,7 +16,7 @@ import { createTouch, type Pointer } from '../touch/touch.ts'
 import { Choices } from './Choices.tsx'
 import { useAttention } from './attention.ts'
 import { useTableKeyboard } from './keyboard.ts'
-import { useScreen } from './screen.ts'
+import { readScreen, useScreen } from './screen.ts'
 import { seatedAround, Table } from './Table.tsx'
 
 interface PlayingTableProps {
@@ -32,13 +33,16 @@ export function PlayingTable({ join, children }: PlayingTableProps) {
   useTableKeyboard(table)
   useAttention(table)
   const layout = useCallback(
-    (): Layout => layoutFor(screen, seatedAround(table.store.getState().table)),
-    [table, screen]
+    (): Layout =>
+      layoutFor(readScreen(), seatedAround(table.store.getState().table)),
+    [table]
   )
   const touch = useMemo(
     () => createTouch({ table, layout, say: s => void say(s) }),
     [table, layout, say]
   )
+  useLayoutEffect(touch.watch, [touch])
+  useLayoutEffect(() => touch.redraw(), [touch, screen])
   useEffect(() => listen(table.store, layout, speaker), [table, layout])
 
   useEffect(() => {

@@ -40,7 +40,7 @@ export function Outlines() {
   const bet: ChipPlace = `bet:${table.me}`
   if (stacks.has('cloth')) stacks.delete(bet)
   const isOver = (ground: ChipPlace) => {
-    if (!target) return false
+    if (!target?.place) return false
     const offer = offeredAt(carrying, target.place)
     if (offer.does === 'nothing') return false
     // An already offered exchange stays an exchange even when the turn passes.

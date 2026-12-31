@@ -1,15 +1,14 @@
 // Your hand at the table: a finger or a mouse goes down, moves and comes up, and things are taken, carried and put down.
 import type { Layout } from '../layout/layout.ts'
 import type { Point } from '../layout/spot.ts'
-import { placeUnder } from '../layout/under.ts'
 import type { PlayedTable } from '../state/play.ts'
 import { act, type Say } from '../talk/talk.ts'
 import { letGo, stackFromTop, take, takeBack } from '../things/hand.ts'
 import { chipsIn } from '../things/thing.ts'
 import { dropCard, dropChips, dropDeck, tapCard } from './drop.ts'
 import { lowerPeek } from '../state/peek.ts'
-import { heldAt, type Hand } from '../state/grip.ts'
-import { targetAtPlace } from '../state/target.ts'
+import type { Hand } from '../state/grip.ts'
+import { carriedTo, observedTarget } from '../state/target.ts'
 import { chipsPointedAt } from './pointed.ts'
 import { readGrip } from './read-grip.ts'
 import { targetAt } from './target.ts'
@@ -26,6 +25,9 @@ export interface Touch {
   up: (p: Pointer) => void
   /** The browser took the pointer away. */
   cancel: (id: number) => void
+  /** The displayed table or screen has changed beneath the hand. */
+  redraw: () => void
+  watch: () => () => void
 }
 export interface Hands {
   table: PlayedTable
@@ -108,12 +110,12 @@ export function createTouch({ table, layout, say }: Hands): Touch {
       return
     }
     if (s.hand.moved)
-      return store.setState({ hand, target: targetAtPlace(s, over(hand)) })
+      return store.setState({ hand, target: carriedTo(s, layout(), hand) })
     if (hand.by === 'finger' && hand.grip.is === 'chips') {
       const carries = !grips(hand.at)
       return store.setState({
         hand: { ...hand, moved: carries },
-        target: carries ? targetAtPlace(store.getState(), over(hand)) : null
+        target: carries ? carriedTo(store.getState(), layout(), hand) : null
       })
     }
     const far = Math.hypot(p.x - hand.start.x, p.y - hand.start.y)
@@ -122,14 +124,8 @@ export function createTouch({ table, layout, say }: Hands): Touch {
     if (far < wobble) return
     store.setState({ hand: { ...hand, moved: true } })
     lift(hand)
-    store.setState({ target: targetAtPlace(store.getState(), over(hand)) })
+    store.setState({ target: carriedTo(store.getState(), layout(), hand) })
   }
-  const over = (hand: Hand) =>
-    hand.grip.is === 'chips' ||
-    hand.grip.is === 'cloth' ||
-    hand.grip.is === 'won'
-      ? placeUnder(layout(), heldAt(hand))
-      : null
   /** What a mouse takes, and what lies on the cloth, leaves its place when it's first moved. */
   function lift({ grip }: Hand) {
     const { things, table: said, pointed } = store.getState()
@@ -182,7 +178,15 @@ export function createTouch({ table, layout, say }: Hands): Touch {
       )
     }
     if (grip.is === 'deck') return dropDeck(here)
-    if (hand.moved) return dropChips(here)
+    if (hand.moved) {
+      redraw()
+      const released = { ...hand, at: { x: p.x, y: p.y } }
+      store.setState({
+        hand: released,
+        target: observedTarget(store.getState(), layout(), released)
+      })
+      return dropChips(here)
+    }
     if (grip.is === 'won') return collect(here, grip)
     tapChips(hand)
   }
@@ -223,5 +227,16 @@ export function createTouch({ table, layout, say }: Hands): Touch {
       true
     )
   }
-  return { down, move, up, cancel }
+  function redraw() {
+    const state = store.getState()
+    if (!state.hand?.moved || !state.target) return
+    const target = observedTarget(state, layout())
+    if (target !== state.target) store.setState({ target })
+  }
+  function watch() {
+    return store.subscribe((s, before) => {
+      if (s.table !== before.table || s.things !== before.things) redraw()
+    })
+  }
+  return { down, move, up, cancel, redraw, watch }
 }

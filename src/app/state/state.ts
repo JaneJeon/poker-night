@@ -1,5 +1,6 @@
 // Everything one table knows at one moment. All of what's on the screen follows from it.
 import type { Chips } from '../../engine.ts'
+import type { DropEntry } from '../../drop-intent.ts'
 import type { Point } from '../layout/spot.ts'
 import type { Trip } from '../pace/trips.ts'
 import type { Exchange } from '../talk/talk.ts'
@@ -12,8 +13,9 @@ import { unpacked, type Kind, type Things } from '../things/thing.ts'
 import type { Hand } from './grip.ts'
 
 export interface DropTarget {
-  place: ChipPlace
+  place: ChipPlace | null
   offer: Offer
+  entry: DropEntry
 }
 
 /** Chips you let go of for an exchange. They wait right there until everything before it has been seen. */
