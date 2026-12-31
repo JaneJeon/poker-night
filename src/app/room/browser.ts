@@ -1,5 +1,6 @@
 // What this browser remembers for every page of the app, and the ways between those pages.
 import type { Language } from '../words/words.ts'
+import { afterCorner } from './back.ts'
 
 const query = () => new URLSearchParams(location.search)
 /** ?as=2 lets two people share one browser, each in their own tab. */
@@ -37,9 +38,23 @@ export function rememberTheWayHere() {
     // Then the title opens anew.
   }
 }
-/** Whoever came from the title goes back there, so that the browser's own way back doesn't lead here again. */
+let leaving = false
+
+/** Whoever came from the title returns there. A direct visit opens the title as a new page. */
 export function goToTitle() {
-  const { via } = (history.state ?? {}) as { via?: number }
-  if (via) history.back()
-  else location.replace(`/${location.search}`)
+  if (leaving) return
+  leaving = true
+  addEventListener(
+    'pageshow',
+    () => {
+      leaving = false
+    },
+    { once: true }
+  )
+  afterCorner(() => {
+    const { via } = (history.state ?? {}) as { via?: number }
+    if (via) history.back()
+    // A new navigation discards the corner from Forward history of a direct visit.
+    else location.assign(`/${location.search}`)
+  })
 }

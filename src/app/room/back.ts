@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 
 /** What history says while something lies over the page. */
 interface Covered {
@@ -20,4 +20,44 @@ export function useBackCloses(isOpen: boolean, close: () => void) {
       if (isCovered()) history.back()
     }
   }, [isOpen])
+}
+
+/** Run an act once every open corner entry has been passed. Older builds could add several. */
+export function afterCorner(closed: () => void) {
+  if (!isCovered()) return closed()
+  addEventListener('popstate', () => setTimeout(() => afterCorner(closed)), {
+    once: true
+  })
+  history.back()
+}
+
+/** The corner follows the history entry. Back closes it, Forward opens it again. */
+export function useSoloCornerHistory() {
+  const [isOpen, setOpen] = useState(isCovered)
+  const closing = useRef(false)
+
+  useEffect(() => {
+    const sync = () => setOpen(isCovered())
+    addEventListener('popstate', sync)
+    addEventListener('pageshow', sync)
+    return () => {
+      removeEventListener('popstate', sync)
+      removeEventListener('pageshow', sync)
+    }
+  }, [])
+
+  function changeOpen(next: boolean) {
+    if (next === isCovered() || closing.current) return
+    if (next) {
+      history.pushState({ ...(history.state as object), covered: true }, '')
+      setOpen(true)
+    } else {
+      // The popover may hear the same outside press twice. Traverse only once.
+      closing.current = true
+      afterCorner(() => {
+        closing.current = false
+      })
+    }
+  }
+  return [isOpen, changeOpen] as const
 }
