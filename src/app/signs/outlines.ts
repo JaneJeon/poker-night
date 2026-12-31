@@ -1,15 +1,17 @@
 // The outline: this thing is not here, and this is its place. Either the table is waiting for it there, or it could land there.
 // These are the ones the table waits for. Where carried things could land is the hand's business.
-import { exact, worth, type Chips } from '../../engine.ts'
+import { exact, NONE, plus, worth, type Chips } from '../../engine.ts'
 import { callRemainder } from '../things/call.ts'
 import { youChoose } from './lit.ts'
-import type { Theirs } from '../things/place.ts'
+import type { ChipPlace, Theirs } from '../things/place.ts'
+import type { Carrying } from '../state/target.ts'
 import type { Said } from '../things/said.ts'
 import { cardsIn, chipsIn, count, type Things } from '../things/thing.ts'
+import { landings } from './landings.ts'
 
 export type Outline =
   /** Chips somebody still owes, on their own bet spot, colour by colour. */
-  | { of: 'chips'; place: Theirs<'bet'> | 'cloth'; chips: Chips }
+  | { of: 'chips'; place: Theirs<'bet'>; chips: Chips }
   /** The cards you still have to choose, in the two spots. */
   | { of: 'cards'; place: 'spots'; cards: number }
   /** Where the stacks of somebody without chips stood. Chips carried there are lent. */
@@ -19,7 +21,31 @@ export function outlines(said: Said, things: Things): Outline[] {
   return [...owed(said, things), ...spots(said, things), ...outOfChips(said)]
 }
 
-/** Everybody who still has to answer a bet shows what it costs them. What you've laid out fills it. */
+/** The outlines that are actually drawn, including an offer while you carry chips. */
+export function visibleOutlines(state: Carrying & { quiet: boolean }) {
+  const { table, things, quiet } = state
+  const stacks = new Map<ChipPlace, Chips>()
+  if (!table) return { stacks, awaited: [] }
+  const carried = landings(state)
+  const bet: ChipPlace = `bet:${table.me}`
+  const awaited = (quiet ? [] : outlines(table, things)).filter(
+    outline =>
+      !(outline.place === bet || outline.of === 'stack') ||
+      !carried.some(landing => landing.place === outline.place)
+  )
+  for (const { place, chips } of [...awaited.flatMap(asChips), ...carried])
+    stacks.set(place, more(stacks.get(place) ?? NONE, chips))
+  return { stacks, awaited }
+}
+
+const more = (a: Chips, b: Chips) => a.map((n, i) => Math.max(n, b[i])) as Chips
+const A_STACK: Chips = [0, 0, 5]
+function asChips(o: Outline): { place: ChipPlace; chips: Chips }[] {
+  if (o.of === 'chips') return [{ place: o.place, chips: o.chips }]
+  return o.of === 'stack' ? [{ place: o.place, chips: A_STACK }] : []
+}
+
+/** Everybody who still owes a call shows the chips that would land on their bet spot. */
 function owed(said: Said, things: Things): Outline[] {
   const laid = count(chipsIn(things, 'cloth'))
   const hand = said.hand
@@ -31,11 +57,12 @@ function owed(said: Said, things: Things): Outline[] {
     if (n <= 0) return []
     const mine = seat.id === said.me
     const black = hand.street > 1
+    const rest = mine && worth(laid) <= n ? callRemainder(said, laid, n) : null
     const chips = mine
-      ? (callRemainder(said, laid, n) ?? changed(n - worth(laid), black))
+      ? rest && plus(laid, rest)
       : (exact(person.has, n, black) ?? changed(n, black))
-    return worth(chips)
-      ? [{ of: 'chips', place: mine ? 'cloth' : `bet:${seat.id}`, chips }]
+    return chips && worth(chips)
+      ? [{ of: 'chips', place: `bet:${seat.id}`, chips }]
       : []
   })
 }

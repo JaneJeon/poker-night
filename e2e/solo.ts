@@ -130,20 +130,83 @@ export async function pickTwo(page: Page) {
 }
 
 /** Every outline of chips there is right now. */
-export const outlines = (page: Page): Promise<Seen[]> =>
-  page.locator('.chip-outline').evaluateAll(all =>
-    all.map(e => {
-      const { left, top, width, height } = e.getBoundingClientRect()
-      return { id: '', at: 'outline', left, top, width, height, z: 0 }
-    })
-  )
+export const outlines = (page: Page, place?: string): Promise<Seen[]> =>
+  page
+    .locator(place ? `.chip-outline[data-place="${place}"]` : '.chip-outline')
+    .evaluateAll(all =>
+      all.map(e => {
+        const { left, top, width, height } = e.getBoundingClientRect()
+        return { id: '', at: 'outline', left, top, width, height, z: 0 }
+      })
+    )
 
 /** The outline on your bet place: what you owe, or where the chips you carry would lie. It stands above your cards or beside them, and
  * your stacks are nearer to you. */
 export async function betOutline(page: Page): Promise<Seen> {
-  const own = (await outlines(page))
-    .filter(isMine(page))
-    .sort((a, b) => a.top - b.top)
+  const own = (await outlines(page, 'bet:me')).sort((a, b) => a.top - b.top)
   expect(own.length).toBeGreaterThan(0)
   return own[0]
+}
+
+export async function clothOutline(page: Page): Promise<Seen> {
+  const own = (await outlines(page, 'cloth')).sort((a, b) => a.top - b.top)
+  expect(own.length).toBeGreaterThan(0)
+  return own[0]
+}
+
+/** Takes the top chip of one of your stacks with the mouse and carries it to where `place` says, once it's in your hand. */
+export async function carry(
+  page: Page,
+  kind: Kind,
+  place: () => Promise<Seen>
+) {
+  const [top] = await mine(page, 'stacks', kind)
+  await page.mouse.move(middleOf(top).x, top.top + top.height * 0.3)
+  await page.mouse.down()
+  await page.mouse.move(middleOf(top).x, top.top - 20, { steps: 4 })
+  const { x, y } = middleOf(await place())
+  await page.mouse.move(x, y, { steps: 6 })
+  await page.mouse.up()
+  await settle(page)
+  return top
+}
+export const dragToCloth = (page: Page, kind: Kind) =>
+  carry(page, kind, () => clothOutline(page))
+
+/** Your turn in round 2, and nobody has bet. */
+export function yourTurn() {
+  const table = E.newTable()
+  for (const [id, name] of PEOPLE) E.sit(table, id, name)
+  E.deal(table, n => n - 1, 0, 'me')
+  for (const seat of table.hand!.seats)
+    E.pick(table, seat.id, seat.down.slice(0, 2))
+  E.nextCard(table)
+  while (!table.hand!.due) check(table)
+  E.nextCard(table)
+  while (current(table) !== 'me') check(table)
+  return table
+}
+export const PEOPLE = [
+  ['me', '~me'],
+  ['~0', '~1'],
+  ['~1', '~2'],
+  ['~2', '~3']
+]
+export const current = (table: E.Table) =>
+  table.hand!.seats[table.hand!.turn].id
+export const check = (table: E.Table) =>
+  E.act(table, current(table), { k: 'check' })
+
+export const bottomOf = (s: { top: number; height: number }) => s.top + s.height
+
+/** The game's clock advances the act, but the browser's native transitions have their own clock. */
+export async function finishPaidChips(page: Page) {
+  await page.clock.runFor(400)
+  await page.locator('.thing[data-at="bet"]').evaluateAll(chips => {
+    for (const chip of chips) {
+      // Flush the destination style before finishing the transition to it.
+      chip.getBoundingClientRect()
+      for (const animation of chip.getAnimations()) animation.finish()
+    }
+  })
 }

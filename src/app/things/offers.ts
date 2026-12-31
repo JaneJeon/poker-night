@@ -2,6 +2,7 @@
 import { plus, worth, type Chips, type Move } from '../../engine.ts'
 import { gives } from '../../exchange.ts'
 import { exchangeFor } from './exchange.ts'
+import { callRemainder } from './call.ts'
 import { limitFor, type Reason } from './limits.ts'
 import type { ChipPlace } from './place.ts'
 import { personOf, seatOf, type Said } from './said.ts'
@@ -71,14 +72,19 @@ function layOut(table: Said, held: Chips, there: Chips): Offer {
   return why === false ? { does: 'lay out' } : { does: 'nothing', why }
 }
 
-/** A bet that says itself. Too little for a call is nothing, unless it's everything you have. */
+/** A bet that says itself. A partial call can bring the exact missing chips from your stacks. */
 export function bet(table: Said, chips: Chips): Offer {
   const o = table.options!
   const n = worth(chips)
   const why = tooMuch(table, chips)
   if (why !== false) return { does: 'nothing', why }
-  if (n < o.call && n < personOf(table, table.me!)!.chips)
-    return { does: 'nothing', why: { why: 'more to call', n: o.call - n } }
+  if (n < o.call && n < personOf(table, table.me!)!.chips) {
+    const rest = callRemainder(table, chips, o.call)
+    if (!rest)
+      return { does: 'nothing', why: { why: 'more to call', n: o.call - n } }
+    const payment = plus(chips, rest)
+    return { does: 'bet', move: { k: 'call', c: payment }, chips: payment }
+  }
   const to = seatOf(table, table.me)!.bet + n
   const move: Move =
     n <= o.call ? { k: 'call', c: chips } : { k: 'raise', to, c: chips }

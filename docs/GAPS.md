@@ -52,10 +52,11 @@ An action such as “Pick two” used to replace the game’s name in the tab. B
 
 ## How the React table lies on the screen
 
-`test/app/lies-clear.test.ts` holds every resting moment of six evenings with four people against a phone and a laptop. Open:
+`test/app/lies-clear.test.ts` holds every resting moment of six evenings with four people against a phone and two laptop screen sizes. Open:
 
+- **The React migration scattered the laptop table.** The candidate restores the grouped seats, counts beside stacks, wider card rows, and positions that follow the screen height. Legacy and React stills of the same hand and of the empty first-deal table cover 1470×800 and 1490×1040. The across stacks are centered and stay there when cards arrive, with the card row below. Before the first deal the dealer cue stands above the deck. Browser glyph rounding no longer cuts short names and betting words. Checked stands by the name, Folded by the squared cards, and the across seat’s hand rank below its cards. Live verification remains open. Breaks `others.as-big-as-the-room-allows`.
 - **The first-bettor label can stay after betting is over for the hand.** Issue #32 was fixed in the legacy client in #44. React now has the same check in the candidate, covered by a test of `first.label-by-name` for equal and unequal all-in stacks. Browser and live verification remain open.
-- **The model still has two places for your bet.** `MODEL.md` names the cloth and the bet spot. In the React table, chips you lay out stand on top of your bet, so saying the bet moves nothing.
+- **The React table's unsaid and paid chips shared a place.** The single-player table now gives the cloth its own fixed ground and count. The same chips travel to the bet spot when said. A Call outline stands on the paid spot and shows the actual chips that would arrive. Its count stands just above the outline. Checked on phone and laptop WebKit with two already paid, eleven laid out, a return, an ordinary Call and a drag that says a raise. Other players' browser previews in rooms remain to be checked when this table moves to multiplayer.
 - **Two and three people haven't been checked.** Their rows on a phone have a layout of their own that no picture and no test covers.
 - **"Away" beside a long name isn't tested.** A label with no room beside the name goes under it, where the top of a fifth stack can be.
 - **A long name is cut with "…".** At least four letters of it stay.

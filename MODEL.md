@@ -46,7 +46,7 @@ The case holds 40 black chips worth 50 each, 40 red chips worth 10 each and 80 w
 | The case | Not on the table | Nobody's |
 | A person's **stacks** | Theirs, at rest | That person's |
 | Their **fingers** | Taken up, being carried | Still theirs, unsaid |
-| The **cloth** in front of them | Laid out for a bet, not said | Still theirs, unsaid |
+| The **cloth** in front of them | Laid out for a bet, not said. A place of its own beside the bet spot, with one count of what lies there | Still theirs, unsaid |
 | Their **bet spot** | What they bet this round, whichever way they said it. On a laptop: their side of the heap. On a phone: one fixed column in their row, by their chips. | The pile's, said |
 | The **heap** in the middle | Everything bet in earlier rounds, and the antes. Its number counts the heap alone | The pile's |
 | A **won heap** beside someone's stacks | What they just won, until the next deal | That person's |
@@ -165,6 +165,8 @@ A button says what you can do now. The main action has a cream face with the sam
 **What is about the table and not on it stands in the strip, never on the cloth.** The strip runs along the edge of the screen, on a phone along the top. It holds the word for the round, "Send the link" while somebody could still come, and the sign for the corner: three lines, with no word, because everybody knows that sign. The cloth is left to the things and the words that label them.
 
 **An action belongs to the thing it acts on.** What acts on a chip, a card or a place is done there. The corner opens from the three lines. It holds only what belongs to the table as a whole: the paper, "Send the link", the order of hands, the language, and, set apart, "Fold and leave". There is no sitting out and no ending the room for everyone. The paper scrolls when its lines need more room than there is above your place. The headings and controls stay visible.
+
+On a laptop, the people at the sides have their names and stacks together above their cards. Across the table, the name, stacks and cards share the middle line, with the cards below the stacks. Before the first deal, the dealer's cue stands beside the deck; the same places stay ready for their cards. Stack counts lie beside the stacks. Your deck lies to the left of your cards and your stacks to their right. The seat and pot positions use the height of the screen.
 
 The browser tab keeps the name of the game in the chosen language. When the table is waiting for you, the chip icon carries a dot and the name is followed by what is awaited, in parentheses. The dot goes away when the table no longer waits for you.
 

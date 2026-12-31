@@ -5,10 +5,11 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { createStore } from 'zustand/vanilla'
 import { layoutFor, type Box } from '../../src/app/layout/layout.ts'
 import { AT_REST, chipSpot, spotOf } from '../../src/app/layout/spot.ts'
+import { groundBox, placeUnder } from '../../src/app/layout/under.ts'
 import { outlines } from '../../src/app/signs/outlines.ts'
 import { choices } from '../../src/app/signs/choices.ts'
 import { Room } from '../../src/room.ts'
-import { aroundOf, paidBy } from '../../src/app/state/around.ts'
+import { aroundOf } from '../../src/app/state/around.ts'
 import { createTable } from '../../src/app/state/play.ts'
 import type { TableState } from '../../src/app/state/state.ts'
 import { seatedAround } from '../../src/app/table/Table.tsx'
@@ -26,6 +27,7 @@ import { evening } from './evening.ts'
 const ME = 'p0'
 const PHONE = { width: 402, height: 681 }
 const LAPTOP = { width: 1470, height: 800 }
+const TALL_LAPTOP = { width: 1490, height: 1040 }
 const NAMES = {
   bots: ['~me', '~1', '~2', '~3'],
   long: ['Ann', 'Grandma Soonja', '할아버지할머니', 'Maximiliana B.']
@@ -58,7 +60,6 @@ function lying(s: TableState, screen: typeof PHONE) {
       is: `${t.is === 'chip' ? `${t.kind} chip` : 'card'} in ${t.place}`,
       place: t.place
     }))
-  const paid = paidBy(s.things, ME)
   const awaited = outlines(s.table!, s.things).flatMap(outline =>
     outline.of !== 'chips'
       ? []
@@ -67,7 +68,7 @@ function lying(s: TableState, screen: typeof PHONE) {
             const { place } = outline
             const there = chipsIn(s.things, place, kind).length
             const chip = { place, kind, spot: there + n }
-            const box = chipSpot(layout, chip, { ...AT_REST, paid })
+            const box = chipSpot(layout, chip, AT_REST)
             return { ...box, is: `an outline in ${place}`, place }
           })
         )
@@ -78,6 +79,9 @@ const words = (s: TableState, screen: typeof PHONE, language: Words) =>
   written({
     layout: layoutFor(screen, seatedAround(s.table)),
     table: s.table!,
+    things: s.things,
+    hand: s.hand,
+    target: s.target,
     quiet: s.quiet,
     words: language,
     worth: place => worthOf(chipsIn(s.things, place))
@@ -99,7 +103,7 @@ const over = (a: Box, b: Box) =>
 /** A chip is round, and a pixel of it is not to be seen. */
 const TOUCH = 1.5
 
-const screens = { phone: PHONE, laptop: LAPTOP }
+const screens = { phone: PHONE, laptop: LAPTOP, tallLaptop: TALL_LAPTOP }
 const languages = { en, ko }
 for (const [device, screen] of Object.entries(screens))
   for (const [who, names] of Object.entries(NAMES)) {
@@ -182,21 +186,40 @@ test('bet.one-column: every bet on a phone begins on the same line, with its wor
   }
 })
 
-test('call.outline-is-the-place: an outline of a chip you owe is where that chip lies once it is said', () => {
-  for (const screen of Object.values(screens)) {
-    const layout = layoutFor(screen, ['a', 'b', 'c', 'd'])
-    for (const kind of KINDS)
-      for (const spot of [0, 3, 12]) {
-        const paid = { ...AT_REST, paid: [2, 2, 2] as [number, number, number] }
-        const awaited = chipSpot(layout, { place: 'cloth', kind, spot }, paid)
-        const lies = chipSpot(
-          layout,
-          { place: 'bet:a', kind, spot: spot + 2 },
-          paid
-        )
-        expect(awaited).toEqual(lies)
+test('cloth.apart-from-bet-spot: laid out chips and paid chips have different places', () => {
+  for (const screen of Object.values(screens))
+    for (const people of [
+      ['a', 'b'],
+      ['a', 'b', 'c'],
+      ['a', 'b', 'c', 'd']
+    ]) {
+      const layout = layoutFor(screen, people)
+      for (const [place, ground] of [
+        ['cloth', layout.mine.cloth],
+        ['bet:a', layout.mine.bet]
+      ] as const) {
+        const box = groundBox(ground)
+        expect(
+          placeUnder(layout, {
+            x: box.x + box.width / 2,
+            y: box.y + box.height / 2
+          })
+        ).toBe(place)
       }
-  }
+      for (const [i, kind] of KINDS.entries())
+        for (const spot of [0, 3, 12, [39, 39, 79][i]]) {
+          const laid = chipSpot(layout, { place: 'cloth', kind, spot }, AT_REST)
+          const lies = chipSpot(
+            layout,
+            { place: 'bet:a', kind, spot: 0 },
+            AT_REST
+          )
+          expect(over(laid, lies)).toBeLessThanOrEqual(0)
+          expect(over(laid, layout.mine.clothCount)).toBeLessThanOrEqual(0)
+          expect(laid.y).toBeGreaterThan(0)
+          expect(laid.x + laid.width).toBeLessThan(screen.width)
+        }
+    }
 })
 
 test('chip.off-the-table-never: every card and chip lies wholly on both screens', () => {
@@ -293,17 +316,25 @@ test('wait.you-deal: the dealer and observer see who deals before and after acti
       for (const { language, youDeal, yourTurn } of languages)
         for (const screen of [PHONE, LAPTOP]) {
           const texts = words(state, screen, language)
-          const nameBox = layoutFor(screen, seatedAround(state.table)).seats[
-            dealer
-          ].name
-          expect(texts.filter(w => w.look === 'lit')).toEqual([
+          const layout = layoutFor(screen, seatedAround(state.table))
+          const firstDeal =
+            name === ann && !state.table?.hand && layout.mine.dealName
+          const nameBox = firstDeal || layout.seats[dealer].name
+          const litNames = texts.filter(w => w.look === 'lit')
+          expect(litNames).toEqual([
             expect.objectContaining({
               key: `name ${dealer}`,
               text: name === ann ? youDeal : ann,
-              x: nameBox.x,
               y: nameBox.y
             })
           ])
+          const [litName] = litNames
+          expect(litName.x).toBeGreaterThanOrEqual(nameBox.x)
+          expect(litName.x + litName.width).toBeLessThanOrEqual(
+            nameBox.x + nameBox.width
+          )
+          if (!firstDeal && (screen === PHONE || name === ann))
+            expect(litName.x).toBe(nameBox.x)
           expect(texts.some(w => w.text === yourTurn)).toBe(false)
           if (screen === PHONE) {
             const html = renderedLabels(state, language)
