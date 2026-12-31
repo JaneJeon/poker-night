@@ -7,16 +7,20 @@ import { hand } from './hand.ts'
 import {
   betOutline,
   button,
+  check,
+  current,
   expectTheRightChips,
   kept,
   middleOf,
   mine,
   openSolo,
   outlines,
+  PEOPLE,
   pickTwo,
   things,
   untilYouAreAsked,
   worthOf,
+  yourTurn,
   type Kind,
   type Seen
 } from './solo.ts'
@@ -70,28 +74,6 @@ test(
     expect(hands).toBe(HANDS)
   }
 )
-
-/** Your turn in round 2, and nobody has bet. */
-function yourTurn() {
-  const table = E.newTable()
-  for (const [id, name] of PEOPLE) E.sit(table, id, name)
-  E.deal(table, n => n - 1, 0, 'me')
-  for (const seat of table.hand!.seats)
-    E.pick(table, seat.id, seat.down.slice(0, 2))
-  E.nextCard(table)
-  while (!table.hand!.due) check(table)
-  E.nextCard(table)
-  while (current(table) !== 'me') check(table)
-  return table
-}
-const PEOPLE = [
-  ['me', '~me'],
-  ['~0', '~1'],
-  ['~1', '~2'],
-  ['~2', '~3']
-]
-const current = (table: E.Table) => table.hand!.seats[table.hand!.turn].id
-const check = (table: E.Table) => E.act(table, current(table), { k: 'check' })
 
 test(
   'reload.stays: the old single player hand carries on in React',

@@ -15,7 +15,7 @@ import { Paper, type PaperLine } from './Paper.tsx'
 import './menu.css'
 
 /** What isn't there to do has no act, and isn't in the menu. */
-interface MenuProps {
+export interface MenuProps {
   /** The room's paper, or the scores in single player. */
   lines?: PaperLine[]
   /** Where the player's own place begins, measured from the top of the screen. */
@@ -45,12 +45,26 @@ const corner = (lines: Element) => {
 
 /** Three lines, and the sheet of paper they open. A press beside the sheet puts it away and does what it does. */
 export function Menu(contents: MenuProps) {
-  const words = useWords().room
   const [isOpen, setOpen] = useState(false)
+  useBackCloses(isOpen, () => setOpen(false))
+  return <ControlledMenu {...contents} isOpen={isOpen} setOpen={setOpen} />
+}
+
+interface ControlledMenuProps extends MenuProps {
+  isOpen: boolean
+  setOpen: (open: boolean) => void
+}
+
+/** The same corner in either kind of table. The route owns whether it is open. */
+export function ControlledMenu({
+  isOpen,
+  setOpen,
+  ...contents
+}: ControlledMenuProps) {
+  const words = useWords().room
   const lines = useRef<HTMLButtonElement>(null)
   const sheet = useRef<HTMLElement>(null)
   const close = () => setOpen(false)
-  useBackCloses(isOpen, close)
   useInteractOutside({
     ref: sheet,
     isDisabled: !isOpen,

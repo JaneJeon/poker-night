@@ -105,6 +105,7 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 | `corner.never-covers-you` | The open corner covers neither your own place nor your buttons, and what is said on the table goes on showing. | both | D |
 | `corner.no-finish-for-all` | Nothing in the corner ends the room for everyone. | both | |
 | `corner.no-sit-out` | Nothing offers to sit out. | both | |
+| `corner.follows-history` | Browser Back closes an open corner, Forward opens it again, and reload preserves whether it is open. | both | D |
 
 ## Waiting, before a hand
 
@@ -315,7 +316,7 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 
 | Name | Expectation | With | |
 |---|---|---|---|
-| `leave.goes-to-title` | "Fold and leave", and the browser's back from a table, show the title. | both | |
+| `leave.goes-to-title` | "Fold and leave" in a room and "Leave" in single player show the title in one press. Single player keeps the game for the next visit. With the corner closed, browser Back goes to the title from a room and to the previous page from single player. | both | |
 | `leave.fold-and-leave-folds` | "Fold and leave" lays down your cards if you hold any and are not all in, and moves nothing else. | both | |
 | `leave.moves-nothing` | The browser's back, closing the page and losing the connection fold nothing, move no chip and no card, and keep your place under your name. | both | |
 | `leave.others-see-away` | The others see "Away" by your name, and nothing of yours is dimmed or moved. | both | D |

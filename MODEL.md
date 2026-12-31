@@ -164,7 +164,7 @@ A button says what you can do now. The main action has a cream face with the sam
 
 ## The strip and the corner
 
-**What is about the table and not on it stands in the strip, never on the cloth.** The strip runs along the edge of the screen, on a phone along the top. It holds the word for the round, "Send the link" while somebody could still come, and the sign for the corner: three lines, with no word, because everybody knows that sign. The cloth is left to the things and the words that label them.
+**What is about the table and not on it stands in the strip, never on the cloth.** The strip runs along the edge of the screen, on a phone along the top. It holds the word for the round, "Send the link" while a place is free, also during a hand, and the sign for the corner: three lines, with no word, because everybody knows that sign. The cloth is left to the things and the words that label them.
 
 **An action belongs to the thing it acts on.** What acts on a chip, a card or a place is done there. The corner opens from the three lines. It holds only what belongs to the table as a whole: the paper, "Send the link", the order of hands, the language, and, set apart, "Fold and leave". There is no sitting out and no ending the room for everyone. The paper scrolls when its lines need more room than there is above your place. The headings and controls stay visible.
 
@@ -185,9 +185,13 @@ On the title, the front chip of each row in the open case and the top card of th
 | How it ended | The one way on | The next room: your place if you have one, else its door |
 | Door | Sitting down, or taking back your place | The table |
 | Door | Back | Title |
-| Table | Back | Title. You are not here; nothing at your place moves |
-| Table | "Fold and leave" | Title. Your cards are folded; you are not here |
-| Table | Reload | The same table |
+| Room table with the corner closed | Back | Title. You are not here; nothing at your place moves |
+| Room table | "Fold and leave" | Title. Your cards are folded; you are not here |
+| Single player table with the corner closed | Back | The previous page, usually the title |
+| Single player table | "Leave" | Title. Your game is saved for the next visit. A visit started from the title returns there. A direct visit opens the title as a new page |
+| Table with the corner open | Back | The same table, with the corner closed |
+| Table | Reload | The same table, with the corner as it was |
+| Table | Forward into the corner after Back | The same table, with the corner open again |
 | Table | Closing the page | Nothing on screen. You are not here |
 | Table | Opening or closing the corner | The same table, with or without the corner over part of it |
 | Table | The room is sealed while you are there | How it ended |
