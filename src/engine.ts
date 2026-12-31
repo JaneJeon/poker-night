@@ -481,6 +481,9 @@ function splitBets(h: Hand) {
     }
   return { left, complete, side }
 }
+/** Chips in the shared heap, apart from the bets that still lie beside it. */
+export const loosePile = (h: Hand): Chips => splitBets(h).left
+
 function offer(t: Table, id: string, k: number, who: string): Change | null {
   const [give] = SWAPS[k]
   const pile = who === 'pot'
@@ -491,7 +494,7 @@ function offer(t: Table, id: string, k: number, who: string): Change | null {
   const nobodyElse =
     pile && !t.players.some(q => q.id !== id && gives(q.has, k))
   const get =
-    gives(pile ? splitBets(t.hand!).left : stacks(t, who), k) ??
+    gives(pile ? loosePile(t.hand!) : stacks(t, who), k) ??
     (nobodyElse ? gives(t.hand!.pot, k) : null)
   return get && { k, who, give, get }
 }

@@ -1,22 +1,37 @@
-// An offer belongs to the place your hand entered. Other people's acts may withdraw it, but must not silently replace it.
-import type { Chips, Move } from '../../engine.ts'
+// The table can withdraw the offer beneath carried chips, but cannot choose a place for their owner.
+import {
+  canDrop,
+  enterDrop,
+  observeDrop,
+  type DropAim
+} from '../../drop-intent.ts'
+import { plus, worth } from '../../engine.ts'
+import type { Layout } from '../layout/layout.ts'
+import type { Point } from '../layout/spot.ts'
+import { placeUnder } from '../layout/under.ts'
 import { offerAt, type Offer } from '../things/offers.ts'
 import type { ChipPlace } from '../things/place.ts'
-import { chipsIn } from '../things/thing.ts'
-import { fromWon } from './grip.ts'
+import { personOf } from '../things/said.ts'
+import { chipsIn, count } from '../things/thing.ts'
+import { fromWon, heldAt, type Hand } from './grip.ts'
 import type { Exchange } from '../talk/talk.ts'
 import type { DropTarget, TableState } from './state.ts'
 
 export type Carrying = Pick<TableState, 'table' | 'things' | 'hand' | 'target'>
 const NOTHING: Offer = { does: 'nothing', why: null }
 
-function quote(state: Carrying, place: ChipPlace, keepExchange = false): Offer {
+function quote(
+  state: Carrying,
+  place: ChipPlace | null,
+  promised?: Offer
+): Offer {
   const { table, things, hand } = state
-  if (!table?.me || !chipsIn(things, 'fingers').length) return NOTHING
+  if (!place || !table?.me || !chipsIn(things, 'fingers').length) return NOTHING
   const won = fromWon(hand)
   if (won !== undefined && (won !== table.hand?.no || !table.hand.over))
     return NOTHING
-  const offer = offerAt(place, table, things, keepExchange)
+  const wanted = promised?.does === 'exchange' ? promised.gets : undefined
+  const offer = offerAt(place, table, things, !!wanted, wanted)
   if (
     hand?.grip.is === 'cloth' &&
     (offer.does === 'exchange' || offer.does === 'lend')
@@ -25,53 +40,99 @@ function quote(state: Carrying, place: ChipPlace, keepExchange = false): Offer {
   return offer
 }
 
-/** Enter a place once. Tiny moves within the place keep the same offer. */
-export function targetAtPlace(
+/** Quote what will actually be done. An exchange is the two mixes and holder, whichever swaps can still do it. */
+function meaning(state: Carrying, offer: Offer): string | null {
+  const h = state.table?.hand
+  switch (offer.does) {
+    case 'nothing':
+      return null
+    case 'exchange':
+      return JSON.stringify([
+        offer.does,
+        offer.with,
+        offer.give,
+        offer.gets,
+        fromWon(state.hand)
+      ])
+    case 'bet':
+      return JSON.stringify([
+        offer,
+        h?.no,
+        h?.n,
+        worth(offer.chips) === personOf(state.table!, state.table!.me!)?.chips
+      ])
+    case 'lend':
+      return JSON.stringify([offer, fromWon(state.hand)])
+    case 'lay out':
+      return JSON.stringify([
+        offer.does,
+        h?.no,
+        h?.n,
+        plus(
+          count(chipsIn(state.things, 'fingers')),
+          count(chipsIn(state.things, 'cloth'))
+        )
+      ])
+    case 'home':
+      return offer.does
+  }
+}
+
+function aimAt(
   state: Carrying,
-  place: ChipPlace | null
+  layout: Layout,
+  at: Point,
+  promised?: DropTarget | null
+) {
+  const place = placeUnder(layout, at)
+  const keep =
+    promised?.place === place && canDrop(promised.entry)
+      ? promised.offer
+      : undefined
+  const offer = quote(state, place, keep)
+  const aim: DropAim = { place, quote: meaning(state, offer) }
+  return { place, offer, aim }
+}
+
+/** A redraw may preserve an entered offer or withdraw it. It cannot enter another. */
+export function observedTarget(
+  state: Carrying,
+  layout: Layout,
+  hand = state.hand
 ): DropTarget | null {
-  if (!place) return null
-  if (state.target?.place === place) return state.target
-  return { place, offer: quote(state, place) }
+  const old = state.target
+  if (!hand || !old) return null
+  const at = heldAt(hand)
+  const { place, offer, aim } = aimAt(state, layout, at, old)
+  const entry = observeDrop(old.entry, aim, at)
+  return entry === old.entry &&
+    JSON.stringify(offer) === JSON.stringify(old.offer)
+    ? old
+    : { place, offer, entry }
 }
 
-/** What can be shown and done now. An exchange does not become a bet when the turn passes. */
+/** First see what the old point now means, then follow the movement the owner makes. */
+export function carriedTo(
+  state: Carrying,
+  layout: Layout,
+  hand: Hand
+): DropTarget | null {
+  const { grip } = hand
+  if (grip.is !== 'chips' && grip.is !== 'cloth' && grip.is !== 'won')
+    return null
+  const before = observedTarget(state, layout)
+  const at = heldAt(hand)
+  const { place, offer, aim } = aimAt(state, layout, at, before)
+  const wobble = hand.by === 'mouse' ? 5 : layout.mine.stacks.size / 4
+  return { place, offer, entry: enterDrop(before?.entry, aim, at, wobble) }
+}
+
+/** Release, its words, the active outline and the returning chips all use the same entered offer. */
 export function offeredAt(state: Carrying, place: ChipPlace): Offer {
-  const promised = state.target?.place === place ? state.target.offer : null
-  const now = quote(state, place, promised?.does === 'exchange')
-  if (!promised || sameOffer(promised, now)) return now
-  return now.does === 'nothing' && now.why
-    ? now
-    : promised.does === 'exchange'
-      ? { does: 'nothing', why: { why: 'nobody can change it' } }
-      : NOTHING
-}
-
-const equalChips = (a: Chips | undefined, b: Chips | undefined) =>
-  a?.join() === b?.join()
-
-function sameMove(a: Move, b: Move): boolean {
-  if (a.k === 'raise' && b.k === 'raise')
-    return a.to === b.to && equalChips(a.c, b.c)
-  if (a.k === 'call' && b.k === 'call') return equalChips(a.c, b.c)
-  return a.k === b.k && (a.k === 'check' || a.k === 'fold')
-}
-
-function sameOffer(a: Offer, b: Offer): boolean {
-  if (a.does === 'bet' && b.does === 'bet')
-    return sameMove(a.move, b.move) && equalChips(a.chips, b.chips)
-  if (a.does === 'exchange' && b.does === 'exchange')
-    return (
-      a.with === b.with &&
-      equalChips(a.give, b.give) &&
-      equalChips(a.gets, b.gets)
-    )
-  if (a.does === 'lend' && b.does === 'lend')
-    return a.to === b.to && equalChips(a.chips, b.chips)
-  return (
-    a.does === b.does &&
-    (a.does === 'home' || a.does === 'lay out' || a.does === 'nothing')
-  )
+  const t = state.target
+  if (t?.place !== place) return quote(state, place)
+  if (canDrop(t.entry) || t.offer.does === 'nothing') return t.offer
+  return NOTHING
 }
 
 /** What letting go for this offer says. */
