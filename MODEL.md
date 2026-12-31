@@ -46,7 +46,7 @@ The case holds 40 black chips worth 50 each, 40 red chips worth 10 each and 80 w
 | The case | Not on the table | Nobody's |
 | A person's **stacks** | Theirs, at rest | That person's |
 | Their **fingers** | Taken up, being carried | Still theirs, unsaid |
-| The **cloth** in front of them | Laid out for a bet, not said | Still theirs, unsaid |
+| The **cloth** in front of them | Laid out for a bet, not said. A place of its own beside the bet spot, with one count of what lies there | Still theirs, unsaid |
 | Their **bet spot** | What they bet this round, whichever way they said it. On a laptop: their side of the heap. On a phone: one fixed column in their row, by their chips. | The pile's, said |
 | The **heap** in the middle | Everything bet in earlier rounds, and the antes. Its number counts the heap alone | The pile's |
 | A **won heap** beside someone's stacks | What they just won, until the next deal | That person's |

@@ -60,7 +60,7 @@ export interface Seat {
   /** Who it is, how much they have, and what else there is to say about them, in one line. */
   name: Box
   stacks: StackGround
-  /** What they have bet this round. What they still owe and what they lay out stand here too. */
+  /** What they have bet this round, with the outline of what they still owe. */
   bet: StackGround
   /** What they said. It begins where their bet begins. */
   word: Box
@@ -77,6 +77,9 @@ export interface TheirSeat extends Seat {
   handName: Box | { inNameUpTo: number }
 }
 export interface MySeat extends Seat {
+  /** Chips still yours, laid out before saying the bet. */
+  cloth: StackGround
+  clothCount: Box
   hand: CardGround
   open: CardGround
   hidden: CardGround

@@ -9,7 +9,7 @@ import {
   type TheirSeat
 } from './layout.ts'
 import { widthOf } from './spot.ts'
-import { BET, FOUR_WIDE } from './stands.ts'
+import { BET, CLOTH, FOUR_WIDE } from './stands.ts'
 
 const DESIGNED = { width: 1470, height: 800 }
 const EDGE = 32
@@ -64,10 +64,11 @@ export function laptop({ width, height }: Screen, people: string[]): Layout {
     floor: floor - card * CARD_HEIGHT - 10 * s,
     stands: BET
   }
+  const cloth = { ...bet, x: bet.x + widthOf(bet) + 20 * s, stands: CLOTH }
   const word = {
     x: bet.x,
     y: bet.floor - bet.size * BETS - line,
-    width: 300 * s,
+    width: cloth.x - bet.x - 6 * s,
     height: line
   }
   const nameY = floor - stackSize * STACKS - line - 2 * s
@@ -81,6 +82,13 @@ export function laptop({ width, height }: Screen, people: string[]): Layout {
     },
     stacks,
     bet,
+    cloth,
+    clothCount: {
+      x: cloth.x + widthOf(cloth) + 6 * s,
+      y: cloth.floor - line,
+      width: 65 * s,
+      height: line
+    },
     word,
     won: { is: 'heap', size: 42 * s, x: bet.x + 60 * s, y: bet.floor - 26 * s },
     wonWord: word,
