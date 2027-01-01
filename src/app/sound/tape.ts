@@ -41,9 +41,12 @@ export function playKnock(
     gain: take.bright - dull
   })
   const volume = new GainNode(engine, { gain: loud * take.loud })
-  const place = new StereoPannerNode(engine, { pan: side })
-  source.connect(tone).connect(volume).connect(place)
-  place.connect(engine.destination)
-  source.start(when, zero + take.start, take.long)
+  source.connect(tone).connect(volume)
+  const place = engine.createStereoPanner?.()
+  if (place) {
+    place.pan.value = side
+    volume.connect(place).connect(engine.destination)
+  } else volume.connect(engine.destination)
+  source.start(when, Math.max(0, zero + take.start), take.long)
   return source
 }

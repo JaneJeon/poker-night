@@ -129,7 +129,7 @@ export async function oneCardSound(page: Page, before: number) {
   await expect.poll(() => starts(page)).toBe(before + 1)
   await expect
     .poll(() => page.evaluate(() => window.audioProof.signal))
-    .toBeGreaterThan(0.00001)
+    .toBeGreaterThan(0.005)
   await page.waitForTimeout(400)
   const proof = await page.evaluate(() => window.audioProof)
   expect(proof.runningStarts).toBe(before + 1)
