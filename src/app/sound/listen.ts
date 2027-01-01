@@ -6,9 +6,9 @@ import { carriesCard } from '../state/grip.ts'
 import type { TableState } from '../state/state.ts'
 import { heard } from './heard.ts'
 import type { Sound } from './sound.ts'
-import type { Speaker } from './speaker.ts'
+import { gestureWake, type Speaker } from './speaker.ts'
 
-const TOUCHES = ['pointerdown', 'pointerup', 'touchend', 'click']
+const TOUCHES = ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'click']
 const FIRST = { capture: true, passive: true }
 
 /** An optimistic flight may reach its destination only after the matching act was accepted. */
@@ -96,7 +96,7 @@ export function listen(
     const here = layout()
     for (const sound of heard(was, now, here, Math.random)) {
       if (sound.contact) {
-        speaker.play(sound)
+        speaker.play(sound, 0, () => store.getState().contact === now.contact)
         continue
       }
       const trips = new Map(sound.things.map(id => [id, now.trips.get(id)!]))
@@ -139,21 +139,23 @@ export function listen(
       else play()
     }
   })
-  const looked = () => (document.hidden ? hush() : speaker.wake())
-  const touched = (e: Event) => {
-    if (e.type !== 'pointerdown' || (e as PointerEvent).pointerType === 'mouse')
-      speaker.wake()
-  }
+  const looked = () => (document.hidden ? hush() : speaker.wake(false))
+  const touched = gestureWake(speaker)
   // Decoding is silent and does not require the first gesture to unlock the speaker.
   speaker.prepare()
   window.addEventListener('keydown', touched, FIRST)
   document.addEventListener('visibilitychange', looked)
+  window.addEventListener('pagehide', hush)
+  const returned = () => speaker.wake(false)
+  window.addEventListener('pageshow', returned)
   for (const touch of TOUCHES) document.addEventListener(touch, touched, FIRST)
   return () => {
     ignore()
     hush()
     window.removeEventListener('keydown', touched, FIRST)
     document.removeEventListener('visibilitychange', looked)
+    window.removeEventListener('pagehide', hush)
+    window.removeEventListener('pageshow', returned)
     for (const touch of TOUCHES)
       document.removeEventListener(touch, touched, FIRST)
   }

@@ -3,7 +3,6 @@
 import interactjs from 'interactjs'
 import { createElement } from 'react'
 import courts from '../art/courts.webp'
-import cuts from '../art/cuts.json'
 import { exact, MAX_PLAYERS, NONE, plus, worth, type Chips as Mix } from './engine.ts'
 import { gives, planExchange, SWAPS } from './exchange.ts'
 import { readGrip } from './grip.ts'
@@ -11,7 +10,8 @@ import { canDrop, enterDrop, observeDrop, type DropAim, type DropEntry } from '.
 import { GLIMPSE_AGAIN, Glimpses } from './glimpses.ts'
 import { island } from './app/island.tsx'
 import { cardEdge } from './app/sound/knocks.ts'
-import { loadRecordings } from './app/sound/tape.ts'
+import { speaker, gestureWake } from './app/sound/speaker.ts'
+import type { Recording } from './app/sound/sound.ts'
 import { Door } from './app/room/Door.tsx'
 import { LanguageSwitch } from './app/room/Language.tsx'
 import { RoomStrip, Round } from './app/room/RoomStrip.tsx'
@@ -1099,55 +1099,21 @@ export function client() {
     publishGlimpses()
   }
 
-  // iPhones let a page make sound only from the moment a finger lifts, not when it lands. And after a trip to
-  // another app, Safari can leave the old sound engine stuck for good, so if asking once didn't help, start a new one.
-  let audio: Any = null, asked = 0
-  function listen() {
-    if (audio?.state === 'running') { loadTape(); return }
-    const now = performance.now()
-    if (audio && now - asked < 350) return
-    if (audio && asked) { audio.close().catch(() => {}); audio = null }
-    if (!audio) { try { (navigator as Any).audioSession.type = 'ambient' } catch {} audio = new AudioContext() }
-    asked = now
-    audio.resume().catch(() => {})
-    loadTape()
-  }
-  for (const e of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(e, listen, { capture: true, passive: true })
-  addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') listen() }, { capture: true, passive: true })
-  // The very first tap is still waking the engine up when its own sound is due, so that one waits a moment.
-  function when(play: () => void) {
-    if (doc.hidden || !audio) return
-    if (audio.state === 'running' && tape) return play()
-    const mine = audio, until = performance.now() + 400, again = () => { if (mine !== audio || performance.now() > until) return; mine.state === 'running' && tape ? play() : setTimeout(again, 25) }
-    again()
-  }
-  // The only sounds are the ones a table makes: chips, cards, and a rap on the wood. All of them are real recordings
-  // (Kenney's Casino Audio and Impact Sounds, public domain), one after another on one short tape. The blip at the start marks where the tape begins, because browsers add their own silence first.
-  let tape: Any = null, zero = 0, lastClack = 0, loadingTape = false
-  function loadTape() {
-    if (tape || loadingTape) return
-    loadingTape = true
-    // Unlocking the speaker can succeed even if fetching the tape fails. A later gesture can retry.
-    void loadRecordings().then(({ samples, zero: start }) => { tape = samples; zero = start }).catch(() => {}).finally(() => { loadingTape = false })
-  }
-  // Decoding doesn't need the device speaker. Prepare the tape before the first gesture.
-  loadTape()
-  // Nothing at a real table sounds the same twice. There are many recordings of every kind of knock, they come in a new order
-  // each time, and each is played a little faster or slower, brighter or duller, louder or softer, from where it happens on the table.
-  const CUTS: Any = cuts, bags: Any = {}
-  const draw1 = (g: string) => { const l = (bags[g] ??= []); if (!l.length) { l.push(...CUTS[g].keys()); for (let i = l.length - 1; i; i--) { const j = Math.floor(Math.random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]] } if (l.at(-1) === bags[g + 0]) l.reverse() } return (bags[g + 0] = l.pop()) }
+  // The room and single-player table use the same recordings and speaker. The room still decides
+  // which contact belongs to each visible move and when it can be heard.
+  let lastClack = 0, edgeEpoch = 0
+  const listen = gestureWake(speaker)
+  for (const e of ['pointerup', 'touchstart', 'touchend', 'click']) addEventListener(e, listen, { capture: true, passive: true })
+  addEventListener('keydown', e => { edgeEpoch++; listen(e) }, { capture: true, passive: true })
+  addEventListener('pointerdown', e => { edgeEpoch++; listen(e) }, { capture: true, passive: true })
+  addEventListener('pagehide', () => speaker.hush())
+  addEventListener('pageshow', () => speaker.wake(false))
+  speaker.prepare()
   let from0 = 0 // where across the table things are happening, from -1 to 1
   const hear = (x?: number) => { from0 = x == null ? 0 : Math.max(-1, Math.min(1, (x / innerWidth) * 2 - 1)) * 0.7 }
   const vary = (n: number) => 1 + (Math.random() * 2 - 1) * n
-  function sound(g: string, ms: number, loud: number, o: { slow?: number; dull?: number } = {}) {
-    const pan = from0, [at, long] = CUTS[g][draw1(g)]
-    when(() => {
-      const src = audio.createBufferSource(), gain = audio.createGain(), tone = audio.createBiquadFilter(), side = audio.createStereoPanner?.()
-      src.buffer = tape; src.playbackRate.value = (o.slow ?? 1) * vary(0.08); gain.gain.value = loud * vary(0.22)
-      tone.type = 'highshelf'; tone.frequency.value = 2600; tone.gain.value = -(o.dull ?? 0) + Math.random() * 5 - 3
-      src.connect(tone).connect(gain); if (side) { side.pan.value = pan; gain.connect(side).connect(audio.destination) } else gain.connect(audio.destination)
-      src.start(audio.currentTime + ms / 1000, Math.max(0, zero + at), long)
-    })
+  function sound(recording: Recording, ms: number, loud: number, o: { slow?: number; dull?: number; current?: () => boolean } = {}) {
+    speaker.play({ things: [], side: from0, knocks: [{ recording, at: 0, loud, speed: o.slow ?? 1, dull: o.dull ?? 0 }] }, ms, o.current)
   }
   // A chip put down: on other chips it clicks, on the cloth it's a dull knock with the table under it.
   function clack(ms: number, loud: number, cloth = false) {
@@ -1409,9 +1375,10 @@ export function client() {
       setTimeout(connect, delay)
     }
   }
-  const cut = () => { glimpses.clear(); lastGlimpses = []; if (online) { ui.gone = performance.now(); setTimeout(draw, PATIENCE + 50) } online = false }
+  const cut = () => { edgeEpoch++; glimpses.clear(); lastGlimpses = []; if (online) { ui.gone = performance.now(); setTimeout(draw, PATIENCE + 50) } online = false }
   // There is no such room, or not any more. So you're at the title screen, and it says so.
   function nowhere() {
+    speaker.hush()
     keep.set('rooms' + as0, JSON.stringify(rooms().filter(r => r.key !== key)))
     clearTimeout(beat); steps = []; beat = 0; newest = null; glimpses.clear(); lastGlimpses = []
     ws = null; key = ''; S = null; online = false; asking = null; Object.assign(ui, { sent: false, lie: null })
@@ -1454,7 +1421,7 @@ export function client() {
     lock = { released: false } // stands in while the browser answers
     try { lock = await (navigator as Any).wakeLock.request('screen') } catch { lock = null }
   }
-  doc.addEventListener('visibilitychange', () => { if (doc.visibilityState === 'visible') { tries = 0; connect(); check(2500); wake(); if (audio?.state !== 'running') audio?.resume().catch(() => {}); draw() } else publishGlimpses() })
+  doc.addEventListener('visibilitychange', () => { if (doc.visibilityState === 'visible') { tries = 0; connect(); check(2500); wake(); speaker.wake(false); draw() } else { speaker.hush(); publishGlimpses() } })
 
   const at = () => ({ no: S.hand?.no, n: S.hand?.n }), fades: Any = {}, soft = (k: string, v: Any, ms: number) => { ui[k] = v; draw(); clearTimeout(fades[k]); fades[k] = setTimeout(() => { ui[k] = ''; draw() }, ms) }
   const shout = (m: Any) => { if (ws?.readyState === 1) ws.send(JSON.stringify(m)) }
@@ -1493,7 +1460,9 @@ export function client() {
     if (!cards || !root.querySelector('.touch')) return
     hear(cards.x + cards.width / 2)
     const edge = cardEdge(settles)
-    sound(edge.recording, edge.at, edge.loud, { slow: edge.speed, dull: edge.dull })
+    const epoch = ++edgeEpoch, no = S.hand?.no, ownCards = faces().join()
+    const current = () => epoch === edgeEpoch && S?.hand?.no === no && faces().join() === ownCards && !!root.querySelector('.touch')
+    sound(edge.recording, edge.at, edge.loud, { slow: edge.speed, dull: edge.dull, current })
   }
   function peek() {
     if (!root.querySelector('.touch')) return

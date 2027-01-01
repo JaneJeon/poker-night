@@ -56,6 +56,10 @@ Issue #188 breaks `button.each-is-sayable` and `allin.chips-on-bet-spot`: the ri
 
 Lifting the edge of a hidden card is silent in single player because the sound follows trips between places. A room plays a card sound at the start of a drag even if the flat edge cannot move that way, and it misses the return to the cloth. Breaks `sound.card-bends` (#200). The candidate connects the real bend and return to the existing card recording on both screens. Reconstructed views remain silent. Live verification remains open.
 
+A browser trace caught the recording and the speaker ready 100 ms after the first visible frame. The next frame check arrived 658 ms after the first, too late for the tap. Breaks `sound.first-contact`. A ready speaker or recording now wakes the waiting sounds. Each delayed contact keeps its own landing time, and several events from one touch belong to one attempt. Looking away or replacing a contact still stops the old sound.
+
+Both clients can also lose the first contact while the speaker starts. On a WebKit phone, rejecting one resume request left the first real peek silent in single player, though the next gesture worked. A late readiness poll in a room missed the first peek even when the recording was ready within 100 ms of the touch. Breaks `sound.first-contact` and `sound.card-bends`. Returning to a table must let new contacts be heard without replaying sounds from before the return. The two clients now share the same speaker and wait for the actual engine and recording to become available. A refused resume or a late timer no longer loses those first contacts in the controlled WebKit tests. The tests also return to both screens and interrupt the engine, measuring native sound from the next touch.
+
 ## Read off the code
 
 **Remote gestures (#137).** One remote hold used to replace another, and a missed release could leave card edges lifted. Breaks `unsaid.others-see-lifted`, `peek.others-see-looking` and `lost.others-see-away`. The candidate keeps each player's observed gestures separately and expires them when news stops.
