@@ -3,7 +3,6 @@
 import interactjs from 'interactjs'
 import { createElement } from 'react'
 import courts from '../art/courts.webp'
-import cuts from '../art/cuts.json'
 import { exact, MAX_PLAYERS, NONE, plus, worth, type Chips as Mix } from './engine.ts'
 import { gives, planExchange, SWAPS } from './exchange.ts'
 import { readGrip } from './grip.ts'
@@ -11,8 +10,9 @@ import { canDrop, enterDrop, observeDrop, type DropAim, type DropEntry } from '.
 import { GLIMPSE_AGAIN, Glimpses } from './glimpses.ts'
 import { island } from './app/island.tsx'
 import { returnOffset } from './app/layout/return-pile.ts'
-import { cardEdge } from './app/sound/knocks.ts'
-import { loadRecordings } from './app/sound/tape.ts'
+import { cardEdge, gripClicks } from './app/sound/knocks.ts'
+import { speaker } from './app/sound/speaker.ts'
+import type { Recording } from './app/sound/sound.ts'
 import { Door } from './app/room/Door.tsx'
 import { LanguageSwitch } from './app/room/Language.tsx'
 import { RoomStrip, Round } from './app/room/RoomStrip.tsx'
@@ -64,7 +64,7 @@ export function client() {
       away: 'Away', broke: 'Out of chips',
       free: 'Free',
       noNet: 'No connection. Try again.', needChips: 'Someone needs more chips first', later: 'Next hand',
-      free1: 'Free this place',
+      free1: 'Free this place', returnRefresh: 'Refresh the page, then choose again.', returnStale: 'The table changed. Choose again.',
       news: { sat: (n: Any) => `${n} sat down`, skip: (n: Any) => `Moved on without ${n}` },
       hand(b: Any) {
         const one = ['two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'jack', 'queen', 'king', 'ace'], up = (w: string) => w[0].toUpperCase() + w.slice(1)
@@ -88,7 +88,7 @@ export function client() {
       away: '자리에 없어요', broke: '칩 없음',
       free: '빈자리',
       noNet: '인터넷 연결이 안 돼요. 다시 해 보세요.', needChips: '칩 떨어진 분이 칩을 더 받아야 시작해요', later: '다음 판부터',
-      free1: '자리 비우기',
+      free1: '자리 비우기', returnRefresh: '새로고침한 뒤 다시 선택해 주세요.', returnStale: '테이블이 바뀌었어요. 다시 선택해 주세요.',
       news: { sat: (n: Any) => `${n}님이 들어왔어요`, skip: (n: Any) => `${n}님 빼고 계속해요` },
       hand(b: Any) {
         const [a, c] = b.ranks, A = R[a], C = R[c]
@@ -294,7 +294,7 @@ export function client() {
   }
   // While you choose two, your four cards are in your hand: held at the edge of the table nearest you, facing you. A card is one
   // sheet of paper, so you see its face and nothing of its back, except on its way to you.
-  const inHand = (c: number, i: number, at: number | null, on = false) => { const g = ui.card?.c === c ? ui.card : null; return `<li data-k="c${c}" class="${on ? 'sel' : ''} ${g ? 'drag' : ''}" style="--f:${i}${g ? `;translate:${g.x}px ${g.y}px` : ''}"${at != null ? ` data-at="${at}"` : ''}><span class="card back">${back}</span><button class="card ${(c & 3) === 1 || (c & 3) === 2 ? 'r' : 'k'}" data-do="mark" data-arg="${c}" aria-pressed="${on}" aria-label="${T.card(R[c >> 2], T.suitName[c & 3])}">${face(c)}</button></li>` }
+  const inHand = (c: number, i: number, at: number | null, on = false) => { const g = ui.card?.c === c ? ui.card : null; return `<li data-k="c${c}" class="${on ? 'sel' : ''} ${g ? 'drag' : ''}" style="--f:${i}${g ? `;translate:${g.x}px ${g.y}px` : ''}"${at != null ? ` data-at="${at}"` : ''}><span class="card back">${back}</span><button class="card ${(c & 3) === 1 || (c & 3) === 2 ? 'r' : 'k'}" data-do="mark" data-arg="${c}"${on || picked().length < 2 ? '' : ' aria-disabled="true"'} aria-pressed="${on}" aria-label="${T.card(R[c >> 2], T.suitName[c & 3])}">${face(c)}</button></li>` }
   const backs = (n: number, at: (i: number) => number | null, eyes: number[] = []) => Array.from({ length: n }, (_, i) => `<li class="b ${eyes.includes(i) ? 'held' : ''}" data-k="b${i}"${at(i) != null ? ` data-at="${at(i)}"` : ''}><span class="card back">${back}</span></li>`).join('')
   // One card at a time, clockwise from whoever the round starts with, as at the table.
   const DEAL = 125, NEXT = 340 // milliseconds between two cards
@@ -448,7 +448,8 @@ export function client() {
   const EMPTY = () => ([['k', 4], ['r', 8], ['w', 10], ['w', 10]] as const).map(([k, n]) => `<i class="col">${partly(k, 0, n)}</i>`).join('')
   const foldedPile = () => `<div class="folded-hand" data-k="folded-hand"><ul class="cards folded-cards" data-k="folded-cards" style="--us:0;--bs:0"><li data-k="folded"><span class="card back">${back}</span></li></ul><em class="did">${T.did.fold}</em></div>`
   // Somebody is away, has no cards in this hand, and there's no other free place: touch their name, and somebody new can have it.
-  const idle = (p: Any) => !p.on && S.players.length > 3 && !!S.me && (between() || !S.hand.seats.some((s: Any) => s.id === p.id))
+  const idle = (p: Any) => online && !ui.sent && S === newest && !p.on && S.players.length > 3 && !!S.me && (between() || !S.hand.seats.some((s: Any) => s.id === p.id))
+  const freeOffered = (id: string) => ui.who === id && ui.whoView === S
   function rival(p: Any) {
     const h = S.hand, s = h?.seats.find((s: Any) => s.id === p.id), over = h?.over, best = over?.turning ? null : over?.best?.[p.id], open = !!s?.down, eyes = glimpses.looking(p.id, S, performance.now())
     const end = best && open ? told([...s.down, ...s.up], p.id) : null
@@ -457,11 +458,11 @@ export function client() {
     // Why there are no cards in front of someone, or why they don't answer.
     const gone = s?.folded && h.just?.id !== p.id, broke = !p.chips && (between() || !s || s.folded)
     const did = !p.on ? T.away : broke ? T.broke : h && !s && !over ? T.later : ''
-    const got = wonBy(p.id), has = plus(p.has, got, -1), [on, what] = s && !over && !wide.matches ? bet(s, h, p.chips) : ['', ''], state = ui.who === p.id && idle(p) ? btn('remove', T.free1, 'send', p.id) : did && !end ? `<em class="did">${did}</em>` : ''
+    const got = wonBy(p.id), has = plus(p.has, got, -1), [on, what] = s && !over && !wide.matches ? bet(s, h, p.chips) : ['', ''], state = freeOffered(p.id) && idle(p) ? btn('remove', T.free1, 'send', p.id) : did && !end ? `<em class="did">${did}</em>` : ''
     // On a phone what they did or have stands in one place, over the place for their bet.
     const line = wide.matches || !s ? state : over ? said(s, h, p.chips) || state : state || what || aside(s, h, p.chips)
     return `<article data-k="${p.id}" data-id="${p.id}" class="patch rival ${waiting().includes(p.id) ? 'on' : ''} ${gone ? 'out' : ''} ${!p.on || broke ? 'absent' : ''}">
-      <div class="who"><div class="id" data-k="id"><span class="nm" data-k="nm"><h2>${idle(p) ? `<button data-do="who" data-arg="${p.id}" aria-expanded="${ui.who === p.id}">${esc(nm(p))}</button>` : esc(nm(p))}</h2><span class="by" data-k="by">${first(s, h) ? starts() : ''}${!wide.matches ? '' : state || (s && !over ? aside(s, h, p.chips) : '')}</span></span>${wide.matches || !line ? '' : `<span class="line" data-k="line">${line}</span>`}</div>${dealing() === p.id ? (deckReady() ? deck.replace('class="deck"', 'class="deck soon"') : deck) : ''}<p class="own" data-k="own"><span class="stock ${heaped(has) ? 'deep' : ''}" data-k="stock" style="${rows(p.chips || !between() ? has : [4, 8, 20], wide.matches ? 5 : 3)}">${p.chips || !between() ? stock(has, lifts(has, lifting(p.id))) : EMPTY()}</span>${worth(has) ? `<i class="cnt n" data-k="n">${worth(has)}</i>` : ''}</p></div>
+      <div class="who"><div class="id" data-k="id"><span class="nm" data-k="nm"><h2>${idle(p) ? `<button data-do="who" data-arg="${p.id}" aria-expanded="${freeOffered(p.id)}">${esc(nm(p))}</button>` : esc(nm(p))}</h2><span class="by" data-k="by">${first(s, h) ? starts() : ''}${!wide.matches ? '' : state || (s && !over ? aside(s, h, p.chips) : '')}</span></span>${wide.matches || !line ? '' : `<span class="line" data-k="line">${line}</span>`}</div>${dealing() === p.id ? (deckReady() ? deck.replace('class="deck"', 'class="deck soon"') : deck) : ''}<p class="own" data-k="own"><span class="stock ${heaped(has) ? 'deep' : ''}" data-k="stock" style="${rows(p.chips || !between() ? has : [4, 8, 20], wide.matches ? 5 : 3)}">${p.chips || !between() ? stock(has, lifts(has, lifting(p.id))) : EMPTY()}</span>${worth(has) ? `<i class="cnt n" data-k="n">${worth(has)}</i>` : ''}</p></div>
       <div class="lane"><div class="put" data-k="put">${!s ? '' : over ? (wide.matches ? said(s, h, p.chips) : '') + won(p.id) : on}</div></div>
       <div class="hand">${s?.folded ? foldedPile() : `<ul class="cards ${open ? 'open' : ''} ${end ? 'told' : ''}"${best && open ? ` aria-label="${esc(T.hand(best))}"` : ''} style="--us:${s ? Math.max(0, s.up.length + (open ? s.down.length : 0) - 1) : 0};--bs:${s && !open ? s.hidden - (s.up.length ? 0 : 1) : 0}">${cards}</ul>`}</div></article>`
   }
@@ -504,13 +505,13 @@ export function client() {
       <div class="words"><p class="status" role="status">${status || (live ? `<b class="sum" aria-label="${T.pot} ${worth(pot)}"><span>${sum}</span></b>` : '')}</p>${wide.matches && round() ? '<div data-k="round"></div>' : ''}<p class="small">${esc(ui.note)}</p></div></section>`
   }
   // One of the buttons at the bottom. A touch there also takes back why something couldn't be done, and puts the paper away.
-  const button = (side: TableButton['side'], says: TableButton['says'], act: string, arg = ''): TableButton => ({ side, says, onPress() { ui.why = ''; return go[act](arg) } })
+  const button = (side: TableButton['side'], says: TableButton['says'], act: string, arg = ''): TableButton => ({ side, says, onPress() { if (peel) return; ui.why = ''; return go[act](arg) } })
   // Make the payment that was offered, including the chips already chosen.
   function wagerButton(side: 'middle' | 'right', wager: WagerChoice | null): TableButton | null {
     if (!wager) return null
     const moment = at(), says = wager.says
     return { side, says, onPress() {
-      if (!S.options || ui.sent || ui.hand || S.hand.no !== moment.no || S.hand.n !== moment.n) return
+      if (!S.options || ui.sent || ui.hand || peel || S.hand.no !== moment.no || S.hand.n !== moment.n) return
       const current = side === 'middle' ? mainWager(S, ui.bag) : cappedWager(S, ui.bag)
       if (JSON.stringify(wager) !== JSON.stringify(current)) return
       ui.why = ''
@@ -646,7 +647,7 @@ export function client() {
       <section data-k="me" class="patch me">
         <div class="lane" data-k="lane"><p class="say ${calling ? '' : 'calm'}" data-k="say">${say || mine0 || first(s, h) ? `<span class="by">${first(s, h) ? starts() : ''}${say ? `<b>${say}</b>` : mine0}</span>` : ''}${hint ? `<small>${hint}</small>` : ''}</p>
           <div class="spot" data-k="spot">${res}${need ? `<div class="need0 fore" data-k="need"${gap ? ' data-do="fill"' : ''}>${need}</div>` : ''}</div></div>
-        <div class="hand" data-k="hand">${s?.folded ? foldedPile() : (choosing ? `<ul class="cards fan" data-k="fan">${s.down.map((c: number, i: number, l: Any) => (ui.sel.includes(c) ? `<li class="hole" data-k="h${i}" style="--f:${i - (l.length - 1) / 2}"></li>` : inHand(c, i - (l.length - 1) / 2, leaves(S.me, true)(i, 3)))).join('')}</ul>` : '') + (open ? `<ul class="cards ${kept.length || choosing ? 'pub' : 'all'} ${end ? 'told' : ''}" data-k="pub"${best ? ` aria-label="${esc(T.hand(best))}"` : ''}>${open}</ul>` : '') + (kept.length ? `<div class="kept" data-k="kept"><ul class="cards sec ${kept.length < 3 ? 'two' : ''} ${faced ? 'faced' : ''} ${end ? 'told' : ''}" data-k="sec">${kept.join('')}</ul>${faced || !down.some((c: Any) => c != null) ? '' : `<button class="touch" data-k="touch" data-do="peek" aria-pressed="${!!ui.up}" aria-label="${ui.up ? down.filter((c: Any) => c != null).map((c: number) => T.card(R[c >> 2], T.suitName[c & 3])).join(', ') : T.peek}"></button>`}</div>` : '')}</div>
+        <div class="hand" data-k="hand">${s?.folded ? foldedPile() : (choosing ? `<ul class="cards fan" data-k="fan">${s.down.map((c: number, i: number, l: Any) => (ui.sel.includes(c) ? `<li class="hole" data-k="h${i}" style="--f:${i - (l.length - 1) / 2}"></li>` : inHand(c, i - (l.length - 1) / 2, leaves(S.me, true)(i, 3)))).join('')}</ul>` : '') + (open ? `<ul class="cards ${kept.length || choosing ? 'pub' : 'all'} ${end ? 'told' : ''}" data-k="pub" data-can-fold="${!!S.options && !choosing}"${best ? ` aria-label="${esc(T.hand(best))}"` : ''}>${open}</ul>` : '') + (kept.length ? `<div class="kept" data-k="kept"><ul class="cards sec ${kept.length < 3 ? 'two' : ''} ${faced ? 'faced' : ''} ${end ? 'told' : ''}" data-k="sec">${kept.join('')}</ul>${faced || !down.some((c: Any) => c != null) ? '' : `<button class="touch" data-k="touch" data-do="peek" aria-pressed="${!!ui.up}" aria-label="${ui.up ? down.filter((c: Any) => c != null).map((c: number) => T.card(R[c >> 2], T.suitName[c & 3])).join(', ') : T.peek}"></button>`}</div>` : '')}</div>
         <div class="purse" data-k="purse"><div class="stock" data-k="stock" style="${shape(me.chips || !between() ? has1 : [4, 8, 20], most, me.chips || !between() ? ownLayout : undefined)}">${me.chips || !between() ? stock(has1, ui.lift, true, NONE, gone1, ownLayout) : EMPTY()}</div>${worth(stays) ? `<i class="cnt n" data-k="n">${worth(stays)}</i>` : !me.chips && between() ? `<i class="cnt" data-k="n0">${T.broke}</i>` : ''}</div>
         ${dealing() === S.me ? (S.deal && deckReady() ? deck.replace('<i class="deck"', `<button class="deck soon" data-do="deal" aria-label="${T.deal}"`).replace(/<\/i>$/, '</button>') : deck) : ''}</section>
       <nav data-k="bar" class="bar"></nav></main>`
@@ -694,7 +695,7 @@ export function client() {
     return S.paper.map((l: Any) => ({ name: l.name, net: l.net, chips: l.chips, place: place(l), borrowed: S.loans.filter((loan: Any) => loan.to === l.name), lent: S.loans.filter((loan: Any) => loan.from === l.name) }))
   }
   function roomStrip() {
-    const me = S.players.find((p: Any) => p.id === S.me)
+    const me = S.players.find((p: Any) => p.id === S.me), observed = S
     // A free place can be taken by a returning player even when the case can't cover a new buy-in.
     const showLink = !!me && S.players.length < MAX_PLAYERS && !lost()
     const invite = me ? () => {
@@ -708,7 +709,8 @@ export function client() {
       menu: {
         lines: paper(),
         yourName: me?.name,
-        onNotMe: go.notme,
+        onNotMe: me && online && S === newest && !ui.sent ? () => { if (S === observed) return go.notme() } : undefined,
+        notMeVersion: `${S.me}:${S.roomRevision}`,
         onSendLink: invite,
         linkCopied: !!ui.copied,
         language: lang,
@@ -973,10 +975,9 @@ export function client() {
     const epoch = returnSoundEpoch
     const timer = setTimeout(() => {
       returnSweeps.delete(timer)
-      when(() => {
-        if (epoch !== returnSoundEpoch || doc.hidden || !returningCards.size) return
-        hear(x); sweep(0); hear()
-      })
+      const current = () => epoch === returnSoundEpoch && !doc.hidden && returningCards.size > 0
+      if (!current()) return
+      hear(x); sound('shove', 0, 0.34, { current }); hear()
     }, delay)
     returnSweeps.add(timer)
   }
@@ -1197,7 +1198,7 @@ export function client() {
   const settled = () => {
     const left = still - performance.now(), bar = root.querySelector('.bar')
     root.dataset.gripReady = String(left <= 0 && online && !ui.sent && !ui.hand && !peel && !showingOlderHand())
-    if (bar) island(bar, createElement(Buttons, { buttons: left > 0 ? [] : ui.buttons, isWaiting: ui.sent || !!ui.hand }))
+    if (bar) { bar.setAttribute('data-peeking', String(!!peel)); island(bar, createElement(Buttons, { buttons: left > 0 ? [] : ui.buttons, isWaiting: ui.sent || !!ui.hand || !!peel })) }
     bar?.classList.toggle('wait', left > 0)
     for (const d of root.querySelectorAll('.deck')) d.classList.toggle('off', left <= 0 && d.classList.contains('soon'))
     clearTimeout(ui.calmed)
@@ -1240,7 +1241,7 @@ export function client() {
     // If a movement ever goes wrong, the table itself must still be right.
     if (was && lies && animate) { try { rest(settle(was, lies).cards, was) } catch (e) { console.error(e) } }
     ui.lie = lies
-    if (peel) bend(peel.p)
+    if (peel) { if (samePeel(peel)) bend(peel.p); else lowerPeel() }
     if (seated && !S.sealed) restoreCarryOffer()
     settled()
     const live = !!(seated && !S.sealed && !S.hand?.just && waiting().includes(S.me))
@@ -1259,63 +1260,30 @@ export function client() {
     publishGlimpses()
   }
 
-  // iPhones let a page make sound only from the moment a finger lifts, not when it lands. And after a trip to
-  // another app, Safari can leave the old sound engine stuck for good, so if asking once didn't help, start a new one.
-  let audio: Any = null, asked = 0
-  function listen() {
-    if (audio?.state === 'running') { loadTape(); return }
-    const now = performance.now()
-    if (audio && now - asked < 350) return
-    if (audio && asked) { audio.close().catch(() => {}); audio = null }
-    if (!audio) { try { (navigator as Any).audioSession.type = 'ambient' } catch {} audio = new AudioContext() }
-    asked = now
-    audio.resume().catch(() => {})
-    loadTape()
-  }
-  for (const e of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(e, listen, { capture: true, passive: true })
-  addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') listen() }, { capture: true, passive: true })
-  // The very first tap is still waking the engine up when its own sound is due, so that one waits a moment.
-  function when(play: () => void) {
-    if (doc.hidden || !audio) return
-    if (audio.state === 'running' && tape) return play()
-    const mine = audio, until = performance.now() + 400, again = () => { if (mine !== audio || performance.now() > until) return; mine.state === 'running' && tape ? play() : setTimeout(again, 25) }
-    again()
-  }
-  // The only sounds are the ones a table makes: chips, cards, and a rap on the wood. All of them are real recordings
-  // (Kenney's Casino Audio and Impact Sounds, public domain), one after another on one short tape. The blip at the start marks where the tape begins, because browsers add their own silence first.
-  let tape: Any = null, zero = 0, lastClack = 0, loadingTape = false
-  function loadTape() {
-    if (tape || loadingTape) return
-    loadingTape = true
-    // Unlocking the speaker can succeed even if fetching the tape fails. A later gesture can retry.
-    void loadRecordings().then(({ samples, zero: start }) => { tape = samples; zero = start }).catch(() => {}).finally(() => { loadingTape = false })
-  }
-  // Decoding doesn't need the device speaker. Prepare the tape before the first gesture.
-  loadTape()
-  // Nothing at a real table sounds the same twice. There are many recordings of every kind of knock, they come in a new order
-  // each time, and each is played a little faster or slower, brighter or duller, louder or softer, from where it happens on the table.
-  const CUTS: Any = cuts, bags: Any = {}
-  const draw1 = (g: string) => { const l = (bags[g] ??= []); if (!l.length) { l.push(...CUTS[g].keys()); for (let i = l.length - 1; i; i--) { const j = Math.floor(Math.random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]] } if (l.at(-1) === bags[g + 0]) l.reverse() } return (bags[g + 0] = l.pop()) }
+  // The room and single-player table use the same recordings and speaker. The room still decides
+  // which contact belongs to each visible move and when it can be heard.
+  let lastClack = 0, edgeEpoch = 0
+  const hearGrip = gripClicks()
+  const listen = () => speaker.wake()
+  for (const e of ['pointerup', 'touchend', 'click']) addEventListener(e, listen, { capture: true, passive: true })
+  addEventListener('keydown', () => { edgeEpoch++; listen() }, { capture: true, passive: true })
+  addEventListener('pointerdown', e => { edgeEpoch++; if (e.pointerType === 'mouse') listen() }, { capture: true, passive: true })
+  addEventListener('pagehide', interruptPeek)
+  addEventListener('pageshow', () => speaker.wake(false))
+  speaker.prepare()
   let from0 = 0 // where across the table things are happening, from -1 to 1
   const hear = (x?: number) => { from0 = x == null ? 0 : Math.max(-1, Math.min(1, (x / innerWidth) * 2 - 1)) * 0.7 }
   const vary = (n: number) => 1 + (Math.random() * 2 - 1) * n
-  function sound(g: string, ms: number, loud: number, o: { slow?: number; dull?: number } = {}) {
-    const pan = from0, [at, long] = CUTS[g][draw1(g)]
-    when(() => {
-      const src = audio.createBufferSource(), gain = audio.createGain(), tone = audio.createBiquadFilter(), side = audio.createStereoPanner?.()
-      src.buffer = tape; src.playbackRate.value = (o.slow ?? 1) * vary(0.08); gain.gain.value = loud * vary(0.22)
-      tone.type = 'highshelf'; tone.frequency.value = 2600; tone.gain.value = -(o.dull ?? 0) + Math.random() * 5 - 3
-      src.connect(tone).connect(gain); if (side) { side.pan.value = pan; gain.connect(side).connect(audio.destination) } else gain.connect(audio.destination)
-      src.start(audio.currentTime + ms / 1000, Math.max(0, zero + at), long)
-    })
+  function sound(recording: Recording, ms: number, loud: number, o: { slow?: number; dull?: number; current?: () => boolean } = {}) {
+    speaker.play({ things: [], side: from0, knocks: [{ recording, at: 0, loud, speed: o.slow ?? 1, dull: o.dull ?? 0 }] }, ms, o.current)
   }
   // A chip put down: on other chips it clicks, on the cloth it's a dull knock with the table under it.
-  function clack(ms: number, loud: number, cloth = false) {
+  function clack(ms: number, loud: number, cloth = false, current?: () => boolean) {
     const at = performance.now() + ms
     if (Math.abs(at - lastClack) < 16) return
     lastClack = at
-    sound('chip', ms, loud * (cloth ? 0.42 : 0.6), { dull: cloth ? 11 : 0, slow: cloth ? 0.93 : 1 })
-    if (cloth) sound('thud', ms, loud * 0.5, { dull: 6 })
+    sound('chip', ms, loud * (cloth ? 0.42 : 0.6), { dull: cloth ? 11 : 0, slow: cloth ? 0.93 : 1, current })
+    if (cloth) sound('thud', ms, loud * 0.5, { dull: 6, current })
   }
   const flick = (ms: number) => sound('card', ms, 0.36), riffle = (ms: number) => sound('riffle', ms, 0.4), sweep = (ms: number) => sound('shove', ms, 0.34)
   // Knuckles on a table with a cloth over it.
@@ -1664,6 +1632,7 @@ export function client() {
   }
   // It says "try again", so what was asked is off. Said once more by itself when the line is back, it would be done twice.
   const tooLong = () => {
+    if (placeReturn(asking)) { ui.who = null; ui.why = T.returnStale }
     asking = null
     localTransfer = null
     ui.sent = going = false
@@ -1672,8 +1641,17 @@ export function client() {
     answered()
     draw()
   }
+  const placeReturn = (m: Any) => m?.t === 'remove' || m?.t === 'notme'
   const tell = (m: Any) => {
     if (showingOlderHand() && ['act', 'pick', 'deal', 'stack', 'skip', 'reset', 'remove', 'swap', 'lend'].includes(m.t)) return Promise.resolve()
+    if (placeReturn(m)) {
+      if (asking || !online || ws?.readyState !== 1 || S !== newest || busy()) return
+      const proof = { roomRevision: S?.roomRevision, from: S?.me, ...(m.t === 'remove' ? { awaySince: S?.returnAway?.[m.id], awayMarker: S?.returnMarker?.[m.id], awayObservedAt: S?.returnObservedAt } : {}) }
+      if (!Number.isSafeInteger(proof.roomRevision) || !proof.from || (m.t === 'remove' && (!Number.isSafeInteger(proof.awaySince) || typeof proof.awayMarker !== 'string' || !Number.isSafeInteger(proof.awayObservedAt)))) {
+        ui.why = T.returnRefresh; draw(); return Promise.resolve()
+      }
+      m = { ...m, ...proof }
+    }
     const done = far()
     asking = { ...m, i: Math.random().toString(36).slice(2), at: performance.now() }
     localTransfer = captureTransfer(asking)
@@ -1697,6 +1675,7 @@ export function client() {
       if (m.go) { ws = null; w.close(); return location.replace(`/t/${m.go}${location.search}`) } // you asked to play again
       if (m.no) {
         ui.err = m.no
+        if (placeReturn(asking)) { ui.why = m.no === 'returnrefresh' ? T.returnRefresh : T.returnStale; ui.who = null }
         ui.sent = false
         asking = null
         localTransfer = null
@@ -1709,7 +1688,9 @@ export function client() {
       const t = performance.now(), again = !online
       online = true; tries = 0
       if (m.hand?.over?.stacked?.includes(m.me)) ui.stacked = undefined
-      if (asking && (m.got === undefined || m.got === asking.i || (again && t - asking.at > 15e3))) asking = null
+      if (asking && m.got === asking.i) asking = null
+      else if (asking && again && placeReturn(asking)) { asking = null; ui.why = T.returnStale; ui.who = null; answered() }
+      else if (asking && (m.got === undefined || (again && t - asking.at > 15e3))) asking = null
       else if (asking && again) w.send(JSON.stringify(asking))
       remember(m)
       if (m.me) seat()
@@ -1737,9 +1718,10 @@ export function client() {
       setTimeout(connect, delay)
     }
   }
-  const cut = () => { glimpses.clear(); lastGlimpses = []; if (online) { ui.gone = performance.now(); setTimeout(draw, PATIENCE + 50) } online = false }
+  const cut = () => { edgeEpoch++; ui.who = null; glimpses.clear(); lastGlimpses = []; if (online) { ui.gone = performance.now(); setTimeout(draw, PATIENCE + 50) } online = false }
   // There is no such room, or not any more. So you're at the title screen, and it says so.
   function nowhere() {
+    speaker.hush()
     keep.set('rooms' + as0, JSON.stringify(rooms().filter(r => r.key !== key)))
     stopPacing(); steps = []; newest = null; glimpses.clear(); lastGlimpses = []
     ws = null; key = ''; S = null; online = false; asking = null; Object.assign(ui, { sent: false, lie: null })
@@ -1782,7 +1764,12 @@ export function client() {
     lock = { released: false } // stands in while the browser answers
     try { lock = await (navigator as Any).wakeLock.request('screen') } catch { lock = null }
   }
-  doc.addEventListener('visibilitychange', () => { if (doc.visibilityState === 'visible') { tries = 0; connect(); check(2500); wake(); if (audio?.state !== 'running') audio?.resume().catch(() => {}); draw() } else publishGlimpses() })
+  function interruptPeek() {
+    speaker.hush()
+    if (lowerPeel()) settled()
+    publishGlimpses()
+  }
+  doc.addEventListener('visibilitychange', () => { if (doc.visibilityState === 'visible') { tries = 0; connect(); check(2500); wake(); speaker.wake(false); draw() } else interruptPeek() })
 
   const at = () => ({ no: S.hand?.no, n: S.hand?.n }), fades: Any = {}, soft = (k: string, v: Any, ms: number) => { ui[k] = v; draw(); clearTimeout(fades[k]); fades[k] = setTimeout(() => { ui[k] = ''; draw() }, ms) }
   const shout = (m: Any) => { if (ws?.readyState === 1 && !showingOlderHand()) ws.send(JSON.stringify(m)) }
@@ -1821,7 +1808,9 @@ export function client() {
     if (!cards || !root.querySelector('.touch')) return
     hear(cards.x + cards.width / 2)
     const edge = cardEdge(settles)
-    sound(edge.recording, edge.at, edge.loud, { slow: edge.speed, dull: edge.dull })
+    const epoch = ++edgeEpoch, no = S.hand?.no, ownCards = faces().join()
+    const current = () => epoch === edgeEpoch && S?.hand?.no === no && faces().join() === ownCards && !!root.querySelector('.touch')
+    sound(edge.recording, edge.at, edge.loud, { slow: edge.speed, dull: edge.dull, current })
   }
   function peek() {
     if (!root.querySelector('.touch')) return
@@ -1848,9 +1837,16 @@ export function client() {
     hold(ui.out, both({ ...ui.lift, [col]: 0 }, { [col]: m }))
   }
   const go: Any = {
-    mark(c: string, b?: Any) { const n = +c, on = ui.sel.includes(n), free = [0, 1].find(i => ui.sel[i] == null); if (!on && free == null) return b?.animate([{ translate: '0 0' }, { translate: '0 -9px', offset: 0.45 }, { translate: '0 0' }], { duration: 240 }); go.put(n, on ? null : free) },
-    // A card you may show goes to one of the two places, or back to its own place in your hand. If somebody lies there already, they change places.
-    put(n: number, to: number | null) { const l = [ui.sel[0] ?? null, ui.sel[1] ?? null], from = l.indexOf(n); if (from >= 0) l[from] = null; if (to != null) { if (from >= 0) l[from] = l[to]; l[to] = n } ui.sel = l; ui.own = true; flick(0); draw() },
+    mark(c: string) { const n = +c, on = ui.sel.includes(n), free = [0, 1].find(i => ui.sel[i] == null); if (!on && free == null) return; go.put(n, on ? null : free) },
+    // A card goes to a free spot, back to its own spot, or home to its place in the hand.
+    put(n: number, to: number | null) {
+      const l = [ui.sel[0] ?? null, ui.sel[1] ?? null], from = l.indexOf(n)
+      ui.own = true
+      if ((from === to) || (from < 0 && to == null) || (to != null && l[to] != null)) return draw()
+      if (from >= 0) l[from] = null
+      if (to != null) l[to] = n
+      ui.sel = l; flick(0); draw()
+    },
     choose() { return tell({ t: 'pick', cards: ui.sel, ...at() }) },
     peek,
     fold: () => tell({ t: 'act', move: { k: 'fold' }, ...at() }),
@@ -1869,8 +1865,13 @@ export function client() {
     },
     take(k: string) { const col = Object.keys(ui.lift).filter(c => c[0] === k).sort().at(-1); if (col) hold(ui.out, both(ui.lift, { [col]: 1 }, -1)); else go.unfore(k) },
     reset: () => tell({ t: 'reset' }), deal: () => tell({ t: 'deal', v: S.v }),
-    skip: (id: string) => (ui.skip === id ? tell({ t: 'skip', id, ...at() }) : soft('skip', id, 4000)), claim: (id: string) => (ui.sent ? undefined : tell({ t: 'claim', id })), remove: (id: string) => tell({ t: 'remove', id }),
-    who: (id: string) => soft('who', ui.who === id ? '' : id, 5000), again: () => tell({ t: 'again' }),
+    skip: (id: string) => (ui.skip === id ? tell({ t: 'skip', id, ...at() }) : soft('skip', id, 4000)), claim: (id: string) => (ui.sent ? undefined : tell({ t: 'claim', id })), remove: (id: string) => { if (freeOffered(id)) return tell({ t: 'remove', id }) },
+    who(id: string) {
+      if (!online || S !== newest || !S.players.some((p: Any) => p.id === id && idle(p))) return
+      const was = freeOffered(id)
+      ui.whoView = S
+      soft('who', was ? '' : id, 5000)
+    }, again: () => tell({ t: 'again' }),
     lang(l: Any) { lang = l; keep.set('lang' + slot, l); draw() },
     // The link is the room. A phone asks whom to send it to. Where it can't, the link is copied and the button says so.
     async invite() {
@@ -1928,8 +1929,10 @@ export function client() {
   const PRESSABLE = 'button,a[href],[data-do]'
   const ANYTIME = /^(leave|who|peek)$/ // possible whatever the table is doing
   const down = new Set<Any>()
-  let finger: { id: number; on: Any; taken: boolean; up?: boolean } | null = null // or the mouse button
-  const pressable = (e: Any) => (e?.closest?.('[data-island]') ? null : e?.closest?.(PRESSABLE) ?? null) // React's own parts see to that themselves
+  let finger: { id: number; on: Any; taken: boolean; up?: boolean; returnView?: Any } | null = null // or the mouse button
+  // The choice's hit area stays with its card even when its face answers a hover.
+  const markAt = (e: Any) => e?.closest?.('.choosing li')?.querySelector(':scope > button[data-do=mark]') ?? null
+  const pressable = (e: Any) => (e?.closest?.('[data-island]') ? null : e?.closest?.(PRESSABLE) ?? markAt(e)) // React's own parts see to that themselves
   const thing = (b: Any) => b.matches('.slot,.one,.won,.card,.deck,.touch') // chips, cards and the deck move only in a hand, never by themselves
   const sink = (b: Any) => {
     if (thing(b)) return
@@ -1963,7 +1966,7 @@ export function client() {
     if (e.button) return
     letUp()
     const b = pressable(e.target)
-    finger = { id: e.pointerId, on: b, taken: !!b && takes(b) }
+    finger = { id: e.pointerId, on: b, taken: !!b && takes(b), returnView: ['remove', 'who'].includes(b?.dataset.do) ? S : undefined }
     if (b) finger.taken ? sink(b) : rattle(b)
   }, true)
   addEventListener('pointermove', e => {
@@ -1987,6 +1990,7 @@ export function client() {
     if (moved) { moved = false; return letUp() } // that was the end of a drag, not a tap
     // A press counts for what was there when the finger went down.
     if (f ? !f.taken || f.on !== b : !takes(b)) { if (f?.on !== b) rattle(b); return letUp() }
+    if (f?.returnView && f.returnView !== S) { ui.why = T.returnStale; draw(); return letUp() }
     if (f) finger = null
     if (ui.why) { ui.why = ''; if (b.dataset.do !== 'add') draw() }
     if (!b.dataset.do || (e.detail && b.matches('.slot,.touch'))) return rise(b) // fingers and mouse have their own way with chips and hidden cards, below
@@ -1996,18 +2000,31 @@ export function client() {
   // flat again. A tap lifts them and leaves them up until the next tap.
   let peel: Any = null
   const bend = (p: number | null) => { for (const e of root.querySelectorAll('.sec,.sec li') as Any) p == null ? e.style.removeProperty('--p') : e.style.setProperty('--p', p.toFixed(3)); root.querySelector('.kept')?.classList.toggle('pull', !!peel?.on) }
-  function lift(e: PointerEvent) {
-    const b = e.button || peel ? null : (e.target as HTMLElement).closest('.touch')
+  function lift(e: PointerEvent, interaction: Any) {
+    const b = e.button || peel || grip ? null : (e.target as HTMLElement).closest('.touch')
     if (!b) return
     const sec = root.querySelector('.sec') as HTMLElement, card = sec.querySelector('li:last-child') as HTMLElement
-    peel = { id: e.pointerId, no: S.hand?.no, cards: faces().join(), y: e.clientY, from: ui.up ? 1 : 0, tall: card.offsetWidth * 2.8 * (+getComputedStyle(sec).getPropertyValue('--deep') || 0.435) }
+    peel = { id: e.pointerId, interaction, no: S.hand?.no, cards: faces().join(), y: e.clientY, from: ui.up ? 1 : 0, tall: card.offsetWidth * 2.8 * (+getComputedStyle(sec).getPropertyValue('--deep') || 0.435) }
     bend(peel.p = ui.up ? 0.92 : 0.1)
-    publishGlimpses()
+    settled(); publishGlimpses()
   }
   const samePeel = (g: Any) => g.no === S.hand?.no && g.cards === faces().join() && !!root.querySelector('.touch')
+  // On looking away or losing the card, the edges lie flat. A late release from
+  // the interrupted interaction is neither another look nor another sound.
+  function lowerPeel() {
+    if (!peel && !ui.up) return false
+    const g = peel
+    peel = null; ui.up = false; edgeEpoch++
+    if (g) { moved = true; g.interaction.stop(); letUp() }
+    bend(null)
+    for (const card of root.querySelectorAll('.me .sec li.up')) card.classList.remove('up')
+    const touch = root.querySelector('.me .touch')
+    if (touch) { touch.setAttribute('aria-pressed', 'false'); touch.setAttribute('aria-label', T.peek) }
+    return true
+  }
   function curl(e: PointerEvent) {
     if (!peel || e.pointerId !== peel.id) return
-    if (!samePeel(peel)) { peel = null; bend(null); publishGlimpses(); return }
+    if (!samePeel(peel)) { lowerPeel(); settled(); publishGlimpses(); return }
     const up = peel.y - e.clientY
     if (!peel.on) {
       if (Math.abs(up) < 5) return
@@ -2026,8 +2043,8 @@ export function client() {
   const flat = (e: PointerEvent, off = false) => {
     const g = peel
     if (!g || e.pointerId !== g.id) return
-    peel = null; bend(null)
-    if (!samePeel(g)) { publishGlimpses(); return }
+    if (!samePeel(g)) { lowerPeel(); settled(); publishGlimpses(); return }
+    peel = null; bend(null); settled()
     if (!g.on) { if (off) publishGlimpses(); else peek(); return }
     const stay = g.from ? off || g.p > 0.65 : false
     if (!stay && (g.bent || g.from)) edgeFeedback(true)
@@ -2058,7 +2075,6 @@ export function client() {
       g.classList.toggle('up1', i >= stay)
       g.setAttribute('style', o ? `transform:translate(${((i ? +g.dataset.r - 0.5 : 0) * 3.4 + (Math.floor(i / 5) % 2 ? 8.5 : 0)).toFixed(1)}px,${((-high[i] * 100) / w).toFixed(1)}px)` : where1(i, i ? +g.dataset.r : 0.5, i - stay))
     })
-    if (n !== +b.style.getPropertyValue('--u')) clack(0, 0.35)
     b.classList.toggle('maybe', n !== up); b.classList.toggle('pick', n > 0); b.classList.toggle('open', !!o); b.style.setProperty('--u', String(n))
     b.querySelector('.tag')?.remove()
     if (n) { b.insertAdjacentHTML('beforeend', tagged(n, b.dataset.arg)); if (o) b.querySelector('.tag').style.cssText = `left:50%;bottom:${b.getBoundingClientRect().bottom - s.top + high.at(-1)! + 5}px` }
@@ -2082,9 +2098,13 @@ export function client() {
   doc.addEventListener('pointermove', e => {
     if (e.pointerType !== 'mouse' || grip || peel) return
     const b = (e.target as HTMLElement).closest?.('.slot') as Any
-    if (!b || busy()) return leave()
+    if (!b || !count0(b) || busy() || ui.sent || !online) return leave()
     if (over0?.col !== b.dataset.col) { leave(); over0 = { col: b.dataset.col, n: null, open: true } }
-    const n = able(b, deep(b, e.clientY)); if (n !== over0.n || !b.classList.contains('open')) { over0.n = n; paint(b, n) }
+    const n = able(b, deep(b, e.clientY)), changed = n !== over0.n
+    if (changed || !b.classList.contains('open')) {
+      over0.n = n; paint(b, n)
+      if (changed && n > 0 && hearGrip()) { const { s, w } = feet(b), col = b.dataset.col; hear(s.x + w / 2); clack(0, 0.35, false, () => over0?.col === col && over0.n === n) }
+    }
   })
   doc.addEventListener('pointerleave', leave)
 
@@ -2343,9 +2363,9 @@ export function client() {
   }
   function take(e: PointerEvent, interaction: Any) {
     moved = false
-    const b = e.button || grip ? null : ((e.target as HTMLElement).closest('.slot,.fore button,.me .fore,.me button.won,[data-do=mark],button.deck,.me .pub') as HTMLElement | null)
+    const b = e.button || grip || peel ? null : ((markAt(e.target) ?? (e.target as HTMLElement).closest('.slot,.fore button,.me .fore,.me button.won,button.deck,.me .pub')) as HTMLElement | null)
     const kind = !b ? '' : b.matches('.slot') ? 'chip' : b.matches('.won') ? 'won' : b.closest('.fore') ? 'fore' : b.dataset.do === 'mark' ? 'card' : b.matches('.deck') ? 'deck' : 'fold'
-    if (!b || ui.sent || ui.hand || !online || busy() || (kind === 'fold' && !S.options) || (kind === 'fore' && !worth(ui.fore))) return
+    if (!b || b.getAttribute('aria-disabled') === 'true' || ui.sent || ui.hand || !online || busy() || (kind === 'fold' && !S.options) || (kind === 'fore' && !worth(ui.fore))) return
     const g: Any = (grip = { b, id: e.pointerId, x: e.clientX, y: e.clientY, k: b.dataset.arg, kind, mouse: e.pointerType === 'mouse', interaction })
     if (kind === 'fore') { g.w = b.querySelector('.stack')!.getBoundingClientRect().width; rememberGripSource(g, ui.out) }
     if (kind === 'won') { g.k = chipAt0(b, e.clientX, e.clientY); g.fromWon = S.hand.no }
@@ -2387,7 +2407,7 @@ export function client() {
         air.insertAdjacentHTML('beforeend', `<span class="card back held2" style="width:${g.b.offsetWidth * 0.84}px">${back}</span>`); g.air = air.lastElementChild
       }
       if (g.kind === 'chip' || g.kind === 'fore') { refresh(g); g.offers = g.quotes; announce(g) }
-      flick(0)
+      if (g.kind === 'card' || g.kind === 'deck' || g.kind === 'fold') flick(0)
     }
     carry(e)
   }
@@ -2399,7 +2419,7 @@ export function client() {
     li.classList.add('drag'); li.style.translate = `${ui.card.x}px ${ui.card.y}px`
     const r = li.firstElementChild.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, all = [...root.querySelectorAll('.choosing .pub>li')] as Any[], area = root.querySelector('.choosing .pub')?.getBoundingClientRect()
     g.to = null
-    if (area && y < area.bottom + r.height * 0.3 && y > area.top - r.height) g.to = all.map((l, i) => { const b = (l === li ? area : l.getBoundingClientRect()); return { i, d: Math.abs((l === li ? area.left + (i + 0.5) * (area.width / 2) : b.left + b.width / 2) - x) } }).sort((a, b) => a.d - b.d)[0]?.i ?? null
+    if (area && y < area.bottom + r.height * 0.3 && y > area.top - r.height) g.to = all.map((l, i) => { const b = (l === li ? area : l.getBoundingClientRect()); return { i, available: l === li || l.classList.contains('gap'), d: Math.abs((l === li ? area.left + (i + 0.5) * (area.width / 2) : b.left + b.width / 2) - x) } }).sort((a, b) => a.d - b.d).find(a => a.available && a.d < r.width * 0.7)?.i ?? null
     all.forEach((l, i) => l.classList.toggle('here', i === g.to && l !== li))
     flag('card')
   }
@@ -2480,7 +2500,7 @@ export function client() {
   for (const k of ['pointerdown', 'pointercancel', 'blur']) addEventListener(k, () => { broke0 = k !== 'pointerdown' }, true)
   const as = (g: Any, e: Any) => ({ pointerId: g?.id, pointerType: g?.mouse === false ? 'touch' : 'mouse', clientX: e.clientX, clientY: e.clientY }) as PointerEvent
   const held = (what: string, down: Any, on: Any, up: Any) => interact(what).draggable({ autoScroll: false, listeners: { move: on, end: (e: Any) => up(e, broke0) } }).styleCursor(false).preventDefault('never').on('down', (e: Any) => down(e.originalEvent ?? e, e.interaction))
-  held('.slot,.me .fore,.me button.won,[data-do=mark],button.deck,.me .pub', take, (e: Any) => pull(as(grip, e)), (e: Any, off: boolean) => letGo(as(grip, e), off))
+  held('.slot,.me .fore,.me button.won,[data-do=mark]:not([aria-disabled=true]),.choosing li:has(>button[data-do=mark]:not([aria-disabled=true])),button.deck,.me .pub', take, (e: Any) => pull(as(grip, e)), (e: Any, off: boolean) => letGo(as(grip, e), off))
   held('.touch', lift, (e: Any) => curl(as(peel, e)), (e: Any, off: boolean) => flat(as(peel, e), off))
   // The one thing it can't know: the button was let go where no page hears it. The next time the mouse comes by, what you carried goes back.
   addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && !(e.buttons & 1)) { if (grip?.id === e.pointerId) letGo(e, true); if (peel?.id === e.pointerId) flat(e, true) } }, true)
@@ -2500,7 +2520,7 @@ export function client() {
     if (k?.id !== e.pointerId || Math.hypot(e.clientX - k.x, e.clientY - k.y) > 10) return void (rap = 0)
     const now = performance.now(), twice = now - rap < 480
     rap = twice ? 0 : now
-    if (twice && S?.options?.check && !ui.x && !ui.sent) go.check()
+    if (twice && S?.options?.check && !ui.x && !ui.sent && !peel) go.check()
   })
 
   // ------------------------------------------------------------------ the keyboard
@@ -2509,6 +2529,7 @@ export function client() {
   addEventListener('keydown', e => {
     const el = doc.activeElement as HTMLElement | null
     if (el?.closest('[role=dialog]')) return // the keys are for what lies over the table
+    if (peel && /^( |Enter|[fap1234]|ArrowUp|ArrowDown)$/i.test(e.key)) { e.preventDefault(); return }
     if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || el?.matches('input,a')) return
     if ((e.key === ' ' || e.key === 'Enter') && el?.matches('button') && el.matches(':focus-visible,[data-focus-visible]')) return // someone moving about with Tab
     const k = e.key.length === 1 ? e.key.toLowerCase() : e.key, n = '1234'.indexOf(k)

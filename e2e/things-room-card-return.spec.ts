@@ -20,6 +20,8 @@ interface RoomReturnFrame {
 declare global {
   interface Window {
     returnSweepStarts: { at: number; ahead: number }[]
+    returnTapeWaiting: boolean
+    releaseReturnTape: () => void
     roomReturns: {
       frames: RoomReturnFrame[]
       done: boolean
@@ -46,6 +48,26 @@ async function watchReturnSweeps(page: Page) {
       if (duration === undefined) start.call(this, when, offset)
       else start.call(this, when, offset, duration)
     }
+  })
+}
+
+// Delay delivery of the real decoded recording until after the interruption.
+async function holdReturnTape(page: Page) {
+  await page.addInitScript(() => {
+    window.returnTapeWaiting = false
+    const decode = Reflect.get(OfflineAudioContext.prototype, 'decodeAudioData')
+    Reflect.set(
+      OfflineAudioContext.prototype,
+      'decodeAudioData',
+      async function (this: OfflineAudioContext, ...args: unknown[]) {
+        const buffer = (await Reflect.apply(decode, this, args)) as AudioBuffer
+        await new Promise<void>(resolve => {
+          window.releaseReturnTape = resolve
+          window.returnTapeWaiting = true
+        })
+        return buffer
+      }
+    )
   })
 }
 
@@ -287,49 +309,58 @@ test(
   }
 )
 
-test(
-  'card.returns-separately: rotating during the gather retargets the same cards and cancels pending sweeps',
-  { tag: '@phone' },
-  async ({ page }, info) => {
-    await watchSound(page)
-    await watchReturnSweeps(page)
-    const { open } = showdownRoom(finishedForReturn(1))
-    await open(page, 'me')
-    const next = button(page, 'Next hand')
-    await expect(next).toBeEnabled()
-    await watchReturn(page)
-    await next.tap()
-    await expect(page.locator('#air [data-return-card]')).toHaveCount(22)
-    await page.waitForTimeout(100)
-    await page.setViewportSize({ width: 745, height: 393 })
-    await page.waitForFunction(() =>
-      window.roomReturns.frames.some(f => f.width === 745 && f.gathered)
-    )
-    const retargetedAt = await page.evaluate(() => performance.now())
-    await expect(page.getByText('Pick two', { exact: true })).toBeVisible()
-    const frames = await page.evaluate(() => {
-      window.roomReturns.done = true
-      return window.roomReturns.frames
-    })
-    await info.attach('rotated room return frames', {
-      body: JSON.stringify(frames),
-      contentType: 'application/json'
-    })
-    const gathered = frames.findIndex(f => f.width === 745 && f.gathered)
-    const merged = frames.findIndex(f => f.width === 745 && f.togetherAtDeck)
-    const dealt = frames.findIndex(f => f.newVisible > 0)
-    expect(gathered).toBeGreaterThan(0)
-    expect(frames[gathered].separate).toBe(true)
-    expect(merged).toBeGreaterThan(gathered)
-    expect(dealt).toBeGreaterThan(merged)
-    await heard(page)
-    const sweeps = await page.evaluate(() => window.returnSweepStarts)
-    expect(sweeps.every(s => s.at <= retargetedAt && s.ahead <= 0.025)).toBe(
-      true
-    )
-    await expect(page.locator('#air [data-return-card]')).toHaveCount(0)
-  }
-)
+for (const cold of [false, true]) {
+  test(
+    `card.returns-separately: rotating during the gather retargets the same cards and cancels pending sweeps (${cold ? 'cold' : 'warm'} tape)`,
+    { tag: '@phone' },
+    async ({ page }, info) => {
+      await watchSound(page)
+      await watchReturnSweeps(page)
+      if (cold) await holdReturnTape(page)
+      const { open } = showdownRoom(finishedForReturn(1))
+      await open(page, 'me')
+      if (cold) await page.waitForFunction(() => window.returnTapeWaiting)
+      else await page.waitForTimeout(350)
+      const next = button(page, 'Next hand')
+      await expect(next).toBeEnabled()
+      await watchReturn(page)
+      await next.tap()
+      await expect(page.locator('#air [data-return-card]')).toHaveCount(22)
+      if (cold) await page.waitForTimeout(100)
+      else await page.waitForFunction(() => window.returnSweepStarts.length > 0)
+      await page.setViewportSize({ width: 745, height: 393 })
+      await page.waitForFunction(() =>
+        window.roomReturns.frames.some(f => f.width === 745 && f.gathered)
+      )
+      const retargetedAt = await page.evaluate(() => performance.now())
+      if (cold) await page.evaluate(() => window.releaseReturnTape())
+      await expect(page.getByText('Pick two', { exact: true })).toBeVisible()
+      const frames = await page.evaluate(() => {
+        window.roomReturns.done = true
+        return window.roomReturns.frames
+      })
+      await info.attach('rotated room return frames', {
+        body: JSON.stringify(frames),
+        contentType: 'application/json'
+      })
+      const gathered = frames.findIndex(f => f.width === 745 && f.gathered)
+      const merged = frames.findIndex(f => f.width === 745 && f.togetherAtDeck)
+      const dealt = frames.findIndex(f => f.newVisible > 0)
+      expect(gathered).toBeGreaterThan(0)
+      expect(frames[gathered].separate).toBe(true)
+      expect(merged).toBeGreaterThan(gathered)
+      expect(dealt).toBeGreaterThan(merged)
+      await heard(page)
+      const sweeps = await page.evaluate(() => window.returnSweepStarts)
+      if (cold) expect(sweeps).toEqual([])
+      else expect(sweeps.length).toBeGreaterThan(0)
+      expect(sweeps.every(s => s.at <= retargetedAt && s.ahead <= 0.025)).toBe(
+        true
+      )
+      await expect(page.locator('#air [data-return-card]')).toHaveCount(0)
+    }
+  )
+}
 
 test(
   'back.no-replay: several missed acts interrupt a room return and show the current round',

@@ -18,6 +18,32 @@ The command prints the path to a new `shots/compare/…/index.html` for the befo
 
 The same story and test selection run on both revisions. If all pictures can be paired but a test fails on either side, the page records the failure and the command exits unsuccessfully. If the older source cannot render this story, choose a story whose inputs both versions accept.
 
+## Try the table
+
+The Screens examples give the full canvas to the game. The inspector stays available on Controls. Select a Phone or Laptop size in the toolbar for a specific comparison.
+
+Open [Screens / Table](http://localhost:6006/?path=/story/screens-table--before-the-deal) to see the actual practice table in seven moments, in either language. Use the real controls, select cards, carry chips or open the corner and change language. After you play, use Storybook's Reload story button in the toolbar to return to the starting scene. Leave closes the scene. No story uses the game saved in your browser.
+
+Use [Bot Won](http://localhost:6006/?path=/story/screens-table--bot-won) or [Bot Won In Korean](http://localhost:6006/?path=/story/screens-table--bot-won-in-korean) to look at a finished hand won by a bot. The bot holds the deck and the next hand begins when you press “Next hand”. Use Reload story to look at that result again.
+
+```sh
+npm run test:gallery -- src/app/table/Table.stories.tsx
+```
+
+[table-scenes.ts](../.storybook/table-scenes.ts) reaches each synthetic starting moment through a fixed shuffle and legal acts of the engine. Practice continues with its normal bots once you play. The tests also save the generated starting game data beside each picture. A comparison checks that the data is identical across revisions, including the cards and chips that aren't visible. If a rule change generates a different state, the comparison reports the first different line and stops.
+
+The earliest compatible source is the commit adding `ControlledSoloMenu` after the `playPractice` session entry point. Run this command to find that revision in your branch.
+
+```sh
+git log -S'export function ControlledSoloMenu' --oneline -- src/app/room/SoloMenu.tsx
+```
+
+Earlier source cannot render the tabletop stories with this harness. Start a comparison at that revision or later.
+
+```sh
+npm run gallery:compare -- BEFORE AFTER src/app/table/Table.stories.tsx --project laptop -t 'Raised Bet To Call'
+```
+
 ## Add an example
 
 Place a `*.stories.tsx` file beside the component in `src/app`. Follow [Button.stories.tsx](../src/app/ui/Button.stories.tsx) for isolated controls or use a title under `Screens/` for a full composition. Fixtures can use `BothLanguages` and the other helpers in [controls.tsx](../.storybook/controls.tsx). Keep reusable synthetic props and fixtures in `.storybook/` so they can be shared across revisions.

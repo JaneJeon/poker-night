@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { button } from './solo.ts'
+import { button, middleOf, mine } from './solo.ts'
 import { watchSound, heard } from './audio.ts'
 import { button as roomButton } from './buttons.ts'
 import {
@@ -18,6 +18,7 @@ interface HeardTurn {
 declare global {
   interface Window {
     heardTurns: HeardTurn[]
+    releaseTape: () => void
   }
 }
 
@@ -133,3 +134,56 @@ for (const allIn of [false, true]) {
     }
   )
 }
+
+test(
+  'sound.card-turns: a new chip grip cannot cancel an already observed public turn',
+  { tag: '@finger' },
+  async ({ page }) => {
+    await watchTurnSound(page)
+    await page.addInitScript(() => {
+      // Prepare the real recording, but hold its delivery to the speaker until
+      // the new grip. The public turn and the later pickup should both sound.
+      const heldTape = new Promise<void>(resolve => {
+        window.releaseTape = resolve
+      })
+      const decode = Reflect.get(
+        OfflineAudioContext.prototype,
+        'decodeAudioData'
+      )
+      OfflineAudioContext.prototype.decodeAudioData = async function (data) {
+        const tape = await decode.call(this, data)
+        await heldTape
+        return tape
+      }
+    })
+    await openShowdownSolo(page, beforeEnd())
+    const choice = button(page, 'Call 2')
+    await expect(choice).toBeEnabled()
+    await choice.click()
+    await page
+      .getByText('Three sevens', { exact: true })
+      .waitFor({ state: 'visible', timeout: 10000 })
+    const at = middleOf((await mine(page, 'stacks', 'white'))[0])
+    await page.mouse.move(at.x, at.y)
+    await page.mouse.down()
+    await page.mouse.move(at.x - 24, at.y - 20)
+    expect((await mine(page, 'fingers')).length).toBeGreaterThan(0)
+    await page.evaluate(() => window.releaseTape())
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () =>
+            window.audioProof.offsets.filter(
+              offset => offset > 0.2 && offset < 4
+            ).length
+        )
+      )
+      .toBeGreaterThan(0)
+    const turns = () =>
+      page.evaluate(() => window.heardTurns.filter(s => !s.awarded))
+    await expect.poll(async () => (await turns()).length).toBe(6)
+    expect((await turns()).every(s => s.visible === 6)).toBe(true)
+    await heard(page)
+    await page.mouse.up()
+  }
+)

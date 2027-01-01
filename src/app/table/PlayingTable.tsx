@@ -6,6 +6,7 @@ import {
   useState,
   type ReactNode
 } from 'react'
+import { useStore } from 'zustand'
 import { layoutFor, type Layout } from '../layout/layout.ts'
 import { listen } from '../sound/listen.ts'
 import { speaker } from '../sound/speaker.ts'
@@ -44,34 +45,46 @@ export function PlayingTable({ join, children }: PlayingTableProps) {
   useLayoutEffect(() => touch.watch(), [touch])
   useLayoutEffect(() => touch.redraw(), [touch, screen])
   useEffect(() => listen(table.store, layout, speaker), [table, layout])
+  const cursor = useStore(table.store, s =>
+    s.hand?.by === 'mouse' ? 'grabbing' : s.hover ? 'grab' : undefined
+  )
 
   useEffect(() => {
-    function putDown() {
-      const hand = table.store.getState().hand
-      if (hand) touch.cancel(hand.pointer)
+    function putDownPeek() {
+      touch.clearHover()
       lowerPeek(table.store)
     }
     function lookAway() {
-      if (document.hidden) putDown()
+      if (!document.hidden) return
+      putDownPeek()
+      const hand = table.store.getState().hand
+      if (hand) touch.cancel(hand.pointer)
     }
     document.addEventListener('visibilitychange', lookAway)
-    return () => document.removeEventListener('visibilitychange', lookAway)
+    window.addEventListener('pagehide', putDownPeek)
+    return () => {
+      document.removeEventListener('visibilitychange', lookAway)
+      window.removeEventListener('pagehide', putDownPeek)
+    }
   }, [table, touch])
 
   return (
     <Table
       table={table}
       screen={screen}
+      data-cursor={cursor}
       onPointerDown={e => {
-        if (
-          e.button ||
-          (e.target instanceof Element && e.target.closest('button'))
-        )
-          return
+        if (e.button) return
+        if (notCloth(e.target)) return touch.clearHover()
         const holds = touch.down(pointer(e))
         if (holds) e.currentTarget.setPointerCapture(e.pointerId)
       }}
-      onPointerMove={e => touch.move(pointer(e))}
+      onPointerMove={e => {
+        if (!table.store.getState().hand && notCloth(e.target))
+          touch.clearHover()
+        else touch.move(pointer(e))
+      }}
+      onPointerLeave={() => touch.clearHover()}
       onPointerUp={e => touch.up(pointer(e))}
       onPointerCancel={e => touch.cancel(e.pointerId)}
       onLostPointerCapture={e => touch.cancel(e.pointerId)}
@@ -91,3 +104,7 @@ function pointer(e: React.PointerEvent): Pointer {
     y: e.clientY - top
   }
 }
+
+const notCloth = (target: EventTarget) =>
+  target instanceof Element &&
+  !!target.closest('button, a, input, [role=dialog], .label')
