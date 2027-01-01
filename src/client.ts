@@ -1477,17 +1477,18 @@ export function client() {
     const displayedNo = displayed?.no ?? (S?.returning && a ? a.no - 1 : undefined)
     const tooFarBehind = displayedNo != null && b && b.no > displayedNo &&
       (b.no > displayedNo + 1 || b.street > 1 || b.n > 2)
-    if (endPending() && (doc.hidden || m.me !== S?.me || (!same && !observedDeal) || tooFarBehind)) {
+    const missed = same && (b.street > a.street + 1 || b.n > a.n + 2)
+    if (missed || (endPending() && (doc.hidden || m.me !== S?.me || (!same && !observedDeal) || tooFarBehind))) {
       // Once the opening deal or several acts have been missed there is no sequence left to replay.
       newest = m
-      catchUpEnd()
+      showCurrentTable()
       return
     }
     const preserveEnd = observedDeal && endPending() && displayed?.no === a.no
     // Nobody decided anything: chips were changed, or someone's connection came or went.
     if (same && a.n === b.n && a.street === b.street && a.due === b.due && !!a.over === !!b.over) { newest = m; if (pacing()) { retainResets(m, steps.slice(-1)); steps[steps.length - 1] = [m, 0, steps.at(-1)?.[2]]; if (presenceChanged) refreshPresence() } else { S = m; draw() } return }
     // Not looking, a new hand, or something missed: go straight to how things are.
-    if (doc.hidden || !same || forget.length || a.over || b.street > a.street + 1 || b.n > a.n + 2) {
+    if (doc.hidden || !same || forget.length || a.over) {
       if (preserveEnd) {
         // Finish the queued reading, award and deck on this view. Even the final old table is quiet because the next deal is known.
         const last = steps.at(-1)
@@ -1676,7 +1677,10 @@ export function client() {
     frame = requestAnimationFrame(check)
   }
   function catchUpEnd() {
-    if (!newest || !endPending()) return
+    if (endPending()) showCurrentTable()
+  }
+  function showCurrentTable() {
+    if (!newest) return
     stopPacing()
     retainResets(newest, steps)
     steps = []
