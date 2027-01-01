@@ -1,5 +1,6 @@
 // Which spot of its place a thing lies in. A chip that's there and the outline of one that's awaited ask the same function.
 import { CHIP_HEIGHT, RISE } from '../draw/chip-shape.ts'
+import { returnOffset } from './return-pile.ts'
 import { NONE, type Chips } from '../../engine.ts'
 import { at, whose, type ChipPlace } from '../things/place.ts'
 import {
@@ -248,17 +249,15 @@ function inReturnPile(l: Layout, spot: number): Spot {
     l.width > l.height && l.height > 520
       ? l.heap.y + size * 0.2
       : Math.max(l.height * 0.44, l.mine.open.y - size * CARD_HEIGHT)
+  const { x, y, turn } = returnOffset(spot, size)
   return {
     ...cardBox(
-      l.width / 2 - size / 2 + ((spot % 3) - 1) * size * 0.045,
-      centreY -
-        (size * CARD_HEIGHT) / 2 +
-        ((Math.floor(spot / 3) % 3) - 1) * size * 0.04 -
-        spot * size * 0.004,
+      l.width / 2 - size / 2 + x,
+      centreY - (size * CARD_HEIGHT) / 2 + y,
       size,
       220 + spot
     ),
-    turn: 90 + ((spot % 5) - 2) * 3
+    turn
   }
 }
 

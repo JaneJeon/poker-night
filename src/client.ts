@@ -10,6 +10,7 @@ import { readGrip } from './grip.ts'
 import { canDrop, enterDrop, observeDrop, type DropAim, type DropEntry } from './drop-intent.ts'
 import { GLIMPSE_AGAIN, Glimpses } from './glimpses.ts'
 import { island } from './app/island.tsx'
+import { returnOffset } from './app/layout/return-pile.ts'
 import { cardEdge } from './app/sound/knocks.ts'
 import { loadRecordings } from './app/sound/tape.ts'
 import { Door } from './app/room/Door.tsx'
@@ -942,15 +943,103 @@ export function client() {
       e.animate([{ transform: `translate(${c.x}px,${c.y}px) translate(-50%,-50%)` }, { transform: `translate(${to.x}px,${to.y}px) translate(-50%,-50%) rotate(${(i % 5) * 14 - 30}deg) scale(${(to.w / c.w).toFixed(2)})`, opacity: 1, offset: 0.92 }, { transform: `translate(${to.x}px,${to.y}px) translate(-50%,-50%) scale(${(to.w / c.w).toFixed(2)})`, opacity: 0 }], { duration: 620, delay: wait + i * 26, easing: 'cubic-bezier(.4,.1,.4,1)', fill: 'both' }).onfinish = () => e.remove()
     })
   }
+  const RETURN_GATHER = 420
+  const RETURN_BEAT = 150
+  const RETURN_MERGE = 320
+  type CardLocation = { x: number; y: number; w: number }
+  const returningCards = new Map<HTMLElement, Animation>()
+  let returnSound: ReturnType<typeof setTimeout> | undefined
+
+  function trackReturn(e: HTMLElement, animation: Animation, after?: () => void) {
+    returningCards.set(e, animation)
+    const finish = () => {
+      if (returningCards.get(e) !== animation) return
+      returningCards.delete(e)
+      e.remove()
+      animation.cancel()
+      after?.()
+    }
+    void animation.finished.then(finish, finish)
+  }
+
+  // Pulling the top card says to begin the next hand. It belongs with the
+  // rest of the deck before the old cards join it. In a round, the pulled
+  // card still goes straight to the person being dealt to.
+  function putTopBack(deck: CardLocation) {
+    const top = ui.top
+    if (!top) return
+    ui.top = null
+    const e = top.e as HTMLElement
+    if (calm.matches) { e.remove(); flag(''); return }
+    const animation = e.animate(
+      [{ transform: e.style.transform }, { transform: `translate(${deck.x}px,${deck.y}px)` }],
+      { duration: 200, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'forwards' }
+    )
+    trackReturn(e, animation, () => flag(''))
+  }
+
+  // Old cards are no longer in the table drawing. These same visible cards
+  // travel face down to the middle, then as one pile to the deck.
+  function returnCards(cards: CardLocation[], deck: CardLocation) {
+    if (!cards.length || !deck) return 0
+    putTopBack(deck)
+    const duration = RETURN_GATHER + RETURN_BEAT + RETURN_MERGE
+    const gathered = RETURN_GATHER / duration
+    const joining = (RETURN_GATHER + RETURN_BEAT) / duration
+    const table = root.querySelector('.cloth')!.getBoundingClientRect()
+    const centre = {
+      x: table.left + table.width / 2,
+      y: table.top + table.height * (wide.matches ? 0.44 : 0.48)
+    }
+    cards.forEach((card, i) => {
+      air.insertAdjacentHTML('beforeend', '<span class="card back" data-return-card aria-hidden="true">' + back + '</span>')
+      const e = air.lastElementChild as HTMLElement
+      e.style.width = card.w + 'px'
+      const { x, y, turn } = returnOffset(i, deck.w)
+      const at = (x: number, y: number, angle: number, size: number) =>
+        `translate(${x}px,${y}px) translate(-50%,-50%) rotate(${angle}deg) scale(${(size / card.w).toFixed(3)})`
+      const from = at(card.x, card.y, 0, card.w)
+      const pile = at(centre.x + x, centre.y + y, turn, deck.w)
+      const end = at(deck.x, deck.y, 0, deck.w)
+      const frames = calm.matches
+        ? [
+            { transform: pile, easing: 'steps(1,end)' },
+            { transform: end, offset: joining },
+            { transform: end }
+          ]
+        : [
+            { transform: from, easing: 'cubic-bezier(.4,.05,.2,1)' },
+            { transform: pile, offset: gathered },
+            { transform: pile, offset: joining, easing: 'cubic-bezier(.4,.05,.2,1)' },
+            { transform: end }
+          ]
+      trackReturn(e, e.animate(frames, { duration, fill: 'both' }))
+    })
+    hear(centre.x); sweep(60)
+    if (cards.length > 14) sweep(300)
+    returnSound = setTimeout(() => {
+      if (returningCards.size) { hear(deck.x); sweep(60); hear() }
+    }, RETURN_GATHER + RETURN_BEAT)
+    return duration
+  }
+  function cancelReturns() {
+    clearTimeout(returnSound)
+    for (const [e, animation] of returningCards) {
+      returningCards.delete(e)
+      animation.cancel()
+      if (e.classList.contains('held2')) flag('')
+      e.remove()
+    }
+  }
   function settle(was: Any, now: Any) {
     const dealing = now.no !== null && now.no !== was.no, cleared = now.no === null && was.no !== null, deck = (cleared ? now.on.deck : was.on.deck) ?? now.on.deck ?? now.on.heap
-    let lag = 0
-    if (dealing || cleared) {
-      // The old cards go back first, and only then do the new ones come out.
-      const old = Object.values(was.on).flatMap((p: Any) => (p?.cards ? [...p.cards.values()] : []))
-      if (old.length) { hear(deck.x); muck(old, deck); sweep(60); sweep(330); if (old.length > 14) sweep(560); landed = Math.max(landed, 620 + old.length * 26); lag = dealing ? 760 : 0 }
-      if (dealing) riffle(lag)
+    if (cleared) {
+      const old = Object.values(was.on).flatMap((p: Any) => (p?.cards ? [...p.cards.values()] : [])) as CardLocation[]
+      if (S.returning) landed = Math.max(landed, returnCards(old, deck))
+      else if (old.length) { hear(deck.x); muck(old, deck); sweep(60); sweep(330); if (old.length > 14) sweep(560); landed = Math.max(landed, 620 + old.length * 26) }
     }
+    // The return stage must have finished before this fresh hand is drawn.
+    if (dealing) riffle(0)
     for (const { id } of S.players) if (was.on[id]?.box && now.on[id] && now.folded[id] && !was.folded[id] && !dealing) {
       const pile = now.on[id].box.querySelector('.folded-cards .back'), to = now.on[id].cards.get('folded'), old = [...was.on[id].cards.values()]
       if (!pile || !to) continue
@@ -1008,7 +1097,7 @@ export function client() {
       if (!e.matches('.cards li:not(.gap,.hole)') || e.closest('.folded-cards')) continue
       if (turned.has(e)) continue
       const id = e.closest('.rival')?.dataset.k ?? S.me, known = !dealing && !cleared && was.on[id]?.cards.has(e.dataset.k)
-      const at = !known && e.dataset.at && +e.dataset.at + lag, c = e.firstElementChild, me = spot(e)!
+      const at = !known && e.dataset.at && +e.dataset.at, c = e.firstElementChild, me = spot(e)!
       if (at) {
         const held1 = top && +e.dataset.at === firstAt ? top.at : null, d = held1 ?? deck
         const mine4 = e.querySelector('button'), from = { transform: `translate(${d.x - me.x}px,${d.y - me.y}px) ${held1 ? '' : 'rotate(-50deg) '}scale(${Math.min(1, d.w / me.w).toFixed(2)})`, opacity: held1 ? 1 : 0 }
@@ -1042,6 +1131,7 @@ export function client() {
   }
   const settled = () => {
     const left = still - performance.now(), bar = root.querySelector('.bar')
+    root.dataset.gripReady = String(left <= 0 && online && !ui.sent && !ui.hand && !peel)
     if (bar) island(bar, createElement(Buttons, { buttons: left > 0 ? [] : ui.buttons, isWaiting: ui.sent || !!ui.hand }))
     bar?.classList.toggle('wait', left > 0)
     for (const d of root.querySelectorAll('.deck')) d.classList.toggle('off', left <= 0 && d.classList.contains('soon'))
@@ -1173,7 +1263,7 @@ export function client() {
   // ------------------------------------------------------------------ keeping a human pace
   // At a table one thing happens at a time: someone acts, everyone sees it, and only then is it the next
   // person's turn. So nothing is drawn the moment it arrives. It waits in line, and every move gets its own moment.
-  type EndStage = 'turning' | 'marking' | 'award' | 'deck'
+  type EndStage = 'turning' | 'marking' | 'award' | 'deck' | 'return'
   type Step = [Any, number, boolean?, EndStage?]
   let steps: Step[] = [], beat: Any = 0, newest: Any = null
   let presenting: (() => void) | null = null
@@ -1183,6 +1273,7 @@ export function client() {
     beat = 0
     presenting?.()
     presenting = null
+    if (S?.returning || returningCards.size) { cancelReturns(); ui.lie = null }
   }
   // Long enough to see it happen and take it in, even while half listening to someone on the phone.
   const PACE: Any = { check: 750, fold: 900, call: 1050, bet: 1150, raise: 1300 }
@@ -1293,13 +1384,28 @@ export function client() {
     if (doc.hidden || !same || forget.length || a.over || b.street > a.street + 1 || b.n > a.n + 2) {
       retainResets(m, steps)
       stopPacing(); steps = []
-      // A new hand: the whites go in, the old cards go back, the new ones come round, and nothing is asked of anyone before they've landed.
-      if (newest && !doc.hidden && !same && b?.changed?.length && !b.street) {
-        const has = Object.fromEntries(newest.players.map((p: Any) => [p.id, p.has]))
-        for (const { id, change: x } of b.changed) if (has[id] && has[x.who]) { has[id] = plus(plus(has[id], x.give, -1), x.get); has[x.who] = plus(plus(has[x.who], x.get, -1), x.give) }
-        steps.push([{ ...newest, ...still, players: newest.players.map((p: Any) => ({ ...p, has: has[p.id], chips: worth(has[p.id]) })) }, 1100])
+      // A consecutive deal we can actually see: clear the old hands, let the
+      // return pile join the deck, then prepare the antes and deal.
+      let beforeDeal = newest
+      const observed = continuous && !doc.hidden && a?.over && S?.hand?.no === a.no &&
+        b && b.no === a.no + 1 && !b.street && !b.over && b.seats.every((s: Any) => !s.ready && !s.folded)
+      if (observed) {
+        const players = m.players.map((p: Any) => newest.players.find((q: Any) => q.id === p.id) ?? p)
+        const oldHand = { ...newest, ...still, players, dealer: m.dealer }
+        if (S.dealer !== m.dealer || endMotions('deck').length) steps.push([oldHand, 0, undefined, 'deck'])
+        beforeDeal = { ...oldHand, hand: null }
+        steps.push([{ ...beforeDeal, returning: true }, 0, undefined, 'return'])
+      } else if (a && !same) {
+        if (b) ui.lie = null // catch up instead of replaying an unseen return
+        if (ui.top) { ui.top.e.remove(); ui.top = null; flag('') }
       }
-      if (newest && !doc.hidden && !same && b && !b.street && !b.over) steps.push([{ ...m, ...still }, 500 + b.seats.length * 4 * DEAL + 640 + (a ? 760 : 0)])
+      const sawDeal = continuous && !doc.hidden && !same && b && !b.street && !b.over && (!a || observed)
+      if (beforeDeal && sawDeal && b.changed?.length) {
+        const has = Object.fromEntries(beforeDeal.players.map((p: Any) => [p.id, p.has]))
+        for (const { id, change: x } of b.changed) if (has[id] && has[x.who]) { has[id] = plus(plus(has[id], x.give, -1), x.get); has[x.who] = plus(plus(has[x.who], x.get, -1), x.give) }
+        steps.push([{ ...beforeDeal, ...still, players: beforeDeal.players.map((p: Any) => ({ ...p, has: has[p.id], chips: worth(has[p.id]) })) }, 1100])
+      }
+      if (newest && sawDeal) steps.push([{ ...m, ...still }, 500 + b.seats.length * 4 * DEAL + 640])
     } else {
       const did = b.did, gone = b.seats.filter((s: Any) => !s.folded)
       // The table as it was before the pile went to anyone.
@@ -1356,7 +1462,8 @@ export function client() {
   }
   function endMotions(stage: EndStage): Animation[] {
     let motions: Animation[]
-    if (stage === 'award') {
+    if (stage === 'return') motions = [...returningCards.values()]
+    else if (stage === 'award') {
       const awarded = [...root.querySelectorAll<SVGGElement>('.won .heap g.c')].map(c => +c.dataset.id!)
       motions = awarded.flatMap(id => [flying.get(id)?.a, fading.get(id)].filter((a): a is Animation => !!a))
     } else if (stage === 'deck') {
@@ -1420,7 +1527,8 @@ export function client() {
     frame = requestAnimationFrame(check)
   }
   function catchUpEnd() {
-    if (!newest?.hand?.over || !pacing()) return
+    const returning = S?.returning || steps.some(step => step[3] === 'return')
+    if ((!newest?.hand?.over && !returning) || !pacing()) return
     stopPacing()
     retainResets(newest, steps)
     steps = []

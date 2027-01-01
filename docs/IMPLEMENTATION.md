@@ -123,7 +123,7 @@ At a table one thing happens, everyone sees it, and then the next. Messages from
 - `lie` records every place chips can be: each person's stacks, the place in front of you, each person's side of the pile, the heap.
 - `settle` works out what each stack gained and lost and what the pile gained and lost, and decides which journey that was: person to pile, pile to person, or two people exchanging (both halves move at once).
 - `toss` flies one stack per colour from where the chips were to the exact place they now lie. The chips already drawn at the destination stay hidden until the flying ones arrive, so nothing is ever in two places or in none.
-- `shove` pushes the whole heap to the winner as it lies. `drop` sets down stacks out of the case. `muck` sends cards back to the deck face down.
+- `shove` pushes the whole heap to the winner as it lies. `drop` sets down stacks out of the case. `muck` gathers folded cards. At the next hand, React has a `tidy` step into the return pile and a `return` step onto the deck. The room has a return animation stage before drawing the new hand. Both keep the same crosswise pile geometry.
 - `sides` splits the pile into the heap and what each person put in this round. When the next card comes, what stood on the sides goes into the heap it was touching.
 
 ## Taking hold of things
