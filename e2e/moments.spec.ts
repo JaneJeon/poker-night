@@ -47,9 +47,11 @@ async function checkHand(page: Page, hand: string) {
   }
 }
 
+const tags = (device: string, lang: string) => [`@${device}`, `@${lang}`]
+
 for (const device of ['phone', 'laptop'])
   for (const lang of ['en', 'ko'])
-    test.describe(`${device} ${lang}`, { tag: `@${device}` }, () => {
+    test.describe(`${device} ${lang}`, { tag: tags(device, lang) }, () => {
       test.use({ locale: lang })
 
       for (const { index, moment, generated } of layoutMoments(

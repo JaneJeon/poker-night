@@ -136,7 +136,10 @@ test('sound.first-contact: a stuck speaker after returning is replaced by the fi
   await page.evaluate(() =>
     (Reflect.get(window, 'interruptSpeaker') as () => Promise<void>)()
   )
-  await page.touchscreen.tap(at.x, at.y)
+  // Coming back has already put the previous peek down, without replaying it.
   await expect.poll(() => peel(page)).toEqual([0, 0])
+  expect(await starts(page)).toBe(1)
+  await page.touchscreen.tap(at.x, at.y)
+  await expect.poll(() => peel(page)).toEqual([1, 1])
   await oneCardSound(page, 1)
 })

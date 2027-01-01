@@ -137,14 +137,6 @@
   --sheet-padding: 14px;
   font-size: 16px;
 }
-/* On very short screens one scrollbar should reach the whole sheet.
-   Keep Close in place while the rest passes underneath. */
-@media (max-height: 520px) and (min-aspect-ratio: 1) {
-  body:has(.strip-end) .menu-body .scrolls {
-    flex: none;
-    overflow: visible;
-  }
-}
 .menu-sheet[data-compact] .paper {
   line-height: 18px;
 }
@@ -209,4 +201,54 @@
   height: 0.8em;
   vertical-align: -0.06em;
   fill: currentColor;
+}
+
+/* A short practice table leaves room across the cloth. Show the paper
+   and the controls side by side so a full list of scores cannot hide Leave. */
+@media (min-width: 540px) and (max-height: 520px) {
+  .menu-sheet[data-practice]:has(.menu-body) {
+    width: min(700px, 100vw - 16px);
+    --sheet-padding: 12px;
+    --row-height: clamp(36px, 11.25vh, 44px);
+  }
+  .menu-sheet[data-practice] [role='dialog']:has(.menu-body) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(250px, 0.9fr);
+    grid-template-rows: 48px minmax(0, 1fr) auto;
+    height: min(158px, var(--available));
+  }
+  .menu-sheet[data-practice] .menu-body,
+  .menu-sheet[data-practice] .menu-options {
+    display: contents;
+  }
+  .menu-sheet[data-practice] header:has(+ .menu-body) {
+    grid-area: 1 / 1 / 2 / 3;
+  }
+  .menu-sheet[data-practice] .menu-body .scrolls {
+    grid-area: 2 / 1 / 4;
+    border-right: 1px solid var(--section);
+  }
+  .menu-sheet[data-practice] .menu-options > .menu-row {
+    grid-area: 1 / 2;
+    width: calc(100% - 52px);
+  }
+  .menu-sheet[data-practice] .menu-language {
+    grid-area: 2 / 2;
+    min-height: 0;
+    padding-block: 0;
+    font-size: 15px;
+  }
+  .menu-sheet[data-practice] .language {
+    font-size: 15px;
+    padding-inline: 7px;
+  }
+  .menu-sheet[data-practice] .language::after {
+    inset: 0;
+  }
+  .menu-sheet[data-practice] .menu-body footer {
+    grid-area: 3 / 2;
+  }
+  .menu-sheet[data-practice] .paper tr > :not(:first-child) {
+    padding-left: 8px;
+  }
 }

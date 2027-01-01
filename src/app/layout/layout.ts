@@ -47,7 +47,7 @@ export interface RowGround {
   is: 'row'
   size: number
   /** The line the row begins on or ends on. */
-  from: 'left' | 'right'
+  from: 'left' | 'right' | 'center'
   x: number
   y: number
   /** How far an open card is from the next, a hidden one, and any of them once all are turned over. */
@@ -60,7 +60,9 @@ export interface Seat {
   /** Who it is, how much they have, and what else there is to say about them, in one line. */
   name: Box
   stacks: StackGround
-  /** What they have bet this round. What they still owe and what they lay out stand here too. */
+  /** A separate count beside the stacks where the table has room for it. */
+  stackCount?: Box
+  /** What they have bet this round, with the outline of what they still owe. */
   bet: StackGround
   /** What they said. It begins where their bet begins. */
   word: Box
@@ -77,6 +79,9 @@ export interface TheirSeat extends Seat {
   handName: Box | { inNameUpTo: number }
 }
 export interface MySeat extends Seat {
+  /** Chips still yours, laid out before saying the bet. */
+  cloth: StackGround
+  clothCount: Box
   hand: CardGround
   open: CardGround
   hidden: CardGround
@@ -91,7 +96,7 @@ export interface Layout {
   others: Record<string, TheirSeat>
   mine: MySeat
   heap: HeapGround
-  heapCount: Box
+  heapCount: Box & { at: 'beside' | 'below' }
   buttons: Box
   /** Along the top edge: what's about the table and not about a thing on it. */
   strip: Box
