@@ -991,6 +991,8 @@ export function client() {
   const returningCards = new Map<HTMLElement, Animation>()
   const returnSweeps = new Set<ReturnType<typeof setTimeout>>()
   let returnTarget: ReturnTarget | null = null, returnSoundEpoch = 0
+  let returnPhase: 'gather' | 'join' | null = null, returnLayoutEpoch = 0
+  let returnMuted = false
 
   function clearReturnSweeps() {
     returnSoundEpoch++
@@ -1048,28 +1050,22 @@ export function client() {
     }
   }
 
-  function returnFrames(width: number, i: number, target: ReturnTarget, from?: CardLocation): Keyframe[] {
+  function returnFrames(width: number, i: number, target: ReturnTarget, phase: 'gather' | 'join', from?: CardLocation): Keyframe[] {
     const { deck, centre } = target
-    const gathered = RETURN_GATHER / RETURN_DURATION
-    const joining = (RETURN_GATHER + RETURN_BEAT) / RETURN_DURATION
     const { x, y, turn } = returnOffset(i, deck.w)
     const at = (x: number, y: number, angle: number, size: number) =>
       `translate(${x}px,${y}px) translate(-50%,-50%) rotate(${angle}deg) scale(${(size / width).toFixed(3)})`
     const pile = at(centre.x + x, centre.y + y, turn, deck.w)
     const end = at(deck.x, deck.y, 0, deck.w)
     const start = from ? at(from.x, from.y, 0, from.w) : pile
-    return calm.matches
-      ? [
-          { transform: pile, easing: 'steps(1,end)' },
-          { transform: end, offset: joining },
-          { transform: end }
-        ]
-      : [
-          { transform: start, easing: 'cubic-bezier(.4,.05,.2,1)' },
-          { transform: pile, offset: gathered },
-          { transform: pile, offset: joining, easing: 'cubic-bezier(.4,.05,.2,1)' },
-          { transform: end }
-        ]
+    if (phase === 'gather') return [
+      { transform: calm.matches ? pile : start, easing: 'cubic-bezier(.4,.05,.2,1)' },
+      { transform: pile }
+    ]
+    return [
+      { transform: calm.matches ? end : pile, easing: 'cubic-bezier(.4,.05,.2,1)' },
+      { transform: end }
+    ]
   }
 
   // Old cards are no longer in the table drawing. These same visible cards
@@ -1078,16 +1074,35 @@ export function client() {
     if (!cards.length || !deck) return 0
     putTopBack(deck)
     const target = returnTarget = targetForReturn(deck)
+    returnPhase = 'gather'
+    returnMuted = false
     cards.forEach((card, i) => {
       air.insertAdjacentHTML('beforeend', '<span class="card back" data-return-card="' + i + '" aria-hidden="true">' + back + '</span>')
       const e = air.lastElementChild as HTMLElement
       e.style.width = card.w + 'px'
-      trackReturn(e, e.animate(returnFrames(card.w, i, target, card), { duration: RETURN_DURATION, fill: 'both' }))
+      // Keep the finished animation and its visible card for the pile checkpoint.
+      returningCards.set(e, e.animate(returnFrames(card.w, i, target, 'gather', card), { duration: RETURN_GATHER, fill: 'both' }))
     })
     returnSweep(target.centre.x, 60)
     if (cards.length > 14) returnSweep(target.centre.x, 300)
-    returnSweep(deck.x, RETURN_GATHER + RETURN_BEAT + 60)
     return RETURN_DURATION
+  }
+
+  function joinReturnedCards() {
+    const target = returnTarget
+    if (!target) return
+    clearReturnSweeps()
+    returnPhase = 'join'
+    for (const [e, gathering] of returningCards) {
+      if (!e.hasAttribute('data-return-card')) continue
+      const joining = e.animate(
+        returnFrames(parseFloat(e.style.width), Number(e.dataset.returnCard), target, 'join'),
+        { duration: RETURN_MERGE, fill: 'both' }
+      )
+      returningCards.set(e, joining)
+      gathering.cancel()
+    }
+    if (!returnMuted) returnSweep(target.deck.x, 60)
   }
 
   // A viewport change relocates the resting pile and the dealer's deck.
@@ -1101,12 +1116,14 @@ export function client() {
         Math.abs(deck.w - old.deck.w) < 0.5 &&
         Math.hypot(target.centre.x - old.centre.x, target.centre.y - old.centre.y) < 0.5) return
     clearReturnSweeps()
+    returnMuted = true
+    returnLayoutEpoch++
     returnTarget = target
     for (const [e, animation] of returningCards) {
       const effect = animation.effect
       if (!(effect instanceof KeyframeEffect)) continue
       if (e.hasAttribute('data-return-card')) {
-        effect.setKeyframes(returnFrames(parseFloat(e.style.width), Number(e.dataset.returnCard), target))
+        effect.setKeyframes(returnFrames(parseFloat(e.style.width), Number(e.dataset.returnCard), target, returnPhase!))
       } else {
         // A carried top card is already returning to the deck. Settle it
         // there when the screen changes underneath it.
@@ -1119,6 +1136,7 @@ export function client() {
   function cancelReturns() {
     clearReturnSweeps()
     returnTarget = null
+    returnPhase = null
     for (const [e, animation] of returningCards) {
       returningCards.delete(e)
       animation.cancel()
@@ -1226,7 +1244,7 @@ export function client() {
   }
   const settled = () => {
     const left = still - performance.now(), bar = root.querySelector('.bar')
-    root.dataset.gripReady = String(left <= 0 && online && !ui.sent && !ui.hand && !peel && !showingOlderHand())
+    root.dataset.gripReady = String(left <= 0 && online && !ui.sent && !ui.hand && !peel && !showingOlderHand() && !S?.returning)
     if (bar) { bar.setAttribute('data-peeking', String(!!peel)); island(bar, createElement(Buttons, { buttons: left > 0 ? [] : ui.buttons, isWaiting: ui.sent || !!ui.hand || !!peel })) }
     bar?.classList.toggle('wait', left > 0)
     for (const d of root.querySelectorAll('.deck')) d.classList.toggle('off', left <= 0 && d.classList.contains('soon'))
@@ -1576,6 +1594,7 @@ export function client() {
   function awaitEndStage(stage: EndStage, read: number) {
     let active = true
     let settledFrame = false
+    let returnFramesShown = 0, returnShownAt = 0, layoutEpoch = returnLayoutEpoch
     let frame = 0
     let guard: ReturnType<typeof setTimeout> | undefined
     const cancel = presenting = () => {
@@ -1586,9 +1605,16 @@ export function client() {
     const check = () => {
       if (!active) return
       if (doc.hidden) { catchUpEnd(); return }
+      if (stage === 'return' && layoutEpoch !== returnLayoutEpoch) {
+        layoutEpoch = returnLayoutEpoch
+        returnFramesShown = 0
+        returnShownAt = 0
+      }
       const moving = endMotions(stage)
       if (moving.length) {
         settledFrame = false
+        returnFramesShown = 0
+        returnShownAt = 0
         let proceeded = false
         const again = () => {
           if (!active || proceeded) return
@@ -1610,6 +1636,30 @@ export function client() {
           void Promise.allSettled(moving.map(a => a.finished)).then(again)
         }
         return
+      }
+      if (stage === 'return' && returnPhase) {
+        // Two full frames must have painted the resting cards. A busy main
+        // thread can finish a transition without ever having presented it.
+        if (returnFramesShown++ < 2) {
+          frame = requestAnimationFrame(check)
+          return
+        }
+        if (returnPhase === 'gather') {
+          returnShownAt ||= performance.now()
+          if (performance.now() - returnShownAt < RETURN_BEAT) {
+            frame = requestAnimationFrame(check)
+            return
+          }
+          joinReturnedCards()
+          returnFramesShown = 0
+          returnShownAt = 0
+          frame = requestAnimationFrame(check)
+          return
+        }
+        // The cards have visibly joined the deck; only now remove these
+        // backs and allow the new hand to be drawn.
+        cancelReturns()
+        settledFrame = true
       }
       if (stage === 'turning') finishOldSides()
       // A frame callback happens before painting. Leave a frame between finding the cards or chips at rest and going on.
@@ -1830,7 +1880,7 @@ export function client() {
   // What lies in front of you and isn't said yet (`out`), and what a mouse holds just above its stack (`lift`), both by the stack it
   // came off. Everything else about them follows from that.
   const hold = (out: Lift, lift: Lift = {}) => { ui.own = true; const fore = amount(out), bag = plus(fore, amount(lift)); Object.assign(ui, { out, lift, fore, bag, x: worth(bag) }); navigator.vibrate?.(8); draw() }
-  const busy = () => performance.now() < still || showingOlderHand()
+  const busy = () => performance.now() < still || showingOlderHand() || !!S?.returning
   const mine = () => S.players.find((p: Any) => p.id === S.me).has as Mix, black = () => S.hand?.street !== 1
   // The chips still missing for the call: the outlines in front of you.
   const lacks = (n = Math.max(0, (S.options?.call ?? 0) - ui.x), left = plus(mine(), ui.bag, -1)) => { return exact(left, n, black()) ?? exact([99, 99, 99], n, black())! }
