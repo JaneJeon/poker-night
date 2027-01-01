@@ -19,6 +19,7 @@ declare global {
   interface Window {
     lagWatch: { frames: Frame[]; done: boolean }
     catchUpMotions: number
+    catchUpReceived: boolean
   }
 }
 
@@ -192,7 +193,11 @@ for (const mode of ['late view', 'slow shade'] as const) {
   )
 }
 
-for (const missing of ['hidden', 'several acts'] as const) {
+for (const missing of [
+  'hidden',
+  'several acts',
+  'after the opening deal'
+] as const) {
   test(
     `back.no-replay: a lagging room viewer crosses to the current hand (${missing})`,
     { tag: '@finger' },
@@ -228,11 +233,35 @@ for (const missing of ['hidden', 'several acts'] as const) {
               requestAnimationFrame(() => requestAnimationFrame(() => done()))
             )
         )
-        // The next hand has arrived, but the old award is not yet fully presented.
+        // Check both sides of the hand boundary. A late view can arrive
+        // during the previous award or after this screen has dealt four.
+        if (missing === 'after the opening deal') {
+          await expect(page.locator('.me .fan button')).toHaveCount(4, {
+            timeout: 12000
+          })
+          await expect(page.locator('.bar.wait')).toHaveCount(0)
+        }
         const before = await page.evaluate(() => window.lagWatch.frames.at(-1)!)
-        expect(before.dealing).toBe(false)
+        expect(before.dealing).toBe(missing === 'after the opening deal')
         await page.evaluate(() => {
           window.catchUpMotions = 0
+          window.catchUpReceived = false
+          // The previous award can move while the server prepares its next
+          // message. Start counting when this browser reads the actual
+          // round-two view, before the client draws anything from it.
+          const parse = JSON.parse
+          JSON.parse = (text, reviver) => {
+            const view: unknown = parse(text, reviver)
+            if (
+              (view as { hand?: { street?: number } } | null)?.hand?.street ===
+              2
+            ) {
+              window.catchUpReceived = true
+              window.catchUpMotions = 0
+              JSON.parse = parse
+            }
+            return view
+          }
           const animate = Reflect.get(Element.prototype, 'animate')
           Element.prototype.animate = function (frames, options) {
             if (this.closest('.cards,.deck,.won,#air')) window.catchUpMotions++
@@ -249,6 +278,8 @@ for (const missing of ['hidden', 'several acts'] as const) {
               value: 'hidden',
               configurable: true
             })
+            window.catchUpReceived = true
+            window.catchUpMotions = 0
             document.dispatchEvent(new Event('visibilitychange'))
           })
           await expect(page.locator('.me .fan button')).toHaveCount(4)
@@ -284,6 +315,7 @@ for (const missing of ['hidden', 'several acts'] as const) {
           await expect(page.getByText('Round 2', { exact: true })).toBeVisible()
         }
         await expect(page.locator('.card.old,#air [data-fly]')).toHaveCount(0)
+        expect(await page.evaluate(() => window.catchUpReceived)).toBe(true)
         expect(await page.evaluate(() => window.catchUpMotions)).toBe(0)
         const evidence = await page.evaluate(() => ({
           frames: window.lagWatch.frames,
