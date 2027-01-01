@@ -2,9 +2,14 @@
   position: absolute;
   display: grid;
   grid-template-rows: 100%;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr) minmax(0, 1.1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr) minmax(0, 1fr);
   gap: 9px;
 }
 .buttons[data-preview='true'] .button[data-disabled] {
   opacity: 0.88;
+}
+
+/* Looking at an edge takes your hand, but has nothing to say about the wager. */
+.buttons[data-peeking='true'] .button[data-disabled] {
+  opacity: 1;
 }

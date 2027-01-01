@@ -46,10 +46,12 @@ The case holds 40 black chips worth 50 each, 40 red chips worth 10 each and 80 w
 | The case | Not on the table | Nobody's |
 | A person's **stacks** | Theirs, at rest | That person's |
 | Their **fingers** | Taken up, being carried | Still theirs, unsaid |
-| The **cloth** in front of them | Laid out for a bet, not said | Still theirs, unsaid |
+| The **cloth** in front of them | Laid out for a bet, not said. Its own fixed ground on their side of the bet spot, with one count of what lies there. | Still theirs, unsaid |
 | Their **bet spot** | What they bet this round, whichever way they said it. On a laptop: their side of the heap. On a phone: one fixed column in their row, by their chips. | The pile's, said |
 | The **heap** in the middle | Everything bet in earlier rounds, and the antes. Its number counts the heap alone | The pile's |
 | A **won heap** beside someone's stacks | What they just won, until the next deal | That person's |
+
+When you point into your own stack, it parts at the point you would grip. As you deliberately change where the grip is, the chips give a small click. They stay quiet while the pointer stays there.
 
 The other people see less of your unsaid chips than you do: for them, what is in your fingers or on your cloth shows as lifted on your own stacks. So your stacks' number and theirs for you can differ, and each is right for the screen it is on. Other people can see each person's lifted chips and hidden-card edges independently. When a person lets go, a new hand starts, or the person can no longer be seen, the lifted things settle. A card's face stays private.
 
@@ -61,11 +63,11 @@ These are all the moves there are. Anything else is a fault.
 | Stacks to fingers | The owner touches their own stack, any time |
 | Fingers to the stack they came from | Let go over your own stacks, or where nothing takes chips whose home is on those stacks |
 | Fingers to cloth, cloth to fingers | Only on your turn, only chips that may be bet now. If you let go of chips taken up from your cloth where nothing takes them, or your hand is interrupted, they lie on your cloth again while they can still lie there on that turn |
-| Cloth, fingers or stacks to bet spot | You say a bet: the button, or putting the chips on your bet spot or the heap. Only on your turn, only an amount the rules allow |
+| Cloth, fingers or stacks to bet spot | You say a bet: the button, or putting the chips on your bet spot or the heap. A Call button takes the amount it names. A drag puts in only the chips being carried and any already laid out. If that is too little, the carried chips go back. Only on your turn, only an amount the rules allow |
 | Fingers to another person's stacks, and equal worth back from there | An exchange. Any time. Both halves at once |
 | Fingers to the heap, and equal worth back from it | An exchange, when it is not your turn. On your turn a fresh entry onto the heap offers a bet that goes to your bet spot |
 | Fingers to the outline of someone who is out of chips | Lending |
-| Stacks to heap | The ante, when the dealer says "Next hand" |
+| Stacks to heap | The ante, when the next hand starts |
 | Bet spot to heap | When the next card is dealt, or the last bet is answered |
 | Bet spot to its owner's stacks | Chips nobody matched, as soon as that round of betting is over |
 | Heap to won heap | At the end, after the hands can be read |
@@ -84,7 +86,8 @@ Where you bring your chips and what the table offers you there determine what le
 
 | Place | What it means |
 |---|---|
-| The **deck** | Not dealt. It lies with whoever deals |
+| The **deck** | Ready to deal. It lies with whoever deals |
+| The **return pile** | Cards from the finished hand, face down, lying crosswise in a loose pile near the middle. It is separate from the deck and lies there only while the next hand is being prepared |
 | Your **hand** of four | Dealt, faces to you, backs to everyone else |
 | The **two spots** | Chosen, not said. They are the first two places of your open row |
 | **Open** in front of a person | Everyone knows it |
@@ -99,13 +102,20 @@ Where you bring your chips and what the table offers you there determine what le
 | Deck to open, deck to hidden | One card each per round, by the dealer's press |
 | Hidden to open | Everyone at once at the end, or when nobody can bet any more |
 | Anything of yours to folded | You say "Fold", or throw your cards in |
-| Everything to the deck | The next deal |
+| Every dealt card to the return pile | When the next hand starts, gathered face down from where each lay |
+| Return pile to the deck | All the returned cards slide together onto the deck, in their order. Only then can the next cards come off the deck |
 
 Never: turned twice for one act. Reordered. Lifted during play for any reason but being held. Shown to others before it is said.
 
-Your hidden cards rustle when you bend their edges or let them fall flat. A tap, a drag and a key press all move the same edges. Other players see the edges lift. Only you hear them. Coming back to the table never replays the sound.
+A card you can take answers a pointing hand with a slight lift before the grip. Pointing at a hidden card bends its near edge a little. The same card lies there and will come with the hand when gripped. Once both spots are filled, a third card stays in the hand until one spot is freed. Looking at your hidden cards leaves the betting words where they are. While that hand has hold of the edges, a second hand cannot say a bet. If you look away from the page, the edges lie flat and your hand is free again when you return.
+
+Your hidden cards rustle when you bend their edges or let them fall flat. A tap, a drag and a key press all move the same edges. Other players see the edges lift. Only you hear them. When hidden cards turn face up for everyone, each card makes its quiet sound as it comes to rest. Coming back to the table never replays the sound. The first touch after coming back should sound when a new contact is made.
 
 The deck lies with the dealer for the whole hand and while the pile travels. Once the pile has landed, the same deck travels to the winner if someone else dealt. It is one size and always wholly on the cloth.
+
+## How the places lie
+
+On a laptop, the people at the sides have their names and stacks together above their cards. Across the table, their cards are on the middle line, beside their stacks, and their bet lies toward the heap. Stack counts lie beside their stacks. Your deck lies to the left of your cards and your stacks to their right. The seats and heap use the height of the screen. On a phone, each other person’s cards end on one line, and the deck has its own ground beyond them. The corners of the open cards and the edges of the backs must all be visible. Once bets have joined the heap, turned-up hands can spread into the empty space beside their cards. The heap’s number lies beside the heap as it grows, and your own cloth, bet spot and heap keep their ground when a person sits down.
 
 ## The room and its paper
 
@@ -149,9 +159,13 @@ A person is **here** or **not here**. The browser's back, closing the page and a
 | The last person leaves | All stay | Stay | Nothing |
 | The room is sealed | Nobody's any more | An unfinished hand is given back first. Then every chip is counted and goes to the case | Borrowing is settled, each line gets its final up or down, the lines add up to zero, and nothing on it can change again |
 
+Freeing a place or saying "Not me" applies to the place you saw. If the room or the absence has changed, look again and choose again. A returned answer does not repeat the act.
+
+“Not me” gives up this device’s access to a place. Its person, chips and line stay. A name first entered by this device can be undone while its place has never been played from, claimed or touched by a chip movement. Only the new chips go back to the case, and only that new line is erased. The earlier line of a returning person always stays.
+
 Never: a second 300 in one room. Chips or a line passed on to another person. Anything carried from one room into another. A paper that does not add up. A sealed room that changes.
 
-- Single player is not a room. It is the same table in your own browser, with three bots, no link or room paper, and nobody else can come to it. The corner shows the chips you and each bot have, the loans, and how far each is up or down.
+- Single player is not a room. It is the same table in your own browser, with three bots, no link or room paper, and nobody else can come to it. The corner shows the chips you and each bot have, the loans, and how far each is up or down. You decide when the next hand starts, so the result stays until you are ready. When a bot has the deck, it still deals. Your name is lit while it waits for you to start that hand.
 - Reloading or taking back an existing place shows every chip where it already lies, without bringing it from the case again.
 - A free place shows as the outline of the chips that will stand there, until the first hand is dealt.
 - Nobody owes anybody outside their line: a loan is part of up or down, and is settled when the room is sealed.
@@ -160,7 +174,15 @@ Never: a second 300 in one room. Chips or a line passed on to another person. An
 
 A room is sealed in one of two ways, and no other: one hour with nobody there, or "Start over", which anyone here can press while one person has every chip.
 
+The hour starts when nobody is here. A person saying Not me was still here until that act. Waiting at the door afterward does not keep the room open.
+
 The link of a sealed room shows how it ended: the paper, as it was sealed. From there one way leads on, to one new room. Everyone who follows the old link lands in that same new room, which has its own paper and 300 for each person who sits down. A browser that has seen a sealed room remembers that result. An older answer about its rooms cannot reopen the sealed room or forget a newer visit. If a refresh fails, the browser keeps the rooms it already knew.
+
+## Where people sit on a laptop
+
+The far player, the middle of the pile and the middle action share one line down the table. Look across the table before the first deal: the name is centered over that person's chips and the number beside them. Cards spread beneath their owner. The two side places face each other at equal distances from the middle. Each person's bet stands between their cards and the common heap. From above, the four bets make a cross with the heap in the middle. A word for a bet belongs with the chips, even when it needs to stand beside them. A check stays by the name.
+
+Your open cards lie to your left and the hidden ones to your right, between the deck and your stacks. The two empty spots are the first two places of that open row. On a tall screen, leave some of the extra cloth below your cards. The whole space need not stretch just because the window does. The line asking you to deal stands over your deck before the first hand.
 
 ## Buttons
 
@@ -207,7 +229,7 @@ On the title, the front chip of each row in the open case and the top card of th
 - **Turn.** The table waiting for one person to bet. The lit name. For you: the lit line and the buttons. Dealing is not a turn: the deck is loose and the button says "Deal". Choosing two is not a turn: two outlines wait.
 - **First.** A small flat label by the name of who starts the betting, with a plain edge. From the card landing until the next deal or the hand ends. If no one can bet any more and the remaining hands turn face up, the label goes then.
 - **Round.** The cards show it: three open, four open, a third hidden card. The word for it ("Round 1", "Last round") is something the dealer would say. It is about the table and labels no one thing on it, so it stands in the strip. No counter, no squares.
-- **What it costs you.** The outline of the very chips "Call" would pay, colour by colour, on your bet spot.
+- **What it costs you.** The outline of the very chips "Call" would pay, colour by colour, on your bet spot. Its number counts those additional chips, whether or not any are laid out on your cloth. Keep the word for the earlier paid bet by its chips. If there is one, the amount awaited has a plus sign. The cloth’s separate count follows the chips that actually lie there. If you can Call with an exact mix, the outline shows that whole mix at the paid spot. When the main action is an exchange or a payment with change, the outline does not promise an exact Call. From another seat, the outline shows what a direct Call could pay from the known stacks. When you carry something, the resting outlines give way to the places that could take the thing you are holding. When you let it go, the table again shows what is awaited.
 - **Exchange.** One act, two halves, both shown before and while it happens, on a real stack or the heap. The chips shown coming back are the very colours and counts the exchange delivers. The word is "Exchange", with whom. When a bot needs different chips for its bet, it makes the exchange first, and then the bet it can pay.
 - **Winner.** Where the pile went. Once every shown card lies face up, the counting cards of each shown hand are lifted, the rest shaded, and the hand named. Then the pile goes. After a winner stacks their heap, the same "Won" word stands by their place, beside their hand's name if shown, until the next deal. It says how much they won in this hand. The stack count still counts the chips lying there now.
 - **Out of chips.** No stacks. An outline of a stack stands where they stood.

@@ -50,7 +50,10 @@ True at every moment, on every screen.
 | `app.no-thinking` | During a hand the app names no hand and marks no card. | both | |
 | `app.no-clock` | Nothing counts down and nothing happens because time passed. | both | |
 | `sound.table-only` | The only sounds are the ones chips, cards and knuckles make on a table. | both | |
+| `sound.first-contact` | Once someone has touched the page, a newly made contact can be heard even while the speaker is waking. Returning to a table replays no earlier sounds. | both | D |
 | `sound.card-bends` | Bending or settling your hidden cards makes a quiet card sound once for each deliberate bend and each return to flat, even though the cards stay in the same place. Nothing is heard on a rejected touch or from a restored view. | both | D |
+| `sound.card-turns` | When hidden cards turn face up for everyone, each card sounds once as it comes to rest. A restored view of open cards is silent. | both | D |
+| `hover.possible-grip` | The mouse indicates and gives feedback only on a thing you could take hold of now, using the same grip as a touch. The card and its hit target stay together as a hover becomes a grip. | mouse | D |
 | `act.gives-feedback` | Every touch on something of yours shows an answer at once, also when the answer is "not now". | both | |
 | `act.not-offered-if-impossible` | A button is there only while what it says can be said now. | both | |
 | `act.forbidden-goes-back-with-why` | A thing put where the house rules forbid it goes back where it was, and the reason stands by it in table words until you touch something else. | both | |
@@ -159,6 +162,8 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 | `round.word-in-strip` | The word for the round stands in the strip and reads as easily on a phone as on a laptop. | both | |
 | `round.no-counter` | No squares, dots or other counter show the round. | both | |
 | `card.last-is-hidden` | The last card lies face down, and only its owner sees it, by lifting the near edge. | both | |
+| `peek.choices-stay` | Bending the near edges of your hidden cards leaves the betting buttons in their own places, drawn as before. A second finger or a key cannot say a bet while the first hand is still holding the edges. | both | D |
+| `peek.puts-down-when-hidden` | When the page goes out of sight, the hidden edges settle even if the hand did not let go. Coming back leaves the same choices available and replays no earlier contact. | both | D |
 | `peek.others-see-looking` | When someone lifts the edge of their hidden cards, the others see that they look and not what they see. | both | |
 
 ## Your turn
@@ -169,6 +174,8 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 | `turn.only-betting` | "Your turn" is never shown for choosing two, dealing, or anything but betting. | both | |
 | `button.each-is-sayable` | Every button is one thing you could say now: Fold, Check or Call, a bet or raise, All in. | both | |
 | `button.keeps-its-place` | Fold always stands at the left, what goes on in the middle and the legal cap at the right when you can pay it exactly. No button moves or grows when its words change or another one is missing. | both | D |
+| `button.centered` | The center of the middle button is the center of the table. The keys, the words and the presence or absence of a side button do not move it. | both | |
+| `place.faces-the-pile` | On a laptop the far player's name, chips and cards each sit across from you, centered over the heap. The side places are equally far from it. | both | D |
 | `button.says-the-cloth` | The main button names what lies on your cloth: nothing there is "Check" or "Call 4", chips there are "Bet 6" or "Raise to 12". | both | D |
 | `bet.button-uses-the-chosen-chips` | A wager button commits the stated amount using every chip already selected. If the rest cannot be counted from your stacks, a different wager is not offered in its place. | both | D |
 | `bet.said-goes-to-spot` | When you say a bet, the chips go from your cloth or stacks to your bet spot, and the word for it stands by them there. | both | |
@@ -194,17 +201,17 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 | `chip.held-stays-visible` | The chips you carry are never hidden under the finger or the arrow. | both | D |
 | `chip.lands-where-it-is` | The place that answers and takes the chips is the one the carried chips are over. | both | D |
 | `chip.keeps-entered-offer` | While you carry chips, a change to the table can withdraw the offer you chose, but cannot choose a new place or act for you. Letting go or a wobble cannot say the new act. Bringing the chips to a place again asks for a fresh offer. Letting go says the entered act only while the table can still make it. | both | |
-| `chip.outline-where-it-can-go` | While you carry, each place that would take the chips shows their outline on itself, with no boxes, zones or separate labels. | both | |
+| `chip.outline-where-it-can-go` | While you carry, each place that would take the chips shows their exact landing outline on itself. Resting outlines give way to these offers until you let go. No boxes, zones or separate labels. | both | |
 | `chip.home-shows-while-carried` | While you carry chips, the stack they came from shows their outline, also when it is now empty. | both | D |
 | `chip.empty-spot-is-bare` | An emptied stack leaves a bare spot with no outline when nothing is carried. | both | D |
 | `chip.back-if-nowhere` | Chips let go where nothing takes them go back to where you took them from, while they can still lie there. | both | |
 | `chip.one-colour-in-fingers` | The fingers hold chips from one stack at a time; colours are mixed on the cloth. | both | D |
-| `cloth.fixed-spots` | Each colour has one fixed spot on your cloth, no words share that ground, and nothing there moves unless you move it. | both | |
+| `cloth.fixed-spots` | Each colour has one fixed spot on your cloth, no words share that ground, and nothing there moves unless you move it. Your cloth, bet spot and the heap keep their ground when someone joins. | both | |
 | `cloth.only-on-turn` | The cloth takes chips only on your turn, and only chips that may be bet now. | both | D |
 | `cloth.has-one-number` | The chips on your cloth show one number, their worth. | both | |
 | `cloth.apart-from-bet-spot` | Your cloth and your bet spot are two places that cannot be mistaken for each other. | both | |
 | `cloth.carried-as-one` | What lies on the cloth is one bet: touch it anywhere and drag, and all of it comes along, all colours, and it can go only back to your cloth, to your bet spot, to the heap, or home. | both | |
-| `cloth.to-spot-says-it` | Putting the cloth's chips on your bet spot or the heap says the same as the main button. | both | |
+| `cloth.to-spot-says-it` | Putting the cloth's chips on your bet spot or the heap says that exact bet if it is legal. If it is too little for a call, those chips return. The Call button can bring the missing chips from your stacks. | both | |
 | `cloth.empties-when-turn-ends` | When your turn ends by anything other than betting those chips, every chip on your cloth, including chips taken up from it, goes back to its stack, seen moving. | both | D |
 | `unsaid.others-see-lifted` | Chips another person has taken up show as lifted on that person's own stacks, and their number does not change. | both | |
 | `unsaid.untouched-by-others` | What you hold is not moved by anything another person does, unless their act needs those very chips; then yours go home first. | both | D |
@@ -223,6 +230,7 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 | `finger.answer-is-above` | Everything that answers a touch on your stacks lies above the fingertip, never beside or below it, so either hand sees it. | finger | D |
 | `finger.no-browser-gestures` | A long press opens no menu, selects no text and magnifies nothing, and no drag starts the browser's back swipe or reload. | finger | D |
 | `finger.top-thing-gets-touch` | A touch takes the thing that is on top under it and never reaches through to a thing beneath. | both | D |
+| `sound.stack-parts` | Pointing into your own stack makes a small chip sound once for each deliberately different grip. Wobbling, leaving the stack and redrawing the same grip are quiet. | mouse | D |
 | `mouse.point-parts-stack` | Pointing into a stack parts it at that chip, with the wider gap only there and no sideways shift. | mouse | |
 | `mouse.click-takes-from-there-up` | A click takes that chip and all above it to the cloth on your turn. | mouse | |
 | `grip.same-rule-for-both` | With a finger as with a mouse, what you take is everything above the point you grip. | both | |
@@ -246,7 +254,7 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 | Name | Expectation | With | |
 |---|---|---|---|
 | `owe.outline-on-bet-spot` | The outline of what you owe stands on your bet spot, on top of what you already put in this round. | both | |
-| `owe.outline-is-exact` | The outline shows the very chips "Call" would pay, colour by colour, and its number is the number on the Call button. | both | D |
+| `owe.outline-is-exact` | The outline shows the very chips "Call" would pay, colour by colour, and its number is the number on the Call button even after you lay out chips. A prior paid bet keeps its act's word, with the additional amount marked by a plus sign. If the main action is an exchange or a payment with change, your bet spot has no exact Call outline. | both | D |
 | `owe.call-one-press` | "Call 4" with nothing laid out takes exactly those chips from your stacks to your bet spot. | both | |
 | `owe.short-of-a-colour` | If your chips cannot make the amount, the main button offers the exchange that makes it possible and says what for what and with whom. | both | |
 | `owe.too-big-chip-is-two-acts` | Paying with a chip that is too big shows as an exchange first and then the call, in that order. | both | D |
@@ -302,7 +310,9 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 | `end.folded-stays` | Folded cards and the word by them stay until the next deal. | both | |
 | `end.everyone-folded` | When everyone else has folded, no cards are shown and the pile goes to the one left. | both | |
 | `end.deck-goes-to-winner` | The deck moves to the winner, seen moving, after the pile. | both | |
-| `end.one-press-next` | One press of "Next hand" by the winner clears the cards, stacks the winnings, takes the antes and deals. | both | |
+| `end.one-press-next` | One press of "Next hand" by the winner in a room, or by you in single player, clears the cards, stacks the winnings, takes the antes and deals. | both | |
+| `solo.you-start-next-hand` | After a bot wins, when "Next hand" is available, your name is lit while the deck stays with the winner. | both | D |
+| `card.returns-separately` | On the next deal, the old dealt cards first gather face down in a crosswise pile near the middle, well apart from the deck. After the pile has landed, the same cards slide together onto the deck in their order. No card for the new hand leaves before they have joined the deck. | both | |
 | `end.something-to-do` | At the end everyone can tell whether they have to do something, and the one who has to has a button. | both | |
 
 ## Out of chips
@@ -331,6 +341,8 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 | `away.mid-hand` | When the table waits for someone not here, the others can go on without them with two taps. | both | |
 | `away.deck-moves-on` | If the person not here has the deck, between hands it lies with the next person clockwise, and during a hand anyone still in can deal. | both | |
 | `free.at-their-place` | Freeing a place is offered at the place of someone who is not here, to anyone at the table, only while that person holds no cards. | both | D |
+| `free.current-place` | A delayed Free or Not me request cannot affect a different place or a new absence. Look at the changed room before choosing again. | both | |
+| `place.not-me-keeps-the-person` | Not me releases this device's place. The person and their paper stay unless the device just entered a new, unused name. That mistake sends its original chips back to the case. | both | |
 | `free.chips-to-case` | Freeing exchanges that person's small chips for big ones with the others, both halves seen, and then their stacks go to the case. | both | |
 | `free.line-stays` | After a place is freed, that person's line is still on the paper, with what they got up with. | both | D |
 | `free.back-with-what-they-had` | Someone whose place was freed and who sits down again gets what they got up with, and their line goes on. | both | D |

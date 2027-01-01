@@ -1,6 +1,7 @@
 // Which spot of its place a thing lies in. A chip that's there and the outline of one that's awaited ask the same function.
 import { CHIP_HEIGHT, RISE } from '../draw/chip-shape.ts'
-import { NONE, type Chips } from '../../engine.ts'
+import { returnOffset } from './return-pile.ts'
+import type { Chips } from '../../engine.ts'
 import { at, whose, type ChipPlace } from '../things/place.ts'
 import {
   HIGH,
@@ -21,13 +22,15 @@ import {
 } from './layout.ts'
 
 export interface Spot {
-  /** Its top left corner. */
+  /** Its top left corner before its own turn. */
   x: number
   y: number
   width: number
   height: number
   /** What has a higher one lies on top. */
   z: number
+  /** A returned card's turn about its own centre. */
+  turn?: number
 }
 export interface Point {
   x: number
@@ -45,10 +48,8 @@ export interface Around {
   carried: Point | null
   /** Where a mouse parts one of your stacks: the chips from this level up stand a little apart. */
   parted: { kind: Kind; stack: number; from: number } | null
-  /** What you've bet this round. What you lay out stands on top of it. */
-  paid: Chips
   /** How many cards the person this one belongs to has, and whether the hidden ones are turned over. */
-  row: { open: number; hidden: number; shown: boolean }
+  row: { open: number; hidden: number; shown: boolean; paid?: boolean }
   /** Whether this very thing is lifted a little. */
   raised: boolean
 }
@@ -58,7 +59,6 @@ export const AT_REST: Around = {
   fingers: null,
   carried: null,
   parted: null,
-  paid: NONE,
   row: { open: 0, hidden: 0, shown: false },
   raised: false
 }
@@ -75,13 +75,7 @@ type Lying = Pick<Chip, 'place' | 'kind' | 'spot'>
 export function chipSpot(l: Layout, chip: Lying, around: Around): Spot {
   if (chip.place === 'case') return away(l, l.mine.stacks.size)
   if (chip.place === 'fingers') return inFingers(l, chip, around.fingers)
-  // What you lay out stands where your bet stands, on top of what's there already. Said or not, it's the same spot.
-  if (chip.place === 'cloth')
-    return inStack(
-      l.mine.bet,
-      { ...chip, spot: chip.spot + around.paid[KINDS.indexOf(chip.kind)] },
-      0
-    )
+  if (chip.place === 'cloth') return inStack(l.mine.cloth, chip, 0)
   const ground = chipGround(l, chip.place)
   if (!ground) return away(l, l.mine.stacks.size)
   if (ground.is === 'heap') return inHeap(ground, chip)
@@ -209,6 +203,7 @@ const cardBox = (x: number, y: number, size: number, z: number): Spot => {
 
 function cardLies(l: Layout, card: LyingCard, around: Around): Spot {
   if (card.place === 'deck') return inDeck(l, card.spot, around)
+  if (card.place === 'return') return inReturnPile(l, card.spot)
   if (card.place === 'spots') return inRow(l.mine.open, card.spot, 310)
   const theirs = l.others[whose(card.place)]
   if (theirs) return inTheirRow(theirs.cards, card, around.row)
@@ -237,14 +232,50 @@ function inDeck(l: Layout, spot: number, around: Around): Spot {
   return cardBox(g.x - aside, g.y - up, g.size, 210 + spot)
 }
 
+/** Between hands the cloth is clear. Let the returned backs lie crosswise
+ * near its middle, slightly astray and apart from the deck at any seat. */
+function inReturnPile(l: Layout, spot: number): Spot {
+  const size = l.mine.deck.size
+  const centreY =
+    l.width > l.height && l.height > 520
+      ? l.heap.y + size * 0.2
+      : Math.max(l.height * 0.44, l.mine.open.y - size * CARD_HEIGHT)
+  const { x, y, turn } = returnOffset(spot, size)
+  return {
+    ...cardBox(
+      l.width / 2 - size / 2 + x,
+      centreY - (size * CARD_HEIGHT) / 2 + y,
+      size,
+      220 + spot
+    ),
+    turn
+  }
+}
+
 /** Hidden cards and then open ones. Folded ones lie squared. */
 function inTheirRow(g: RowGround, card: LyingCard, row: Around['row']): Spot {
   const place = at(card.place)
-  const openStep = row.shown ? g.step.shown : g.step.open
-  const besideOpen = g.width - g.size - Math.max(0, row.open - 1) * g.step.open
+  const room = Math.max(0, g.width - g.size)
+  const opens = Math.max(0, row.open - 1)
+  const backs = row.open ? row.hidden : Math.max(0, row.hidden - 1)
+  // First leave enough of each face to read its corner. Give the remaining
+  // space to the backs, then use any extra room to spread the faces farther.
+  const rank = Math.min(g.step.open, g.size * 0.26)
+  const backRoom = Math.max(0, room - opens * rank)
+  // A face-up all-in hand can still have paid chips beside it. Spread to
+  // the extra ground only after those chips have left for the common heap.
+  const shownStep = row.paid
+    ? Math.min(g.step.shown, room / Math.max(1, opens + backs))
+    : g.step.shown
   const hiddenStep = row.shown
-    ? g.step.shown
-    : Math.min(g.step.hidden, besideOpen / Math.max(1, row.hidden))
+    ? shownStep
+    : Math.min(g.step.hidden, backRoom / Math.max(1, backs))
+  const openStep = row.shown
+    ? shownStep
+    : Math.min(
+        g.step.open,
+        Math.max(0, room - backs * hiddenStep) / Math.max(1, opens)
+      )
   /** How far a card is from the first one. */
   const along = (hidden: number, open: number) =>
     Math.max(0, hidden * hiddenStep + open * openStep)
@@ -252,7 +283,9 @@ function inTheirRow(g: RowGround, card: LyingCard, row: Around['row']): Spot {
     ? along(row.hidden, row.open - 1)
     : along(row.hidden - 1, 0)
   const folded = place === 'folded'
-  const first = g.from === 'left' ? g.x : g.x - g.size - (folded ? 0 : whole)
+  const span = g.size + (folded ? 0 : whole)
+  const first =
+    g.from === 'left' ? g.x : g.from === 'center' ? g.x - span / 2 : g.x - span
   if (folded) return cardBox(first, g.y, g.size, 310 + card.spot)
   return place === 'open'
     ? cardBox(

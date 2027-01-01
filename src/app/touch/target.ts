@@ -5,7 +5,7 @@ import { thingUnder } from '../layout/under.ts'
 import { peekCards } from '../state/peek.ts'
 import { aroundOf } from '../state/around.ts'
 import type { TableState } from '../state/state.ts'
-import { stackOf } from '../things/hand.ts'
+import { freeSpots, stackOf } from '../things/hand.ts'
 import { at } from '../things/place.ts'
 import { isYourTurn, seatOf, type Said } from '../things/said.ts'
 import { cardsIn, type Card, type Chip } from '../things/thing.ts'
@@ -17,7 +17,7 @@ export function targetAt(
   p: Point,
   keepPointed = false
 ): Grip | null {
-  if (!s.table) return null
+  if (!s.table || s.said || s.released) return null
   const around = aroundOf(s, null)
   const thing = thingUnder(l, s.things, p, around)
   if (thing)
@@ -56,8 +56,12 @@ function ofCard(card: Card, table: Said, s: TableState): Grip | null {
   if (card.place === `hidden:${me}` && !card.up && peekCards(s).length)
     return { is: 'peek', from: s.peek }
   if (s.quiet || s.trips.get(card.id)?.covered) return null
-  if (card.place === 'spots' || card.place === `hand:${me}`)
-    return seatOf(table, me)?.ready ? null : { is: 'card', id: card.id }
+  if (card.place === 'spots' || card.place === `hand:${me}`) {
+    const seat = seatOf(table, me)
+    if (!seat || seat.ready || seat.folded) return null
+    if (card.place !== 'spots' && !freeSpots(s.things).length) return null
+    return { is: 'card', id: card.id }
+  }
   if (card.place === 'deck') {
     const top = deckToDeal(s)
     return top ? { is: 'deck', id: top.id } : null

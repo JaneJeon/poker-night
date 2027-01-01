@@ -1,7 +1,6 @@
 // While you carry chips: their outline in every place that would take them. The place itself answers, with nothing beside it.
-import { NONE, plus, type Chips } from '../../engine.ts'
+import type { Chips } from '../../engine.ts'
 import { offeredAt, type Carrying } from '../state/target.ts'
-import { callRemainder } from '../things/call.ts'
 import type { ChipPlace } from '../things/place.ts'
 import { chipsIn, count, KINDS } from '../things/thing.ts'
 
@@ -34,11 +33,6 @@ export function landings(state: Carrying): Landing[] {
     if (offer.does === 'nothing') return []
     if (offer.does === 'bet')
       return [{ place: `bet:${me}`, chips: offer.chips }]
-    if (offer.does === 'lay out') {
-      const there = plus(count(chipsIn(things, 'cloth')), chips)
-      const rest = callRemainder(table, there, table.options?.call ?? 0)
-      return [{ place, chips: plus(chips, rest ?? NONE) }]
-    }
     return [{ place, chips }]
   })
 }

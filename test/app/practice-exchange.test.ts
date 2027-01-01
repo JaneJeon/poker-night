@@ -1,7 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import * as E from '../../src/engine.ts'
-import { practice } from '../../src/app/talk/practice.ts'
+import {
+  newPracticeSession,
+  playPractice,
+  practice
+} from '../../src/app/talk/practice.ts'
 import type { Exchange } from '../../src/app/talk/talk.ts'
 import type { Said } from '../../src/app/things/said.ts'
 
@@ -109,4 +113,37 @@ it('exchange.not-possible-goes-back: a multi-swap refusal does not spend the fir
   })
   expect(rig.own()).toEqual([0, 1, 10])
   expect(rig.other()).toEqual([0, 1, 0])
+})
+
+// A gallery story owns its session for as long as that story is mounted.
+it('two independent practice sessions never read or write the saved game', () => {
+  const saved = JSON.stringify({ table: E.newTable(), wants: null })
+  localStorage.setItem(key, saved)
+  const fixture = newPracticeSession()
+  const original = structuredClone(fixture)
+  const seenA = vi.fn<(said: Said) => void>()
+  const seenB = vi.fn<(said: Said) => void>()
+  const persistA = vi.fn()
+  const persistB = vi.fn()
+  const join = (said: typeof seenA, persist: typeof persistA) =>
+    playPractice(
+      { said, refused: vi.fn(), lifted: vi.fn() },
+      structuredClone(fixture),
+      persist
+    )
+  const first = join(seenA, persistA)
+  const second = join(seenB, persistB)
+  cleanups.push(first.leave, second.leave)
+  vi.runOnlyPendingTimers()
+  expect(seenA.mock.lastCall?.[0]).toEqual(seenB.mock.lastCall?.[0])
+  first.say({ t: 'deal' })
+  expect(seenA.mock.lastCall?.[0].hand?.street).toBe(0)
+  expect(seenB.mock.lastCall?.[0].hand).toBeNull()
+  expect(persistA).toHaveBeenCalledTimes(2)
+  expect(persistB).toHaveBeenCalledOnce()
+  expect(localStorage.getItem(key)).toBe(saved)
+  expect(fixture).toEqual(original)
+  first.leave()
+  vi.runOnlyPendingTimers()
+  expect(seenA).toHaveBeenCalledTimes(2)
 })

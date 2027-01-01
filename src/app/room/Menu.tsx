@@ -30,6 +30,7 @@ export interface MenuProps {
   /** The name at your place, for whoever finds that it's not theirs. */
   yourName?: string
   onNotMe?: Act
+  notMeVersion?: string
   /** You hold cards that are still in play, so leaving folds them. */
   holdsCards: boolean
   onLeave: Act
@@ -126,6 +127,7 @@ function Contents({
   onLanguage,
   yourName,
   onNotMe,
+  notMeVersion,
   holdsCards,
   onLeave
 }: MenuProps & { close: () => void }) {
@@ -218,7 +220,11 @@ function Contents({
             </MenuRow>
           )}
           {yourName && onNotMe && (
-            <MenuRow about={yourName} onPress={thenClose(onNotMe)}>
+            <MenuRow
+              key={notMeVersion}
+              about={yourName}
+              onPress={thenClose(onNotMe)}
+            >
               {words.notMe}
             </MenuRow>
           )}
