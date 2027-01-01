@@ -145,7 +145,7 @@ jobs:
             tests: moments choose e2e/server.spec.ts --project laptop --shard 2/2
             minutes: 5
           - name: Presses, grips, and carried chips
-            tests: press grip carry e2e/affordance.spec.ts e2e/peek-interruption.spec.ts
+            tests: press grip carry
             minutes: 4
           - name: Button layout and feedback
             tests: e2e/buttons.spec.ts
@@ -156,23 +156,26 @@ jobs:
           - name: Menu controls
             tests: e2e/menu.spec.ts e2e/menu-use.spec.ts e2e/menu-paper.spec.ts e2e/room-strip.spec.ts
             minutes: 4
+          # Use one browser at a time for the native audio checks.
+          # The tests exercise actual output within a 400 ms contact window.
           - name: Table sounds
-            tests: e2e/sound.spec.ts e2e/sound-first-contact.spec.ts e2e/sound-stack.spec.ts
+            tests: e2e/sound.spec.ts e2e/sound-first-contact.spec.ts e2e/sound-stack.spec.ts --workers 1
             minutes: 4
           - name: Chips and cards in motion
-            tests: things
+            tests: things --grep-invert things-room-
             minutes: 5
-          - name: Chip drags
-            tests: drag
+          - name: Dragging, hovering and peeking
+            tests: drag e2e/affordance.spec.ts e2e/peek-interruption.spec.ts
             minutes: 4
+          # Share the multi-stage room endings across these three jobs.
           - name: Table play, part 1
-            tests: play --shard 1/3
+            tests: play e2e/things-room- --shard 1/3
             minutes: 4
           - name: Table play, part 2
-            tests: play --shard 2/3
+            tests: play e2e/things-room- --shard 2/3
             minutes: 4
           - name: Table play, part 3
-            tests: play --shard 3/3
+            tests: play e2e/things-room- --shard 3/3
             minutes: 4
           - name: Playing together and reconnecting
             tests: together

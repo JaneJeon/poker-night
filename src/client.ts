@@ -449,19 +449,30 @@ export function client() {
   // Somebody is away, has no cards in this hand, and there's no other free place: touch their name, and somebody new can have it.
   const idle = (p: Any) => online && !ui.sent && S === newest && !p.on && S.players.length > 3 && !!S.me && (between() || !S.hand.seats.some((s: Any) => s.id === p.id))
   const freeOffered = (id: string) => ui.who === id && ui.whoView === S
+  // People can leave and return while the pile is still moving.
+  // Use the newest matching player's presence only for their labels and paper.
+  const present = (p: Any) => newest?.players?.find((latest: Any) => latest.id === p.id)?.on ?? p.on
+  function rivalIdentity(p: Any, h: Any, s: Any, end: boolean, what: string) {
+    const over = h?.over, broke = !p.chips && (between() || !s || s.folded)
+    const away = !present(p)
+    const did = away ? T.away : broke ? T.broke : h && !s && !over ? T.later : ''
+    const state = freeOffered(p.id) && idle(p) ? btn('remove', T.free1, 'send', p.id) : did && (away || !end) ? `<em class="did">${did}</em>` : ''
+    // On a phone what they did or have stands in one place, over the place for their bet.
+    const line = wide.matches || !s ? state : over ? said(s, h, p.chips) || state : state || what || aside(s, h, p.chips)
+    // A shown hand has its own words. Keep the player's status beside their name.
+    const byName = wide.matches || (end && away)
+    return `<div class="id${!wide.matches && byName ? ' away-result' : ''}" data-k="id"><span class="nm" data-k="nm"><h2>${idle(p) ? `<button data-do="who" data-arg="${p.id}" aria-expanded="${freeOffered(p.id)}">${esc(nm(p))}</button>` : esc(nm(p))}</h2><span class="by" data-k="by">${first(s, h) ? starts() : ''}${byName ? state || (s && !over ? aside(s, h, p.chips) : '') : ''}</span></span>${wide.matches || !line ? '' : `<span class="line" data-k="line">${line}</span>`}</div>`
+  }
   function rival(p: Any) {
     const h = S.hand, s = h?.seats.find((s: Any) => s.id === p.id), over = h?.over, best = over?.turning ? null : over?.best?.[p.id], open = !!s?.down, eyes = glimpses.looking(p.id, S, performance.now())
     const end = best && open ? told([...s.down, ...s.up], p.id) : null
     const cards = !s || s.folded ? ''
       : (open ? s.down.map((c: number, i: number) => card(c, { ...end?.(c), at: h.faceUp ? leaves(p.id, true)(i, s.down.length - 1) : null })).join('') : backs(s.hidden, i => leaves(p.id, true)(i, s.hidden - 1), eyes)) + s.up.map((c: number, i: number) => card(c, { ...end?.(c), at: leaves(p.id, false)(i, s.up.length - 1) })).join('')
     // Why there are no cards in front of someone, or why they don't answer.
-    const gone = s?.folded && h.just?.id !== p.id, broke = !p.chips && (between() || !s || s.folded)
-    const did = !p.on ? T.away : broke ? T.broke : h && !s && !over ? T.later : ''
-    const got = wonBy(p.id), has = plus(p.has, got, -1), [on, what] = s && !over && !wide.matches ? bet(s, h, p.chips) : ['', ''], state = freeOffered(p.id) && idle(p) ? btn('remove', T.free1, 'send', p.id) : did && !end ? `<em class="did">${did}</em>` : ''
-    // On a phone what they did or have stands in one place, over the place for their bet.
-    const line = wide.matches || !s ? state : over ? said(s, h, p.chips) || state : state || what || aside(s, h, p.chips)
-    return `<article data-k="${p.id}" data-id="${p.id}" class="patch rival ${waiting().includes(p.id) ? 'on' : ''} ${gone ? 'out' : ''} ${!p.on || broke ? 'absent' : ''}">
-      <div class="who"><div class="id" data-k="id"><span class="nm" data-k="nm"><h2>${idle(p) ? `<button data-do="who" data-arg="${p.id}" aria-expanded="${freeOffered(p.id)}">${esc(nm(p))}</button>` : esc(nm(p))}</h2><span class="by" data-k="by">${first(s, h) ? starts() : ''}${!wide.matches ? '' : state || (s && !over ? aside(s, h, p.chips) : '')}</span></span>${wide.matches || !line ? '' : `<span class="line" data-k="line">${line}</span>`}</div>${dealing() === p.id ? (deckReady() ? deck.replace('class="deck"', 'class="deck soon"') : deck) : ''}<p class="own" data-k="own"><span class="stock ${heaped(has) ? 'deep' : ''}" data-k="stock" style="${rows(p.chips || !between() ? has : [4, 8, 20], wide.matches ? 5 : 3)}">${p.chips || !between() ? stock(has, lifts(has, lifting(p.id))) : EMPTY()}</span>${worth(has) ? `<i class="cnt n" data-k="n">${worth(has)}</i>` : ''}</p></div>
+    const gone = s?.folded && h.just?.id !== p.id
+    const got = wonBy(p.id), has = plus(p.has, got, -1), [on, what] = s && !over && !wide.matches ? bet(s, h, p.chips) : ['', '']
+    return `<article data-k="${p.id}" data-id="${p.id}" class="patch rival ${waiting().includes(p.id) ? 'on' : ''} ${gone ? 'out' : ''}">
+      <div class="who">${rivalIdentity(p, h, s, !!end, what)}${dealing() === p.id ? (deckReady() ? deck.replace('class="deck"', 'class="deck soon"') : deck) : ''}<p class="own" data-k="own"><span class="stock ${heaped(has) ? 'deep' : ''}" data-k="stock" style="${rows(p.chips || !between() ? has : [4, 8, 20], wide.matches ? 5 : 3)}">${p.chips || !between() ? stock(has, lifts(has, lifting(p.id))) : EMPTY()}</span>${worth(has) ? `<i class="cnt n" data-k="n">${worth(has)}</i>` : ''}</p></div>
       <div class="lane"><div class="put" data-k="put">${!s ? '' : over ? (wide.matches ? said(s, h, p.chips) : '') + won(p.id) : on}</div></div>
       <div class="hand">${s?.folded ? foldedPile() : `<ul class="cards ${open ? 'open' : ''} ${end ? 'told' : ''}"${best && open ? ` aria-label="${esc(T.hand(best))}"` : ''} style="--us:${s ? Math.max(0, s.up.length + (open ? s.down.length : 0) - 1) : 0};--bs:${s && !open ? s.hidden - (s.up.length ? 0 : 1) : 0}">${cards}</ul>`}</div></article>`
   }
@@ -688,7 +699,7 @@ export function client() {
     const place = (l: Any) => {
       const p = S.players.find((p: Any) => p.id === l.id), h = S.hand
       if (!p) return 'got up'
-      if (!p.on) return 'away'
+      if (!present(p)) return 'away'
       return h && !h.over && !h.seats.some((s: Any) => s.id === p.id) ? 'next hand' : 'here'
     }
     return S.paper.map((l: Any) => ({ name: l.name, net: l.net, chips: l.chips, place: place(l), borrowed: S.loans.filter((loan: Any) => loan.to === l.name), lent: S.loans.filter((loan: Any) => loan.from === l.name) }))
@@ -718,6 +729,24 @@ export function client() {
         onLeave: () => go.leave(S.needed ? 'fold' : ''),
       },
     })
+  }
+
+  // Refresh just the words by each person's name and the paper. A full draw
+  // would disturb a card or chip that is already moving in the paced view.
+  function refreshPresence() {
+    if (!S?.me || S.sealed) return
+    const h = S.hand, over = h?.over
+    for (const p of S.players) {
+      const id = root.querySelector(`.rival[data-id="${p.id}"] .id`)
+      if (!id) continue
+      const s = h?.seats.find((seat: Any) => seat.id === p.id)
+      const end = !!(over && !over.turning && over.best?.[p.id] && s?.down)
+      const what = s && !over && !wide.matches ? bet(s, h, p.chips)[1] : ''
+      const t = doc.createElement('template')
+      t.innerHTML = rivalIdentity(p, h, s, end, what)
+      morph(id, t.content.firstElementChild)
+    }
+    for (const at of root.querySelectorAll('[data-k=strip]')) island(at, roomStrip())
   }
 
   // ------------------------------------------------------------------ keeping the page in step
@@ -1250,6 +1279,10 @@ export function client() {
     return { ...a, options: null, skipIn: {}, deal: false, players: a.players.map((p: Any) => (p.id === did.id ? setLocalColumns({ ...p, chips: p.chips - worth(did.c) + worth(did.back), has: plus(plus(p.has, did.c, -1), did.back) }, plus(plus(p.has, did.c, -1), did.back), p.id === a.me && continuous ? columns ?? p.localColumns : undefined) : p)), hand: { ...a.hand, pot: plus(plus(a.hand.pot, did.c), did.back, -1), just: did, turn: null, next: null, fresh: false, high: Math.max(a.hand.high, did.bet), by: did.k === 'bet' || did.k === 'raise' ? did.id : a.hand.by, seats: a.hand.seats.map((x: Any) => (x.id === did.id ? { ...x, last: did, bet: did.bet, put: plus(plus(x.put ?? NONE, did.c), did.back, -1), ...(did.k === 'fold' ? { folded: true, ...(did.id === a.me ? {} : { up: [], hidden: 0 }) } : {}) } : x)) } }
   }
   function play(m: Any, continuous = true) {
+    const presenceChanged = m.players.some((p: Any) => {
+      const before = newest?.players.find((old: Any) => old.id === p.id)
+      return before && before.on !== p.on
+    })
     glimpses.update(newest, m, performance.now())
     const a = newest?.hand, b = m.hand, same = a && b && a.no === b.no
     const transfer = acceptedTransfer(m, continuous), before = ownerOf(newest), owner = ownerOf(m)
@@ -1284,7 +1317,7 @@ export function client() {
     }
     const preserveEnd = observedDeal && endPending() && displayed?.no === a.no
     // Nobody decided anything: chips were changed, or someone's connection came or went.
-    if (same && a.n === b.n && a.street === b.street && a.due === b.due && !!a.over === !!b.over) { newest = m; if (pacing()) { retainResets(m, steps.slice(-1)); steps[steps.length - 1] = [m, 0, steps.at(-1)?.[2]] } else { S = m; draw() } return }
+    if (same && a.n === b.n && a.street === b.street && a.due === b.due && !!a.over === !!b.over) { newest = m; if (pacing()) { retainResets(m, steps.slice(-1)); steps[steps.length - 1] = [m, 0, steps.at(-1)?.[2]]; if (presenceChanged) refreshPresence() } else { S = m; draw() } return }
     // Not looking, a new hand, or something missed: go straight to how things are.
     if (doc.hidden || !same || forget.length || a.over || b.street > a.street + 1 || b.n > a.n + 2) {
       if (preserveEnd) {
@@ -1338,6 +1371,7 @@ export function client() {
     steps.push([m, 0, steps.length > 0])
     if (preserveEnd) { ui.buttons = []; settled() }
     if (!pacing() || steps.length === 1) { stopPacing(); next() }
+    else if (presenceChanged) refreshPresence()
   }
   function next() {
     const step = steps.shift()

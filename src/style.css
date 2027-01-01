@@ -47,6 +47,10 @@ background:url(../art/weave.webp) 0 0/108px,url(../art/folds.webp) 50% 50%/cover
 .dead>:not(.bar){filter:grayscale(1) opacity(.45)}
 h2{font-weight:600}.n{font-size:var(--f);font-weight:500;color:var(--soft)}.purse .n{color:var(--ink)}.own{display:flex;align-items:flex-end;gap:7px}
 .id{display:grid;grid-template-columns:minmax(40px,calc(var(--bx) - var(--in))) max-content;align-items:center;height:var(--nl)}.nm{display:flex;align-items:center;gap:6px;min-width:0;padding-right:6px}.line{display:flex;padding-right:7px}.line .word{line-height:21px}.line .word.top1{font-size:var(--f)}.line .cost{margin:0!important}.who h2{font-size:16px;line-height:21px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:3px}
+/* Use the whole line for the player, Away and the name of the shown hand. */
+.id.away-result{margin-left:calc(0px - var(--in));grid-template-columns:minmax(0,1fr) max-content}
+.away-result .by :is(.did,.send){font-size:12px}
+.away-result .line .word{font-size:min(14px,4.2vw)}
 /* how far the hand has come: the three cards that come one by one, two open and one face down */
 .round{font-size:min(20px,4.8vw);font-weight:700;line-height:1.2;white-space:nowrap}
 /* who started, and the cards that made them */
@@ -81,8 +85,8 @@ h2{font-weight:600}.n{font-size:var(--f);font-weight:500;color:var(--soft)}.purs
 /* Folded cards lie squared, with their word beside them, until the next deal. */
 .folded-hand{display:flex;align-items:center;gap:8px}.folded-hand .cards{width:var(--cw)}.folded-cards .back{box-shadow:0 0 0 1px #fdfdfb,1px 2px 0 1px #b5b5b5,2px 4px 2px #0005}
 
-/* not here, or without chips. Whoever folds only loses their cards. */
-.absent :is(.nm,.own){opacity:.42;transition:opacity .4s}.out h2{font-weight:500}
+/* Folding changes the name weight. Going away leaves the name and chips clear. */
+.out h2{font-weight:500}
 /* the middle: the pot, and on a phone the menu */
 .pot{--cw:52px;display:grid;grid-template-columns:var(--bx) calc(var(--wr)*3.2) minmax(0,1fr);align-items:center;min-height:54px;padding-block:3px}.pot>:is(.heap,.deck){grid-area:1/2;justify-self:center}.words{grid-area:1/3;min-width:0;padding-left:26px}
 .heap{--w:var(--wr);height:48px;flex:none}.pot .heap{width:100%}.idle .heap{display:none}
