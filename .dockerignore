@@ -3,6 +3,7 @@
 .key
 coverage
 dist
+dist-gallery/
 node_modules
 playwright-report
 shots

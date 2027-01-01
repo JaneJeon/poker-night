@@ -1,0 +1,37 @@
+# The gallery
+
+Run `npm run gallery` after installing the project's dependencies. Open [Storybook](http://localhost:6006/?path=/story/controls-button--at-the-table). Choose a control from the sidebar and a Phone or Laptop viewport from the toolbar. The examples use the app's components, styles and words. Try the Rest story by hand or choose a story that plays out a press, hover, keyboard focus or pending action.
+
+Storybook runs separately from the game and needs no room, Redis server or build of the app. To build a standalone static site, run `npm run gallery:build` and serve `dist-gallery/` over HTTP.
+
+## Compare two commits
+
+Commit the story first, then compare the source from two actual Git revisions with it:
+
+```sh
+npm run gallery:compare -- HEAD~1 HEAD src/app/ui/Button.stories.tsx --project laptop -t 'At The Table'
+```
+
+The tool extracts `src/` and `art/` from each revision into a temporary directory and uses the same stories, fixtures, settings and installed dependencies from the current HEAD in both. It leaves your checkout alone. The source must be compatible with the selected story and installed dependencies. Each comparison makes one temporary copy of the local dependencies, using copy-on-write where supported. It does not install packages again.
+
+The command prints the path to a new `shots/compare/…/index.html` for the before-and-after pairs. The page links to `comparison.json` with the exact commits and source tree IDs, fixture and dependency hashes, viewport sizes, filters and PNG hashes. A comparison with no pictures or an incomplete pair fails. Pictures can differ by a few pixels around curved edges even when the source is unchanged. Open both pictures and judge the change.
+
+The same story and test selection run on both revisions. If all pictures can be paired but a test fails on either side, the page records the failure and the command exits unsuccessfully. If the older source cannot render this story, choose a story whose inputs both versions accept.
+
+## Add an example
+
+Place a `*.stories.tsx` file beside the component in `src/app`. Follow [Button.stories.tsx](../src/app/ui/Button.stories.tsx) for isolated controls or use a title under `Screens/` for a full composition. Fixtures can use `BothLanguages` and the other helpers in [controls.tsx](../.storybook/controls.tsx). Keep reusable synthetic props and fixtures in `.storybook/` so they can be shared across revisions.
+
+Use the real component and CSS, including the app's words. Define the synthetic props and use the story's `play` function to reach and check any interaction state. Use a literal saved fixture if a change to the game might change generated props. A comparison can then render both revisions with the same inputs.
+
+## Save pictures and check interactions
+
+Install Chromium once with `npx playwright install chromium` if needed. Run the tests for a single story on a single viewport:
+
+```sh
+npm run test:gallery -- src/app/ui/IconButton.stories.tsx --project phone -t 'Korean Hover'
+```
+
+Omit `-t` for all stories in the file, `--project` for both viewports, or the filename for the entire gallery. The tests take PNGs of the actual rendered states after their interaction checks. Controls are measured and cropped to the examples. Other stories capture the viewport, including open overlays. Pictures are written to `shots/gallery/`; remove old pictures before collecting a new selection.
+
+Phone and Laptop set the viewport size. Both use Chromium with a mouse and keyboard to exercise the control states. Use the app's Playwright tests for touch, cross-browser and actual room behavior.
