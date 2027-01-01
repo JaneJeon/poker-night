@@ -55,8 +55,8 @@ export function placeUnder(l: Layout, point: Point): ChipPlace | null {
   )
   const places: [ChipPlace, Box][] = [
     [`stacks:${me}`, groundBox(mine.stacks)],
-    // Chips put down where your bet stands are laid out there. They're said with a button, or on the heap.
-    ['cloth', groundBox(mine.bet)],
+    ['cloth', groundBox(mine.cloth)],
+    [`bet:${me}`, groundBox(mine.bet)],
     ['heap', heapBox(heap)],
     ...others.map(([id, seat]): [ChipPlace, Box] => [
       `stacks:${id}`,

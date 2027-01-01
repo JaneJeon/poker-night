@@ -68,9 +68,11 @@ const samePlace = (actual: Box, expected: Box) => {
     expect(Math.abs(actual[key] - expected[key]), key).toBeLessThanOrEqual(0.5)
 }
 
+const tags = (lang: string) => ['@phone', `@${lang}`]
+
 for (const [width, height] of sizes)
   for (const lang of ['en', 'ko'])
-    test.describe(`${width}×${height} ${lang}`, { tag: '@phone' }, () => {
+    test.describe(`${width}×${height} ${lang}`, { tag: tags(lang) }, () => {
       test.use({ viewport: { width, height }, locale: lang })
       test('bet.one-column, owe.outline-on-bet-spot, stack.keeps-its-spot: fixed places through a hand', async ({
         context
