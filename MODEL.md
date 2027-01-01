@@ -202,7 +202,7 @@ The browser tab keeps the name of the game in the chosen language. When the tabl
 
 You come to the title to play. The first choice is the last open room where you have a place. Its other players appear under Resume Room. When you have no such place, New Room comes first. Single Player keeps your game and says Resume once you have played. A new player joins through the invitation itself. The link leads to the door, without a second search for the room.
 
-Finished rooms are for looking back. Only Past Results opens that list. The people and the time of your last visit distinguish two evenings at the same table. Other Rooms holds the rest of your open places. No old room disappears just because the window is small. The two lists use the same rows and close button as the corner.
+Finished rooms are for looking back. Only Past Results opens that list. The people and the time of your last visit distinguish two evenings at the same table. Other Rooms holds the rest of your open places. No old room disappears just because the window is small. The two lists use the same rows and close button as the corner. Back closes a list. Forward or a reload restores the same list while you still have rooms in it.
 
 On the title, the front chip of each row in the open case and the top card of the deck come with your hand. The rest of the row or deck stays in the case. What you let go of goes back to its place. The blue and green chips in the case behave just like the other colours.
 

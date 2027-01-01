@@ -70,7 +70,7 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 | `title.is-their-case` | The title shows the family's own open case, with New Room, Single Player and a way to reach every room this device still has a place in. | both | |
 | `title.case-can-be-touched` | The front chip of every row and the top card of the deck come with the hand and drop back when let go. The rest of the row or deck stays in the case. | both | |
 | `title.lists-your-rooms` | The most recently visited open room has the other players’ names on the title. One tap returns you there. Other Rooms holds every other open place. | both | D |
-| `title.past-results` | Only Past Results lists finished rooms, by people and last visit. Opening one shows its paper. Going back from the list leaves you on the title. | both | D |
+| `title.past-results` | Only Past Results lists finished rooms, by people and last visit. Opening one shows its paper. Going back from the list leaves you on the title. Forward and reload restore the same list if it still has rooms. | both | D |
 | `title.practice-continues` | Single Player says Resume once this browser has played a hand. It opens the saved game. | both | D |
 | `title.lists-room-results` | A remembered sealed room remains a past result when an older title refresh arrives. A newer visit survives that older reply, and a failed refresh keeps the known rooms. | both | D |
 | `language.before-sitting` | The title and the door can be read in Korean or English before you have a name or a place, starting in the browser's language. | both | D |

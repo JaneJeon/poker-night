@@ -1,11 +1,11 @@
-import { useState } from 'react'
+import { useEffect } from 'react'
 import { Dialog } from 'react-aria-components/Dialog'
 import { Modal, ModalOverlay } from 'react-aria-components/Modal'
 import { useWords } from '../table/words.ts'
 import { Button } from '../ui/Button.tsx'
 import { IconButton } from '../ui/IconButton.tsx'
 import { MenuRow } from '../ui/MenuRow.tsx'
-import { afterCorner, useBackCloses } from './back.ts'
+import { afterCorner, useSheetHistory } from './back.ts'
 import type { YourRoom } from './remembered.ts'
 import './ways.css'
 
@@ -29,6 +29,15 @@ export function Ways({
   const words = useWords().room
   const [last, ...others] = rooms.filter(room => !room.over)
   const past = rooms.filter(room => room.over)
+  const [sheet, show] = useSheetHistory()
+  // A fresh room list or another tab can remove the last entry.
+  useEffect(() => {
+    if (
+      (sheet === 'past' && !past.length) ||
+      (sheet === 'others' && !others.length)
+    )
+      show(null)
+  }, [sheet, show, past.length, others.length])
   return (
     <div className="ways">
       {last && (
@@ -48,10 +57,22 @@ export function Ways({
       {(others.length > 0 || past.length > 0) && (
         <div className="room-lists">
           {others.length > 0 && (
-            <RoomList title={words.otherRooms} rooms={others} onOpen={onOpen} />
+            <RoomList
+              title={words.otherRooms}
+              rooms={others}
+              onOpen={onOpen}
+              open={sheet === 'others'}
+              setOpen={value => show(value ? 'others' : null)}
+            />
           )}
           {past.length > 0 && (
-            <RoomList title={words.pastResults} rooms={past} onOpen={onOpen} />
+            <RoomList
+              title={words.pastResults}
+              rooms={past}
+              onOpen={onOpen}
+              open={sheet === 'past'}
+              setOpen={value => show(value ? 'past' : null)}
+            />
           )}
         </div>
       )}
@@ -62,11 +83,15 @@ export function Ways({
 function RoomList({
   title,
   rooms,
-  onOpen
-}: Pick<WaysProps, 'rooms' | 'onOpen'> & { title: string }) {
+  onOpen,
+  open,
+  setOpen
+}: Pick<WaysProps, 'rooms' | 'onOpen'> & {
+  title: string
+  open: boolean
+  setOpen: (open: boolean) => void
+}) {
   const { language, room: words } = useWords()
-  const [open, setOpen] = useState(false)
-  useBackCloses(open, () => setOpen(false))
   const visit = new Intl.DateTimeFormat(language, {
     dateStyle: 'medium',
     timeStyle: 'short'
