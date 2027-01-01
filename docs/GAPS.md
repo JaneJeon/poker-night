@@ -66,6 +66,10 @@ Issue #188 breaks `button.each-is-sayable` and `allin.chips-on-bet-spot`: the ri
 
 The old cards move straight to the deck, and the source of the next deal can be confused with them as they arrive. Breaks `card.returns-separately`. The candidate gathers the old cards into a crosswise return pile in both clients, lets it land, then joins the cards to the deck in their former order. Single player keeps every physical card identity. The room gathers the rendered backs, including the squared folded piles, before it draws the next hand. Phone and laptop browser tests cover normal and reduced motion, folded cards, and interrupted returns. In the room a screen rotation during the return now retargets the existing cards to the current deck, and pending return sweeps are cancelled on interruption. Live verification remains open.
 
+## Choosing a card before the deal has landed
+
+In a room the number keys could take a card from the next hand while the dealer was still giving it out. Breaks `pick.after-landing`. Choosing by number now waits for the same free hand and settled table as a pointer.
+
 ## Physical feedback
 
 On a wide room table a loose deck could take a press meant for the chips on the opposite side of your hand. Its larger touch area used the whole player area as its reference. Breaks `hover.possible-grip` and `deal.by-pulling`. The deck now owns that touch area at every size.

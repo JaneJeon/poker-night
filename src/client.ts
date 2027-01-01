@@ -2361,11 +2361,12 @@ export function client() {
     stopPreparedGrip()
     return true
   }
+  const canTake = () => !grip && !peel && !ui.sent && !ui.hand && online && !busy()
   function take(e: PointerEvent, interaction: Any) {
     moved = false
-    const b = e.button || grip || peel ? null : ((markAt(e.target) ?? (e.target as HTMLElement).closest('.slot,.fore button,.me .fore,.me button.won,button.deck,.me .pub')) as HTMLElement | null)
+    const b = e.button || !canTake() ? null : ((markAt(e.target) ?? (e.target as HTMLElement).closest('.slot,.fore button,.me .fore,.me button.won,button.deck,.me .pub')) as HTMLElement | null)
     const kind = !b ? '' : b.matches('.slot') ? 'chip' : b.matches('.won') ? 'won' : b.closest('.fore') ? 'fore' : b.dataset.do === 'mark' ? 'card' : b.matches('.deck') ? 'deck' : 'fold'
-    if (!b || b.getAttribute('aria-disabled') === 'true' || ui.sent || ui.hand || !online || busy() || (kind === 'fold' && !S.options) || (kind === 'fore' && !worth(ui.fore))) return
+    if (!b || b.getAttribute('aria-disabled') === 'true' || (kind === 'fold' && !S.options) || (kind === 'fore' && !worth(ui.fore))) return
     const g: Any = (grip = { b, id: e.pointerId, x: e.clientX, y: e.clientY, k: b.dataset.arg, kind, mouse: e.pointerType === 'mouse', interaction })
     if (kind === 'fore') { g.w = b.querySelector('.stack')!.getBoundingClientRect().width; rememberGripSource(g, ui.out) }
     if (kind === 'won') { g.k = chipAt0(b, e.clientX, e.clientY); g.fromWon = S.hand.no }
@@ -2533,7 +2534,7 @@ export function client() {
     if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || el?.matches('input,a')) return
     if ((e.key === ' ' || e.key === 'Enter') && el?.matches('button') && el.matches(':focus-visible,[data-focus-visible]')) return // someone moving about with Tab
     const k = e.key.length === 1 ? e.key.toLowerCase() : e.key, n = '1234'.indexOf(k)
-    if (grip && (k === 'ArrowUp' || k === 'ArrowDown')) { e.preventDefault(); return } // the hand already holds these chips
+    if ((n >= 0 || k === 'ArrowUp' || k === 'ArrowDown') && !canTake()) { e.preventDefault(); return }
     const b = (KEYS[k] ? root.querySelector(KEYS[k]) : null) as HTMLButtonElement | null
     if (b) { e.preventDefault(); moved = false; b.click() }
     else if (n >= 0 && root.querySelector('.choosing') && !(S.hand.seats.find((s: Any) => s.id === S.me)?.ready) && faces()[n] != null) go.mark(String(faces()[n]))

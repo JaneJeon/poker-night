@@ -105,6 +105,8 @@ Where you bring your chips and what the table offers you there determine what le
 | Every dealt card to the return pile | When the next hand starts, gathered face down from where each lay |
 | Return pile to the deck | All the returned cards slide together onto the deck, in their order. Only then can the next cards come off the deck |
 
+A card can be chosen only after the deal has landed. A number key takes the same card as pressing it, at the same moment.
+
 Never: turned twice for one act. Reordered. Lifted during play for any reason but being held. Shown to others before it is said.
 
 A card you can take answers a pointing hand with a slight lift before the grip. Pointing at a hidden card bends its near edge a little. The same card lies there and will come with the hand when gripped. Once both spots are filled, a third card stays in the hand until one spot is freed. Looking at your hidden cards leaves the betting words where they are. While that hand has hold of the edges, a second hand cannot say a bet. If you look away from the page, the edges lie flat and your hand is free again when you return.
