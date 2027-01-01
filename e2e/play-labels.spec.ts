@@ -110,6 +110,9 @@ test(
     expect(cards).toHaveLength(7)
     const left = Math.min(...cards.map(card => card.left))
     const right = Math.max(...cards.map(card => card.left + card.width))
+    expect(
+      Math.abs((left + right) / 2 - page.viewportSize()!.width / 2)
+    ).toBeLessThan(1)
     const bottom = Math.max(...cards.map(card => card.top + card.height))
     expect(word.x).toBeGreaterThanOrEqual(left - 1)
     expect(word.x + word.width).toBeLessThanOrEqual(right + 1)
@@ -119,3 +122,44 @@ test(
     expect(errors).toEqual([])
   }
 )
+
+// Use the face of the actual button. The center of the row can be
+// right while an unequal pair of outside columns pulls the face left.
+for (const [width, height] of [
+  [1470, 800],
+  [1490, 1040]
+]) {
+  test(
+    `button.centered and place.faces-the-pile before the deal at ${width}×${height}`,
+    { tag: LAPTOP },
+    async ({ page }) => {
+      await page.setViewportSize({ width, height })
+      const errors = await openSolo(page)
+      const deal = page.locator('.buttons [data-side=middle] button')
+      await expect(deal).toBeEnabled()
+      const face = (await deal.boundingBox())!
+      expect(Math.abs(face.x + face.width / 2 - width / 2)).toBeLessThan(0.5)
+      const center = async (who: string) => {
+        const box = (await page
+          .locator(`[data-for="name ${who}"]`)
+          .boundingBox())!
+        return box.x + box.width / 2
+      }
+      expect(Math.abs((await center('~1')) - width / 2)).toBeLessThan(1)
+      expect(
+        Math.abs((await center('~0')) + (await center('~2')) - width)
+      ).toBeLessThan(2)
+      // The stock and its count are what we see before there are cards.
+      const count = (await page.locator('[data-for="has ~1"]').boundingBox())!
+      const across = (await things(page)).filter(
+        t => t.at === 'stacks' && t.top < count.y + count.height
+      )
+      expect(across).toHaveLength(32)
+      const left = Math.min(...across.map(t => t.left))
+      expect(
+        Math.abs((left + count.x + count.width) / 2 - width / 2)
+      ).toBeLessThan(3)
+      expect(errors).toEqual([])
+    }
+  )
+}

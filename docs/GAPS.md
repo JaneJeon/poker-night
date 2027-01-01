@@ -100,6 +100,8 @@ Lifting the edge of a hidden card is silent in single player because the sound f
 
 ## How the React table lies on the screen
 
+At 1490 × 1040 in practice the Deal button sat 8.45 pixels left of center. The wider controls in #221 put it 11.26 pixels left. Unequal space for the two side actions broke `button.centered` even before either action existed. The same grid positions Show these two, Check, Call and Next hand. The opposite player's name and stacks stood well left of the heap before the deal and the side hands spread from different points under their names. Breaks `place.faces-the-pile` (#151).
+
 `test/app/lies-clear.test.ts` checks resting moments of games with two, three, and four people against a phone and two laptop sizes in both languages. Open:
 
 - **The first-bettor label can stay after betting is over for the hand.** Issue #32 was fixed in the legacy client in #44. React now has the same check in the candidate, covered by a test of `first.label-by-name` for equal and unequal all-in stacks. Browser and live verification remain open.

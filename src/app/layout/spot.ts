@@ -259,7 +259,9 @@ function inTheirRow(g: RowGround, card: LyingCard, row: Around['row']): Spot {
     ? along(row.hidden, row.open - 1)
     : along(row.hidden - 1, 0)
   const folded = place === 'folded'
-  const first = g.from === 'left' ? g.x : g.x - g.size - (folded ? 0 : whole)
+  const span = g.size + (folded ? 0 : whole)
+  const first =
+    g.from === 'left' ? g.x : g.from === 'center' ? g.x - span / 2 : g.x - span
   if (folded) return cardBox(first, g.y, g.size, 310 + card.spot)
   return place === 'open'
     ? cardBox(

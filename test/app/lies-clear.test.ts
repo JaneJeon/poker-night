@@ -98,7 +98,7 @@ const letters = (w: Written): Lying => {
   const lines = w.text.split('\n').length
   const high = w.look === 'lit' ? w.height : w.size * (0.8 + (lines - 1) * 1.12)
   const y = w.y + (w.height - high) / 2
-  return { is: `"${w.text}"`, x: w.x, y, width: w.width, height: high }
+  return { is: `${w.key} "${w.text}"`, x: w.x, y, width: w.width, height: high }
 }
 /** How far two boxes lie over each other. */
 const over = (a: Box, b: Box) =>
@@ -126,7 +126,7 @@ for (const [device, screen] of Object.entries(screens))
               if (over(text, other) > TOUCH)
                 wrong.set(
                   `${text.is.replace(/\d+/g, 'N')} on ${other.is.replace(/\d+/g, 'N')}`,
-                  `${language}: ${text.is} on ${other.is} by ${over(text, other).toFixed(1)}`
+                  `${screen.width}×${screen.height} ${language}, hand ${said.hand?.no ?? 0}, ${said.players.length} players: ${text.is} on ${other.is} by ${over(text, other).toFixed(1)}`
                 )
             if (text.x < 0 || text.x + text.width > screen.width)
               wrong.set(text.is, `${text.is} is cut off`)
@@ -280,24 +280,36 @@ test('wait.you-deal: the dealer and observer see who deals before and after acti
       for (const { language, youDeal, yourTurn } of languages)
         for (const screen of [PHONE, LAPTOP]) {
           const texts = words(state, screen, language)
-          const nameBox = layoutFor(screen, seatedAround(state.table)).seats[
+          const seat = layoutFor(screen, seatedAround(state.table)).seats[
             dealer
-          ].name
+          ]
+          const nameBox = seat.name
+          const byDeck = screen === LAPTOP && name === ann && !state.table!.hand
           const litNames = texts.filter(w => w.look === 'lit')
           expect(litNames).toEqual([
             expect.objectContaining({
               key: `name ${dealer}`,
-              text: name === ann ? youDeal : ann,
-              y: nameBox.y
+              text: name === ann ? youDeal : ann
             })
           ])
           const [litName] = litNames
-          expect(litName.x).toBeGreaterThanOrEqual(nameBox.x)
-          expect(litName.x + litName.width).toBeLessThanOrEqual(
-            nameBox.x + nameBox.width
-          )
-          if (screen === PHONE || name === ann)
-            expect(litName.x).toBe(nameBox.x)
+          if (byDeck) {
+            expect(litName.x + litName.width / 2).toBeCloseTo(
+              seat.deck.x + seat.deck.size / 2
+            )
+            const gap =
+              seat.deck.y - seat.deck.size * 0.304 - litName.y - litName.height
+            expect(gap).toBeGreaterThan(0)
+            expect(gap).toBeLessThan(litName.height / 2)
+          } else {
+            expect(litName.y).toBe(nameBox.y)
+            expect(litName.x).toBeGreaterThanOrEqual(nameBox.x)
+            expect(litName.x + litName.width).toBeLessThanOrEqual(
+              nameBox.x + nameBox.width
+            )
+            if (screen === PHONE || name === ann)
+              expect(litName.x).toBe(nameBox.x)
+          }
           expect(texts.some(w => w.text === yourTurn)).toBe(false)
           if (screen === PHONE) {
             const html = renderedLabels(state, language)

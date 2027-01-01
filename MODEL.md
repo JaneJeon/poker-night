@@ -166,6 +166,12 @@ A room is sealed in one of two ways, and no other: one hour with nobody there, o
 
 The link of a sealed room shows how it ended: the paper, as it was sealed. From there one way leads on, to one new room. Everyone who follows the old link lands in that same new room, which has its own paper and 300 for each person who sits down.
 
+## Where people sit on a laptop
+
+The far player, the middle of the pile and the middle action share one line down the table. Look across the table before the first deal: the name is centered over that person's chips and the number beside them. Cards spread beneath their owner. The two side places face each other at equal distances from the middle. Each person's bet stands between their cards and the common heap. From above, the four bets make a cross with the heap in the middle. A word for a bet belongs with the chips, even when it needs to stand beside them. A check stays by the name.
+
+Your open cards lie to your left and the hidden ones to your right, between the deck and your stacks. The two empty spots are the first two places of that open row. On a tall screen, leave some of the extra cloth below your cards. The whole space need not stretch just because the window does. The line asking you to deal stands over your deck before the first hand.
+
 ## Buttons
 
 A button says what you can do now. The middle betting button uses the chips you chose, adding only what is missing for a call. From round 2, the right button offers the legal cap when you can pay that exact amount using the chosen chips and what is still in your stacks. It says Bet or Raise if you would keep some chips. All in means you are paying every chip you still have. Call and All in say how many more chips you will pay. A raise names the total bet for this round. If the chosen chips cannot make an amount, no button quietly chooses another amount or replaces those chips. The main action has a cream face with the same thin navy edge on all four sides. A solid ring outside the button shows where a key press will go. The face still goes down when pressed and stays down until the answer shows. Dashed outlines belong to missing chips and cards. See [Choosing a control](docs/IMPLEMENTATION.md#choosing-a-control) for the React components and their states.

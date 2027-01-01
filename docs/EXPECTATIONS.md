@@ -168,6 +168,8 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 | `turn.only-betting` | "Your turn" is never shown for choosing two, dealing, or anything but betting. | both | |
 | `button.each-is-sayable` | Every button is one thing you could say now: Fold, Check or Call, a bet or raise, All in. | both | |
 | `button.keeps-its-place` | Fold always stands at the left, what goes on in the middle and the legal cap at the right when you can pay it exactly. No button moves or grows when its words change or another one is missing. | both | D |
+| `button.centered` | The center of the middle button is the center of the table. The keys, the words and the presence or absence of a side button do not move it. | both | |
+| `place.faces-the-pile` | On a laptop the far player's name, chips and cards each sit across from you, centered over the heap. The side places are equally far from it. | both | D |
 | `button.says-the-cloth` | The main button names what lies on your cloth: nothing there is "Check" or "Call 4", chips there are "Bet 6" or "Raise to 12". | both | D |
 | `bet.button-uses-the-chosen-chips` | A wager button commits the stated amount using every chip already selected. If the rest cannot be counted from your stacks, a different wager is not offered in its place. | both | D |
 | `bet.said-goes-to-spot` | When you say a bet, the chips go from your cloth or stacks to your bet spot, and the word for it stands by them there. | both | |

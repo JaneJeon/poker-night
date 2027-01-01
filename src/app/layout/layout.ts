@@ -47,7 +47,7 @@ export interface RowGround {
   is: 'row'
   size: number
   /** The line the row begins on or ends on. */
-  from: 'left' | 'right'
+  from: 'left' | 'right' | 'center'
   x: number
   y: number
   /** How far an open card is from the next, a hidden one, and any of them once all are turned over. */

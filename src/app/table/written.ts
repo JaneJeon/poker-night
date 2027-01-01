@@ -59,7 +59,7 @@ export function written(at: Table): Written[] {
     else if (label.word.say === 'folded' && !layout.bigLetters) {
       const cards = layout.others[label.who]?.handName
       const box = cards && 'width' in cards ? cards : layout.mine.why
-      out.push(fitted(line(`did ${label.who}`, word, 'said', box), box.width))
+      out.push(under(line(`did ${label.who}`, word, 'said', box), box, !!cards))
     } else if (label.at === 'won' || label.at === 'result')
       out.push(byWon(at, label, word))
     else if (label.at !== 'bet')
@@ -155,14 +155,15 @@ function byBet(
   )
   const width =
     rows.reduce((sum, w) => sum + w.width * scale, 0) + gap * (rows.length - 1)
-  const center = (left + right - width) / 2
+  const before = box.x + box.width <= left
+  const center = before ? left - gap - width : (left + right - width) / 2
   let x = Math.max(box.x, Math.min(box.x + box.width - width, center))
   const deck = seat.deck
   const overDeck =
     table.dealer === who && x < deck.x + deck.size && x + width > deck.x
   const height = Math.max(...rows.map(w => w.height))
   const y =
-    box.x >= right
+    before || box.x >= right
       ? Math.max(box.y, (top + bottom - height) / 2)
       : Math.max(
           box.y,
@@ -335,6 +336,19 @@ function aboutPerson(at: Table, who: string, said: Label[]): Written[] {
     out.push({ ...w, x })
     x += w.width + gap
   }
+  if (
+    who === layout.me &&
+    stackCount &&
+    !table.hand &&
+    instead?.word.say === 'youDeal'
+  ) {
+    const deck = layout.mine.deck
+    const cue = out.find(w => w.key === `name ${who}`)
+    if (cue) {
+      cue.x = deck.x + (deck.size - cue.width) / 2
+      cue.y = deck.y - deck.size * 0.4 - cue.height
+    }
+  }
   let underX = box.x
   for (const tag of tags.filter(tag => !beside.has(tag))) {
     out.push({ ...tag, x: underX, y: box.y + box.height })
@@ -345,10 +359,15 @@ function aboutPerson(at: Table, who: string, said: Label[]): Written[] {
     out.push(fitted(w, hand.end - x))
   } else if (hand)
     out.push(
-      fitted(line(`hand ${who}`, hand.text, 'said', hand.box), hand.box.width)
+      under(line(`hand ${who}`, hand.text, 'said', hand.box), hand.box, true)
     )
   return out
 }
+function under(word: Written, box: Box, center: boolean) {
+  const fit = fitted(word, box.width)
+  return center ? { ...fit, x: box.x + (box.width - fit.width) / 2 } : fit
+}
+
 const nameOf = ({ table, words }: Table, who: string) =>
   displayName(words, personOf(table, who)!.name)
 
