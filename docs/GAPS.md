@@ -98,6 +98,10 @@ Lifting the edge of a hidden card is silent in single player because the sound f
 - **Little air between the others' rows on a phone.** About eight pixels lie between one person's cards and the next.
 - **On a laptop the heap's number stands very close under a big heap.** Your own bet's number comes right after it.
 
+## The betting round
+
+**The round reads smaller on a phone than on a laptop.** Breaks `round.word-in-strip`. The candidate enlarges the word on phones in rooms and single player. The room still places the word by the pile on a laptop. Live verification remains open.
+
 ## What moves on the React table
 
 - **Putting the loose card back on the deck can deal and take everyone's ante.** Breaks `deal.by-pulling` (#207). The candidate tests where the carried card lies when released and keeps the deal available after a return. The shared React table is used by single player today.

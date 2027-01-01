@@ -61,6 +61,20 @@ for (const device of ['phone', 'laptop'])
           const errors: string[] = []
           page.on('pageerror', e => errors.push(e.message))
           await open(page, moment, lang)
+          if (
+            [
+              'Round 1, Mom starts',
+              'Round 2, your turn, nobody has bet',
+              'The last round, 28 to call'
+            ].includes(moment.name)
+          ) {
+            const round = page.locator('.round')
+            await expect(round).toBeVisible()
+            await expect(round, 'round.word-in-strip').toHaveCSS(
+              'font-size',
+              device === 'phone' ? '24px' : '21px'
+            )
+          }
           const path = `shots/${device}-${lang}/${String(index + 1).padStart(3, '0')}.png`
           await page.screenshot({ path })
           await info.attach(moment.name, { path, contentType: 'image/png' })
