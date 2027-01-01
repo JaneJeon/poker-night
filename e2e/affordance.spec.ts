@@ -155,6 +155,21 @@ for (const client of ['room', 'single player'] as const) {
     const deck = solo
       ? middleOf((await mine(page, 'deck', 'card'))[0])
       : await middle(page.locator('.me button.deck.off'))
+    if (!solo) {
+      const target = page.locator('.me button.deck.off')
+      const hits = await target.evaluate(button => {
+        const box = button.getBoundingClientRect()
+        const y = box.top + box.height / 2
+        const owns = (x: number) =>
+          document.elementFromPoint(x, y)?.closest('button.deck') === button
+        // A finger can miss the loose card slightly. The empty cloth
+        // farther to either side must never deal a hand.
+        return [box.left - 24, box.left - 4, box.right + 4, box.right + 24].map(
+          owns
+        )
+      })
+      expect(hits).toEqual([false, true, true, false])
+    }
     await page.mouse.move(deck.x, deck.y)
     await expect.poll(() => cursorAt(page, deck)).toBe('grab')
     await page.mouse.down()
