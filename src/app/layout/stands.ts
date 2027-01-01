@@ -68,3 +68,29 @@ export const BET: Stands = {
     [1.1, 1]
   ]
 }
+
+/** The colours on your cloth have separate front stacks and fixed places behind them. */
+export const CLOTH: Stands = {
+  black: [
+    [0, 0],
+    [0.25, 0.5],
+    [0, 1],
+    [0.25, 1.5]
+  ],
+  red: [
+    [1, 0],
+    [0.75, 0.5],
+    [1, 1],
+    [0.75, 1.5]
+  ],
+  white: [
+    [2, 0],
+    [1.75, 0.5],
+    [2, 1],
+    [1.5, 1],
+    [2, 0.5],
+    [1.75, 1],
+    [1.5, 0.5],
+    [1.5, 1.5]
+  ]
+}
