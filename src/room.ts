@@ -1,10 +1,20 @@
 // One room at one moment. It is made from what the store holds, changed, and put back.
 // It knows nothing of networks, stores or timers, so the server and single player run the same code.
 import * as E from './engine.ts'
+import {
+  presenceSignature,
+  dropTokensWithoutPlace,
+  freeSeat,
+  returnSeat,
+  forgetUsedPlaces,
+  checkReturn,
+  returnProofView,
+  type AwayWitness
+} from './return-proof.ts'
 
 const SEALED_AFTER = 3600_000
 const SKIPPED_AFTER = 4_000
-const SILENT_AFTER = 10_000 // browsers say hello every four seconds
+export const SILENT_AFTER = 10_000 // browsers say hello every four seconds
 const LONGEST_NAME = 14
 const CHANGES_THE_HAND = ['deal', 'pick', 'act', 'skip']
 
@@ -14,6 +24,7 @@ export interface StoredRoom {
   v: number
   text: string
   heard: Heard
+  presenceMarks?: Record<string, string>
 }
 export type Message = Record<string, any>
 
@@ -44,6 +55,7 @@ export class Room {
   t = E.newTable()
   playerOf: Record<string, string> = {} // by token
   formerPlayerOf: Record<string, string> = {} // by token: they had this place until another browser claimed it
+  freshPlaces: Record<string, E.Chips> = {} // new names whose chips have never moved
   lastRequestOf: Record<string, string> = {} // by token, so that a repeated request counts once
   dealtTo: { no: number; tokens: Record<string, string[]> } = {
     no: 0,
@@ -52,6 +64,8 @@ export class Room {
   sealed: { name: string; net: number }[] | null = null // how it ended for everybody
   v = 0
   heard: Heard = {}
+  presenceMarks: Record<string, string> = {}
+  returningAway?: AwayWitness
   now: number
 
   constructor(stored?: StoredRoom, now = Date.now()) {
@@ -62,10 +76,12 @@ export class Room {
     this.playerOf = kept.owners
     this.formerPlayerOf = kept.before
     this.lastRequestOf = kept.got
+    this.freshPlaces = kept.freshPlaces ?? {}
     this.dealtTo = kept.dealtTo ?? this.dealtTo
     this.sealed = kept.sealed ?? null
     this.v = stored.v
     this.heard = stored.heard
+    this.presenceMarks = stored.presenceMarks ?? {}
   }
 
   // Rooms in the store were first written with these names, so they stay.
@@ -75,6 +91,7 @@ export class Room {
       owners: this.playerOf,
       before: this.formerPlayerOf,
       got: this.lastRequestOf,
+      freshPlaces: this.freshPlaces,
       dealtTo: this.dealtTo,
       sealed: this.sealed
     })
@@ -94,13 +111,13 @@ export class Room {
     )
   }
 
-  private lastSeen(player: string) {
+  lastSeen(player: string) {
     return Math.max(0, ...this.connectionsOf(player).map(([, at]) => at))
   }
 
   // Changes whenever somebody comes or goes.
   presence() {
-    return this.t.players.map(p => Number(this.online(p.id))).join('')
+    return presenceSignature(this)
   }
 
   waitingFor() {
@@ -181,6 +198,7 @@ export class Room {
     const { [me ?? '']: _, ...skipIn } = this.skippableIn()
     return {
       ...table,
+      ...returnProofView(this),
       hand: this.withoutUnseen(table.hand, token),
       dealer: this.keeper(),
       me,
@@ -289,22 +307,29 @@ export class Room {
 
   // Says whether anything changed.
   take(token: string, message: Message) {
+    this.returningAway = undefined
     if (this.sealed) throw new E.Nope('sealed')
     if (message.i && this.lastRequestOf[token] === message.i) return false
     const me = this.playerOf[token]
-    if (message.t === 'sit' && !me) this.sit(token, message.name)
+    const at = this.t.at
+    if (message.t === 'remove' || message.t === 'notme')
+      checkReturn(this, message, me)
+    if (message.t === 'sit' && !me) this.sit(token, message.name, true)
     else if (message.t === 'claim' && !me) this.claim(token, message.id)
     else if (!me) throw new E.Nope('seat')
     else this.act(token, me, message)
 
+    // An accepted act from a seated browser proves somebody was here. Keep that time even if this act released its place.
+    this.t.at = Math.max(at, this.t.at, this.now)
     if (message.i) this.lastRequestOf[token] = String(message.i).slice(0, 40)
-    this.dropTokensWithoutPlace(token)
+    dropTokensWithoutPlace(this, token)
+    forgetUsedPlaces(this)
     this.rememberWhoWasDealt()
     if (CHANGES_THE_HAND.includes(message.t)) this.t.v++
     return true
   }
 
-  private sit(token: string, wanted: unknown) {
+  private sit(token: string, wanted: unknown, enteredName = false) {
     const text = typeof wanted === 'string' ? wanted : ''
     const visible = text.replace(/[\p{C}\s]+/gu, ' ')
     const ownName = visible.replace(/^[~ ]+/, '') // a name with ~ in front is a bot's
@@ -312,8 +337,11 @@ export class Room {
     if (!name) throw new E.Nope('name')
     if (this.t.players.some(p => p.name === name)) throw new E.Nope('taken')
     const player = newId()
+    const returning = this.t.putAway.some(p => p.name === name)
     E.sit(this.t, player, name)
     this.playerOf[token] = player
+    if (enteredName && !returning)
+      this.freshPlaces[player] = [...E.player(this.t, player).has]
   }
 
   // "That's me", from another browser. Only for a place nobody is using, except that its former owner can always take it back.
@@ -327,6 +355,7 @@ export class Room {
       this.formerPlayerOf[other] = player
     }
     this.playerOf[token] = player
+    delete this.freshPlaces[player]
     delete this.formerPlayerOf[token]
   }
 
@@ -366,9 +395,9 @@ export class Room {
       case 'leave':
         return this.foldAndGo(me)
       case 'notme':
-        return this.giveBack(token, me)
+        return returnSeat(this, token, me)
       case 'remove':
-        return this.free(m.id)
+        return freeSeat(this, String(m.id), Number(m.awayObservedAt))
       default:
         throw new E.Nope('bad')
     }
@@ -385,43 +414,11 @@ export class Room {
     E.deal(this.t, randomBelow, this.now, this.keeper(), players)
   }
 
-  // The wrong person took this place, or the name came out wrong. Once it has been played from, it waits for its owner.
-  private giveBack(token: string, player: string) {
-    const { name, chips, lent } = E.player(this.t, player)
-    const played =
-      chips !== E.STACK ||
-      !!lent ||
-      !!this.t.hand?.seats.some(s => s.id === player)
-    delete this.playerOf[token]
-    if (played) return
-    E.leave(this.t, player)
-    this.t.putAway = this.t.putAway.filter(p => p.name !== name)
-  }
-
-  // Only when somebody new needs it. Until then the chips of whoever is away stay where they are.
-  private free(player: string) {
-    const needed = this.t.players.length === E.MAX_PLAYERS
-    if (!needed || this.online(player)) throw new E.Nope('taken')
-    E.leave(this.t, player)
-  }
-
   // Going without folding needs no message: the connection ends, and that is all the others see.
   private foldAndGo(me: string) {
     if (!E.needed(this.t, me)) return
     E.quit(this.t, me)
     this.t.v++ // so that a deal somebody pressed before this is refused
-  }
-
-  private dropTokensWithoutPlace(asking: string) {
-    const hasPlace = (player: string) =>
-      this.t.players.some(p => p.id === player)
-    for (const tokens of [this.playerOf, this.formerPlayerOf]) {
-      for (const token of Object.keys(tokens))
-        if (!hasPlace(tokens[token])) delete tokens[token]
-    }
-    for (const token of Object.keys(this.lastRequestOf))
-      if (!this.playerOf[token] && token !== asking)
-        delete this.lastRequestOf[token]
   }
 
   // ---- the end. A room is one session with one paper. Once it is sealed nothing in it changes

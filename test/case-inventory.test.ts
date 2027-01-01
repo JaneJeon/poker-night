@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import * as E from '../src/engine.ts'
 import { Room } from '../src/room.ts'
+import { returnRequest } from './return-proof.ts'
 
 let request = 0
 const say = (r: Room, token: string, m: Record<string, unknown>) =>
@@ -44,7 +45,7 @@ const allIn = (r: Room, n: number, c?: E.Chips) => {
 const remove = (r: Room, id: string) => {
   const caller = r.t.players.find(p => r.online(p.id))!
   const sender = token(r, caller.id)
-  say(r, sender, { t: 'remove', id })
+  say(r, sender, returnRequest(r, sender, 'remove', id))
 }
 const collect = (r: Room, id: string) =>
   say(r, token(r, id), { t: 'stack', no: r.t.hand!.no })
