@@ -4,6 +4,14 @@ The model is `MODEL.md`. Each break names the line of `docs/EXPECTATIONS.md` it 
 
 This page names observed breaks in the live app and the status of candidate corrections. Issues use the same names from the expectations.
 
+## Opening the corner
+
+On a 402 × 681 phone the three lines start 2 pixels below the edge. Close appears 12 pixels lower. The last score heading touches the cross, the scores run together, and the language switch shares a line with the order of hands. On a laptop neither the lines nor a row responds to the pointer before a press. Breaks `strip.corner-is-three-lines`, `corner.what-it-holds` and `paper.line-says`. See #152 and #206. The candidate gives the lines and cross the same 44-pixel target on both tables and keeps Enter and Space on the focused control. Each score now has a ruled row, with notes under the name and both amounts aligned. The language switch has its own row and starting practice over asks before clearing the saved game.
+
+On a sideways phone (745 × 393), the room had only 86 pixels above your place. The paper shrank to zero and the remaining menu rows covered your hand. Breaks `corner.never-covers-you`. Use the space above the opponents in portrait and over their column in landscape. In a 745 × 393 practice game the paper looked complete while hiding every action below it. On a 568 × 320 room screen the Korean headings left only 52 pixels for the names. The candidate places the practice controls beside the scores on short screens and lets column headings wrap on a narrow sheet.
+
+The room's fan of four cards could also extend outside the player's column on a sideways phone. The sheet missed the column but covered a card. The fan and the two spots now use the space in that column. `corner.never-covers-you` checks the visible cards as well as their container. Compare the same sheet with zero scores, after a hand and with loans in the [gallery](GALLERY.md).
+
 ## Leaving single player
 
 - **Leave can reopen a sealed room instead of the title.** A stale title flag, an old history entry with that flag, or a corner entry without an uncovered solo page behind it can lead back to a previous result. Reproduced with real browser navigation in Chromium, WebKit and Firefox. Breaks `leave.goes-to-title`. The candidate verifies the title entry’s browser identity before using Back and passes only same-document corner entries. If an old entry cannot be verified, Leave opens the title directly. The existing practice game stays saved. Normal Back and Forward, direct links and seat return passed in synthetic browser tests. Live verification remains open.
@@ -37,6 +45,8 @@ An action such as “Pick two” used to replace the game’s name in the tab. B
 **A free place can cost more chips than the case holds.** After a late player leaves, the table can already hold all 80 whites. The old buy-in issues another 20. Breaks `place.case-reserves-returns`. The room now checks each colour and every saved amount before seating anyone. Older rooms keep their balances even when the case cannot cover them. An unpaid amount stays on the paper.
 
 ## Betting words and payments
+
+**Round 1 opens for a fixed four whites, even when fewer people put in their antes.** Breaks `bet.round1-limits`. The candidate caps the opening at the worth of the pile. The limit on raises must also follow the pile, with the treatment of the call still to be decided. After three antes and an opening of three, the next person owes three and six chips lie in the middle. It is not yet clear whether they can raise to six, nine or twelve. Raises retain the earlier rule until that is settled.
 
 Issue #188 breaks `button.each-is-sayable` and `allin.chips-on-bet-spot`: the right button says All in even when the legal cap leaves chips in your stacks. The room button can also round the payment down, or select a different mix when it cannot complete a staged call. Breaks `button.says-the-cloth` and `bet.button-uses-the-chosen-chips`. The candidate checks the remaining chips and names the exact action in both clients. A staged Call that needs an oversized payment with change remains unavailable if there is no separate exchange to supply the exact mix. In an older sparse table, calling 15 with two reds and taking five whites back may strip three whites from another paid bet. The paid-source recovery still belongs to #9 and #87. Taking back the selected chips lets the ordinary payment controls be seen again.
 
@@ -104,7 +114,7 @@ Lifting the edge of a hidden card is silent in single player because the sound f
 
 - **Putting the loose card back on the deck can deal and take everyone's ante.** Breaks `deal.by-pulling` (#207). The candidate tests where the carried card lies when released and keeps the deal available after a return. The shared React table is used by single player today.
 
-- **A hand name and its marked cards can show while hidden cards are still turning.** Breaks `end.hand-is-named` and `word.stands-by-its-thing` (#187). The candidate waits for the presented card sides before naming and marking the hands. The usual reading interval begins after the turn has finished. A stalled turn settles at rest. Leaving during the turn skips to the current result.
+- **A hand name and its marked cards can show while hidden cards are still turning.** Breaks `end.hand-is-named` and `word.stands-by-its-thing` (#187). The candidate waits for the presented card sides before naming and marking the hands. A stalled turn settles at rest. Leaving during the turn skips to the current result. The hosted phone tests in #219, #220 and #221 missed part of the turn or recorded too little reading time. In the #221 trace, the pile starts moving 221ms after the first captured still of the fully lifted and shaded hands. Breaks `end.read-before-chips`. A controlled test that slows the shade transition to 1.8 seconds leaves just 383ms to read the settled hands. The new candidate starts the full reading interval after the shown cards have settled into their markings and the names have appeared.
 
 - **The deck reaches the winner while the pile is still crossing the table.** Breaks `end.deck-goes-to-winner` (#186). The candidate keeps the dealer through the award and passes the deck in its own step once the pile has landed. This also covers a last card that ends an all-in hand and a win by folds. The dealer who wins keeps the deck.
 

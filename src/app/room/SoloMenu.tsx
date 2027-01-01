@@ -16,7 +16,7 @@ interface SoloMenuProps {
 /** The menu at the end of the strip, with the practice scores and no room link. */
 export function SoloMenu({ say, ...menu }: SoloMenuProps) {
   const [isOpen, setOpen] = useSoloCornerHistory()
-  const { strip, mine } = useLayout()
+  const { mine } = useLayout()
   const words = useWords()
   const scores = useTable(s => s.table?.paper) ?? []
   const loans = useTable(s => s.table?.loans) ?? []
@@ -33,10 +33,7 @@ export function SoloMenu({ say, ...menu }: SoloMenuProps) {
       .map(({ to, n }) => ({ to: displayName(words, to), n }))
   }))
   return (
-    <div
-      className="strip-end"
-      style={{ left: strip.x, width: strip.width, height: strip.height }}
-    >
+    <div className="strip-end">
       <ControlledMenu
         {...menu}
         isOpen={isOpen}

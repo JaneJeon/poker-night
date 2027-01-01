@@ -4,6 +4,7 @@ node_modules
 # Made by the tools
 coverage/
 dist/
+dist-gallery/
 playwright-report/
 test-results/
 shots/

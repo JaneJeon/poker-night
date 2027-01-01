@@ -16,6 +16,7 @@
   font-weight: 600;
   line-height: 1;
   touch-action: manipulation;
+  cursor: pointer;
 }
 /* a finger needs more room than the word */
 .language::after {
@@ -32,6 +33,9 @@
 }
 .language:last-child {
   border-radius: 0 4px 4px 0;
+}
+.language[data-hovered]:not([data-selected]) {
+  background: color-mix(in srgb, var(--words) 12%, transparent);
 }
 .language[data-pressed] {
   opacity: 0.4;
