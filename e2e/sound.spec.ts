@@ -2,7 +2,13 @@ import { expect, test, type Page } from '@playwright/test'
 import { button } from './buttons.ts'
 import { middleOf, mine } from './solo.ts'
 import { hand, middle } from './hand.ts'
-import { watchSound, heard, starts, oneCardSound } from './audio.ts'
+import {
+  attachTiming,
+  watchSound,
+  heard,
+  starts,
+  oneCardSound
+} from './audio.ts'
 import {
   hiddenTable,
   openRoom,
@@ -12,6 +18,8 @@ import {
   privateEdges,
   wonTable
 } from './sound-table.ts'
+
+test.afterEach(attachTiming)
 
 async function deal(page: Page, solo = false) {
   const target = solo

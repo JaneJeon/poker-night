@@ -11,7 +11,7 @@ import { GLIMPSE_AGAIN, Glimpses } from './glimpses.ts'
 import { island } from './app/island.tsx'
 import { returnOffset } from './app/layout/return-pile.ts'
 import { cardEdge, gripClicks } from './app/sound/knocks.ts'
-import { speaker } from './app/sound/speaker.ts'
+import { speaker, gestureWake } from './app/sound/speaker.ts'
 import type { Recording } from './app/sound/sound.ts'
 import { Door } from './app/room/Door.tsx'
 import { LanguageSwitch } from './app/room/Language.tsx'
@@ -1264,10 +1264,10 @@ export function client() {
   // which contact belongs to each visible move and when it can be heard.
   let lastClack = 0, edgeEpoch = 0
   const hearGrip = gripClicks()
-  const listen = () => speaker.wake()
-  for (const e of ['pointerup', 'touchend', 'click']) addEventListener(e, listen, { capture: true, passive: true })
-  addEventListener('keydown', () => { edgeEpoch++; listen() }, { capture: true, passive: true })
-  addEventListener('pointerdown', e => { edgeEpoch++; if (e.pointerType === 'mouse') listen() }, { capture: true, passive: true })
+  const listen = gestureWake(speaker)
+  for (const e of ['pointerup', 'touchstart', 'touchend', 'click']) addEventListener(e, listen, { capture: true, passive: true })
+  addEventListener('keydown', e => { edgeEpoch++; listen(e) }, { capture: true, passive: true })
+  addEventListener('pointerdown', e => { edgeEpoch++; listen(e) }, { capture: true, passive: true })
   addEventListener('pagehide', interruptPeek)
   addEventListener('pageshow', () => speaker.wake(false))
   speaker.prepare()
