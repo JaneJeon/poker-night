@@ -103,7 +103,7 @@ Where you bring your chips and what the table offers you there determine what le
 
 Never: turned twice for one act. Reordered. Lifted during play for any reason but being held. Shown to others before it is said.
 
-Your hidden cards rustle when you bend their edges or let them fall flat. A tap, a drag and a key press all move the same edges. Other players see the edges lift. Only you hear them. When hidden cards turn face up for everyone, each card makes its quiet sound as it comes to rest. Coming back to the table never replays the sound.
+Your hidden cards rustle when you bend their edges or let them fall flat. A tap, a drag and a key press all move the same edges. Other players see the edges lift. Only you hear them. When hidden cards turn face up for everyone, each card makes its quiet sound as it comes to rest. Coming back to the table never replays the sound. The first touch after coming back should sound when a new contact is made.
 
 The deck lies with the dealer for the whole hand and while the pile travels. Once the pile has landed, the same deck travels to the winner if someone else dealt. It is one size and always wholly on the cloth.
 

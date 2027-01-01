@@ -1,5 +1,5 @@
 /** What there are recordings of. */
-export type Recording = 'chip' | 'thud' | 'card' | 'shove' | 'knock'
+export type Recording = 'chip' | 'thud' | 'card' | 'shove' | 'riffle' | 'knock'
 
 /** One recording, played once. */
 export interface Knock {
