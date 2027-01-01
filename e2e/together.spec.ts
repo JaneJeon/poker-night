@@ -271,6 +271,11 @@ test.describe('two people', { tag: '@phone' }, () => {
     await expect(async () => {
       for (const p of people) {
         if ((await reset(p).isVisible()) && (await won(p)) === 600) {
+          // Each screen finishes the award and deck pass on its own clock.
+          // Stop playing as soon as either sees the winner. Both screens
+          // must finish within this hand's original 60-second budget.
+          const other = p === page ? laptop : page
+          expect(await reset(other).isVisible()).toBe(true)
           winner = p
           return
         }
