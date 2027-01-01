@@ -132,7 +132,7 @@ Three things are always true in an open room.
 
 ### Here and not here
 
-A person is **here** or **not here**. The browser's back, closing the page and a dead phone are the same: nothing at their place moves, they get no cards at the next deal and pay no ante, and if the table waits for them during a hand the others can go on without them, as `RULES.md` says. "Away" is a plain label by the name.
+A person is **here** or **not here**. The browser's back, closing the page and a dead phone are the same: nothing at their place moves, they get no cards at the next deal and pay no ante, and if the table waits for them during a hand the others can go on without them, as `RULES.md` says. "Away" is a plain label by the name. The name and stacks stay as clear as before. You see who left or returned even while the pile is moving.
 
 "Fold and leave" in the corner is the one way of going that does something: it lays down your cards if you hold any, unless you are all in: then they stay and can still win. After it you are not here, like anyone else.
 
