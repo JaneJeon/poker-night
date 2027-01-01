@@ -18,6 +18,15 @@
   overflow: visible;
 }
 
+/* Even with motion reduced, the return pile is seen before it joins the deck. */
+@media (prefers-reduced-motion: reduce) {
+  .thing[data-returning='true'],
+  .thing[data-returning='true'] .card,
+  .thing[data-returning='true'] .card > * {
+    transition: none !important;
+  }
+}
+
 /* A card has two sides, and turning it over is one movement. */
 .card {
   position: relative;
@@ -93,18 +102,39 @@
   inherits: true;
   initial-value: 0;
 }
+@property --hover-peel {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
 .card-surface {
   position: relative;
   --peel-depth: 0.435;
   --bend: -47deg;
-  --fold: calc(var(--peel) * var(--peel-depth));
-  transition: --peel 0.3s cubic-bezier(0.3, 0.75, 0.35, 1);
+  --visible-peel: max(var(--peel), var(--hover-peel));
+  --fold: calc(var(--visible-peel) * var(--peel-depth));
+  transition:
+    --peel 0.3s cubic-bezier(0.3, 0.75, 0.35, 1),
+    --hover-peel 0.2s ease-out,
+    transform 0.12s ease-out;
 }
 @media (min-aspect-ratio: 1) {
   .card-surface {
     --peel-depth: 0.36;
     --bend: -38deg;
   }
+}
+/* The touched card answers without changing its place or grip target. */
+.card-surface[data-hovered='true'] {
+  transform: translateY(-4px);
+}
+.card-surface[data-hovered='true'] .card > .face {
+  box-shadow:
+    0 0 0 0.5px #17181c42,
+    0 4px 7px #0006;
+}
+.card-surface[data-pointing-at-edges='true'] {
+  --hover-peel: 0.09;
 }
 .card-surface[data-pulling='true'] {
   transition: none;
@@ -113,7 +143,8 @@
    stays put and the print on the small bent underside faces the owner. */
 .card-surface[data-private-peek='true'] .card > .back {
   clip-path: inset(
-    -5px -5px calc(var(--fold) * 100% - 5px * max(0, 1 - var(--peel) * 25)) -5px
+    -5px -5px
+      calc(var(--fold) * 100% - 5px * max(0, 1 - var(--visible-peel) * 25)) -5px
   );
 }
 .peeled-edge {
@@ -121,7 +152,7 @@
   inset: 0;
   color: #101114;
   fill: currentColor;
-  opacity: calc(var(--peel) * 30);
+  opacity: calc(var(--visible-peel) * 30);
   transform-origin: 50% calc(var(--fold) * 100%);
   transform: translateY(calc((1 - 2 * var(--fold)) * 100%)) perspective(400px)
     rotateX(var(--bend));

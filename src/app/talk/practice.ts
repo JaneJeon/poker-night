@@ -4,11 +4,17 @@ import { carry, choose, decide, STYLES } from '../../bot.ts'
 import * as E from '../../engine.ts'
 import { planExchange } from '../../exchange.ts'
 import type { Said } from '../things/said.ts'
-import { savedPractice, save, type Session } from './practice-save.ts'
+import { savedPractice, save } from './practice-save.ts'
 import type { Exchange, Hears, Say, Talk } from './talk.ts'
 
 const YOU = 'me'
 const BOTS = ['~0', '~1', '~2']
+export interface PracticeSession {
+  table: E.Table
+  /** What the bot whose turn it is wants. It stays with that, also after changing a chip for it. */
+  wants: { when: string; move: E.Move } | null
+}
+
 /** How long a bot takes, in milliseconds: long enough for you to see what happened last. */
 const TAKES = {
   dealFirst: 1600,
@@ -22,7 +28,7 @@ const TAKES = {
 }
 const MORE = 1200
 
-function fresh(): Session {
+export function newPracticeSession(): PracticeSession {
   const table = E.newTable()
   E.sit(table, YOU, '~me')
   BOTS.forEach((bot, i) => E.sit(table, bot, `~${i + 1}`))
@@ -38,11 +44,19 @@ const dice: E.Rng = below => {
 }
 
 export function practice(hears: Hears): Talk {
-  const session = savedPractice() ?? fresh()
+  return playPractice(hears, savedPractice() ?? newPracticeSession(), save)
+}
+
+/** Plays a session owned by the caller, reporting it to the caller for storage if needed. */
+export function playPractice(
+  hears: Hears,
+  session: PracticeSession,
+  saveSession: (session: PracticeSession) => void
+): Talk {
   let timer: ReturnType<typeof setTimeout>
 
   function tell() {
-    save(session)
+    saveSession(session)
     hears.said(seen(session.table))
     clearTimeout(timer)
     const next = nextBot(session)
@@ -81,7 +95,7 @@ interface BotMove {
 }
 
 /** What a bot does next, if it's up to one. */
-function nextBot(session: Session): BotMove | undefined {
+function nextBot(session: PracticeSession): BotMove | undefined {
   const { table } = session
   const { hand } = table
   if (!hand || hand.over) return
@@ -108,7 +122,7 @@ function nextBot(session: Session): BotMove | undefined {
   return id === YOU ? undefined : bets(session, id, hand)
 }
 
-function bets(session: Session, id: string, hand: E.Hand): BotMove {
+function bets(session: PracticeSession, id: string, hand: E.Hand): BotMove {
   const { table } = session
   const when = `${hand.no} ${hand.n}`
   if (session.wants?.when !== when) {
@@ -130,7 +144,7 @@ function bets(session: Session, id: string, hand: E.Hand): BotMove {
   }
 }
 
-function take(session: Session, say: Say) {
+function take(session: PracticeSession, say: Say) {
   const { table } = session
   const { hand } = table
   switch (say.t) {
@@ -151,7 +165,7 @@ function take(session: Session, say: Say) {
     case 'lend':
       return E.lend(table, YOU, say.to, say.c, say.fromWon !== undefined)
     case 'start over':
-      Object.assign(session, fresh())
+      Object.assign(session, newPracticeSession())
   }
 }
 

@@ -19,7 +19,10 @@ export function steps(was: Said | null, now: Said): Step[] {
   const a = was.hand
   const b = now.hand
   if (a?.no !== b?.no)
-    return b && !b.street && b.seats.every(s => !s.ready && !s.folded)
+    return b &&
+      (!a || (a.over && b.no === a.no + 1)) &&
+      !b.street &&
+      b.seats.every(s => !s.ready && !s.folded)
       ? [...newHand(was, now), rest()]
       : [rest('look')]
   if (!a || !b || same(was, now)) {

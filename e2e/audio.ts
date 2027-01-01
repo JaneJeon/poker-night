@@ -3,6 +3,7 @@ import { expect, type Page } from '@playwright/test'
 interface AudioProof {
   runningStarts: number
   offsets: number[]
+  startedAt: number[]
   signal: number
   resetSignal: () => void
   tapeFetches: number
@@ -31,6 +32,7 @@ export async function watchSound(
       const proof: AudioProof = (window.audioProof = {
         runningStarts: 0,
         offsets: [],
+        startedAt: [],
         signal: 0,
         resetSignal: () => {
           proof.signal = 0
@@ -72,6 +74,7 @@ export async function watchSound(
         if (this.context.state === 'running') {
           proof.runningStarts++
           proof.offsets.push(offset)
+          proof.startedAt.push(performance.now())
         }
       }
       const connect = Reflect.get(AudioNode.prototype, 'connect')
@@ -129,7 +132,7 @@ export async function oneCardSound(page: Page, before: number) {
   await expect.poll(() => starts(page)).toBe(before + 1)
   await expect
     .poll(() => page.evaluate(() => window.audioProof.signal))
-    .toBeGreaterThan(0.00001)
+    .toBeGreaterThan(0.005)
   await page.waitForTimeout(400)
   const proof = await page.evaluate(() => window.audioProof)
   expect(proof.runningStarts).toBe(before + 1)

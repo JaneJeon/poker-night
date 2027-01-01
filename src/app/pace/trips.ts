@@ -10,6 +10,8 @@ export interface Trip {
   ms: number
   /** A card off the deck shows its back until it has landed. */
   covered?: true
+  /** The collection or return of the cards before a deal. */
+  returning?: true
   /** A speculative or cancelled movement is not an accepted contact. */
   sound?: 'pending' | 'silent'
 }
@@ -52,6 +54,12 @@ export function trips(
 }
 
 const cardTrip = (m: Moved, act: Act, nth: number): Trip => {
+  if (act === 'tidy' || act === 'return')
+    return {
+      delay: 0,
+      ms: act === 'return' ? 320 : CARD_FLIES,
+      returning: true
+    }
   const trip = { delay: nth * (BETWEEN_CARDS[act] ?? 0), ms: CARD_FLIES }
   return m.from === 'deck' ? { ...trip, covered: true } : trip
 }
