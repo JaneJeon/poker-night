@@ -36,6 +36,8 @@ An action such as “Pick two” used to replace the game’s name in the tab. B
 
 ## Betting words and payments
 
+**Round 1 opens for a fixed four whites, even when fewer people put in their antes.** Breaks `bet.round1-limits`. The candidate caps the opening at the worth of the pile. The limit on raises must also follow the pile, with the treatment of the call still to be decided. After three antes and an opening of three, the next person owes three and six chips lie in the middle. It is not yet clear whether they can raise to six, nine or twelve. Raises retain the earlier rule until that is settled.
+
 Issue #188 breaks `button.each-is-sayable` and `allin.chips-on-bet-spot`: the right button says All in even when the legal cap leaves chips in your stacks. The room button can also round the payment down, or select a different mix when it cannot complete a staged call. Breaks `button.says-the-cloth` and `bet.button-uses-the-chosen-chips`. The candidate checks the remaining chips and names the exact action in both clients. A staged Call that needs an oversized payment with change remains unavailable if there is no separate exchange to supply the exact mix. In an older sparse table, calling 15 with two reds and taking five whites back may strip three whites from another paid bet. The paid-source recovery still belongs to #9 and #87. Taking back the selected chips lets the ordinary payment controls be seen again.
 
 ## The paper
@@ -102,7 +104,7 @@ Lifting the edge of a hidden card is silent in single player because the sound f
 
 - **Putting the loose card back on the deck can deal and take everyone's ante.** Breaks `deal.by-pulling` (#207). The candidate tests where the carried card lies when released and keeps the deal available after a return. The shared React table is used by single player today.
 
-- **A hand name and its marked cards can show while hidden cards are still turning.** Breaks `end.hand-is-named` and `word.stands-by-its-thing` (#187). The candidate waits for the presented card sides before naming and marking the hands. The usual reading interval begins after the turn has finished. A stalled turn settles at rest. Leaving during the turn skips to the current result.
+- **A hand name and its marked cards can show while hidden cards are still turning.** Breaks `end.hand-is-named` and `word.stands-by-its-thing` (#187). The candidate waits for the presented card sides before naming and marking the hands. A stalled turn settles at rest. Leaving during the turn skips to the current result. The hosted phone tests in #219, #220 and #221 missed part of the turn or recorded too little reading time. In the #221 trace, the pile starts moving 221ms after the first captured still of the fully lifted and shaded hands. Breaks `end.read-before-chips`. A controlled test that slows the shade transition to 1.8 seconds leaves just 383ms to read the settled hands. The new candidate starts the full reading interval after the shown cards have settled into their markings and the names have appeared.
 
 - **The deck reaches the winner while the pile is still crossing the table.** Breaks `end.deck-goes-to-winner` (#186). The candidate keeps the dealer through the award and passes the deck in its own step once the pile has landed. This also covers a last card that ends an all-in hand and a win by folds. The dealer who wins keeps the deck.
 

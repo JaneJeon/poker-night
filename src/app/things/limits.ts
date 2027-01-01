@@ -1,5 +1,5 @@
 // How much of what you have may be bet right now, and why not more.
-import { OPEN_CAP } from '../../engine.ts'
+import { worth } from '../../engine.ts'
 import { personOf, seatOf, type Said } from './said.ts'
 import type { Kind } from './thing.ts'
 
@@ -43,13 +43,14 @@ function whyNotMore(t: Said): Reason | null {
     .sort((a, b) => a.could - b.could)
   if (h.street === 1) {
     const [poorest] = inPlay
-    if (h.high > 0 || poorest.could <= OPEN_CAP)
+    const openingCap = worth(h.pot)
+    if (h.high > 0 || poorest.could <= openingCap)
       return {
         why: 'no all-in in round 1',
         who: poorest.id === t.me ? '' : poorest.id,
         has: poorest.has
       }
-    return { why: 'at most this to open', n: OPEN_CAP }
+    return { why: 'at most this to open', n: openingCap }
   }
   const richest = inPlay.filter(s => s.id !== t.me).at(-1)
   return richest

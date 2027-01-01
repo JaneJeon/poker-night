@@ -163,7 +163,7 @@ function evening(random: Random, see: (view: View) => void) {
 
 // Small hands for states that need a particular history, including a freed place.
 function witnesses(see: (view: View) => void) {
-  const game = () => {
+  const game = (ids = ['me', 'mom']) => {
     const room = new Room(undefined, 1e9)
     const t = room.t
     const sit = (id: string) => {
@@ -171,9 +171,8 @@ function witnesses(see: (view: View) => void) {
       room.playerOf[id] = id
       room.heard[`${id} 1`] = room.now
     }
-    sit('me')
-    sit('mom')
-    E.deal(t, () => 0, room.now, 'me', ['me', 'mom'])
+    ids.forEach(sit)
+    E.deal(t, () => 0, room.now, 'me', ids)
     for (const seat of t.hand!.seats) E.pick(t, seat.id, seat.down.slice(0, 2))
     E.nextCard(t)
     while (!t.hand!.due) {
@@ -181,10 +180,9 @@ function witnesses(see: (view: View) => void) {
       E.act(t, id, { k: 'check' })
     }
     E.nextCard(t)
-    let id = t.hand!.seats[t.hand!.turn].id
+    const id = t.hand!.seats[t.hand!.turn].id
     E.act(t, id, { k: 'raise', to: E.options(t, id)!.max })
-    id = t.hand!.seats[t.hand!.turn].id
-    E.act(t, id, { k: 'call' })
+    while (!t.hand!.due) E.act(t, t.hand!.seats[t.hand!.turn].id, { k: 'call' })
     while (E.playing(t)) E.nextCard(t)
     return {
       room,
@@ -311,6 +309,32 @@ function witnesses(see: (view: View) => void) {
     emptyRoom.playerOf[recipient] = recipient
     emptyRoom.heard[`${recipient} 1`] = emptyRoom.now
     see(emptyRoom.view(recipient))
+  }
+  {
+    // A wealthy winner can still need small change before answering a bet.
+    const { room, t, sit, loser, winner } = game(['me', 'mom', 'dad'])
+    sit('sis')
+    E.lend(t, winner, loser, [0, 0, 9])
+    while (E.player(t, winner).has[2] >= 10) E.swap(t, winner, 2, 'sis')
+    E.deal(t, () => 0, room.now, winner, [winner, 'sis'])
+    for (const seat of t.hand!.seats) E.pick(t, seat.id, seat.down.slice(0, 2))
+    E.nextCard(t)
+    if (t.hand!.seats[t.hand!.turn].id === winner)
+      E.act(t, winner, { k: 'check' })
+    E.act(t, 'sis', { k: 'raise', to: 2 })
+    see(room.view(winner))
+  }
+  {
+    // Someone can hold every chip still at the table and have less than 600.
+    // The person whose place was freed has 310 kept aside.
+    const { room, t, sit, loser, winner } = game(['me', 'mom', 'dad'])
+    sit('sis')
+    E.lend(t, winner, loser, [5, 6, 0])
+    delete room.heard[`${loser} 1`]
+    room.heard[loser] = room.now - 5000
+    room.take('sis', { t: 'remove', id: loser })
+    room.take('sis', { t: 'notme' })
+    see(room.view(winner))
   }
   {
     const { room, t, loser, winner } = game()
