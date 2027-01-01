@@ -11,7 +11,6 @@
 import { SWAPS, gives } from './exchange.ts'
 
 export const ANTE = 1
-export const OPEN_CAP = 4 // most you can open with in the first round of betting; raises can be any size
 export const STACK = 300 // one starting stack: see test/stack.ts for where this comes from
 export const MAX_PLAYERS = 4
 
@@ -855,7 +854,8 @@ export function options(t: Table, id: string): Options | null {
   const chips = chipsOf(t, s)
   const all = s.bet + chips
   let max = all
-  if (h.high === 0 && h.street === 1) max = Math.min(max, OPEN_CAP)
+  // An opening doubles the pile. Raises have a separate unresolved question about the call.
+  if (h.high === 0 && h.street === 1) max = Math.min(max, worth(h.pot))
   // Nothing to gain from betting more than anyone still in could match.
   const rival = Math.max(
     0,

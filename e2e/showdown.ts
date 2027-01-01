@@ -92,13 +92,32 @@ export async function openShowdownSolo(page: Page, table: E.Table) {
   await page.goto('/solo?lang=en')
 }
 
-export function showdownRoom(table: E.Table) {
+export function showdownRoom(
+  table: E.Table,
+  delayView?: (who: string, type: string) => number
+) {
   const room = new Room()
   room.t = table
   const sockets = new Map<string, WebSocketRoute>()
+  const messages: { who: string; type: string }[] = []
   for (const { id } of table.players) {
     room.playerOf[id] = id
     room.heard[`${id} connection`] = room.now
+  }
+  function broadcast(type = '') {
+    for (const [who, socket] of sockets) {
+      const view = JSON.stringify(room.view(who))
+      const delay = delayView?.(who, type) ?? 0
+      if (delay) setTimeout(() => socket.send(view), delay)
+      else socket.send(view)
+    }
+  }
+  function take(id: string, message: Message) {
+    const type = String(message.t)
+    messages.push({ who: id, type })
+    const changed = room.take(id, message)
+    if (changed) broadcast(type)
+    return changed
   }
   async function open(page: Page, id = 'me') {
     await page.routeWebSocket(/\/ws\//, ws => {
@@ -106,17 +125,11 @@ export function showdownRoom(table: E.Table) {
       ws.onMessage(text => {
         const message = JSON.parse(String(text)) as Message
         if (message.t === 'hi') ws.send('{"hi":1}')
-        else if (
-          message.t !== 'hold' &&
-          message.t !== 'look' &&
-          room.take(id, message)
-        )
-          for (const [who, socket] of sockets)
-            socket.send(JSON.stringify(room.view(who)))
+        else if (message.t !== 'hold' && message.t !== 'look') take(id, message)
       })
       ws.send(JSON.stringify(room.view(id)))
     })
     await page.goto('/t/dev?lang=en')
   }
-  return { room, open }
+  return { room, open, messages, take, broadcast }
 }

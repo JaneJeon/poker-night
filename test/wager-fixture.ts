@@ -14,6 +14,24 @@ export const current = (table: E.Table) =>
 export const check = (table: E.Table) =>
   E.act(table, current(table), { k: 'check' })
 
+// All four seats are occupied. Whoever ran out of chips pays no ante.
+export function roundOne(count: number, who = ME) {
+  const t = E.newTable()
+  for (const [i, id] of PEOPLE.entries()) E.sit(t, id, `Player ${i + 1}`)
+  const other = t.players[1]
+  for (const p of t.players.slice(count)) {
+    other.has = E.plus(other.has, p.has)
+    other.chips = E.worth(other.has)
+    p.has = E.NONE
+    p.chips = 0
+  }
+  E.deal(t, n => n - 1, 0, ME)
+  for (const seat of t.hand!.seats) E.pick(t, seat.id, seat.down.slice(0, 2))
+  E.nextCard(t)
+  while (current(t) !== who) check(t)
+  return t
+}
+
 // A normal deal with four antes, then redistribute the same set of physical chips.
 export function roundTwo(mixes: E.Chips[] = COVERING) {
   const t = E.newTable()

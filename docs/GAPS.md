@@ -4,6 +4,12 @@ The model is `MODEL.md`. Each break names the line of `docs/EXPECTATIONS.md` it 
 
 This page names observed breaks in the live app and the status of candidate corrections. Issues use the same names from the expectations.
 
+## Opening the corner
+
+On a 402 × 681 phone the three lines start 2 pixels below the edge. Close appears 12 pixels lower. The last score heading touches the cross, the scores run together, and the language switch shares a line with the order of hands. On a laptop neither the lines nor a row responds to the pointer before a press. Breaks `strip.corner-is-three-lines`, `corner.what-it-holds` and `paper.line-says`. See #152 and #206. The candidate gives the lines and cross the same 44-pixel target on both tables and keeps Enter and Space on the focused control. Each score now has a ruled row, with notes under the name and both amounts aligned. The language switch has its own row and starting practice over asks before clearing the saved game.
+
+On a sideways phone (745 × 393), the room had only 86 pixels above your place. The paper shrank to zero and the remaining menu rows covered your hand. Breaks `corner.never-covers-you`. Use the space above the opponents in portrait and over their column in landscape. Check the position again after rotation. Compare the same sheet with zero scores, after a hand and with loans in the [gallery](GALLERY.md).
+
 ## Leaving single player
 
 - **Leave closes the corner without leaving the table.** The corner has a history step of its own. A first press on Leave goes back to the uncovered table, and reload or Forward can restore a corner history step without showing the corner. Breaks `leave.goes-to-title` and `corner.follows-history`. The single-player candidate follows the actual history entry and leaves the game intact. Duplicate corner entries already created by older builds may still require another browser Back press. Close and single-player Leave pass those entries in one press. See #108.
@@ -35,6 +41,8 @@ An action such as “Pick two” used to replace the game’s name in the tab. B
 **A free place can cost more chips than the case holds.** After a late player leaves, the table can already hold all 80 whites. The old buy-in issues another 20. Breaks `place.case-reserves-returns`. The room now checks each colour and every saved amount before seating anyone. Older rooms keep their balances even when the case cannot cover them. An unpaid amount stays on the paper.
 
 ## Betting words and payments
+
+**Round 1 opens for a fixed four whites, even when fewer people put in their antes.** Breaks `bet.round1-limits`. The candidate caps the opening at the worth of the pile. The limit on raises must also follow the pile, with the treatment of the call still to be decided. After three antes and an opening of three, the next person owes three and six chips lie in the middle. It is not yet clear whether they can raise to six, nine or twelve. Raises retain the earlier rule until that is settled.
 
 Issue #188 breaks `button.each-is-sayable` and `allin.chips-on-bet-spot`: the right button says All in even when the legal cap leaves chips in your stacks. The room button can also round the payment down, or select a different mix when it cannot complete a staged call. Breaks `button.says-the-cloth` and `bet.button-uses-the-chosen-chips`. The candidate checks the remaining chips and names the exact action in both clients. A staged Call that needs an oversized payment with change remains unavailable if there is no separate exchange to supply the exact mix. In an older sparse table, calling 15 with two reds and taking five whites back may strip three whites from another paid bet. The paid-source recovery still belongs to #9 and #87. Taking back the selected chips lets the ordinary payment controls be seen again.
 
@@ -106,9 +114,13 @@ Lifting the edge of a hidden card is silent in single player because the sound f
 
 ## What moves on the React table
 
+- **Cards hidden from a returning browser can open without turning.** A synthetic room where the caller had taken their seat back showed all six backs before the final call, but turned over only the other player’s three. Breaks `card.turns-once` and `sound.card-turns`. The private faces must stay concealed until the table shows them to everyone. The room candidate matches each unseen card’s index to its original back, separate from the drawing’s fan position. A real claim of a prior browser’s seat preserves the concealed backs and open-card order, then turns and sounds all six cards once. Reopening the finished hand is silent. The Redis privacy tests also passed. Live verification remains open.
+
 - **Putting the loose card back on the deck can deal and take everyone's ante.** Breaks `deal.by-pulling` (#207). The candidate tests where the carried card lies when released and keeps the deal available after a return. The shared React table is used by single player today.
 
 - **A hand name and its marked cards can show while hidden cards are still turning.** Breaks `end.hand-is-named` and `word.stands-by-its-thing` (#187). The candidate waits for the presented card sides before naming and marking the hands. A stalled turn settles at rest. Leaving during the turn skips to the current result. The hosted phone tests in #219, #220 and #221 missed part of the turn or recorded too little reading time. In the #221 trace, the pile starts moving 221ms after the first captured still of the fully lifted and shaded hands. Breaks `end.read-before-chips`. A controlled test that slows the shade transition to 1.8 seconds leaves just 383ms to read the settled hands. The new candidate starts the full reading interval after the shown cards have settled into their markings and the names have appeared.
+
+- **A faster viewer can begin the next hand while another viewer still reads.** A connected caller with a slower shade transition lost the entire visible award when the winner pressed Next hand. Breaks `end.read-before-chips`, `end.deck-goes-to-winner` and `end.pile-goes-whole`. A viewer who is present can finish the end of the hand and then see the consecutive deal. A page that was hidden or missed too much must catch up without replay. The room candidate keeps the full old award and deck pass ahead of the return pile and queued deal, and keeps old actions quiet. Synthetic tests with a delayed room view and a slow shade preserve the award and deck landing before the next cards appear, including a further real pick received while the viewer is behind. Hiding the page or missing several acts in the next hand shows the current table at rest, including if the return pile is still moving. Live verification remains open.
 
 - **The deck reaches the winner while the pile is still crossing the table.** Breaks `end.deck-goes-to-winner` (#186). The candidate keeps the dealer through the award and passes the deck in its own step once the pile has landed. This also covers a last card that ends an all-in hand and a win by folds. The dealer who wins keeps the deck.
 

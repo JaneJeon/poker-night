@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { button } from './buttons.ts'
+import { watchSound, heard } from './audio.ts'
 import { beforeEnd, showdownRoom } from './showdown.ts'
 import * as E from '../src/engine.ts'
 
@@ -328,3 +329,78 @@ for (const interrupt of ['stall', 'look away'] as const) {
     }
   )
 }
+
+test(
+  'card.turns-once, sound.card-turns: a returning seat turns its private backs only at the public reveal',
+  { tag: '@finger' },
+  async ({ page }, info) => {
+    await watchSound(page)
+    const table = beforeEnd()
+    const { room, open } = showdownRoom(table)
+    // This hand was dealt before the previous browser left. The real Room must
+    // still conceal each card from the browser that claims the place.
+    room.dealtTo = {
+      no: table.hand!.no,
+      tokens: { me: ['prior-browser', 'prior-browser', 'prior-browser'] }
+    }
+    delete room.playerOf.me
+    room.playerOf['prior-browser'] = 'me'
+    await open(page)
+    await expect(page.locator('.door-questions')).toBeVisible()
+    // Other seats may still be here; only the former browser's place is free to claim.
+    await page.getByRole('button', { name: 'Yes, that’s me' }).click()
+    expect(room.playerOf.me).toBe('me')
+    expect(room.view('me').hand!.seats.find(s => s.id === 'me')!.down).toEqual([
+      null,
+      null,
+      null
+    ])
+    await expect(page.locator('.me li[data-k^=u] > .card.back')).toHaveCount(3)
+    await expect(page.locator('.me .sec .card.edge')).toHaveCount(0)
+    await expect(page.locator('.me [data-do=peek]')).toHaveCount(0)
+    const keys = (row: string) =>
+      page
+        .locator(row)
+        .evaluateAll(cards => cards.map(c => (c as HTMLElement).dataset.k!))
+    const hidden = [...table.hand!.seats.find(s => s.id === 'me')!.down]
+    const backs = await keys('.me .sec li')
+    expect(backs).toEqual(['u2', 'u0', 'u1'])
+    const openCards = await keys('.me .pub li')
+    await watch(page, 'me')
+    await expect(button(page, 'Call 2')).toBeEnabled()
+    await page.waitForTimeout(400)
+    const cuts = () =>
+      page.evaluate(
+        () => window.audioProof.offsets.filter(o => o > 4.8 && o < 7.8).length
+      )
+    const before = await cuts()
+    await button(page, 'Call 2').click()
+    await page.waitForFunction(() => window.roomEndWatch.done)
+    const { frames, turns } = await page.evaluate(() => window.roomEndWatch)
+    await info.attach('returning seat frames', {
+      body: JSON.stringify({ frames, turns }),
+      contentType: 'application/json'
+    })
+    expect(frames[0].backs).toBe(6)
+    expect(frames.find(f => f.names.length === 2)).toMatchObject({
+      backs: 0,
+      faces: 14,
+      marked: 14,
+      awarded: 0
+    })
+    expect(turns).toHaveLength(6)
+    expect(new Set(turns).size).toBe(6)
+    await heard(page)
+    expect((await cuts()) - before).toBe(6)
+    expect(await keys('.me .pub li')).toEqual(openCards)
+    const revealed = backs.map(k => `c${hidden[Number(k.slice(1))]}`)
+    expect(await keys('.me .sec li')).toEqual(revealed)
+    await page.reload()
+    await expect(page.getByText('Three sevens', { exact: true })).toBeVisible()
+    await expect(page.locator('.card.old')).toHaveCount(0)
+    expect(await keys('.me .sec li')).toEqual(revealed)
+    await page.mouse.click(2, 2)
+    await page.waitForTimeout(600)
+    expect(await cuts()).toBe(0)
+  }
+)

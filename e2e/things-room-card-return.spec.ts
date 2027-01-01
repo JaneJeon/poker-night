@@ -330,3 +330,43 @@ test(
     await expect(page.locator('#air [data-return-card]')).toHaveCount(0)
   }
 )
+
+test(
+  'back.no-replay: several missed acts interrupt a room return and show the current round',
+  { tag: '@phone' },
+  async ({ page }) => {
+    const { room, open, broadcast } = showdownRoom(finishedForReturn(1))
+    await open(page, 'me')
+    await expect(button(page, 'Next hand')).toBeEnabled()
+    await button(page, 'Next hand').tap()
+    await expect(page.locator('#air [data-return-card]')).toHaveCount(22)
+    await page.evaluate(() => {
+      window.catchUpMotions = 0
+      const animate = Reflect.get(Element.prototype, 'animate')
+      Element.prototype.animate = function (frames, options) {
+        if (this.closest('.cards,.deck,.won,#air')) window.catchUpMotions++
+        return animate.call(this, frames, options)
+      }
+    })
+    const h = room.t.hand!
+    for (const seat of h.seats)
+      room.take(seat.id, { t: 'pick', cards: seat.down.slice(0, 2), no: h.no })
+    const deal = () => room.take(room.t.dealer!, { t: 'deal', v: room.t.v })
+    deal()
+    while (!room.t.hand!.due) {
+      const h = room.t.hand!
+      room.take(h.seats[h.turn].id, {
+        t: 'act',
+        move: { k: 'check' },
+        no: h.no,
+        n: h.n
+      })
+    }
+    deal()
+    expect(room.t.hand!.street).toBe(2)
+    broadcast()
+    await expect(page.getByText('Round 2', { exact: true })).toBeVisible()
+    await expect(page.locator('#air [data-return-card]')).toHaveCount(0)
+    expect(await page.evaluate(() => window.catchUpMotions)).toBe(0)
+  }
+)

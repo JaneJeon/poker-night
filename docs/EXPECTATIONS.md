@@ -99,9 +99,10 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 | Name | Expectation | With | |
 |---|---|---|---|
 | `strip.holds-what-is-about-the-table` | The word for the round, "Send the link" and the sign for the corner stand in the strip along the edge, and none of them on the cloth. | both | |
-| `strip.corner-is-three-lines` | The corner opens from a sign of three lines with no word on it. | both | |
+| `strip.corner-is-three-lines` | Three lines open the corner. The cross takes the same 44-pixel square. Both answer the pointer, a press and keyboard focus. | both | |
 | `corner.what-it-holds` | A room's corner holds the paper, "Send the link", the order of hands, the language, and, set apart, "Fold and leave". | both | |
-| `corner.solo` | The single player table's corner holds the order of hands, the language, "Start afresh" and "Fold and leave". | both | D |
+| `corner.solo` | The single player corner shows the scores, hand rankings, language, Start over and Leave. Leave saves the game. Only confirming Start over resets it. | both | D |
+| `corner.scores-and-actions` | The headings line up with their amounts. The order of hands, the language and the ways out each have their own space. | both | D |
 | `corner.nothing-else` | Nothing that acts on a chip, a card or one person's place is in the corner. | both | |
 | `corner.never-covers-you` | The open corner covers neither your own place nor your buttons, and what is said on the table goes on showing. | both | D |
 | `corner.no-finish-for-all` | Nothing in the corner ends the room for everyone. | both | |
@@ -174,7 +175,7 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 | `bet.spot-holds-what-was-bet` | The chips on a bet spot are worth exactly what that person bet this round. | both | D |
 | `bet.no-taking-back` | Chips on a bet spot cannot be touched by anyone. | both | |
 | `bet.one-press` | One press says a bet; nothing asks you to confirm. | both | |
-| `bet.round1-limits` | In round 1 a first bet over 4, a black chip and All in are not offered, and chips that would break this go back with the reason. | both | |
+| `bet.round1-limits` | In round 1 a first bet above the worth of all the chips in the middle, a black chip and All in are not offered, and chips that would break these limits go back with the reason. | both | |
 | `bet.cap` | Chips beyond what the richest other player still in could match go back. | both | |
 | `check.two-raps` | Two raps with the mouse on the bare cloth in front of you say "Check", only while Check is there; taps of a finger never do. | mouse | |
 | `fold.cards-stay-folded` | When someone folds, their cards lie face down and squared at their place, with "Folded" by them, until the next deal. | both | D |

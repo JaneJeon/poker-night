@@ -176,8 +176,8 @@ test(
     for (const s of h.seats) E.pick(t, s.id, s.down.slice(0, 2))
     E.nextCard(t)
     if (h.seats[h.turn].id === '0') E.act(t, '0', { k: 'check' })
-    E.act(t, '1', { k: 'raise', to: 4 })
-    expect(E.options(t, '0')?.call).toBe(4)
+    E.act(t, '1', { k: 'raise', to: 2 })
+    expect(E.options(t, '0')?.call).toBe(2)
     expect(E.changer(t, '0', 0)?.get).toEqual([0, 4, 10])
     await page.routeWebSocket(/\/ws\//, ws => {
       ws.onMessage(raw => {
@@ -204,6 +204,6 @@ test(
     ).toEqual(['#222328', '#ad2330', '#ebe8dc'])
     await exchange.click()
     await expect.poll(() => E.player(t, '0').has).toEqual([0, 4, 10])
-    await expect(button(page, 'Call 4')).toBeVisible()
+    await expect(button(page, 'Call 2')).toBeVisible()
   }
 )

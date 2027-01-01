@@ -76,6 +76,8 @@ Never: taken from the middle of a stack. Moved by anyone but the owner. Left lyi
 
 A change made entirely from the loose heap leaves the chips on every bet spot where they lie.
 
+The first bet of round 1 can be at most the worth of all the chips already in the middle. That includes the ante of anyone who has folded. Opening for that amount doubles the pile. The other limits in `RULES.md` still apply.
+
 Where you bring your chips and what the table offers you there determine what letting go says. If a place moves under your chips, or an offered exchange can no longer return the same chips, that does not choose a new act. The offer goes away. Your chips stay in your hand until you bring them to a place again or let go. A wobble of your hand cannot choose a new act. If the table already knows the offer cannot be kept, or cannot be reached, letting go cannot say it. An exchange already offered on the heap stays the same exchange, even when it becomes your turn, as long as the same chips can come back. Carrying them away and back on your turn offers a bet.
 
 ## Cards
@@ -168,9 +170,11 @@ A button says what you can do now. The middle betting button uses the chips you 
 
 ## The strip and the corner
 
-**What is about the table and not on it stands in the strip, never on the cloth.** The strip runs along the edge of the screen, on a phone along the top. It holds the word for the round, "Send the link" while a place is free, also during a hand, and the sign for the corner: three lines, with no word, because everybody knows that sign. The cloth is left to the things and the words that label them.
+**What is about the table and not on it stands in the strip, never on the cloth.** The strip runs along the edge of the screen, on a phone along the top. It holds the word for the round, "Send the link" while a place is free, also during a hand, and the sign for the corner: three lines, with no word, because everybody knows that sign. A single square in the corner opens and closes the sheet. The lines become a cross under the same finger. On a computer the square answers the pointer before a press. A key acts on the focused control even when the table is waiting for a bet. The cloth is left to the things and the words that label them.
 
-**An action belongs to the thing it acts on.** What acts on a chip, a card or a place is done there. The corner opens from the three lines. It holds only what belongs to the table as a whole: the paper, "Send the link", the order of hands, the language, and, set apart, "Fold and leave". There is no sitting out and no ending the room for everyone. The paper scrolls when its lines need more room than there is above your place. The headings and controls stay visible.
+**An action belongs to the thing it acts on.** What acts on a chip, a card or a place is done there. The corner opens from the three lines. It holds only what belongs to the table as a whole: the paper, "Send the link", the order of hands, the language, and, set apart, "Fold and leave". There is no sitting out and no ending the room for everyone. Read the paper across a row: one name, the chips there now, then the change from the start. A note about a loan or an absence belongs under the name. The column headings stay in view as the lines scroll. Hand rankings open on their own page of the sheet. Changing the language affects only you and leaves the sheet open. Leaving has a separate place at the foot. In practice, Leave keeps the game. Starting over would discard it, so the sheet asks before dealing out fresh stacks.
+
+The sheet opens over the others, leaving your own cards and actions in reach. On a sideways phone in a room, the others sit on the left, so the three lines and the sheet move there together. If there is too little height even for the controls and one score, the contents scroll below the fixed close button.
 
 The browser tab keeps the name of the game in the chosen language. When the table is waiting for you, the chip icon carries a dot and the name is followed by what is awaited, in parentheses. The dot goes away when the table no longer waits for you.
 

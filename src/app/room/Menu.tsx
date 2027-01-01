@@ -1,4 +1,5 @@
-import { useRef, useState, type CSSProperties } from 'react'
+import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { STACK } from '../../engine.ts'
 import { UNSAFE_PortalProvider } from 'react-aria/PortalProvider'
 import { useInteractOutside } from 'react-aria/useInteractOutside'
 import { Dialog, DialogTrigger } from 'react-aria-components/Dialog'
@@ -34,13 +35,12 @@ export interface MenuProps {
   onLeave: Act
 }
 
-/** The sheet lies over the lines that open it: the cross is where they were, and what's on it ends where they do. On a phone the lines are
- * so near the edge that the cross is a little lower, still under the finger. */
-const PADDING = 10
-const EDGE = 4
+/** The cross replaces the three lines, even when a finger presses the edge. */
+const HEADER_INSET = 4
+const EDGE = 2
 const corner = (lines: Element) => {
   const { right, top } = lines.getBoundingClientRect()
-  return new DOMRect(right + PADDING, Math.max(EDGE, top - PADDING), 0, 0)
+  return new DOMRect(right + HEADER_INSET, top - HEADER_INSET, 0, 0)
 }
 
 /** Three lines, and the sheet of paper they open. A press beside the sheet puts it away and does what it does. */
@@ -65,6 +65,10 @@ export function ControlledMenu({
   const lines = useRef<HTMLButtonElement>(null)
   const sheet = useRef<HTMLElement>(null)
   const close = () => setOpen(false)
+  // Allow four ordinary score rows before resorting to compact spacing.
+  // The invitation takes one extra row in a room.
+  const fullSheet = contents.onSendLink ? 416 : 368
+  const compact = (contents.paperBottom ?? Infinity) < fullSheet
   useInteractOutside({
     ref: sheet,
     isDisabled: !isOpen,
@@ -81,13 +85,14 @@ export function ControlledMenu({
         <Popover
           ref={sheet}
           className="menu-sheet"
+          data-compact={compact || undefined}
           style={
             {
-              '--sheet-padding': `${PADDING}px`,
-              '--paper-height':
+              '--header-inset': `${HEADER_INSET}px`,
+              '--place-top':
                 contents.paperBottom === undefined
                   ? undefined
-                  : `${Math.max(0, Math.ceil(contents.paperBottom) - EDGE)}px`
+                  : `${Math.max(0, Math.floor(contents.paperBottom))}px`
             } as CSSProperties
           }
           isNonModal
@@ -124,7 +129,19 @@ function Contents({
   onLeave
 }: MenuProps & { close: () => void }) {
   const words = useWords().room
-  const [showsHands, setShowsHands] = useState(false)
+  const [page, show] = useState<'scores' | 'hands' | 'restart'>('scores')
+  const rankings = useRef<HTMLButtonElement>(null)
+  const restart = useRef<HTMLButtonElement>(null)
+  const cancel = useRef<HTMLButtonElement>(null)
+  const previous = useRef(page)
+  useLayoutEffect(() => {
+    if (page === 'restart') cancel.current?.focus()
+    if (page === 'scores') {
+      if (previous.current === 'hands') rankings.current?.focus()
+      if (previous.current === 'restart') restart.current?.focus()
+    }
+    previous.current = page
+  }, [page])
   const thenClose = (act: Act) => () => {
     close()
     return act()
@@ -132,17 +149,13 @@ function Contents({
   const cross = (
     <IconButton key="close" icon="close" name={words.close} slot="close" />
   )
-  if (showsHands)
+  const back = () => show('scores')
+  if (page === 'hands')
     return (
       <>
         <header>
-          <IconButton
-            key="back"
-            icon="back"
-            name={words.back}
-            autoFocus
-            onPress={() => setShowsHands(false)}
-          />
+          <IconButton icon="back" name={words.back} autoFocus onPress={back} />
+          <h2>{words.orderOfHands}</h2>
           {cross}
         </header>
         <div className="scrolls">
@@ -150,47 +163,68 @@ function Contents({
         </div>
       </>
     )
+
+  if (page === 'restart' && onStartOver)
+    return (
+      <>
+        <header>
+          <h2>{words.restart(STACK)}</h2>
+          {cross}
+        </header>
+        <footer>
+          <MenuRow ref={cancel} onPress={back}>
+            {words.cancel}
+          </MenuRow>
+          <MenuRow costs onPress={thenClose(onStartOver)}>
+            {words.startOver}
+          </MenuRow>
+        </footer>
+      </>
+    )
+
   return (
     <>
-      <header>{cross}</header>
-      {!!lines?.length && (
-        <div className="scrolls">
-          <Paper lines={lines} />
-        </div>
-      )}
-      {(onSendLink || onStartOver) && (
-        <div className="group">
+      <header>
+        {!!lines?.length && <h2>{words.scores}</h2>}
+        {cross}
+      </header>
+      <div className="menu-body">
+        {!!lines?.length && (
+          <div className="scrolls">
+            <Paper lines={lines} />
+          </div>
+        )}
+        <div className="menu-options">
           {onSendLink && (
             <MenuRow onPress={onSendLink}>
               {linkCopied ? words.linkCopied : words.sendLink}
             </MenuRow>
           )}
-          {onStartOver && (
-            <MenuRow onPress={thenClose(onStartOver)}>
-              {words.startOver}
-            </MenuRow>
-          )}
-        </div>
-      )}
-      <div className="group">
-        <div className="with-language">
-          <MenuRow onPress={() => setShowsHands(true)}>
+          <MenuRow ref={rankings} opensPage onPress={() => show('hands')}>
             {words.orderOfHands}
           </MenuRow>
           {onLanguage && (
-            <LanguageSwitch language={language} onLanguage={onLanguage} />
+            <div className="menu-language">
+              {words.myLanguage}
+              <LanguageSwitch language={language} onLanguage={onLanguage} />
+            </div>
           )}
         </div>
-        {yourName && onNotMe && (
-          <MenuRow about={yourName} onPress={thenClose(onNotMe)}>
-            {words.notMe}
+        <footer>
+          {onStartOver && (
+            <MenuRow ref={restart} costs onPress={() => show('restart')}>
+              {words.startOver}
+            </MenuRow>
+          )}
+          {yourName && onNotMe && (
+            <MenuRow about={yourName} onPress={thenClose(onNotMe)}>
+              {words.notMe}
+            </MenuRow>
+          )}
+          <MenuRow costs={holdsCards} onPress={onLeave}>
+            {holdsCards ? words.foldAndLeave : words.leave}
           </MenuRow>
-        )}
-      </div>
-      <div className="group">
-        <MenuRow costs={holdsCards} onPress={onLeave}>
-          {holdsCards ? words.foldAndLeave : words.leave}
-        </MenuRow>
+        </footer>
       </div>
     </>
   )
