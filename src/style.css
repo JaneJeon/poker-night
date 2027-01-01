@@ -92,7 +92,7 @@ h2{font-weight:600}.n{font-size:var(--f);font-weight:500;color:var(--soft)}.purs
 .heap{--w:var(--wr);height:48px;flex:none}.pot .heap{width:100%}.idle .heap{display:none}
 .status{font-size:23px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums;text-wrap:balance}.small{font-size:15px;line-height:1.25;color:var(--soft)}.small:empty,.status:empty{display:none}.small span{white-space:nowrap}
 
-.deck{display:block;width:calc(var(--cw)*.8);flex:none;padding:0}button.deck{cursor:pointer}.deck svg{display:block;width:100%;height:auto;filter:drop-shadow(1px 2px 1.5px #0007)}.next0{transition:transform .3s cubic-bezier(.3,.7,.3,1);opacity:0}.off .next0{opacity:1;transform:translate(-30px,15px) rotate(-7deg)}.deck svg{overflow:visible}
+.deck{display:block;width:calc(var(--cw)*.8);flex:none;padding:0}button.deck{cursor:pointer}.deck svg{display:block;width:100%;height:auto;filter:drop-shadow(1px 2px 1.5px #0007)}.next0{opacity:0}.off .next0{transition:transform .3s cubic-bezier(.3,.7,.3,1);opacity:1;transform:translate(-30px,15px) rotate(-7deg)}.deck svg{overflow:visible}
 .rival h2 button{font-weight:inherit;padding:0;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px;position:relative}.rival h2 button::after{content:"";position:absolute;inset:-12px -10px}.id .send{min-height:0;padding:0;font-size:inherit;line-height:1.3;position:relative}.id .send::after{content:"";position:absolute;inset:-12px -8px}.who:has([data-do=remove]){opacity:1}.who:has([data-do=remove]) .own{opacity:.42}
 
 /* what's about the table and doesn't lie on it: each of the three has its own spot, whether the others are there or not */
