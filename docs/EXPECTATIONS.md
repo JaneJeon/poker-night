@@ -57,6 +57,7 @@ True at every moment, on every screen.
 | `act.gives-feedback` | Every touch on something of yours shows an answer at once, also when the answer is "not now". | both | |
 | `act.not-offered-if-impossible` | A button is there only while what it says can be said now. | both | |
 | `act.forbidden-goes-back-with-why` | A thing put where the house rules forbid it goes back where it was, and the reason stands by it in table words until you touch something else. | both | |
+| `button.ready` | When a button accepts a press it already has its full color. | both | D |
 | `button.must-have-stood` | A press counts only on a button that was there when the finger or the mouse button went down. | both | D |
 | `press.down-at-once-and-until-done` | Whatever can be pressed goes down the moment it is touched, comes up again if the finger slides off it, and stays down until what it does can be seen. | both | |
 | `keys.say-what-buttons-say` | A key does exactly what the button it stands for would do, and nothing when that button is not there. | mouse | D |

@@ -198,3 +198,33 @@ test(
     await expect(selected).toHaveCSS('outline-color', 'rgb(23, 24, 28)')
   }
 )
+
+test(
+  'button.ready: an enabled Deal has its full color on the first frame',
+  { tag: ['@phone', '@laptop'] },
+  async ({ page }) => {
+    await page.addInitScript(() => {
+      const observer = new MutationObserver(records => {
+        for (const { target } of records) {
+          if (
+            !(target instanceof HTMLButtonElement) ||
+            !target.closest('.buttons') ||
+            target.disabled
+          )
+            continue
+          observer.disconnect()
+          target.dataset.firstOpacity = getComputedStyle(target).opacity
+        }
+      })
+      observer.observe(document, {
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['disabled']
+      })
+    })
+    await page.goto('/solo?lang=en')
+    const deal = page.getByRole('button', { name: /Deal/ })
+    await expect(deal).toBeEnabled()
+    await expect(deal).toHaveAttribute('data-first-opacity', '1')
+  }
+)
