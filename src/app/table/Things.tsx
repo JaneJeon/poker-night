@@ -30,9 +30,10 @@ export function Things() {
   const reveal = useTable(s => s.reveal)
   const layer = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
-    if (reveal) return waitForFaces(layer.current, reveal)
+    if (reveal) return waitForHands(layer.current, reveal)
   }, [reveal])
-  const ends = table && !reveal ? Object.values(shown(table)) : []
+  const ends =
+    table && reveal?.stage !== 'turning' ? Object.values(shown(table)) : []
   const lifted = new Set(ends.flatMap(hand => hand.lifted))
   const shaded = new Set(ends.flatMap(hand => hand.shaded))
   return (
@@ -176,11 +177,12 @@ function CardOnTable({
   )
 }
 
-/** The cards have turned when the browser has presented their faces. A change
- * to reduced motion or another style can cancel a transition before it ends. */
-function waitForFaces(layer: HTMLElement | null, reveal: Reveal): () => void {
+/** Each stage ends when the browser has presented the cards at rest. Styles can
+ * cancel or stall a transition. In that case the state can put the cards at rest. */
+function waitForHands(layer: HTMLElement | null, reveal: Reveal): () => void {
   let active = true
   let frame = 0
+  let settledFrame = false
   let guard: ReturnType<typeof setTimeout> | undefined
   const finish = (as: Parameters<Reveal['finish']>[0]) => {
     if (!active) return
@@ -204,13 +206,23 @@ function waitForFaces(layer: HTMLElement | null, reveal: Reveal): () => void {
         a =>
           a instanceof CSSTransition &&
           (a.transitionProperty === 'transform' ||
-            a.transitionProperty === 'visibility') &&
+            a.transitionProperty === 'visibility' ||
+            (reveal.stage === 'marking' &&
+              a.transitionProperty === 'filter')) &&
           a.playState !== 'finished' &&
           a.playState !== 'idle'
       )
     )
-    if (!moving.length)
-      return finish(readable.every(Boolean) ? 'readable' : 'snap')
+    if (!moving.length) {
+      if (!readable.every(Boolean)) return finish('snap')
+      // rAF runs before painting. Let the settled cards and names be presented
+      // before moving to the next stage or starting the reading interval.
+      if (settledFrame) return finish('readable')
+      settledFrame = true
+      frame = requestAnimationFrame(check)
+      return
+    }
+    settledFrame = false
     if (moving.some(a => a.playState === 'paused')) return finish('snap')
     // Pausing a transition does not settle its finished promise. Allow it
     // an extra full transition interval, then present the faces at rest.
