@@ -230,7 +230,14 @@ function waitForHands(layer: HTMLElement | null, reveal: Reveal): () => void {
       layer?.querySelector<HTMLElement>(`[data-id="${id}"]`)
     )
     // Reading styles first makes the browser calculate the newly applied sides.
-    const readable = cards.map(faceRead)
+    const returning = reveal.stage === 'gathered' || reveal.stage === 'joined'
+    // Reduced motion can finish the transform before the trip has landed.
+    // A slow browser can do the opposite. Wait for both.
+    if (returning && cards.some(c => c?.hasAttribute('data-returning'))) {
+      frame = requestAnimationFrame(check)
+      return
+    }
+    const readable = returning ? cards.map(backRead) : cards.map(faceRead)
     const moving = cards.flatMap(c =>
       (c?.getAnimations({ subtree: true }) ?? []).filter(
         a =>
@@ -278,6 +285,16 @@ function waitForHands(layer: HTMLElement | null, reveal: Reveal): () => void {
     clearTimeout(guard)
     document.removeEventListener('visibilitychange', lookAway)
   }
+}
+
+function backRead(thing: HTMLElement | null | undefined) {
+  const card = thing?.querySelector<HTMLElement>('.card')
+  const back = card?.querySelector('.back')
+  return (
+    card?.dataset.side === 'back' &&
+    !!back &&
+    getComputedStyle(back).visibility === 'visible'
+  )
 }
 
 function faceRead(thing: HTMLElement | null | undefined): boolean {

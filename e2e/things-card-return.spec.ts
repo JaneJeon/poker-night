@@ -34,6 +34,15 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
       await page.goto('/solo?lang=en')
       await expect(button(page, 'Next hand')).toBeEnabled()
       await expect(page.locator('.thing[data-id^="card"]')).toHaveCount(52)
+      // On a slow display, movement can still be under way when the
+      // model's nominal 420 ms trip has ended.
+      const slow =
+        info.project.name === 'laptop' && reducedMotion === 'no-preference'
+      if (slow)
+        await page.addStyleTag({
+          content:
+            '.thing[data-at="return"] { transition-duration: 980ms !important; }'
+        })
       const initial = await page.evaluate(() => {
         const all = [
           ...document.querySelectorAll<HTMLElement>('.thing[data-id^="card"]')
@@ -90,12 +99,18 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
             gathered:
               returned.length === old.length &&
               returned.every(c => !c.dataset.returning && backUp(c)) &&
-              pile.every(r => r.width > r.height),
+              pile.every(r => r.width > r.height) &&
+              returned.every(
+                c => !c.getAnimations().some(a => a.playState === 'running')
+              ),
             separated: pile.every(r => pack.every(d => apart(r, d))),
             joined:
               deck.length === 52 &&
               deck.every(c => !c.dataset.returning && backUp(c)) &&
-              pack.every(byDeck),
+              pack.every(byDeck) &&
+              deck.every(
+                c => !c.getAnimations().some(a => a.playState === 'running')
+              ),
             dealt: at('hand').length,
             deckOrder: ordered(deck),
             sameCards:
