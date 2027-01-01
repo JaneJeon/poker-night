@@ -48,3 +48,24 @@
   color: var(--soft);
   line-height: 1.4;
 }
+
+/* A long column heading can wrap. A person's name needs more than the
+   leftover few letters between two full-length headings. */
+@container (max-width: 285px) {
+  .paper {
+    table-layout: fixed;
+  }
+  .paper tr > :not(:first-child) {
+    width: 28%;
+    padding-left: 6px;
+  }
+  .paper thead th:not(:first-child) {
+    white-space: normal;
+    word-break: keep-all;
+    text-wrap: balance;
+    vertical-align: bottom;
+  }
+  .paper thead th:first-child {
+    vertical-align: bottom;
+  }
+}

@@ -86,6 +86,7 @@ export function ControlledMenu({
           ref={sheet}
           className="menu-sheet"
           data-compact={compact || undefined}
+          data-practice={!!contents.onStartOver || undefined}
           style={
             {
               '--header-inset': `${HEADER_INSET}px`,

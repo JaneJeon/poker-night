@@ -6,12 +6,12 @@ import { yourTurn } from './solo.ts'
 const bounds = async (target: Locator) => (await target.boundingBox())!
 const view = moments.find(m => m.name === 'Your turn, 4 to call')!.view
 
-async function room(page: Page, lang: string) {
+async function room(page: Page, lang: string, state = view) {
   await page.routeWebSocket(/\/ws\//, ws => {
     ws.onMessage(text => {
       if (String(text).includes('"hi"')) ws.send('{"hi":1}')
     })
-    ws.send(JSON.stringify({ ...(view as object), needed: true }))
+    ws.send(JSON.stringify({ ...(state as object), needed: true }))
   })
   await page.goto('/t/dev?lang=' + lang)
 }
@@ -140,5 +140,94 @@ test(
     await page.keyboard.press('Escape')
     await expect(open).toBeFocused()
     await expect(page.getByRole('button', { name: 'Call 4' })).toBeEnabled()
+  }
+)
+
+test(
+  'corner.solo: on a sideways phone you can see how to leave without searching below the scores',
+  { tag: ['@phone', '@finger'] },
+  async ({ page }) => {
+    for (const [width, height, lang] of [
+      [745, 393, 'en'],
+      [568, 320, 'ko']
+    ] as const) {
+      await page.setViewportSize({ width, height })
+      await page.goto('/solo?lang=' + lang)
+      await page.locator('.strip-end button').click()
+      const sheet = page.getByRole('dialog')
+      const scores = sheet.getByRole('table')
+      await expect(scores).toBeVisible()
+      const close = sheet.locator('header .icon-button')
+      const ranks = sheet.getByRole('button', {
+        name: lang === 'en' ? 'Hand Rankings' : '족보'
+      })
+      await expect(ranks).toBeInViewport({ ratio: 0.98 })
+      const leave = sheet.getByRole('button', {
+        name: lang === 'en' ? 'Leave' : '나가기',
+        exact: true
+      })
+      const paper = await bounds(scores)
+      const choices = await bounds(leave)
+      const icon = await bounds(close)
+      const rank = await bounds(ranks)
+      expect(paper.x + paper.width).toBeLessThanOrEqual(choices.x)
+      expect(rank.x + rank.width).toBeLessThanOrEqual(icon.x)
+      const box = await bounds(sheet)
+      expect(choices.y + choices.height).toBeLessThanOrEqual(
+        box.y + box.height + 1
+      )
+      await expect(leave).toBeInViewport({ ratio: 0.98 })
+      await leave.click()
+      await expect(page.locator('.title')).toBeVisible()
+    }
+  }
+)
+
+test(
+  'corner.never-covers-you: the actual fan and both spots stay visible on a sideways phone',
+  { tag: ['@phone', '@finger'] },
+  async ({ page }) => {
+    const choosing = moments.find(m => m.name === 'Choose two to show')!
+    await page.setViewportSize({ width: 745, height: 393 })
+    await room(page, 'ko', choosing.view)
+    await page.locator('.strip .icon-button').click()
+    const menu = page.getByRole('dialog')
+    const ownCards = page.locator('.me .fan [data-do=mark],.me .pub .gap')
+    await expect(ownCards).toHaveCount(6)
+    for (const [width, height] of [
+      [745, 393],
+      [568, 320]
+    ]) {
+      await page.setViewportSize({ width, height })
+      await expect
+        .poll(async () => {
+          const sheet = await bounds(menu)
+          const cards = await ownCards.evaluateAll(elements =>
+            elements.map(
+              e =>
+                e.getBoundingClientRect().toJSON() as {
+                  left: number
+                  right: number
+                  top: number
+                  bottom: number
+                }
+            )
+          )
+          return cards.every(
+            c =>
+              c.left > sheet.x + sheet.width &&
+              c.top >= 0 &&
+              c.right <= width &&
+              c.bottom <= height
+          )
+        })
+        .toBe(true)
+      const paper = menu.getByRole('table')
+      await expect(paper.locator('tbody tr').first()).toBeInViewport({
+        ratio: 0.98
+      })
+      const first = await bounds(paper.getByRole('rowheader').first())
+      expect(first.width).toBeGreaterThanOrEqual(85)
+    }
   }
 )
