@@ -50,8 +50,10 @@ True at every moment, on every screen.
 | `app.no-thinking` | During a hand the app names no hand and marks no card. | both | |
 | `app.no-clock` | Nothing counts down and nothing happens because time passed. | both | |
 | `sound.table-only` | The only sounds are the ones chips, cards and knuckles make on a table. | both | |
+| `sound.first-contact` | Once someone has touched the page, a newly made contact can be heard even while the speaker is waking. Returning to a table replays no earlier sounds. | both | D |
 | `sound.card-bends` | Bending or settling your hidden cards makes a quiet card sound once for each deliberate bend and each return to flat, even though the cards stay in the same place. Nothing is heard on a rejected touch or from a restored view. | both | D |
 | `sound.card-turns` | When hidden cards turn face up for everyone, each card sounds once as it comes to rest. A restored view of open cards is silent. | both | D |
+| `hover.possible-grip` | The mouse indicates and gives feedback only on a thing you could take hold of now, using the same grip as a touch. The card and its hit target stay together as a hover becomes a grip. | mouse | D |
 | `act.gives-feedback` | Every touch on something of yours shows an answer at once, also when the answer is "not now". | both | |
 | `act.not-offered-if-impossible` | A button is there only while what it says can be said now. | both | |
 | `act.forbidden-goes-back-with-why` | A thing put where the house rules forbid it goes back where it was, and the reason stands by it in table words until you touch something else. | both | |
@@ -159,6 +161,7 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 | `round.word-in-strip` | The word for the round stands in the strip and reads as easily on a phone as on a laptop. | both | |
 | `round.no-counter` | No squares, dots or other counter show the round. | both | |
 | `card.last-is-hidden` | The last card lies face down, and only its owner sees it, by lifting the near edge. | both | |
+| `peek.choices-stay` | Bending the near edges of your hidden cards leaves the betting buttons in their own places, drawn as before. A second finger or a key cannot say a bet while the first hand is still holding the edges. | both | D |
 | `peek.others-see-looking` | When someone lifts the edge of their hidden cards, the others see that they look and not what they see. | both | |
 
 ## Your turn
@@ -223,6 +226,7 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 | `finger.answer-is-above` | Everything that answers a touch on your stacks lies above the fingertip, never beside or below it, so either hand sees it. | finger | D |
 | `finger.no-browser-gestures` | A long press opens no menu, selects no text and magnifies nothing, and no drag starts the browser's back swipe or reload. | finger | D |
 | `finger.top-thing-gets-touch` | A touch takes the thing that is on top under it and never reaches through to a thing beneath. | both | D |
+| `sound.stack-parts` | Pointing into your own stack makes a small chip sound once for each deliberately different grip. Wobbling, leaving the stack and redrawing the same grip are quiet. | mouse | D |
 | `mouse.point-parts-stack` | Pointing into a stack parts it at that chip, with the wider gap only there and no sideways shift. | mouse | |
 | `mouse.click-takes-from-there-up` | A click takes that chip and all above it to the cloth on your turn. | mouse | |
 | `grip.same-rule-for-both` | With a finger as with a mouse, what you take is everything above the point you grip. | both | |

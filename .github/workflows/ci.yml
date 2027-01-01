@@ -145,7 +145,7 @@ jobs:
             tests: moments choose e2e/server.spec.ts --project laptop --shard 2/2
             minutes: 5
           - name: Presses, grips, and carried chips
-            tests: press grip carry
+            tests: press grip carry e2e/affordance.spec.ts
             minutes: 4
           - name: Button layout and feedback
             tests: e2e/buttons.spec.ts
@@ -157,7 +157,7 @@ jobs:
             tests: e2e/menu e2e/room-strip.spec.ts
             minutes: 4
           - name: Table sounds
-            tests: e2e/sound.spec.ts
+            tests: e2e/sound.spec.ts e2e/sound-first-contact.spec.ts e2e/sound-stack.spec.ts
             minutes: 4
           - name: Chips and cards in motion
             tests: things

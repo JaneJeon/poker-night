@@ -21,6 +21,19 @@ const uneven = (random: Random, by: number) => 1 + (random() * 2 - 1) * by
 
 export const chipsTakenUp = (at: number) => [play(ON_CHIPS, at, 0.35)]
 
+/** A quick sweep through the stack gives a few separate clicks. A mouse wobble
+ * must not pile up a new recording on each pointer frame. */
+export function gripClicks() {
+  const gap = 60
+  let last = -Infinity
+  return () => {
+    const now = performance.now()
+    if (now - last < gap) return false
+    last = now
+    return true
+  }
+}
+
 const bottomChip = (onCloth: boolean, at: number) =>
   (onCloth ? ON_CLOTH : [ON_CHIPS]).map(way => play(way, at, 0.95))
 

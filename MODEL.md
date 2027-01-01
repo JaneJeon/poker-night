@@ -51,6 +51,8 @@ The case holds 40 black chips worth 50 each, 40 red chips worth 10 each and 80 w
 | The **heap** in the middle | Everything bet in earlier rounds, and the antes. Its number counts the heap alone | The pile's |
 | A **won heap** beside someone's stacks | What they just won, until the next deal | That person's |
 
+When you point into your own stack, it parts at the point you would grip. As you deliberately change where the grip is, the chips give a small click. They stay quiet while the pointer stays there.
+
 The other people see less of your unsaid chips than you do: for them, what is in your fingers or on your cloth shows as lifted on your own stacks. So your stacks' number and theirs for you can differ, and each is right for the screen it is on. Other people can see each person's lifted chips and hidden-card edges independently. When a person lets go, a new hand starts, or the person can no longer be seen, the lifted things settle. A card's face stays private.
 
 These are all the moves there are. Anything else is a fault.
@@ -103,7 +105,9 @@ Where you bring your chips and what the table offers you there determine what le
 
 Never: turned twice for one act. Reordered. Lifted during play for any reason but being held. Shown to others before it is said.
 
-Your hidden cards rustle when you bend their edges or let them fall flat. A tap, a drag and a key press all move the same edges. Other players see the edges lift. Only you hear them. When hidden cards turn face up for everyone, each card makes its quiet sound as it comes to rest. Coming back to the table never replays the sound.
+A card you can take answers a pointing hand with a slight lift before the grip. Pointing at a hidden card bends its near edge a little. The same card lies there and will come with the hand when gripped. Once both spots are filled, a third card stays in the hand until one spot is freed. Looking at your hidden cards leaves the betting words where they are. While that hand has hold of the edges, a second hand cannot say a bet.
+
+Your hidden cards rustle when you bend their edges or let them fall flat. A tap, a drag and a key press all move the same edges. Other players see the edges lift. Only you hear them. When hidden cards turn face up for everyone, each card makes its quiet sound as it comes to rest. Coming back to the table never replays the sound. The first touch after coming back should sound when a new contact is made.
 
 The deck lies with the dealer for the whole hand and while the pile travels. Once the pile has landed, the same deck travels to the winner if someone else dealt. It is one size and always wholly on the cloth.
 

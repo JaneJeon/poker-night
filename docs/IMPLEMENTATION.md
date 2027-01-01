@@ -139,7 +139,7 @@ Chips: `deep` turns where you point on a stack into how many come (one at the to
 
 The place in front of you has a fixed spot for each colour, shares its ground with no text, and does not rearrange when you let go. That was a fault once; keep it so.
 
-Everything that can be dragged can also be done with a tap, a button or a key.
+Everything that can be dragged can also be done with a tap, a button or a key. On the React table, `targetAt` supplies both the mouse response and the actual grip on pointer down. A hover only draws the slight card lift or a shallow private bend. The actual peek amount and the table's choices stay separate. In a room, the card mark button can be gripped only if it is already chosen or a spot is free. The button bar keeps its appearance while one hand holds the private edges, with presses blocked until it lets go.
 
 ## Words
 
@@ -168,5 +168,5 @@ Every run of the checks starts by looking up whether exactly these files have pa
 - **A mix is `[black, red, white]`**, and black is 50, not 100.
 - **`data-k` is identity.** `morph` matches elements by it. Change a key and the element is rebuilt, and whatever was moving jumps. What lies inside a `data-island` belongs to React, and `morph` leaves it alone.
 - **Reduced motion.** With that setting on, nothing flies. Things fade in where they end up, at the same moments, with the same sounds. Check both.
-- The tape starts decoding silently before either table receives its first touch. **Sound starts only after a touch**, and on iPhones the audio engine can get stuck after a trip to another app, so it is restarted if asking once did not help. A touch browser can wait until the finger is released to permit audio. A first drag that bends a hidden card still makes its return sound when released.
+- Both tables use [the same speaker](../src/app/sound/speaker.ts), which decodes the tape before the first touch. **Sound starts only after a touch**. The first contact waits at most 400 ms after the first frame opportunity for the engine to run and the recording to be ready. One touch can cause several browser events, so a refused resume request does not stop later attempts during that touch. On a return to a page, the old engine is asked to resume. If it stays stuck, the next touch starts a new one. A touch browser can wait until the finger is released to permit audio. A first drag that bends a hidden card still makes its return sound when released.
 - **Single player has nobody else in it.** A fault that shows only with real people needs more than one browser to see: `npx playwright test together`.

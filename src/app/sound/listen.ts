@@ -96,7 +96,19 @@ export function listen(
     const here = layout()
     for (const sound of heard(was, now, here, Math.random)) {
       if (sound.contact) {
-        speaker.play(sound)
+        if (now.contact?.kind === 'card turn') {
+          // The public turn already happened. A later personal grip cannot
+          // withdraw it while the same visible table waits for the speaker.
+          speaker.play(sound)
+          continue
+        }
+        speaker.play(sound, 0, () => {
+          const seen = store.getState()
+          return (
+            seen.contact === now.contact &&
+            (now.contact?.kind !== 'chip part' || seen.pointed === now.pointed)
+          )
+        })
         continue
       }
       const trips = new Map(sound.things.map(id => [id, now.trips.get(id)!]))
@@ -139,7 +151,7 @@ export function listen(
       else play()
     }
   })
-  const looked = () => (document.hidden ? hush() : speaker.wake())
+  const looked = () => (document.hidden ? hush() : speaker.wake(false))
   const touched = (e: Event) => {
     if (e.type !== 'pointerdown' || (e as PointerEvent).pointerType === 'mouse')
       speaker.wake()
@@ -148,12 +160,17 @@ export function listen(
   speaker.prepare()
   window.addEventListener('keydown', touched, FIRST)
   document.addEventListener('visibilitychange', looked)
+  window.addEventListener('pagehide', hush)
+  const returned = () => speaker.wake(false)
+  window.addEventListener('pageshow', returned)
   for (const touch of TOUCHES) document.addEventListener(touch, touched, FIRST)
   return () => {
     ignore()
     hush()
     window.removeEventListener('keydown', touched, FIRST)
     document.removeEventListener('visibilitychange', looked)
+    window.removeEventListener('pagehide', hush)
+    window.removeEventListener('pageshow', returned)
     for (const touch of TOUCHES)
       document.removeEventListener(touch, touched, FIRST)
   }
