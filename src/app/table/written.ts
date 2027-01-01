@@ -304,7 +304,10 @@ function aboutPerson(at: Table, who: string, said: Label[]): Written[] {
 
   // While hands are compared the line goes on as far as the cards, and the name makes room before the hand's name can't be read.
   let room = hand?.inName
-    ? hand.end - box.x - textWidth(hand.text, HAND_AT_LEAST) - gap
+    ? hand.end -
+      box.x -
+      textWidth(hand.text, Math.min(HAND_AT_LEAST, box.height * WORD)) -
+      gap
     : box.width
   room =
     Math.min(room, box.width) - (count && !stackCount ? number.width + gap : 0)

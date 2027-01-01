@@ -110,7 +110,7 @@ export interface Screen {
 }
 /** `people` in the order they sit, clockwise, starting with you. */
 export function layoutFor(screen: Screen, people: string[]): Layout {
-  return screen.width > screen.height && screen.height > 520
+  return screen.width > screen.height
     ? laptop(screen, people)
     : phone(screen, people)
 }

@@ -117,7 +117,7 @@ The deck lies with the dealer for the whole hand and while the pile travels. Onc
 
 ## How the places lie
 
-On a laptop, the people at the sides have their names and stacks together above their cards. The far player's cards lie beneath their stacks on the middle line. Their bet lies toward the heap. Stack counts lie beside their stacks. Your deck lies to the left of your cards and your stacks to their right. The seats and heap use the height of the screen. On a phone, each other person’s cards end on one line, and the deck has its own ground beyond them. The corners of the open cards and the edges of the backs must all be visible. Once bets have joined the heap, turned-up hands can spread into the empty space beside their cards. The heap’s number lies beside the heap as it grows, and your own cloth, bet spot and heap keep their ground when a person sits down.
+On a laptop, the people at the sides have their names and stacks together above their cards. The far player's cards lie beneath their stacks on the middle line. Their bet lies toward the heap. Stack counts lie beside their stacks. Your deck lies to the left of your cards and your stacks to their right. The seats and heap use the height of the screen. On an upright phone, each other person’s cards end on one line, and the deck has its own ground beyond them. The corners of the open cards and the edges of the backs must all be visible. Once bets have joined the heap, turned-up hands can spread into the empty space beside their cards. The heap’s number lies beside the heap as it grows, and your own cloth, bet spot and heap keep their ground when a person sits down.
 
 ## The room and its paper
 
@@ -183,6 +183,8 @@ The link of a sealed room shows how it ended: the paper, as it was sealed. From 
 ## Where people sit on a laptop
 
 The far player, the middle of the pile and the middle action share one line down the table. Look across the table before the first deal: the name is centered over that person's chips and the number beside them. Cards spread beneath their owner. The two side places face each other at equal distances from the middle. Each person's bet stands between their cards and the common heap. From above, the four bets make a cross with the heap in the middle. A word for a bet belongs with the chips, even when it needs to stand beside them. A check stays by the name.
+
+In practice, a sideways phone has room across the screen for the same four places. Keep a full row for fingers at the bottom. Fit the table into the remaining height.
 
 Your open cards lie to your left and the hidden ones to your right, between the deck and your stacks. The two empty spots are the first two places of that open row. On a tall screen, leave some of the extra cloth below your cards. The whole space need not stretch just because the window does. The line asking you to deal stands over your deck before the first hand.
 

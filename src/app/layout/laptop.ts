@@ -20,10 +20,19 @@ const STACKS = 2.1 // how high a stack of ten is with two more rows behind it
 const BETS = 1.65 // and the highest a bet gets
 
 export function laptop({ width, height }: Screen, people: string[]): Layout {
-  const s = Math.min(width / DESIGNED.width, height / DESIGNED.height)
+  // A short screen still needs a full fingertip for the action row.
+  // Scale only the cloth left above those buttons.
+  const s = Math.min(
+    width / DESIGNED.width,
+    height / DESIGNED.height,
+    Math.max(1, height - 44) / (DESIGNED.height - 60)
+  )
   const [me, ...ids] = people
   const middle = width / 2
-  const extraHeight = height - DESIGNED.height * s
+  const extraHeight = Math.max(
+    0,
+    height - DESIGNED.height * s - Math.max(0, 44 - 60 * s)
+  )
   const right = middle + (DESIGNED.width / 2 - EDGE) * s
   const line = LINE * s
   const deck = 76 * s
@@ -32,10 +41,11 @@ export function laptop({ width, height }: Screen, people: string[]): Layout {
   // the empty ground between the heap and your cards.
   const below = 18 * s + extraHeight * 0.12
   const buttonHeight = Math.max(44, 60 * s)
+  const actionWidth = Math.min(Math.max(0, width - 24), Math.max(500, 860 * s))
   const buttons = {
-    x: middle - 430 * s,
+    x: middle - actionWidth / 2,
     y: height - below - buttonHeight,
-    width: 860 * s,
+    width: actionWidth,
     height: buttonHeight
   }
 

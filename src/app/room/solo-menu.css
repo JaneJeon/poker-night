@@ -1,6 +1,7 @@
-/* Where the three lines stand: at the end of the strip. */
+/* The opener stays in the window corner while the table is resizing.
+   The popover measures it before the table has its new width. */
 .strip-end {
-  position: absolute;
+  position: fixed;
   top: var(--corner-top);
   right: var(--corner-right);
   height: 44px;

@@ -109,7 +109,13 @@ const over = (a: Box, b: Box) =>
 /** A chip is round, and a pixel of it is not to be seen. */
 const TOUCH = 1.5
 
-const screens = { phone: PHONE, laptop: LAPTOP, tallLaptop: TALL_LAPTOP }
+const screens = {
+  phone: PHONE,
+  laptop: LAPTOP,
+  tallLaptop: TALL_LAPTOP,
+  sideways: { width: 844, height: 390 },
+  short: { width: 568, height: 320 }
+}
 const languages = { en, ko }
 for (const [device, screen] of Object.entries(screens))
   for (const [who, names] of Object.entries(NAMES)) {
@@ -186,7 +192,7 @@ test('table.phone-left-edge and table.phone-right-edge: everything begins on one
     for (const x of ends) expect(x).toBeCloseTo(right, 5)
   }
 })
-test('chip.off-the-table-never: every card and chip lies wholly on both screens', () => {
+test('chip.off-the-table-never: every card and chip lies wholly on every screen', () => {
   for (const [device, screen] of Object.entries(screens))
     for (const said of moments) {
       const { things } = lying(heard(said, NAMES.bots), screen)

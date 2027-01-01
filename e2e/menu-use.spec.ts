@@ -231,3 +231,39 @@ test(
     }
   }
 )
+
+for (const mode of ['practice', 'room'] as const)
+  test(
+    `strip.corner-is-three-lines: open scores follow a wider ${mode} table`,
+    { tag: ['@laptop', '@finger'] },
+    async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 })
+      if (mode === 'room') await room(page, 'en')
+      else await page.goto('/solo?lang=en')
+      const open = page.getByRole('button', { name: 'Menu', exact: true })
+      await open.click()
+      const close = page.getByRole('button', { name: 'Close', exact: true })
+      await expect(close).toBeVisible()
+      for (const [width, height] of [
+        [1440, 850],
+        [1760, 850],
+        [2000, 850],
+        [390, 844],
+        [1120, 740]
+      ]) {
+        await page.setViewportSize({ width, height })
+        await expect
+          .poll(async () => {
+            const trigger = await bounds(open)
+            const cross = await bounds(close)
+            return Math.max(
+              Math.abs(trigger.x - cross.x),
+              Math.abs(trigger.y - cross.y)
+            )
+          })
+          .toBeLessThan(1)
+      }
+      await close.click()
+      await expect(page.getByRole('dialog')).toHaveCount(0)
+    }
+  )

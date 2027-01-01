@@ -5,6 +5,14 @@ The model is `MODEL.md`. Each break names the line of `docs/EXPECTATIONS.md` it 
 This page names observed breaks in the live app and the status of candidate corrections. Issues use the same names from the expectations.
 
 
+## Keeping the corner in reach
+
+With Scores open, widening a practice table from 390 to 1440 pixels could leave the sheet 1026 pixels away from the corner. Breaks `strip.corner-is-three-lines`. The practice sheet now uses the same corner insets as its opener. A room still follows its own strip, which can move to the left.
+
+## Turning the phone sideways
+
+Practice laid three rows across a short screen. The stacks covered the names and ran into one another, and the buttons fell off the lower edge. Breaks `table.sideways` and `chip.off-the-table-never`. The wide layout now fits above the full button row. The room has its own sideways layout.
+
 ## Buttons at the start of a turn
 
 An enabled button could still look disabled. Breaks `button.ready`. A button may dim while waiting for a reply. When it becomes available again it returns to full color immediately.
