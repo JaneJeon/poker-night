@@ -9,6 +9,12 @@ export default defineConfig({
     api: { allowWrite: true }, // Save the story pictures.
     maxWorkers: 2,
     projects: Object.entries(viewports).map(([name, viewport]) => ({
+      // A new story can introduce imports to an otherwise unchanged lockfile.
+      // Discover them before the first browser test, not during its render.
+      optimizeDeps: {
+        entries: ['src/app/**/*.stories.tsx', '.storybook/preview.tsx'],
+        force: true
+      },
       define: {
         'import.meta.env.GALLERY_VIEWPORT': JSON.stringify(viewport),
         'import.meta.env.GALLERY_SCREENSHOTS': JSON.stringify(
