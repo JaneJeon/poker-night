@@ -1084,7 +1084,7 @@ export function client() {
     // If a movement ever goes wrong, the table itself must still be right.
     if (was && lies && !doc.hidden) { try { rest(settle(was, lies).cards, was) } catch (e) { console.error(e) } }
     ui.lie = lies
-    if (peel) bend(peel.p)
+    if (peel) { if (samePeel(peel)) bend(peel.p); else lowerPeel() }
     if (seated && !S.sealed) restoreCarryOffer()
     settled()
     const live = !!(seated && !S.sealed && !S.hand?.just && waiting().includes(S.me))
@@ -1111,7 +1111,7 @@ export function client() {
   for (const e of ['pointerup', 'touchend', 'click']) addEventListener(e, listen, { capture: true, passive: true })
   addEventListener('keydown', () => { edgeEpoch++; listen() }, { capture: true, passive: true })
   addEventListener('pointerdown', e => { edgeEpoch++; if (e.pointerType === 'mouse') listen() }, { capture: true, passive: true })
-  addEventListener('pagehide', () => speaker.hush())
+  addEventListener('pagehide', interruptPeek)
   addEventListener('pageshow', () => speaker.wake(false))
   speaker.prepare()
   let from0 = 0 // where across the table things are happening, from -1 to 1
@@ -1544,7 +1544,12 @@ export function client() {
     lock = { released: false } // stands in while the browser answers
     try { lock = await (navigator as Any).wakeLock.request('screen') } catch { lock = null }
   }
-  doc.addEventListener('visibilitychange', () => { if (doc.visibilityState === 'visible') { tries = 0; connect(); check(2500); wake(); speaker.wake(false); draw() } else { speaker.hush(); publishGlimpses() } })
+  function interruptPeek() {
+    speaker.hush()
+    if (lowerPeel()) settled()
+    publishGlimpses()
+  }
+  doc.addEventListener('visibilitychange', () => { if (doc.visibilityState === 'visible') { tries = 0; connect(); check(2500); wake(); speaker.wake(false); draw() } else interruptPeek() })
 
   const at = () => ({ no: S.hand?.no, n: S.hand?.n }), fades: Any = {}, soft = (k: string, v: Any, ms: number) => { ui[k] = v; draw(); clearTimeout(fades[k]); fades[k] = setTimeout(() => { ui[k] = ''; draw() }, ms) }
   const shout = (m: Any) => { if (ws?.readyState === 1) ws.send(JSON.stringify(m)) }
@@ -1768,18 +1773,31 @@ export function client() {
   // flat again. A tap lifts them and leaves them up until the next tap.
   let peel: Any = null
   const bend = (p: number | null) => { for (const e of root.querySelectorAll('.sec,.sec li') as Any) p == null ? e.style.removeProperty('--p') : e.style.setProperty('--p', p.toFixed(3)); root.querySelector('.kept')?.classList.toggle('pull', !!peel?.on) }
-  function lift(e: PointerEvent) {
+  function lift(e: PointerEvent, interaction: Any) {
     const b = e.button || peel || grip ? null : (e.target as HTMLElement).closest('.touch')
     if (!b) return
     const sec = root.querySelector('.sec') as HTMLElement, card = sec.querySelector('li:last-child') as HTMLElement
-    peel = { id: e.pointerId, no: S.hand?.no, cards: faces().join(), y: e.clientY, from: ui.up ? 1 : 0, tall: card.offsetWidth * 2.8 * (+getComputedStyle(sec).getPropertyValue('--deep') || 0.435) }
+    peel = { id: e.pointerId, interaction, no: S.hand?.no, cards: faces().join(), y: e.clientY, from: ui.up ? 1 : 0, tall: card.offsetWidth * 2.8 * (+getComputedStyle(sec).getPropertyValue('--deep') || 0.435) }
     bend(peel.p = ui.up ? 0.92 : 0.1)
     settled(); publishGlimpses()
   }
   const samePeel = (g: Any) => g.no === S.hand?.no && g.cards === faces().join() && !!root.querySelector('.touch')
+  // On looking away or losing the card, the edges lie flat. A late release from
+  // the interrupted interaction is neither another look nor another sound.
+  function lowerPeel() {
+    if (!peel && !ui.up) return false
+    const g = peel
+    peel = null; ui.up = false; edgeEpoch++
+    if (g) { moved = true; g.interaction.stop(); letUp() }
+    bend(null)
+    for (const card of root.querySelectorAll('.me .sec li.up')) card.classList.remove('up')
+    const touch = root.querySelector('.me .touch')
+    if (touch) { touch.setAttribute('aria-pressed', 'false'); touch.setAttribute('aria-label', T.peek) }
+    return true
+  }
   function curl(e: PointerEvent) {
     if (!peel || e.pointerId !== peel.id) return
-    if (!samePeel(peel)) { peel = null; bend(null); settled(); publishGlimpses(); return }
+    if (!samePeel(peel)) { lowerPeel(); settled(); publishGlimpses(); return }
     const up = peel.y - e.clientY
     if (!peel.on) {
       if (Math.abs(up) < 5) return
@@ -1798,8 +1816,8 @@ export function client() {
   const flat = (e: PointerEvent, off = false) => {
     const g = peel
     if (!g || e.pointerId !== g.id) return
+    if (!samePeel(g)) { lowerPeel(); settled(); publishGlimpses(); return }
     peel = null; bend(null); settled()
-    if (!samePeel(g)) { publishGlimpses(); return }
     if (!g.on) { if (off) publishGlimpses(); else peek(); return }
     const stay = g.from ? off || g.p > 0.65 : false
     if (!stay && (g.bent || g.from)) edgeFeedback(true)

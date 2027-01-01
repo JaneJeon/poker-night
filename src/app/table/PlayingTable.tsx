@@ -50,17 +50,22 @@ export function PlayingTable({ join, children }: PlayingTableProps) {
   )
 
   useEffect(() => {
-    function putDown() {
-      const hand = table.store.getState().hand
+    function putDownPeek() {
       touch.clearHover()
-      if (hand) touch.cancel(hand.pointer)
       lowerPeek(table.store)
     }
     function lookAway() {
-      if (document.hidden) putDown()
+      if (!document.hidden) return
+      putDownPeek()
+      const hand = table.store.getState().hand
+      if (hand) touch.cancel(hand.pointer)
     }
     document.addEventListener('visibilitychange', lookAway)
-    return () => document.removeEventListener('visibilitychange', lookAway)
+    window.addEventListener('pagehide', putDownPeek)
+    return () => {
+      document.removeEventListener('visibilitychange', lookAway)
+      window.removeEventListener('pagehide', putDownPeek)
+    }
   }, [table, touch])
 
   return (

@@ -162,6 +162,7 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 | `round.no-counter` | No squares, dots or other counter show the round. | both | |
 | `card.last-is-hidden` | The last card lies face down, and only its owner sees it, by lifting the near edge. | both | |
 | `peek.choices-stay` | Bending the near edges of your hidden cards leaves the betting buttons in their own places, drawn as before. A second finger or a key cannot say a bet while the first hand is still holding the edges. | both | D |
+| `peek.puts-down-when-hidden` | When the page goes out of sight, the hidden edges settle even if the hand did not let go. Coming back leaves the same choices available and replays no earlier contact. | both | D |
 | `peek.others-see-looking` | When someone lifts the edge of their hidden cards, the others see that they look and not what they see. | both | |
 
 ## Your turn
