@@ -1,7 +1,12 @@
 import { useEffect, useState } from 'react'
 import { WordsContext, wordsIn } from '../table/words.ts'
 import type { Language } from '../words/words.ts'
-import { keepLanguage, yourLanguage, yourRooms } from './remembered.ts'
+import {
+  keepLanguage,
+  roomHistoryKey,
+  yourLanguage,
+  yourRooms
+} from './remembered.ts'
 import { Title } from './Title.tsx'
 import { nameTab } from './tab.ts'
 import {
@@ -33,9 +38,16 @@ export function TitleScreen({ roomIsGone }: { roomIsGone?: boolean }) {
       setRooms(yourRooms())
     }
     const back = (e: PageTransitionEvent) => void (e.persisted && look())
+    const changed = (e: StorageEvent) => {
+      if (e.key === null || e.key === roomHistoryKey()) setRooms(yourRooms())
+    }
     addEventListener('pageshow', back)
+    addEventListener('storage', changed)
     void look()
-    return () => removeEventListener('pageshow', back)
+    return () => {
+      removeEventListener('pageshow', back)
+      removeEventListener('storage', changed)
+    }
   }, [])
 
   async function go(way: () => Promise<Failure | undefined>) {

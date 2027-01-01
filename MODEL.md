@@ -178,7 +178,7 @@ A room is sealed in one of two ways, and no other: one hour with nobody there, o
 
 The hour starts when nobody is here. A person saying Not me was still here until that act. Waiting at the door afterward does not keep the room open.
 
-The link of a sealed room shows how it ended: the paper, as it was sealed. From there one way leads on, to one new room. Everyone who follows the old link lands in that same new room, which has its own paper and 300 for each person who sits down.
+The link of a sealed room shows how it ended: the paper, as it was sealed. From there one way leads on, to one new room. Everyone who follows the old link lands in that same new room, which has its own paper and 300 for each person who sits down. A browser that has seen a sealed room remembers that result. An older answer about its rooms cannot reopen the sealed room or forget a newer visit. If a refresh fails, the browser keeps the rooms it already knew.
 
 ## Where people sit on a laptop
 

@@ -18,6 +18,8 @@ The room's fan of four cards could also extend outside the player's column on a 
 
 ## Leaving single player
 
+- **Leave can reopen a sealed room instead of the title.** A stale title flag, an old history entry with that flag, or a corner entry without an uncovered solo page behind it can lead back to a previous result. Reproduced with real browser navigation in Chromium, WebKit and Firefox. Breaks `leave.goes-to-title`. The candidate verifies the title entry’s browser identity before using Back and passes only same-document corner entries. If an old entry cannot be verified, Leave opens the title directly. Without history-entry inspection, an ordinary Close can still close a corner opened here, but Leave never traverses a restored covered entry whose predecessor cannot be verified. The existing practice game stays saved. Normal Back and Forward, direct links and seat return passed in synthetic browser tests. Live verification remains open.
+
 - **Leave closes the corner without leaving the table.** The corner has a history step of its own. A first press on Leave goes back to the uncovered table, and reload or Forward can restore a corner history step without showing the corner. Breaks `leave.goes-to-title` and `corner.follows-history`. The single-player candidate follows the actual history entry and leaves the game intact. Duplicate corner entries already created by older builds may still require another browser Back press. Close and single-player Leave pass those entries in one press. See #108.
 
 - **A room can restore an open corner history entry with the corner closed.** The room deliberately closes the corner on reload, and Forward can restore its history entry without opening it. Breaks `corner.follows-history`. This room gap remains open. The direct invitation door has a separate Back issue, #190.
@@ -176,6 +178,8 @@ The single-player fixes above leave the separate room renderer in `src/client.ts
 - **Chips nobody matched can come out of somebody else's bet.** The rules count them out of everything in the middle. If the small chips for it lie only in another person's bet, they go from there to their new owner. It happened once in 240 random evenings of `test/app/things.test.ts`, which follows 60.
 
 ## The title screen
+
+- **An earlier room-list reply can reopen a result or forget a newer visit.** The title takes a list of keys, then applies the answer to the current records even if another page has since seen the sealed paper or entered the room. Breaks `title.lists-room-results` (#138). The candidate applies a complete, valid reply only to the unchanged records it describes. Another tab’s sealed paper immediately updates the title, and an open reply cannot turn a known result back into an open room. The real two-tab checks cover English and Korean, a late reply, a temporary failure, and returning from the result. Live verification remains open. A delayed open-room message could also overwrite the sealed entry or erase it when the viewer had no seat. The room client now leaves an already sealed entry intact through live messages and a late missing-room socket closure. A fresh title refresh can still confirm that a link is gone.
 
 - **Taking the top card on the title takes the whole deck.** The case already lets the front chip of every row come with the hand. Its deck is drawn as a single draggable group. Breaks `title.case-can-be-touched` and `drag.what-can-be-dragged`. The candidate leaves the deck in the case and carries only its top card. Live verification remains open.
 
