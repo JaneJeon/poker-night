@@ -136,7 +136,7 @@ export interface Table {
   hand: Hand | null
   news: News | null
   no: number // counts every hand ever dealt, so two hands never share a number
-  at: number // when the last hand was dealt
+  at: number // latest hand dealt or accepted seated act in a room
   putAway: PutAway[]
   loans: Loan[]
 }

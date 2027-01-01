@@ -164,6 +164,8 @@ Never: a second 300 in one room. Chips or a line passed on to another person. An
 
 A room is sealed in one of two ways, and no other: one hour with nobody there, or "Start over", which anyone here can press while one person has every chip.
 
+The hour starts when nobody is here. A person saying Not me was still here until that act. Waiting at the door afterward does not keep the room open.
+
 The link of a sealed room shows how it ended: the paper, as it was sealed. From there one way leads on, to one new room. Everyone who follows the old link lands in that same new room, which has its own paper and 300 for each person who sits down.
 
 ## Buttons
