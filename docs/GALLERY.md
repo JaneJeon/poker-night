@@ -35,3 +35,11 @@ npm run test:gallery -- src/app/ui/IconButton.stories.tsx --project phone -t 'Ko
 Omit `-t` for all stories in the file, `--project` for both viewports, or the filename for the entire gallery. The tests take PNGs of the actual rendered states after their interaction checks. Controls are measured and cropped to the examples. Other stories capture the viewport, including open overlays. Pictures are written to `shots/gallery/`; remove old pictures before collecting a new selection.
 
 Phone and Laptop set the viewport size. Both use Chromium with a mouse and keyboard to exercise the control states. Use the app's Playwright tests for touch, cross-browser and actual room behavior.
+
+## Try the score sheet
+
+Open [Screens / Menu](http://localhost:6006/?path=/story/screens-menu--before-the-deal). Compare four scores of zero with the totals after a hand. Then try the room with loans. The language switch and the hand rankings work on the sheet. The other actions stay inside the example. Use the game to check what they do to a real hand and where Leave takes you.
+
+```sh
+npm run test:gallery -- src/app/room/Menu.stories.tsx
+```

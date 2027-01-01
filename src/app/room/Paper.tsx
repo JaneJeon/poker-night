@@ -1,5 +1,6 @@
 import { useWords } from '../table/words.ts'
 import { signed } from '../words/room-words.ts'
+import './paper.css'
 
 export interface PaperLine {
   name: string
@@ -27,7 +28,7 @@ export function Paper({ lines }: { lines: PaperLine[] }) {
     <table className="paper" aria-label={words.scores}>
       <thead>
         <tr>
-          <td></td>
+          <th scope="col">{words.player}</th>
           <th scope="col">{words.chipsNow}</th>
           <th scope="col">{words.wonOrLost}</th>
         </tr>

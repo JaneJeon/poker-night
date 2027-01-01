@@ -62,11 +62,13 @@ For what a player can say or open, use the [React Aria controls](../src/app/ui/)
 | `Button look="light"` | White. The legal cap stands on the right when it can be paid exactly. |
 | `TextButton` | An underlined alternative, such as leaving the final scores. |
 | `IconButton` | Give the icon a spoken name. The X replaces the three lines in the same corner. Back changes what the open sheet shows. |
-| `MenuRow` | One action across the sheet. Use `about` for its subject. Set `costs` to show in red that leaving will fold your cards. |
+| `MenuRow` | One action on the sheet. Use `about` for its subject, `opensPage` for navigation within the sheet and `costs` for a choice that loses a hand or resets a game. |
 
 Rooms supply actions from [the room client](../src/client.ts). Single player skips the door and gets them from [choices](../src/app/signs/choices.ts). Both use the same [wager choices](../src/app/signs/wager.ts) for the betting words and payment and [Buttons](../src/app/table/Buttons.tsx) to pick the look by position. Deal, Show these two, Check or Call, and Next hand use the same cream button position in the middle. A long action can span the bar when it stands alone. Omit impossible moves, such as Show these two before both spots fill.
 
-A press lowers a button, fades an underlined word or icon, or darkens a row. Sliding off cancels the press. Keyboard focus stays visible during a press.
+A press lowers a button, fades an underlined word, fills an icon or darkens a row. Sliding off cancels the press. Keyboard focus stays visible during a press.
+
+Try [the score sheet](GALLERY.md#try-the-score-sheet) while changing a row or a heading. The score paper owns its rows and notes. The sheet owns the space between actions, the shared corner and the scrolling area. Test placement on the real table as well. A sideways room gives the sheet the opponents' column. In practice the space above your hand gets shorter instead.
 
 For `Button`, `TextButton` and `MenuRow`, return the action’s promise from `onPress`. [useAct](../src/app/ui/act.ts) keeps the pressed appearance while React Aria blocks repeats. A disabled button ignores presses and dims after a short delay. To prevent stray taps, a new [button place](../src/app/signs/buttons.ts) briefly ignores presses. Changing Check to Bet in the same place does not restart the delay. In a room, a pending bet stays down while the other actions are disabled.
 

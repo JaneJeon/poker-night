@@ -696,9 +696,9 @@ export function client() {
     return createElement(RoomStrip, {
       round: me && !wide.matches ? round() : undefined,
       showLink,
+      place: root.querySelector('.me'),
       menu: {
         lines: paper(),
-        paperBottom: root.querySelector('.me')?.getBoundingClientRect().top,
         yourName: me?.name,
         onNotMe: go.notme,
         onSendLink: invite,
@@ -2180,7 +2180,7 @@ export function client() {
     const el = doc.activeElement as HTMLElement | null
     if (el?.closest('[role=dialog]')) return // the keys are for what lies over the table
     if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || el?.matches('input,a')) return
-    if ((e.key === ' ' || e.key === 'Enter') && el?.matches('button') && el.matches(':focus-visible')) return // someone moving about with Tab
+    if ((e.key === ' ' || e.key === 'Enter') && el?.matches('button') && el.matches(':focus-visible,[data-focus-visible]')) return // someone moving about with Tab
     const k = e.key.length === 1 ? e.key.toLowerCase() : e.key, n = '1234'.indexOf(k)
     if (grip && (k === 'ArrowUp' || k === 'ArrowDown')) { e.preventDefault(); return } // the hand already holds these chips
     const b = (KEYS[k] ? root.querySelector(KEYS[k]) : null) as HTMLButtonElement | null

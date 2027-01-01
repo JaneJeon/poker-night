@@ -1,4 +1,3 @@
-import type { CSSProperties } from 'react'
 import preview from '../../../.storybook/preview.tsx'
 import {
   BothLanguages,
@@ -22,11 +21,8 @@ const meta = preview.meta({
   render: ({ onPress }) => (
     <BothLanguages>
       {({ room, you }) => (
-        <div
-          className="menu-sheet"
-          style={{ '--sheet-padding': '10px', margin: 'auto' } as CSSProperties}
-        >
-          <div className="group" style={{ width: '100%' }}>
+        <div className="menu-sheet" style={{ margin: 'auto' }}>
+          <div className="menu-options" style={{ width: '100%' }}>
             <MenuRow onPress={onPress}>{room.sendLink}</MenuRow>
             <MenuRow onPress={onPress} about={you}>
               {room.notMe}

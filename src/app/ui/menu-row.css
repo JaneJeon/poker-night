@@ -1,28 +1,41 @@
-/* The row reaches past its words to the edges of the sheet it's on. */
+/* The whole line answers, including the space beside its words. */
 .menu-row {
-  flex: 1;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  width: calc(100% + 2 * var(--sheet-padding));
-  min-height: 44px;
-  margin-inline: calc(-1 * var(--sheet-padding));
-  padding: 0.2em var(--sheet-padding) 0; /* this font's capitals stand high in their line */
-  font-size: 17px;
-  font-weight: 600;
-  text-align: left;
+  gap: 8px;
+  width: 100%;
+  min-height: var(--row-height, 48px);
+  padding: 0.2em var(--sheet-padding, 16px) 0;
+  font: inherit;
+  font-weight: 700;
+  color: var(--navy);
+  cursor: pointer;
+  text-align: start;
   touch-action: manipulation;
 }
+.menu-row[data-opens]::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border: solid currentColor;
+  border-width: 2px 2px 0 0;
+  transform: translate(-3px, -2px) rotate(45deg);
+}
 .menu-row small {
-  font-size: 15px;
+  font-size: 0.88em;
   font-weight: 500;
+  overflow-wrap: anywhere;
   color: var(--soft);
 }
 .menu-row[data-costs] {
   color: var(--red);
 }
+.menu-row[data-hovered] {
+  background: var(--hover);
+}
 .menu-row:is([data-pressed], [data-pending]) {
-  background: #17181c1f;
+  background: var(--pressed);
 }
 .menu-row[data-focus-visible] {
   outline: 3px solid var(--navy);
