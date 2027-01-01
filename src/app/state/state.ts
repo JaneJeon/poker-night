@@ -10,7 +10,7 @@ import type { ChipPlace } from '../things/place.ts'
 import type { Offer } from '../things/offers.ts'
 import type { Said } from '../things/said.ts'
 import { unpacked, type Kind, type Things } from '../things/thing.ts'
-import type { Hand } from './grip.ts'
+import type { Grip, Hand } from './grip.ts'
 
 export interface DropTarget {
   place: ChipPlace | null
@@ -63,6 +63,8 @@ export interface TableState {
   target: DropTarget | null
   /** Where a mouse points into one of your stacks. */
   pointed: Pointed | null
+  /** The actual grip a mouse could take at its resting point. */
+  hover: { is: Grip['is']; id?: string } | null
   /** Why what you just tried can't be done. It stands there until you touch something else. */
   why: Reason | null
   /** You said something, and the table hasn't answered yet. */
@@ -92,6 +94,7 @@ export const EMPTY: TableState = {
   lifted: null,
   target: null,
   pointed: null,
+  hover: null,
   why: null,
   said: false,
   released: null

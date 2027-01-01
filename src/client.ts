@@ -285,7 +285,7 @@ export function client() {
   const secret = (c: number | null, i: number, at: number | null) => c == null ? `<li data-k="u${i}" style="--i:${i}"><span class="card back">${back}</span></li>` : `<li data-k="c${c}" class="${c === ui.unseen ? 'fresh' : ui.up ? 'up' : ''}" style="--i:${i}"${at != null ? ` data-at="${at}"` : ''}><span class="card back">${back}</span><span class="card edge ${(c & 3) === 1 || (c & 3) === 2 ? 'r' : 'k'}" aria-hidden="true">${face(c)}</span></li>`
   // While you choose two, your four cards are in your hand: held at the edge of the table nearest you, facing you. A card is one
   // sheet of paper, so you see its face and nothing of its back, except on its way to you.
-  const inHand = (c: number, i: number, at: number | null, on = false) => { const g = ui.card?.c === c ? ui.card : null; return `<li data-k="c${c}" class="${on ? 'sel' : ''} ${g ? 'drag' : ''}" style="--f:${i}${g ? `;translate:${g.x}px ${g.y}px` : ''}"${at != null ? ` data-at="${at}"` : ''}><span class="card back">${back}</span><button class="card ${(c & 3) === 1 || (c & 3) === 2 ? 'r' : 'k'}" data-do="mark" data-arg="${c}" aria-pressed="${on}" aria-label="${T.card(R[c >> 2], T.suitName[c & 3])}">${face(c)}</button></li>` }
+  const inHand = (c: number, i: number, at: number | null, on = false) => { const g = ui.card?.c === c ? ui.card : null; return `<li data-k="c${c}" class="${on ? 'sel' : ''} ${g ? 'drag' : ''}" style="--f:${i}${g ? `;translate:${g.x}px ${g.y}px` : ''}"${at != null ? ` data-at="${at}"` : ''}><span class="card back">${back}</span><button class="card ${(c & 3) === 1 || (c & 3) === 2 ? 'r' : 'k'}" data-do="mark" data-arg="${c}"${on || picked().length < 2 ? '' : ' aria-disabled="true"'} aria-pressed="${on}" aria-label="${T.card(R[c >> 2], T.suitName[c & 3])}">${face(c)}</button></li>` }
   const backs = (n: number, at: (i: number) => number | null, eyes: number[] = []) => Array.from({ length: n }, (_, i) => `<li class="b ${eyes.includes(i) ? 'held' : ''}" data-k="b${i}"${at(i) != null ? ` data-at="${at(i)}"` : ''}><span class="card back">${back}</span></li>`).join('')
   // One card at a time, clockwise from whoever the round starts with, as at the table.
   const DEAL = 125, NEXT = 340 // milliseconds between two cards
@@ -494,13 +494,13 @@ export function client() {
       <div class="words"><p class="status" role="status">${status || (live ? `<b class="sum" aria-label="${T.pot} ${worth(pot)}"><span>${sum}</span></b>` : '')}</p>${wide.matches && round() ? '<div data-k="round"></div>' : ''}<p class="small">${esc(ui.note)}</p></div></section>`
   }
   // One of the buttons at the bottom. A touch there also takes back why something couldn't be done, and puts the paper away.
-  const button = (side: TableButton['side'], says: TableButton['says'], act: string, arg = ''): TableButton => ({ side, says, onPress() { ui.why = ''; return go[act](arg) } })
+  const button = (side: TableButton['side'], says: TableButton['says'], act: string, arg = ''): TableButton => ({ side, says, onPress() { if (peel) return; ui.why = ''; return go[act](arg) } })
   // Make the payment that was offered, including the chips already chosen.
   function wagerButton(side: 'middle' | 'right', wager: WagerChoice | null): TableButton | null {
     if (!wager) return null
     const moment = at(), says = wager.says
     return { side, says, onPress() {
-      if (!S.options || ui.sent || ui.hand || S.hand.no !== moment.no || S.hand.n !== moment.n) return
+      if (!S.options || ui.sent || ui.hand || peel || S.hand.no !== moment.no || S.hand.n !== moment.n) return
       const current = side === 'middle' ? mainWager(S, ui.bag) : cappedWager(S, ui.bag)
       if (JSON.stringify(wager) !== JSON.stringify(current)) return
       ui.why = ''
@@ -636,7 +636,7 @@ export function client() {
       <section data-k="me" class="patch me">
         <div class="lane" data-k="lane"><p class="say ${calling ? '' : 'calm'}" data-k="say">${say || mine0 || first(s, h) ? `<span class="by">${first(s, h) ? starts() : ''}${say ? `<b>${say}</b>` : mine0}</span>` : ''}${hint ? `<small>${hint}</small>` : ''}</p>
           <div class="spot" data-k="spot">${res}${need ? `<div class="need0 fore" data-k="need"${gap ? ' data-do="fill"' : ''}>${need}</div>` : ''}</div></div>
-        <div class="hand" data-k="hand">${s?.folded ? foldedPile() : (choosing ? `<ul class="cards fan" data-k="fan">${s.down.map((c: number, i: number, l: Any) => (ui.sel.includes(c) ? `<li class="hole" data-k="h${i}" style="--f:${i - (l.length - 1) / 2}"></li>` : inHand(c, i - (l.length - 1) / 2, leaves(S.me, true)(i, 3)))).join('')}</ul>` : '') + (open ? `<ul class="cards ${kept.length || choosing ? 'pub' : 'all'} ${end ? 'told' : ''}" data-k="pub"${best ? ` aria-label="${esc(T.hand(best))}"` : ''}>${open}</ul>` : '') + (kept.length ? `<div class="kept" data-k="kept"><ul class="cards sec ${kept.length < 3 ? 'two' : ''} ${faced ? 'faced' : ''} ${end ? 'told' : ''}" data-k="sec">${kept.join('')}</ul>${faced || !down.some((c: Any) => c != null) ? '' : `<button class="touch" data-k="touch" data-do="peek" aria-pressed="${!!ui.up}" aria-label="${ui.up ? down.filter((c: Any) => c != null).map((c: number) => T.card(R[c >> 2], T.suitName[c & 3])).join(', ') : T.peek}"></button>`}</div>` : '')}</div>
+        <div class="hand" data-k="hand">${s?.folded ? foldedPile() : (choosing ? `<ul class="cards fan" data-k="fan">${s.down.map((c: number, i: number, l: Any) => (ui.sel.includes(c) ? `<li class="hole" data-k="h${i}" style="--f:${i - (l.length - 1) / 2}"></li>` : inHand(c, i - (l.length - 1) / 2, leaves(S.me, true)(i, 3)))).join('')}</ul>` : '') + (open ? `<ul class="cards ${kept.length || choosing ? 'pub' : 'all'} ${end ? 'told' : ''}" data-k="pub" data-can-fold="${!!S.options && !choosing}"${best ? ` aria-label="${esc(T.hand(best))}"` : ''}>${open}</ul>` : '') + (kept.length ? `<div class="kept" data-k="kept"><ul class="cards sec ${kept.length < 3 ? 'two' : ''} ${faced ? 'faced' : ''} ${end ? 'told' : ''}" data-k="sec">${kept.join('')}</ul>${faced || !down.some((c: Any) => c != null) ? '' : `<button class="touch" data-k="touch" data-do="peek" aria-pressed="${!!ui.up}" aria-label="${ui.up ? down.filter((c: Any) => c != null).map((c: number) => T.card(R[c >> 2], T.suitName[c & 3])).join(', ') : T.peek}"></button>`}</div>` : '')}</div>
         <div class="purse" data-k="purse"><div class="stock" data-k="stock" style="${shape(me.chips || !between() ? has1 : [4, 8, 20], most, me.chips || !between() ? ownLayout : undefined)}">${me.chips || !between() ? stock(has1, ui.lift, true, NONE, gone1, ownLayout) : EMPTY()}</div>${worth(stays) ? `<i class="cnt n" data-k="n">${worth(stays)}</i>` : !me.chips && between() ? `<i class="cnt" data-k="n0">${T.broke}</i>` : ''}</div>
         ${dealing() === S.me ? (S.deal && deckReady() ? deck.replace('<i class="deck"', `<button class="deck soon" data-do="deal" aria-label="${T.deal}"`).replace(/<\/i>$/, '</button>') : deck) : ''}</section>
       <nav data-k="bar" class="bar"></nav></main>`
@@ -1039,7 +1039,8 @@ export function client() {
   }
   const settled = () => {
     const left = still - performance.now(), bar = root.querySelector('.bar')
-    if (bar) island(bar, createElement(Buttons, { buttons: left > 0 ? [] : ui.buttons, isWaiting: ui.sent || !!ui.hand }))
+    root.dataset.gripReady = String(left <= 0 && online && !ui.sent && !ui.hand && !peel)
+    if (bar) { bar.setAttribute('data-peeking', String(!!peel)); island(bar, createElement(Buttons, { buttons: left > 0 ? [] : ui.buttons, isWaiting: ui.sent || !!ui.hand || !!peel })) }
     bar?.classList.toggle('wait', left > 0)
     for (const d of root.querySelectorAll('.deck')) d.classList.toggle('off', left <= 0 && d.classList.contains('soon'))
     clearTimeout(ui.calmed)
@@ -1490,9 +1491,16 @@ export function client() {
     hold(ui.out, both({ ...ui.lift, [col]: 0 }, { [col]: m }))
   }
   const go: Any = {
-    mark(c: string, b?: Any) { const n = +c, on = ui.sel.includes(n), free = [0, 1].find(i => ui.sel[i] == null); if (!on && free == null) return b?.animate([{ translate: '0 0' }, { translate: '0 -9px', offset: 0.45 }, { translate: '0 0' }], { duration: 240 }); go.put(n, on ? null : free) },
-    // A card you may show goes to one of the two places, or back to its own place in your hand. If somebody lies there already, they change places.
-    put(n: number, to: number | null) { const l = [ui.sel[0] ?? null, ui.sel[1] ?? null], from = l.indexOf(n); if (from >= 0) l[from] = null; if (to != null) { if (from >= 0) l[from] = l[to]; l[to] = n } ui.sel = l; ui.own = true; flick(0); draw() },
+    mark(c: string) { const n = +c, on = ui.sel.includes(n), free = [0, 1].find(i => ui.sel[i] == null); if (!on && free == null) return; go.put(n, on ? null : free) },
+    // A card goes to a free spot, back to its own spot, or home to its place in the hand.
+    put(n: number, to: number | null) {
+      const l = [ui.sel[0] ?? null, ui.sel[1] ?? null], from = l.indexOf(n)
+      ui.own = true
+      if ((from === to) || (from < 0 && to == null) || (to != null && l[to] != null)) return draw()
+      if (from >= 0) l[from] = null
+      if (to != null) l[to] = n
+      ui.sel = l; flick(0); draw()
+    },
     choose() { return tell({ t: 'pick', cards: ui.sel, ...at() }) },
     peek,
     fold: () => tell({ t: 'act', move: { k: 'fold' }, ...at() }),
@@ -1570,7 +1578,9 @@ export function client() {
   const ANYTIME = /^(leave|who|peek)$/ // possible whatever the table is doing
   const down = new Set<Any>()
   let finger: { id: number; on: Any; taken: boolean; up?: boolean } | null = null // or the mouse button
-  const pressable = (e: Any) => (e?.closest?.('[data-island]') ? null : e?.closest?.(PRESSABLE) ?? null) // React's own parts see to that themselves
+  // The choice's hit area stays with its card even when its face answers a hover.
+  const markAt = (e: Any) => e?.closest?.('.choosing li')?.querySelector(':scope > button[data-do=mark]') ?? null
+  const pressable = (e: Any) => (e?.closest?.('[data-island]') ? null : e?.closest?.(PRESSABLE) ?? markAt(e)) // React's own parts see to that themselves
   const thing = (b: Any) => b.matches('.slot,.one,.won,.card,.deck,.touch') // chips, cards and the deck move only in a hand, never by themselves
   const sink = (b: Any) => {
     if (thing(b)) return
@@ -1638,17 +1648,17 @@ export function client() {
   let peel: Any = null
   const bend = (p: number | null) => { for (const e of root.querySelectorAll('.sec,.sec li') as Any) p == null ? e.style.removeProperty('--p') : e.style.setProperty('--p', p.toFixed(3)); root.querySelector('.kept')?.classList.toggle('pull', !!peel?.on) }
   function lift(e: PointerEvent) {
-    const b = e.button || peel ? null : (e.target as HTMLElement).closest('.touch')
+    const b = e.button || peel || grip ? null : (e.target as HTMLElement).closest('.touch')
     if (!b) return
     const sec = root.querySelector('.sec') as HTMLElement, card = sec.querySelector('li:last-child') as HTMLElement
     peel = { id: e.pointerId, no: S.hand?.no, cards: faces().join(), y: e.clientY, from: ui.up ? 1 : 0, tall: card.offsetWidth * 2.8 * (+getComputedStyle(sec).getPropertyValue('--deep') || 0.435) }
     bend(peel.p = ui.up ? 0.92 : 0.1)
-    publishGlimpses()
+    settled(); publishGlimpses()
   }
   const samePeel = (g: Any) => g.no === S.hand?.no && g.cards === faces().join() && !!root.querySelector('.touch')
   function curl(e: PointerEvent) {
     if (!peel || e.pointerId !== peel.id) return
-    if (!samePeel(peel)) { peel = null; bend(null); publishGlimpses(); return }
+    if (!samePeel(peel)) { peel = null; bend(null); settled(); publishGlimpses(); return }
     const up = peel.y - e.clientY
     if (!peel.on) {
       if (Math.abs(up) < 5) return
@@ -1667,7 +1677,7 @@ export function client() {
   const flat = (e: PointerEvent, off = false) => {
     const g = peel
     if (!g || e.pointerId !== g.id) return
-    peel = null; bend(null)
+    peel = null; bend(null); settled()
     if (!samePeel(g)) { publishGlimpses(); return }
     if (!g.on) { if (off) publishGlimpses(); else peek(); return }
     const stay = g.from ? off || g.p > 0.65 : false
@@ -1986,9 +1996,9 @@ export function client() {
   }
   function take(e: PointerEvent, interaction: Any) {
     moved = false
-    const b = e.button || grip ? null : ((e.target as HTMLElement).closest('.slot,.fore button,.me .fore,.me button.won,[data-do=mark],button.deck,.me .pub') as HTMLElement | null)
+    const b = e.button || grip || peel ? null : ((markAt(e.target) ?? (e.target as HTMLElement).closest('.slot,.fore button,.me .fore,.me button.won,button.deck,.me .pub')) as HTMLElement | null)
     const kind = !b ? '' : b.matches('.slot') ? 'chip' : b.matches('.won') ? 'won' : b.closest('.fore') ? 'fore' : b.dataset.do === 'mark' ? 'card' : b.matches('.deck') ? 'deck' : 'fold'
-    if (!b || ui.sent || ui.hand || !online || busy() || (kind === 'fold' && !S.options) || (kind === 'fore' && !worth(ui.fore))) return
+    if (!b || b.getAttribute('aria-disabled') === 'true' || ui.sent || ui.hand || !online || busy() || (kind === 'fold' && !S.options) || (kind === 'fore' && !worth(ui.fore))) return
     const g: Any = (grip = { b, id: e.pointerId, x: e.clientX, y: e.clientY, k: b.dataset.arg, kind, mouse: e.pointerType === 'mouse', interaction })
     if (kind === 'fore') { g.w = b.querySelector('.stack')!.getBoundingClientRect().width; rememberGripSource(g, ui.out) }
     if (kind === 'won') { g.k = chipAt0(b, e.clientX, e.clientY); g.fromWon = S.hand.no }
@@ -2042,7 +2052,7 @@ export function client() {
     li.classList.add('drag'); li.style.translate = `${ui.card.x}px ${ui.card.y}px`
     const r = li.firstElementChild.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, all = [...root.querySelectorAll('.choosing .pub>li')] as Any[], area = root.querySelector('.choosing .pub')?.getBoundingClientRect()
     g.to = null
-    if (area && y < area.bottom + r.height * 0.3 && y > area.top - r.height) g.to = all.map((l, i) => { const b = (l === li ? area : l.getBoundingClientRect()); return { i, d: Math.abs((l === li ? area.left + (i + 0.5) * (area.width / 2) : b.left + b.width / 2) - x) } }).sort((a, b) => a.d - b.d)[0]?.i ?? null
+    if (area && y < area.bottom + r.height * 0.3 && y > area.top - r.height) g.to = all.map((l, i) => { const b = (l === li ? area : l.getBoundingClientRect()); return { i, available: l === li || l.classList.contains('gap'), d: Math.abs((l === li ? area.left + (i + 0.5) * (area.width / 2) : b.left + b.width / 2) - x) } }).sort((a, b) => a.d - b.d).find(a => a.available && a.d < r.width * 0.7)?.i ?? null
     all.forEach((l, i) => l.classList.toggle('here', i === g.to && l !== li))
     flag('card')
   }
@@ -2123,7 +2133,7 @@ export function client() {
   for (const k of ['pointerdown', 'pointercancel', 'blur']) addEventListener(k, () => { broke0 = k !== 'pointerdown' }, true)
   const as = (g: Any, e: Any) => ({ pointerId: g?.id, pointerType: g?.mouse === false ? 'touch' : 'mouse', clientX: e.clientX, clientY: e.clientY }) as PointerEvent
   const held = (what: string, down: Any, on: Any, up: Any) => interact(what).draggable({ autoScroll: false, listeners: { move: on, end: (e: Any) => up(e, broke0) } }).styleCursor(false).preventDefault('never').on('down', (e: Any) => down(e.originalEvent ?? e, e.interaction))
-  held('.slot,.me .fore,.me button.won,[data-do=mark],button.deck,.me .pub', take, (e: Any) => pull(as(grip, e)), (e: Any, off: boolean) => letGo(as(grip, e), off))
+  held('.slot,.me .fore,.me button.won,[data-do=mark]:not([aria-disabled=true]),.choosing li:has(>button[data-do=mark]:not([aria-disabled=true])),button.deck,.me .pub', take, (e: Any) => pull(as(grip, e)), (e: Any, off: boolean) => letGo(as(grip, e), off))
   held('.touch', lift, (e: Any) => curl(as(peel, e)), (e: Any, off: boolean) => flat(as(peel, e), off))
   // The one thing it can't know: the button was let go where no page hears it. The next time the mouse comes by, what you carried goes back.
   addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && !(e.buttons & 1)) { if (grip?.id === e.pointerId) letGo(e, true); if (peel?.id === e.pointerId) flat(e, true) } }, true)
@@ -2143,7 +2153,7 @@ export function client() {
     if (k?.id !== e.pointerId || Math.hypot(e.clientX - k.x, e.clientY - k.y) > 10) return void (rap = 0)
     const now = performance.now(), twice = now - rap < 480
     rap = twice ? 0 : now
-    if (twice && S?.options?.check && !ui.x && !ui.sent) go.check()
+    if (twice && S?.options?.check && !ui.x && !ui.sent && !peel) go.check()
   })
 
   // ------------------------------------------------------------------ the keyboard
@@ -2152,6 +2162,7 @@ export function client() {
   addEventListener('keydown', e => {
     const el = doc.activeElement as HTMLElement | null
     if (el?.closest('[role=dialog]')) return // the keys are for what lies over the table
+    if (peel && /^( |Enter|[fap1234]|ArrowUp|ArrowDown)$/i.test(e.key)) { e.preventDefault(); return }
     if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || el?.matches('input,a')) return
     if ((e.key === ' ' || e.key === 'Enter') && el?.matches('button') && el.matches(':focus-visible')) return // someone moving about with Tab
     const k = e.key.length === 1 ? e.key.toLowerCase() : e.key, n = '1234'.indexOf(k)

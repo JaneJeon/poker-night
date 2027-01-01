@@ -57,3 +57,10 @@
   pointer-events: none;
   white-space: nowrap;
 }
+
+.cloth[data-cursor='grab'] {
+  cursor: grab;
+}
+.cloth[data-cursor='grabbing'] {
+  cursor: grabbing;
+}

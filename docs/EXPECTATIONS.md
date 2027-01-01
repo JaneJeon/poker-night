@@ -52,6 +52,7 @@ True at every moment, on every screen.
 | `sound.table-only` | The only sounds are the ones chips, cards and knuckles make on a table. | both | |
 | `sound.first-contact` | Once someone has touched the page, a newly made contact can be heard even while the speaker is waking. Returning to a table replays no earlier sounds. | both | D |
 | `sound.card-bends` | Bending or settling your hidden cards makes a quiet card sound once for each deliberate bend and each return to flat, even though the cards stay in the same place. Nothing is heard on a rejected touch or from a restored view. | both | D |
+| `hover.possible-grip` | The mouse indicates and gives feedback only on a thing you could take hold of now, using the same grip as a touch. The card and its hit target stay together as a hover becomes a grip. | mouse | D |
 | `act.gives-feedback` | Every touch on something of yours shows an answer at once, also when the answer is "not now". | both | |
 | `act.not-offered-if-impossible` | A button is there only while what it says can be said now. | both | |
 | `act.forbidden-goes-back-with-why` | A thing put where the house rules forbid it goes back where it was, and the reason stands by it in table words until you touch something else. | both | |
@@ -158,6 +159,7 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 | `round.word-in-strip` | The word for the round stands in the strip and reads as easily on a phone as on a laptop. | both | |
 | `round.no-counter` | No squares, dots or other counter show the round. | both | |
 | `card.last-is-hidden` | The last card lies face down, and only its owner sees it, by lifting the near edge. | both | |
+| `peek.choices-stay` | Bending the near edges of your hidden cards leaves the betting buttons in their own places, drawn as before. A second finger or a key cannot say a bet while the first hand is still holding the edges. | both | D |
 | `peek.others-see-looking` | When someone lifts the edge of their hidden cards, the others see that they look and not what they see. | both | |
 
 ## Your turn

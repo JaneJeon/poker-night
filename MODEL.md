@@ -103,6 +103,8 @@ Where you bring your chips and what the table offers you there determine what le
 
 Never: turned twice for one act. Reordered. Lifted during play for any reason but being held. Shown to others before it is said.
 
+A card you can take answers a pointing hand with a slight lift before the grip. Pointing at a hidden card bends its near edge a little. The same card lies there and will come with the hand when gripped. Once both spots are filled, a third card stays in the hand until one spot is freed. Looking at your hidden cards leaves the betting words where they are. While that hand has hold of the edges, a second hand cannot say a bet.
+
 Your hidden cards rustle when you bend their edges or let them fall flat. A tap, a drag and a key press all move the same edges. Other players see the edges lift. Only you hear them. Coming back to the table never replays the sound. The first touch after coming back should sound when a new contact is made.
 
 The deck lies with the dealer for the whole hand and while the pile travels. Once the pile has landed, the same deck travels to the winner if someone else dealt. It is one size and always wholly on the cloth.

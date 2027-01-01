@@ -26,6 +26,8 @@ export interface Touch {
   up: (p: Pointer) => void
   /** The browser took the pointer away. */
   cancel: (id: number) => void
+  /** The mouse is no longer pointing at the cloth. */
+  clearHover: () => void
   /** The displayed table or screen has changed beneath the hand. */
   redraw: () => void
   watch: () => () => void
@@ -44,6 +46,7 @@ export function createTouch({ table, layout, say }: Hands): Touch {
   const { store } = table
   /** Where the finger has been since it went down on a stack. */
   let path: Point[] = []
+  let mouse: Pointer | null = null
   const here = { table, layout, say }
   const hearGrip = gripClicks()
 
@@ -51,8 +54,12 @@ export function createTouch({ table, layout, say }: Hands): Touch {
     const s = store.getState()
     if (s.hand || s.said || s.released || !s.table) return false
     const grip = targetAt(s, layout(), p, p.by === 'mouse')
+    mouse = p.by === 'mouse' ? p : null
     store.setState({ why: null })
-    if (!grip) return false
+    if (!grip) {
+      clearHover()
+      return false
+    }
     if (p.by === 'mouse' && grip.is === 'chips') point(p)
     else if (s.pointed) store.setState({ pointed: null })
     const at = { x: p.x, y: p.y }
@@ -66,8 +73,8 @@ export function createTouch({ table, layout, say }: Hands): Touch {
     }
     store.setState(
       grip.is === 'peek'
-        ? { hand, peek: grip.from || 0.08, pointed: null }
-        : { hand }
+        ? { hand, peek: grip.from || 0.08, pointed: null, hover: null }
+        : { hand, hover: null }
     )
     path = [at]
     if (grip.is === 'chips' && p.by === 'finger') gather(1)
@@ -98,6 +105,7 @@ export function createTouch({ table, layout, say }: Hands): Touch {
 
   function move(p: Pointer) {
     const s = store.getState()
+    if (p.by === 'mouse') mouse = p
     if (!s.hand) return p.by === 'mouse' ? point(p) : undefined
     if (s.hand.pointer !== p.id) return
     const hand = { ...s.hand, at: { x: p.x, y: p.y } }
@@ -140,32 +148,53 @@ export function createTouch({ table, layout, say }: Hands): Touch {
     table.move(take(things, chips), 0, { pointed: null })
   }
 
-  /** A mouse that isn't holding anything parts the stack it points into. */
-  function point(p: Pointer) {
+  /** A mouse points into the same thing it could take hold of. Redrawing can
+   * withdraw that grip, but makes no new sound on its own. */
+  function point(p: Pointer, deliberate = true) {
     const s = store.getState()
-    const grip = s.said || s.released ? null : targetAt(s, layout(), p, true)
+    if (!s.table) return clearHover()
+    const grip = targetAt(s, layout(), p, true)
+    const hover = grip
+      ? { is: grip.is, ...('id' in grip && { id: grip.id }) }
+      : null
+    const sameHover = s.hover?.is === hover?.is && s.hover?.id === hover?.id
     if (grip?.is !== 'chips') {
-      if (s.pointed) store.setState({ pointed: null })
+      if (s.pointed || !sameHover) store.setState({ pointed: null, hover })
       return
     }
     const { kind, stack } = grip
-    const chips = stackFromTop(s.things, s.table!.me!, kind, stack)
+    const chips = stackFromTop(s.things, s.table.me!, kind, stack)
     const high = chips.length
     const same = s.pointed?.kind === kind && s.pointed.stack === stack
     const before = same ? s.pointed!.n : null
     const n = chipsPointedAt(p.y, high, layout().mine.stacks, before)
-    if (n !== before)
+    const pointed = { kind, stack, n, from: high - n }
+    if (n !== before || !sameHover || s.pointed?.from !== pointed.from)
       store.setState({
-        pointed: { kind, stack, n, from: high - n },
-        ...(hearGrip() && {
-          contact: { kind: 'chip part', ids: chips.slice(0, n).map(c => c.id) }
-        })
+        pointed,
+        hover,
+        ...(deliberate &&
+          n !== before &&
+          hearGrip() && {
+            contact: {
+              kind: 'chip part',
+              ids: chips.slice(0, n).map(c => c.id)
+            }
+          })
       })
+  }
+
+  function clearHover() {
+    mouse = null
+    const s = store.getState()
+    if (!s.hand && (s.hover || s.pointed))
+      store.setState({ hover: null, pointed: null })
   }
 
   function up(p: Pointer) {
     const { hand, things, table: said } = store.getState()
     if (hand?.pointer !== p.id) return
+    if (p.by === 'mouse') mouse = p
     const { grip } = hand
     if (grip.is === 'peek') {
       const peek = hand.moved
@@ -238,14 +267,27 @@ export function createTouch({ table, layout, say }: Hands): Touch {
   }
   function redraw() {
     const state = store.getState()
-    if (!state.hand?.moved || !state.target) return
+    if (!state.hand) {
+      if (mouse) point(mouse, false)
+      return
+    }
+    if (!state.hand.moved || !state.target) return
     const target = observedTarget(state, layout())
     if (target !== state.target) store.setState({ target })
   }
   function watch() {
     return store.subscribe((s, before) => {
-      if (s.table !== before.table || s.things !== before.things) redraw()
+      if (
+        s.table !== before.table ||
+        s.things !== before.things ||
+        s.quiet !== before.quiet ||
+        s.said !== before.said ||
+        s.released !== before.released ||
+        s.trips !== before.trips ||
+        (!s.hand && !!before.hand)
+      )
+        redraw()
     })
   }
-  return { down, move, up, cancel, redraw, watch }
+  return { down, move, up, cancel, clearHover, redraw, watch }
 }
