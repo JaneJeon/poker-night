@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { watchSound, starts, oneCardSound } from './audio.ts'
+import { attachTiming, watchSound, starts, oneCardSound } from './audio.ts'
 import { middleOf, mine } from './solo.ts'
 import { middle } from './hand.ts'
 import {
@@ -9,6 +9,8 @@ import {
   peel,
   privateEdges
 } from './sound-table.ts'
+
+test.afterEach(attachTiming)
 
 test('sound.first-contact: the first peek survives a refused resume attempt @phone', async ({
   page
