@@ -166,8 +166,8 @@ jobs:
           - name: Chips and cards in motion
             tests: things --grep-invert things-room-|things-card-return
             minutes: 5
-          - name: Dragging, hovering and peeking
-            tests: drag e2e/affordance.spec.ts e2e/peek-interruption.spec.ts
+          - name: Dragging, peeking and reloading
+            tests: drag e2e/affordance.spec.ts e2e/peek-interruption.spec.ts together-gestures together-reload
             minutes: 4
           # Share the multi-stage room endings across these three jobs.
           - name: Table play, part 1
@@ -180,7 +180,8 @@ jobs:
             tests: play e2e/things-room- --grep-invert things-room-card-return --shard 3/3
             minutes: 4
           - name: Playing together and reconnecting
-            tests: together
+            # A single hand uses multiple screens. Leave time for each one to paint.
+            tests: together --grep-invert together-gestures|together-reload --workers 2
             minutes: 4
     services:
       redis: *redis

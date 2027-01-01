@@ -1,3 +1,4 @@
+import { expect, type Page } from '@playwright/test'
 import { choose } from '../src/bot.ts'
 import * as E from '../src/engine.ts'
 import { dice } from '../test/app/evening.ts'
@@ -21,4 +22,17 @@ export function finishedForReturn(seed: number) {
     else E.act(table, table.hand!.seats[table.hand!.turn].id, { k: 'check' })
   }
   return table
+}
+
+// A full return and a four-player deal can finish near the end of the
+// five seconds. Keep looking through the last second as well as the first.
+export async function expectPickTwo(page: Page) {
+  const prompt = page.getByText('Pick two', { exact: true })
+  await expect
+    .poll(() => prompt.isVisible(), {
+      intervals: [50],
+      timeout: 5000,
+      message: 'Pick two appears after the return and the new deal'
+    })
+    .toBe(true)
 }

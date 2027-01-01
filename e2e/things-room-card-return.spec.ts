@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import * as E from '../src/engine.ts'
 import { button } from './buttons.ts'
-import { finishedForReturn } from './return-fixture.ts'
+import { expectPickTwo, finishedForReturn } from './return-fixture.ts'
 import { showdownRoom } from './showdown.ts'
 import { watchSound, heard } from './audio.ts'
 import { watchReturn, type RoomReturnFrame } from './room-return-watch.ts'
@@ -70,7 +70,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
       await page.waitForFunction(() => window.roomReturns.frames.length > 0)
       if (info.project.name === 'phone') await next.tap()
       else await next.click()
-      await expect(page.getByText('Pick two', { exact: true })).toBeVisible()
+      await expectPickTwo(page)
       const frames = await page.evaluate(() => {
         window.roomReturns.done = true
         return window.roomReturns.frames
@@ -204,7 +204,7 @@ test(
     await page.mouse.down()
     await page.mouse.move(x + 150, y - 80, { steps: 8 })
     await page.mouse.up()
-    await expect(page.getByText('Pick two', { exact: true })).toBeVisible()
+    await expectPickTwo(page)
     const frames = await page.evaluate(() => {
       window.roomReturns.done = true
       return window.roomReturns.frames
