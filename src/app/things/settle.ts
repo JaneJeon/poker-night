@@ -53,17 +53,24 @@ export function happen(
   things: Things,
   table: Said,
   act: Act,
-  carried?: ReadonlySet<string>
+  carried?: ReadonlySet<string>,
+  returnCloth = false
 ): Settled[] {
   const before: Settled[] = []
   let done = settle(things, table, act, carried)
-  const needed = done.faults.map(f => f.from).filter(isBeside)
+  // A move may be legal for chips already released, but a different act cannot spend coins still in your hand.
+  const taken = done.moved.filter(
+    m => m.from === 'fingers' && !carried?.has(m.id)
+  )
+  const needed = [...done.faults, ...taken].map(f => f.from).filter(isBeside)
   if (needed.length) {
     const home = goHome(things, beside(things, new Set(needed)), table)
     before.push(home)
     done = settle(home.things, table, act, carried)
   }
-  const left = isYourTurn(table) ? [] : chipsIn(done.things, 'cloth')
+  const left =
+    isYourTurn(table) && !returnCloth ? [] : chipsIn(done.things, 'cloth')
+  if (returnCloth) left.push(...chipsIn(done.things, 'fingers'))
   const after = left.length ? [goHome(done.things, left, table)] : []
   return [...before, done, ...after]
 }

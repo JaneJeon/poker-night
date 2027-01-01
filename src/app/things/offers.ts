@@ -27,7 +27,8 @@ export function offerAt(
   place: ChipPlace,
   table: Said,
   things: Things,
-  keepExchange = false
+  keepExchange = false,
+  wanted?: Chips
 ): Offer {
   const me = table.me!
   if (place === `stacks:${me}`) return { does: 'home' }
@@ -48,13 +49,13 @@ export function offerAt(
     )
       return { does: 'nothing', why: null }
     return table.hand && !table.hand.over
-      ? exchange('heap', 'pot', things, held, me)
+      ? exchange('heap', 'pot', things, held, me, wanted)
       : { does: 'nothing', why: null }
   }
   const [kind, other] = place.split(':')
   if (kind !== 'stacks') return { does: 'nothing', why: null }
   return personOf(table, other)?.chips
-    ? exchange(`stacks:${other}`, other, things, held, me)
+    ? exchange(`stacks:${other}`, other, things, held, me, wanted)
     : lend(table, other, held)
 }
 const onCloth = (things: Things) => count(chipsIn(things, 'cloth'))
@@ -90,11 +91,12 @@ function exchange(
   other: string,
   things: Things,
   held: Chips,
-  me: string
+  me: string,
+  wanted?: Chips
 ): Offer {
   const mine = count(chipsIn(things, `stacks:${me}`))
   const theirs = count(chipsIn(things, place))
-  const found = exchangeFor(held, mine, theirs)
+  const found = exchangeFor(held, mine, theirs, wanted)
   return found
     ? { does: 'exchange', with: other, place, give: held, ...found }
     : { does: 'nothing', why: whyNoExchange(held) }

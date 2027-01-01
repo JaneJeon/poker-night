@@ -21,7 +21,7 @@ Everything else on this page follows from these. For a case nobody listed, use t
 5. **A hand does what a hand could do.** One hand: pick up from the top, carry, put down, turn over, lift an edge. Only the owner's hand moves a thing. What cannot be done is not offered. If you try something the house rules forbid, the thing goes back where it was and you are told why in the words someone at the table would use. The app moves things only as the dull half of something a person said: dealing out, pushing the pile over, stacking winnings.
 6. **What is awaited is the thing itself, missing.** An outline of exactly that thing, in exactly the place it will lie.
 7. **Words are what someone would say aloud at the table.** "Call." "Raise to 12." "Pair of nines." Never how the app works. The app does not think for the players: during a hand it names no hand and marks no card. An act is named whole: an exchange is an exchange.
-8. **A finger and a mouse are the same hand.** Same places, same moves, same results. With both you take everything above the point you grip: the mouse points at it, the finger runs down the stack to it. How long you hold changes nothing. A held thing stays visible the whole time. The place that answers is the place the held thing is over, not the place the fingertip or the arrow is.
+8. **A finger and a mouse are the same hand.** Same places, same moves, same results. With both you take everything above the point you grip: the mouse points at it, the finger runs down the stack to it. How long you hold changes nothing. A held thing stays visible the whole time. The place that answers is the place the held thing is over, not the place the fingertip or the arrow is. When the screen changes shape, where each resting thing is drawn and where you can take hold of it move together.
 9. **What is dragged is the thing itself.** It leaves its place when you take it and is in your hand the whole way. Never a copy, a ghost, or a mere signal to "move this from here to there". This holds for chips, cards, the top card of the deck when you deal, cards thrown in to fold, and the things in the case on the title.
 
 ## The signs
@@ -59,8 +59,8 @@ These are all the moves there are. Anything else is a fault.
 |---|---|
 | Case to stacks | Someone sits down: 300, once in a room. Or someone whose place was freed comes back: what they got up with |
 | Stacks to fingers | The owner touches their own stack, any time |
-| Fingers to the stack they came from | Let go where nothing takes them, or over your own stacks |
-| Fingers to cloth, cloth to fingers | Only on your turn, only chips that may be bet now |
+| Fingers to the stack they came from | Let go over your own stacks, or where nothing takes chips whose home is on those stacks |
+| Fingers to cloth, cloth to fingers | Only on your turn, only chips that may be bet now. If you let go of chips taken up from your cloth where nothing takes them, or your hand is interrupted, they lie on your cloth again while they can still lie there on that turn |
 | Cloth, fingers or stacks to bet spot | You say a bet: the button, or putting the chips on your bet spot or the heap. Only on your turn, only an amount the rules allow |
 | Fingers to another person's stacks, and equal worth back from there | An exchange. Any time. Both halves at once |
 | Fingers to the heap, and equal worth back from it | An exchange, when it is not your turn. On your turn a fresh entry onto the heap offers a bet that goes to your bet spot |

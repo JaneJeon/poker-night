@@ -9,7 +9,8 @@ import { happen, settle, type Settled } from '../things/settle.ts'
 import { chipsIn, isCard, type Things } from '../things/thing.ts'
 import { whose } from '../things/place.ts'
 import { contactsFor } from './contacts.ts'
-import { heldAt } from './grip.ts'
+import { clothTurn, heldAt } from './grip.ts'
+import { offerAt } from '../things/offers.ts'
 import { EMPTY, type Reveal, type TableState } from './state.ts'
 
 export interface PlayedTable {
@@ -67,10 +68,18 @@ export function createTable(): PlayedTable {
     contacts.start(step ?? null)
     playing = !!step
     if (!step) return
-    const { things, released } = store.getState()
+    const { things, released, hand } = store.getState()
     const answers = answersYours(step)
     const carried = answers ? released?.ids : undefined
-    begin(step, happen(things, step.table, step.act, carried), answers)
+    const returnCloth =
+      hand?.grip.is === 'cloth' &&
+      (!clothTurn(hand.grip, step.table) ||
+        offerAt('cloth', step.table, things).does !== 'lay out')
+    begin(
+      step,
+      happen(things, step.table, step.act, carried, returnCloth),
+      answers
+    )
   }
   /** Whether this is the exchange you let go of chips for, or a jump to how things are now. */
   function answersYours({ act, table }: Step) {

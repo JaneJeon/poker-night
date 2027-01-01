@@ -100,7 +100,7 @@ function betChoice(
 /** While you hold a chip over a committing place, these words say what releasing there would mean. */
 export function dropChoice(s: TableState): Choice | null {
   const { table, hand, target } = s
-  if (!table || !hand?.moved || !target) return null
+  if (!table || !hand?.moved || !target?.place) return null
   const offer = offeredAt(s, target.place)
   if (offer.does === 'bet') return betChoice(table, offer)
   const won = fromWon(hand)
