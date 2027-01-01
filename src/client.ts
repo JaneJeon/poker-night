@@ -19,6 +19,7 @@ import { wordsIn } from './app/table/words.ts'
 import type { PaperLine } from './app/room/Paper.tsx'
 import { Sealed } from './app/room/Sealed.tsx'
 import { TitleScreen } from './app/room/TitleScreen.tsx'
+import { canBackWithinDocument, discardCorner, rememberTitleEntry, titleBehind } from './app/room/back.ts'
 import { nameTab } from './app/room/tab.ts'
 import { Buttons } from './app/table/Buttons.tsx'
 import type { TableButton } from './app/signs/buttons.ts'
@@ -1572,15 +1573,16 @@ export function client() {
   // What the title says for this page only (src/app/room/ways-on.ts).
   function pass(k: string) { try { const was = sessionStorage.getItem(k); sessionStorage.removeItem(k); return was } catch { return null } }
   let going = false
-  if (key && pass('via') && !history.state) history.replaceState({ via: 1 }, '')
-  if (history.state?.covered) history.back() // the page was loaded anew with the menu open, and now it's closed
+  if (key) rememberTitleEntry()
+  if (history.state?.covered) { if (canBackWithinDocument()) history.back(); else discardCorner() } // the page was loaded anew with the menu open, and now it's closed
   const seat = () => { if (!history.state?.seat && location.protocol !== 'file:') history.pushState({ seat: 1 }, '') }
   function goHome() {
     if (going) return
     going = true
-    const home = () => { if (history.state?.via) { history.back(); setTimeout(() => location.replace('/' + location.search), 600) } else location.replace('/' + location.search) }
+    const home = () => { if (titleBehind()) history.back(); else location.replace('/' + location.search) }
     const further = (history.state?.seat ? 1 : 0) + (history.state?.covered ? 1 : 0) // the menu, while it's open, is a step of its own (src/app/room/back.ts)
     if (!further) return home()
+    if (!canBackWithinDocument(further)) return location.replace('/' + location.search)
     addEventListener('popstate', () => setTimeout(home), { once: true }); history.go(-further) // Firefox is only there once the event is over
   }
   addEventListener('popstate', () => { if (!going && S?.me && !history.state?.seat) go.leave('back') })

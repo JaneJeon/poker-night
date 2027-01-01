@@ -1,5 +1,6 @@
 // The ways on from the title. Each answers with what went wrong, or with nothing.
 import { keepRooms, yourName, yourRooms } from './remembered.ts'
+import { rememberTitleDeparture } from './back.ts'
 
 export type Failure =
   'roomIsGone' | 'tooManyRooms' | 'roomRateLimit' | 'noConnection'
@@ -7,7 +8,7 @@ export type Failure =
 const PATIENCE = 8000
 
 /** For the next page only (src/client.ts reads it there). */
-function tell(name: 'via' | 'sit') {
+function tell(name: 'sit') {
   try {
     sessionStorage.setItem(name, '1')
   } catch {
@@ -17,14 +18,18 @@ function tell(name: 'via' | 'sit') {
 
 /** To a table. This page stays as it is until that one is there, or until it takes too long. */
 function goTo(path: string) {
-  tell('via')
-  location.assign(path + location.search)
+  const to = path + location.search
+  const focused = document.activeElement
+  rememberTitleDeparture(to)
+  location.assign(to)
   return new Promise<Failure | undefined>(done => {
     const late = setTimeout(() => done('noConnection'), PATIENCE)
     // The browser's way back can bring this page out again just as it was left.
-    const back = () => {
+    const back = (e: PageTransitionEvent) => {
       clearTimeout(late)
       done(undefined)
+      if (e.persisted && focused instanceof HTMLElement && focused.isConnected)
+        focused.focus({ preventScroll: true })
     }
     addEventListener('pageshow', back, { once: true })
   })
