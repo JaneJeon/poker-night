@@ -150,7 +150,8 @@ export function carry(
   const { has } = player(t, id)
   const black = h.street > 1
   if (move.k === 'raise') {
-    for (let to = move.to; to >= o.min; to--) {
+    // A saved intent may be from before the opening limit changed.
+    for (let to = Math.min(move.to, o.max); to >= o.min; to--) {
       const n = to - h.seats[h.turn].bet
       const c = exact(has, n, black)
       const change = needs(t, id, n, black)

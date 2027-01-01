@@ -173,7 +173,7 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 | `bet.spot-holds-what-was-bet` | The chips on a bet spot are worth exactly what that person bet this round. | both | D |
 | `bet.no-taking-back` | Chips on a bet spot cannot be touched by anyone. | both | |
 | `bet.one-press` | One press says a bet; nothing asks you to confirm. | both | |
-| `bet.round1-limits` | In round 1 a first bet over 4, a black chip and All in are not offered, and chips that would break this go back with the reason. | both | |
+| `bet.round1-limits` | In round 1 a first bet above the worth of all the chips in the middle, a black chip and All in are not offered, and chips that would break these limits go back with the reason. | both | |
 | `bet.cap` | Chips beyond what the richest other player still in could match go back. | both | |
 | `check.two-raps` | Two raps with the mouse on the bare cloth in front of you say "Check", only while Check is there; taps of a finger never do. | mouse | |
 | `fold.cards-stay-folded` | When someone folds, their cards lie face down and squared at their place, with "Folded" by them, until the next deal. | both | D |

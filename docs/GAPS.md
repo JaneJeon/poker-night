@@ -36,6 +36,8 @@ An action such as “Pick two” used to replace the game’s name in the tab. B
 
 ## Betting words and payments
 
+**Round 1 opens for a fixed four whites, even when fewer people put in their antes.** Breaks `bet.round1-limits`. The candidate caps the opening at the worth of the pile. The limit on raises must also follow the pile, with the treatment of the call still to be decided. After three antes and an opening of three, the next person owes three and six chips lie in the middle. It is not yet clear whether they can raise to six, nine or twelve. Raises retain the earlier rule until that is settled.
+
 Issue #188 breaks `button.each-is-sayable` and `allin.chips-on-bet-spot`: the right button says All in even when the legal cap leaves chips in your stacks. The room button can also round the payment down, or select a different mix when it cannot complete a staged call. Breaks `button.says-the-cloth` and `bet.button-uses-the-chosen-chips`. The candidate checks the remaining chips and names the exact action in both clients. A staged Call that needs an oversized payment with change remains unavailable if there is no separate exchange to supply the exact mix. In an older sparse table, calling 15 with two reds and taking five whites back may strip three whites from another paid bet. The paid-source recovery still belongs to #9 and #87. Taking back the selected chips lets the ordinary payment controls be seen again.
 
 ## The paper
