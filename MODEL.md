@@ -151,7 +151,7 @@ A person is **here** or **not here**. The browser's back, closing the page and a
 
 Never: a second 300 in one room. Chips or a line passed on to another person. Anything carried from one room into another. A paper that does not add up. A sealed room that changes.
 
-- Single player is not a room. It is the same table in your own browser, with three bots, no link or room paper, and nobody else can come to it. The corner shows the chips you and each bot have, the loans, and how far each is up or down.
+- Single player is not a room. It is the same table in your own browser, with three bots, no link or room paper, and nobody else can come to it. The corner shows the chips you and each bot have, the loans, and how far each is up or down. You decide when the next hand starts, so the result stays until you are ready. When a bot has the deck, it still deals. Your name is lit while it waits for you to start that hand.
 - Reloading or taking back an existing place shows every chip where it already lies, without bringing it from the case again.
 - A free place shows as the outline of the chips that will stand there, until the first hand is dealt.
 - Nobody owes anybody outside their line: a loan is part of up or down, and is settled when the room is sealed.

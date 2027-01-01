@@ -56,7 +56,8 @@ const actions = {
   check: { is: 'check' },
   call: { is: 'call', n: 4 },
   'raised call': { is: 'call', n: 8 },
-  result: { is: 'next hand' }
+  result: { is: 'next hand' },
+  'bot won': { is: 'next hand' }
 } satisfies Record<Exclude<TableMoment, 'four to pick'>, Saying>
 
 const meta = preview.meta({
@@ -87,10 +88,12 @@ const meta = preview.meta({
         expect(canvas.getByRole('button', { name })).toBeEnabled()
       )
     }
-    if (args.moment === 'result') {
-      const over = scenes.result.table.hand!.over!
+    if (args.moment === 'result' || args.moment === 'bot won') {
+      const over = scenes[args.moment].table.hand!.over!
       const hand = words.hand({ say: 'hand', best: over.best[over.win] })
       await expect(canvas.getAllByText(hand, { exact: true })[0]).toBeVisible()
+      const won = words.won({ say: 'won', n: over.gain[over.win] })
+      await expect(canvas.getByText(won, { exact: true })).toBeVisible()
     }
     if (import.meta.env.MODE === 'test') {
       const { commands } = await import('vitest/browser')
@@ -113,6 +116,7 @@ export const YourTurn = meta.story({ args: { moment: 'check' } })
 export const BetToCall = meta.story({ args: { moment: 'call' } })
 export const RaisedBetToCall = meta.story({ args: { moment: 'raised call' } })
 export const NamedResult = meta.story({ args: { moment: 'result' } })
+export const BotWon = meta.story({ args: { moment: 'bot won' } })
 
 export const BeforeTheDealInKorean = meta.story({ args: { initial: 'ko' } })
 export const FourCardsInKorean = meta.story({
@@ -129,4 +133,8 @@ export const RaisedBetToCallInKorean = meta.story({
 })
 export const NamedResultInKorean = meta.story({
   args: { moment: 'result', initial: 'ko' }
+})
+
+export const BotWonInKorean = meta.story({
+  args: { moment: 'bot won', initial: 'ko' }
 })

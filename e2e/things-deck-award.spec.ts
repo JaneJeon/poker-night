@@ -2,7 +2,8 @@ import { expect, test } from '@playwright/test'
 import { choose } from '../src/bot.ts'
 import * as E from '../src/engine.ts'
 import { dice } from '../test/app/evening.ts'
-import { button, kept } from './solo.ts'
+import { button, kept, openSolo } from './solo.ts'
+import { settle } from './table.ts'
 
 // The two checked rounds and the last round in #186, just before your Call 2.
 function beforeCall(seed: number) {
@@ -113,6 +114,11 @@ for (const size of [
         await page.waitForFunction(() => window.awardFrames.length > 0)
         await button(page, end.press).click()
         await expect(button(page, 'Next hand')).toBeVisible({ timeout: 12000 })
+        // In practice the winner keeps the deck, but only you start the next hand.
+        await expect(page.locator('.label.lit')).toHaveText(
+          end.winner === 'me' ? 'You deal' : 'You'
+        )
+        await expect(page).toHaveTitle('Poker night (Next hand)')
         await page.waitForFunction(() => window.awardFrames.some(f => f.next))
         const frames = await page.evaluate(() => {
           window.stopAwardWatch = true
@@ -169,4 +175,60 @@ for (const size of [
       }
     )
   }
+}
+
+for (const view of [
+  {
+    language: 'en',
+    tag: '@laptop',
+    you: 'You',
+    next: 'Next hand',
+    title: 'Poker night'
+  },
+  {
+    language: 'ko',
+    tag: '@phone',
+    you: '나',
+    next: '다음 판',
+    title: '포커 한판'
+  }
+]) {
+  test(
+    `solo.you-start-next-hand: ${view.language}, after returning to a bot's win`,
+    { tag: view.tag },
+    async ({ page }, info) => {
+      const table = beforeCall(816)
+      E.act(table, 'me', { k: 'call' })
+      expect(table.dealer).toBe('~1')
+      const errors = await openSolo(page, table, `?lang=${view.language}`)
+      const next = button(page, view.next)
+      const waitsForYou = async () => {
+        await expect(next).toBeEnabled()
+        await expect(page.locator('.label.lit')).toHaveText(view.you)
+        await expect(page).toHaveTitle(`${view.title} (${view.next})`)
+        await expect(page.locator('link[rel="icon"]')).toHaveAttribute(
+          'href',
+          /tab-awaited/
+        )
+      }
+      await waitsForYou()
+      await page.clock.runFor(10000)
+      expect(await kept(page)).toEqual(table)
+      await page.reload()
+      await settle(page)
+      await waitsForYou()
+      const shot = info.outputPath('result.png')
+      await page.screenshot({ path: shot })
+      await info.attach('result', { path: shot, contentType: 'image/png' })
+
+      await next.click()
+      await expect
+        .poll(async () => (await kept(page)).hands)
+        .toBe(table.hands + 1)
+      expect((await kept(page)).dealer).toBe(table.dealer)
+      await settle(page)
+      await expect(next).toHaveCount(0)
+      expect(errors).toEqual([])
+    }
+  )
 }

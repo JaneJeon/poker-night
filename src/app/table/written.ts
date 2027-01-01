@@ -112,7 +112,7 @@ function aboutPerson(at: Table, who: string, said: Label[]): Written[] {
   const gap = box.height * 0.25
   const isLit = lit(table, at.quiet).includes(who)
   const instead = said.find(l => FOR_YOUR_NAME.has(l.word.say))
-  const own = who === layout.me ? '' : nameOf(at, who)
+  const own = who === layout.me && !isLit ? '' : nameOf(at, who)
   const called = instead ? text(words, instead.word) : own
   const name = line(`name ${who}`, called, isLit ? 'lit' : 'name', box)
   const count = worth(`stacks:${who}`)

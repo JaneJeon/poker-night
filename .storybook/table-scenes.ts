@@ -9,7 +9,13 @@ import {
 const YOU = 'me'
 
 export type TableMoment =
-  'before deal' | 'four to pick' | 'check' | 'call' | 'raised call' | 'result'
+  | 'before deal'
+  | 'four to pick'
+  | 'check'
+  | 'call'
+  | 'raised call'
+  | 'result'
+  | 'bot won'
 
 // A fixed shuffle for this synthetic hand. Once a player acts in the story,
 // practice continues with its normal bots and randomness.
@@ -38,6 +44,23 @@ function untilMyTurn(table: E.Table, move: E.Move) {
 
 function checkRound(table: E.Table) {
   while (!table.hand!.due && !table.hand!.over) act(table, { k: 'check' })
+}
+
+/** A bot wins a showdown, with the old result left on the table to read. */
+function botWon(): PracticeSession {
+  const session = newPracticeSession()
+  const { table } = session
+  E.deal(table, seeded(45), 0, YOU)
+  for (const seat of table.hand!.seats)
+    E.pick(table, seat.id, choose(seat.down))
+  for (let round = 0; round < 3; round++) {
+    E.nextCard(table)
+    checkRound(table)
+  }
+  const over = table.hand?.over
+  if (!over?.showdown || over.win === YOU)
+    throw Error('The bot won scene needs a bot to win at showdown.')
+  return session
 }
 
 export function tableScenes(): Record<TableMoment, PracticeSession> {
@@ -85,7 +108,8 @@ export function tableScenes(): Record<TableMoment, PracticeSession> {
     check,
     call,
     'raised call': raisedCall,
-    result
+    result,
+    'bot won': botWon()
   }
 }
 
