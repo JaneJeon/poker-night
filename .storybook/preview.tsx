@@ -62,8 +62,6 @@ export default definePreview({
     // The controls are isolated and must fit. Full-screen stories can have
     // their own assertions, such as a menu that scrolls.
     const control = title.startsWith('Controls/')
-    if (control) measure(id, canvasElement)
-
     const { page } = await import('vitest/browser')
     await page.screenshot({
       element: control ? canvasElement : document.body,
@@ -75,6 +73,7 @@ export default definePreview({
         id +
         '.png'
     })
+    if (control) measure(id, canvasElement)
   }
 })
 
