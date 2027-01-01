@@ -18,6 +18,8 @@ This page names observed breaks in the live app and the status of candidate corr
 
 - **Taking back an existing place replays its chips arriving.** A reload already shows the chips at rest, but the door treated taking back a place just like sitting at a new place. Breaks `place.take-back-when-not-here`. The candidate remembers which places were already occupied at the door.
 
+- **An obsolete Free or Not me request can remove a place.** Issue #132. The candidate pins the request to the observed room revision and actor, and checks the target absence again at the save. Tests cover refused and accepted retries, reclaimed seats and reconnect races. `free.current-place`.
+
 ## The room strip
 
 - **An invitation leaves the strip when you are alone or when a hand is in progress.** The lone player sees a large invitation on the cloth, and during play the invitation is hidden inside the corner even when a place is free. Breaks `room.alone-shows-send` and `strip.holds-what-is-about-the-table`. The candidate offers the room's link beside the corner while a place is free, including during a hand. The corner still offers it when all places are occupied. A person returning to a freed place can need the link even when the case cannot offer a new 300.
@@ -46,7 +48,7 @@ Lifting the edge of a hidden card is silent in single player because the sound f
 
 **Remote gestures (#137).** One remote hold used to replace another, and a missed release could leave card edges lifted. Breaks `unsaid.others-see-lifted`, `peek.others-see-looking` and `lost.others-see-away`. The candidate keeps each player's observed gestures separately and expires them when news stops.
 
-1. **A wrong name can't be put right after the first hand.** "Not me" in the menu gives the place up (`giveBack` in `src/room.ts`). Somebody who has played keeps the name they typed. Breaks `name.can-be-put-right`.
+1. **A wrong name can't be put right after the first hand.** "Not me" in the menu gives the place up (`returnSeat` in `src/return-proof.ts`). Somebody who has played keeps the name they typed. Breaks `name.can-be-put-right`.
 
 2. **The exchange can return different chips from the ones shown.** A black offered to a holder with four reds and twenty whites shows four reds and ten whites coming back. The two swaps sent return three reds and twenty whites. Breaks `exchange.both-halves-before` and `exchange.from-real-chips`. The current client sends separate swaps. Quoted exchange and its recovery are separate server and client work; this branch still sends the earlier swaps.
 
