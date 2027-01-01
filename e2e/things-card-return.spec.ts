@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { finishedForReturn } from './return-fixture.ts'
+import { expectPickTwo, finishedForReturn } from './return-fixture.ts'
 import { button } from './solo.ts'
 
 interface ReturnFrame {
@@ -127,7 +127,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
       await page.waitForFunction(() => window.returnWatch.frames.length > 0)
       if (info.project.name === 'phone') await button(page, 'Next hand').tap()
       else await button(page, 'Next hand').click()
-      await expect(page.getByText('Pick two', { exact: true })).toBeVisible()
+      await expectPickTwo(page)
       const frames = await page.evaluate(() => {
         window.returnWatch.done = true
         return window.returnWatch.frames

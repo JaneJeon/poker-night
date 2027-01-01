@@ -30,6 +30,8 @@ async function chooseTwo(page: Page) {
         )
     )
     .toBe(true)
+  // The last face can be opaque while the deal is still finishing.
+  await expect(page.locator('#app')).toHaveAttribute('data-grip-ready', 'true')
   await page.keyboard.press('1')
   await page.keyboard.press('2')
   await expect(page.locator('.me .pub .sel')).toHaveCount(2)
