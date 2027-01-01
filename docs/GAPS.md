@@ -36,7 +36,7 @@ An action such as “Pick two” used to replace the game’s name in the tab. B
 
 ## Betting words and payments
 
-Issue #188 breaks `button.each-is-sayable` and `allin.chips-on-bet-spot`: the right button says All in even when the legal cap leaves chips in your stacks. The room button can also round the payment down, or select a different mix when it cannot complete a staged call. Breaks `button.says-the-cloth` and `bet.button-uses-the-chosen-chips`. The candidate checks the remaining chips and names the exact action in both clients. A staged Call that needs an oversized payment with change remains unavailable if there is no separate exchange to supply the exact mix. In an older sparse table, calling 15 with two reds and taking five whites back may strip three whites from another paid bet. The paid-source recovery still belongs to #9 and #87. Taking back the selected chips lets the ordinary payment controls be seen again.
+Issue #188 breaks `button.each-is-sayable` and `allin.chips-on-bet-spot`: the right button says All in even when the legal cap leaves chips in your stacks. The room button can also round the payment down, or select a different mix when it cannot complete a staged call. Breaks `button.says-the-cloth` and `bet.button-uses-the-chosen-chips`. Released through #217. Both clients check the remaining chips and name the exact action. A synthetic two-seat deployed test confirmed a capped Bet 298 leaving two chips and a separate All in 298 leaving none. A staged Call that needs an oversized payment with change remains unavailable if there is no separate exchange to supply the exact mix. In an older sparse table, calling 15 with two reds and taking five whites back may strip three whites from another paid bet. The paid-source recovery still belongs to #9 and #87. Taking back the selected chips lets the ordinary payment controls be seen again.
 
 ## The paper
 
@@ -44,7 +44,7 @@ Issue #188 breaks `button.each-is-sayable` and `allin.chips-on-bet-spot`: the ri
 
 ## Physical feedback
 
-Lifting the edge of a hidden card is silent in single player because the sound follows trips between places. A room plays a card sound at the start of a drag even if the flat edge cannot move that way, and it misses the return to the cloth. Breaks `sound.card-bends` (#200). The candidate connects the real bend and return to the existing card recording on both screens. Reconstructed views remain silent. Live verification remains open.
+Lifting the edge of a hidden card is silent in single player because the sound follows trips between places. A room plays a card sound at the start of a drag even if the flat edge cannot move that way, and it misses the return to the cloth. Breaks `sound.card-bends` (#200). Released through #214. Both screens connect the real bend and return to the existing card recording. Reconstructed views remain silent. In a synthetic deployed single-player table the browser produced audio on the tap and return. Public card-turn sound remains #216.
 
 ## Read off the code
 
@@ -78,35 +78,36 @@ Lifting the edge of a hidden card is silent in single player because the sound f
 
 ## Incoming chip exchanges
 
-**A red chip jumps to your stacks when another player exchanges with you.** A Firefox parts-table run showed an incoming red skip its flight and your previously observed red stacks being packed again. Breaks `chip.moves-from-where-it-is` and `stack.keeps-its-spot`. The candidate uses a single observed exchange and matching balance to keep known stack places and move the incoming chip there.
+**A red chip jumps to your stacks when another player exchanges with you.** A Firefox parts-table run showed an incoming red skip its flight and your previously observed red stacks being packed again. Breaks `chip.moves-from-where-it-is` and `stack.keeps-its-spot`. Released through #217. A single observed exchange and matching balance keep the known stack places and move the incoming chip there.
 
 ## The parts page
 
-**A parts-table bot stops playing when it cannot pay a bet with its chips.** Both its first move and its fallback Call can ask for unavailable change, stopping the hand. Breaks `owe.short-of-a-colour` and `exchange.both-halves-move` (#183). The candidate makes the same payment and exchange decisions as single player, showing each exchange before the bet.
+**A parts-table bot stops playing when it cannot pay a bet with its chips.** Both its first move and its fallback Call can ask for unavailable change, stopping the hand. Breaks `owe.short-of-a-colour` and `exchange.both-halves-move` (#183). Released through #217. The parts table makes the same payment and exchange decisions as single player, showing each exchange before the bet. Five seeded local hands completed with the recovered logic.
 
 ## How the React table lies on the screen
 
-`test/app/lies-clear.test.ts` holds every resting moment of six evenings with four people against a phone and a laptop. Open:
+`test/app/lies-clear.test.ts` checks resting moments of games with two, three, and four people against a phone and two laptop sizes in both languages. Open:
 
 - **The first-bettor label can stay after betting is over for the hand.** Issue #32 was fixed in the legacy client in #44. React now has the same check in the candidate, covered by a test of `first.label-by-name` for equal and unequal all-in stacks. Browser and live verification remain open.
-- **The model still has two places for your bet.** `MODEL.md` names the cloth and the bet spot. In the React table, chips you lay out stand on top of your bet, so saying the bet moves nothing.
-- **Two and three people haven't been checked.** Their rows on a phone have a layout of their own that no picture and no test covers.
-- **"Away" beside a long name isn't tested.** A label with no room beside the name goes under it, where the top of a fifth stack can be.
+- **The React table’s unsaid and paid chips shared a place.** The candidate separates cloth, paid spot and heap, and keeps those three places fixed when another person sits down. At rest, the paid word and additional amount stand by their chips for either viewer. On your turn the whole exact Call mix comes from the same wager choice as the button. While carrying, the resting promise gives way to the legal landing outlines. A refused short drag restores the original selected chips and exact Call outline. No exact Call outline is offered when the action would exchange chips or pay with change. The built solo tests cover staging, undoing, a short drag, pressing Call and a drag that commits a raise. The legacy room and the React room integration still need to be checked live. Breaks `cloth.apart-from-bet-spot`, `cloth.fixed-spots`, `owe.outline-is-exact`, `other.bet-by-their-chips`, and `back.last-acts-stand`.
+- **Seats other than your own can move when someone joins.** With two or three people, their cards and chips use more of the available space. The resting checks now include these seats and enough room for the name, stock and bet. Their places still close up on arrival. The React interaction guard is exercised by the single-player resize tests. Rooms still use their earlier renderer. An actual room joining test is needed when that route adopts the React table.
+- **A tag can touch a chip stack on a narrow phone.** A tag with no room beside a name goes under it. At 320×568 the first player’s "1st" tag touched the black stack in both the released single-player table and the new layout. "Away" beside a long name needs the same check.
 - **A long name is cut with "…".** At least four letters of it stay.
 - **Things on their way aren't tested.** What lies over what is only checked at rest, not in a flight or while something is carried.
 - **The words for a refused move aren't in the test.** They could lie on something in your own place.
-- **Little air between the others' rows on a phone.** About eight pixels lie between one person's cards and the next.
+- **Little air between the others' rows on a phone.** About eight pixels lie between one person's cards and the next. The candidate keeps the previous card width at 402 pixels and leaves the menu corner free by placing the dealer’s deck in its own outer column. On narrower phones the card size leaves room for all seven ranks and the winner’s words to stay readable.
+- **The heap count on a phone stood under another person's cards.** The candidate lays it beside the actual landed chips. The built solo tests cover a loose heap of 4, the gathering to 56, a compact phone with 400 and 1,000, and the 1,200 heap as it is won and collected.
 - **On a laptop the heap's number stands very close under a big heap.** Your own bet's number comes right after it.
 
 ## What moves on the React table
 
-- **Putting the loose card back on the deck can deal and take everyone's ante.** Breaks `deal.by-pulling` (#207). The candidate tests where the carried card lies when released and keeps the deal available after a return. The shared React table is used by single player today.
+- **Putting the loose card back on the deck can deal and take everyone's ante.** Breaks `deal.by-pulling` (#207). Released through #213. The React table checks where the carried card lies when released and keeps the deal available after a return. In a synthetic deployed single-player table putting the card back preserved all 52 cards and holdings of 300, while a deliberate pull dealt. The room still uses the earlier renderer.
 
-- **A hand name and its marked cards can show while hidden cards are still turning.** Breaks `end.hand-is-named` and `word.stands-by-its-thing` (#187). The candidate waits for the presented card sides before naming and marking the hands. The usual reading interval begins after the turn has finished. A stalled turn settles at rest. Leaving during the turn skips to the current result.
+- **A hand name and its marked cards can show while hidden cards are still turning.** Breaks `end.hand-is-named` and `word.stands-by-its-thing` (#187). Released through #214. The React table waits for the presented card sides before naming and marking the hands. The usual reading interval begins after the turn has finished. A stalled turn settles at rest. Leaving during the turn skips to the current result.
 
-- **The deck reaches the winner while the pile is still crossing the table.** Breaks `end.deck-goes-to-winner` (#186). The candidate keeps the dealer through the award and passes the deck in its own step once the pile has landed. This also covers a last card that ends an all-in hand and a win by folds. The dealer who wins keeps the deck.
+- **The deck reaches the winner while the pile is still crossing the table.** Breaks `end.deck-goes-to-winner` (#186). Released through #214. The React table keeps the dealer through the award and passes the deck in its own step once the pile has landed. This also covers a last card that ends an all-in hand and a win by folds. The dealer who wins keeps the deck.
 
-The two timing fixes above cover single player. Rooms still draw the end of a hand in `src/client.ts`. Check the room from two seats before retiring that path. Both players should see the cards turn before the hand names appear, then the pile arrive before the deck changes hands.
+The two timing fixes above were verified in a synthetic deployed single-player table. Rooms still draw the end of a hand in `src/client.ts`. Check the room from two seats before retiring that path. Both players should see the cards turn before the hand names appear, then the pile arrive before the deck changes hands.
 
 - **Chips nobody matched can come out of somebody else's bet.** The rules count them out of everything in the middle. If the small chips for it lie only in another person's bet, they go from there to their new owner. It happened once in 240 random evenings of `test/app/things.test.ts`, which follows 60.
 
