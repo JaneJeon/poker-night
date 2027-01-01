@@ -113,7 +113,7 @@ The deck lies with the dealer for the whole hand and while the pile travels. Onc
 
 ## How the places lie
 
-On a laptop, the people at the sides have their names and stacks together above their cards. Across the table, their cards are on the middle line, beside their stacks, and their bet lies toward the heap. Stack counts lie beside their stacks. Your deck lies to the left of your cards and your stacks to their right. The seats and heap use the height of the screen. On a phone, each other person’s cards end on one line, and the deck has its own ground beyond them. The corners of the open cards and the edges of the backs must all be visible. Once bets have joined the heap, turned-up hands can spread into the empty space beside their cards. The heap’s number lies beside the heap as it grows, and your own cloth, bet spot and heap keep their ground when a person sits down.
+On a laptop, the people at the sides have their names and stacks together above their cards. The far player's cards lie beneath their stacks on the middle line. Their bet lies toward the heap. Stack counts lie beside their stacks. Your deck lies to the left of your cards and your stacks to their right. The seats and heap use the height of the screen. On a phone, each other person’s cards end on one line, and the deck has its own ground beyond them. The corners of the open cards and the edges of the backs must all be visible. Once bets have joined the heap, turned-up hands can spread into the empty space beside their cards. The heap’s number lies beside the heap as it grows, and your own cloth, bet spot and heap keep their ground when a person sits down.
 
 ## The room and its paper
 

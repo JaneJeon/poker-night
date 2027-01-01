@@ -1,6 +1,11 @@
 import { expect, type Page } from '@playwright/test'
 import { pressNewRoom, test } from './room-creation.ts'
 
+// Four browsers sit down, leave, return and deal. Give the whole journey
+// the same budget as together.spec.ts, and fail a stuck action sooner.
+test.describe.configure({ timeout: 60_000 })
+test.use({ actionTimeout: 10_000, navigationTimeout: 10_000 })
+
 const languages = [
   {
     lang: 'en',
@@ -74,21 +79,21 @@ for (const words of languages) {
         await sit(page, 'Elm')
         const link = new URL(page.url())
         link.searchParams.set('lang', words.lang)
-        for (const [person, name] of [
+        const newcomers = [
           [ben, 'Ben'],
           [cat, 'Cat'],
           [dan, 'Dane']
-        ] as const) {
-          await person.goto(link.href)
-          await sit(person, name)
-        }
+        ] as const
+        await Promise.all(newcomers.map(([person]) => person.goto(link.href)))
+        // Sit in order so the same people occupy the same places.
+        for (const [person, name] of newcomers) await sit(person, name)
         await expect(danSeat).toBeVisible()
         await dan.goto('about:blank')
         await expect(danSeat.getByText(words.away)).toBeVisible()
         await name.click()
         await expect(free).toBeVisible()
         await info.attach('Free while Dane is away', {
-          body: await page.screenshot(),
+          body: await page.screenshot({ scale: 'css' }),
           contentType: 'image/png'
         })
         const box = (await free.boundingBox())!
@@ -106,7 +111,7 @@ for (const words of languages) {
         await expect(danSeat).toBeVisible()
         expect(returns).toEqual([])
         await info.attach('After Dane returns and leaves again', {
-          body: await page.screenshot(),
+          body: await page.screenshot({ scale: 'css' }),
           contentType: 'image/png'
         })
         await name.click()
@@ -123,7 +128,7 @@ for (const words of languages) {
         await expect(saved).toContainText('Dane')
         await expect(saved).toContainText('300')
         await info.attach('The freed place still has its line', {
-          body: await page.screenshot(),
+          body: await page.screenshot({ scale: 'css' }),
           contentType: 'image/png'
         })
 
@@ -146,7 +151,7 @@ for (const words of languages) {
           .locator('tr[data-place="away"]')
         await expect(awayLine).toContainText('300')
         await info.attach('Not me leaves the returned line intact', {
-          body: await page.screenshot(),
+          body: await page.screenshot({ scale: 'css' }),
           contentType: 'image/png'
         })
         await dan.getByRole('button', { name: words.thatsMe }).click()
