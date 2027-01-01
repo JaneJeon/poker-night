@@ -1,0 +1,56 @@
+name: Gallery
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gallery-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  controls:
+    name: Compare the shared controls on a phone and laptop
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    container:
+      image: mcr.microsoft.com/playwright:v1.63.0-noble
+      options: --ipc=host
+    env:
+      HUSKY: '0'
+      STORYBOOK_DISABLE_TELEMETRY: '1'
+      BEFORE: ${{ github.event.pull_request.base.sha || github.event.before }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --prefer-offline
+      - run: npm run gallery:build
+      - uses: actions/upload-artifact@v7
+        with:
+          name: storybook
+          path: dist-gallery
+          if-no-files-found: error
+      - name: Check the same stories on both versions
+        run: |
+          git config --global --add safe.directory "$PWD"
+          npm run gallery:compare -- "$BEFORE"
+      - uses: actions/upload-artifact@v7
+        id: pictures
+        with:
+          name: before-and-after
+          path: shots/compare
+          if-no-files-found: error
+      - name: Link to the paired pictures
+        env:
+          PICTURES: ${{ steps.pictures.outputs.artifact-url }}
+        run: echo "[Download the pictures]($PICTURES), unzip and open index.html." >> "$GITHUB_STEP_SUMMARY"
