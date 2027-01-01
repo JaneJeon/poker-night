@@ -1,13 +1,13 @@
 # What the host runs. It builds this after every push to master. It needs to be told TABLE_KEY, the secret part of the family's link, and
 # REDIS_URL, where rooms are kept. It keeps nothing on its own disk.
-FROM node:24-alpine AS build
+FROM node:26-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json .npmrc ./
 RUN npm ci --ignore-scripts
 COPY . .
 RUN npm run build
 
-FROM node:24-alpine
+FROM node:26-alpine
 WORKDIR /app
 ENV NODE_ENV=production
 COPY package.json package-lock.json .npmrc ./
