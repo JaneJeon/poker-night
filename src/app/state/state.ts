@@ -25,9 +25,9 @@ export interface Released {
   ids: ReadonlySet<string>
 }
 
-/** The faces must turn, then the marked hands must lie still before the reading interval. */
+/** The table waits for the browser to show each side and position at rest. */
 export interface Reveal {
-  stage: 'turning' | 'marking'
+  stage: 'turning' | 'marking' | 'gathered' | 'joined'
   cards: readonly string[]
   finish: (as: 'readable' | 'snap' | 'look away') => void
 }
@@ -48,7 +48,7 @@ export interface TableState {
   trips: ReadonlyMap<string, Trip>
   /** Things are simply where they are: nothing is shown on its way there. */
   snap: boolean
-  /** The shown hands are still turning or settling into their final marks. */
+  /** The browser is presenting the hands, the return pile or the rejoined deck. */
   reveal: Reveal | null
   /** Goes up when everything that's still to be heard is out of date. */
   soundEpoch: number

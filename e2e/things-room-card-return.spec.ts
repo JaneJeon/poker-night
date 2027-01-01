@@ -4,29 +4,13 @@ import { button } from './buttons.ts'
 import { finishedForReturn } from './return-fixture.ts'
 import { showdownRoom } from './showdown.ts'
 import { watchSound, heard } from './audio.ts'
-
-interface RoomReturnFrame {
-  width: number
-  returned: number
-  gathered: boolean
-  separate: boolean
-  togetherAtDeck: boolean
-  rootCards: number
-  newVisible: number
-  canAct: boolean
-  heldTop: number
-}
+import { watchReturn, type RoomReturnFrame } from './room-return-watch.ts'
 
 declare global {
   interface Window {
     returnSweepStarts: { at: number; ahead: number }[]
     returnTapeWaiting: boolean
     releaseReturnTape: () => void
-    roomReturns: {
-      frames: RoomReturnFrame[]
-      done: boolean
-      seenReturn: boolean
-    }
   }
 }
 
@@ -68,80 +52,6 @@ async function holdReturnTape(page: Page) {
         return buffer
       }
     )
-  })
-}
-
-async function watchReturn(page: Page) {
-  return page.evaluate(() => {
-    const oldCards = document.querySelectorAll(
-      '.hand .cards li:not(.gap,.hole)'
-    ).length
-    const watch = {
-      frames: [] as RoomReturnFrame[],
-      done: false,
-      seenReturn: false
-    }
-    window.roomReturns = watch
-    let previous: DOMRect[] = []
-    const visible = (e: Element) => {
-      const css = getComputedStyle(e)
-      return css.visibility === 'visible' && Number(css.opacity) > 0.95
-    }
-    const apart = (a: DOMRect, b: DOMRect) =>
-      a.right < b.left ||
-      a.left > b.right ||
-      a.bottom < b.top ||
-      a.top > b.bottom
-    requestAnimationFrame(function frame() {
-      const moving = [
-        ...document.querySelectorAll<HTMLElement>('#air [data-return-card]')
-      ]
-      const pile = moving.map(c => c.getBoundingClientRect())
-      const deck = document.querySelector('.deck')!.getBoundingClientRect()
-      const cards = [
-        ...document.querySelectorAll('.hand .cards li:not(.gap,.hole)')
-      ]
-      const still =
-        pile.length === previous.length &&
-        pile.every(
-          (r, i) =>
-            Math.abs(r.x - previous[i].x) < 0.4 &&
-            Math.abs(r.y - previous[i].y) < 0.4 &&
-            Math.abs(r.width - previous[i].width) < 0.4
-        )
-      if (moving.length) watch.seenReturn = true
-      watch.frames.push({
-        width: innerWidth,
-        returned: moving.length,
-        gathered:
-          moving.length === oldCards &&
-          still &&
-          moving.every(c => c.classList.contains('back')) &&
-          pile.every(r => r.width > r.height),
-        separate: pile.every(r => apart(r, deck)),
-        togetherAtDeck:
-          moving.length === oldCards &&
-          pile.every(
-            r =>
-              r.width < r.height &&
-              Math.abs(r.x + r.width / 2 - deck.x - deck.width / 2) <
-                deck.width * 0.4 &&
-              Math.abs(r.y + r.height / 2 - deck.y - deck.height / 2) <
-                deck.width * 0.4
-          ),
-        rootCards: cards.length,
-        newVisible: watch.seenReturn
-          ? cards.filter(
-              c => visible(c) && [...c.querySelectorAll('.card')].some(visible)
-            ).length
-          : 0,
-        canAct: !!document.querySelector('.bar button:enabled'),
-        heldTop: document.querySelectorAll('#air .held2').length
-      })
-      previous = pile
-      if (!watch.done) requestAnimationFrame(frame)
-    })
-    return oldCards
   })
 }
 
@@ -399,5 +309,58 @@ test(
     await expect(page.getByText('Round 2', { exact: true })).toBeVisible()
     await expect(page.locator('#air [data-return-card]')).toHaveCount(0)
     expect(await page.evaluate(() => window.catchUpMotions)).toBe(0)
+  }
+)
+
+test(
+  'card.returns-separately: a stalled screen still presents the settled return pile before joining',
+  { tag: '@phone' },
+  async ({ page }, info) => {
+    const { open } = showdownRoom(finishedForReturn(1))
+    await open(page, 'me')
+    await watchReturn(page)
+    await page.evaluate(() => {
+      const observer = new MutationObserver(() => {
+        if (!document.querySelector('#air [data-return-card]')) return
+        observer.disconnect()
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            // Let the gather animation begin, then miss more than its entire old
+            // combined gather/hold/join timeline on the main thread.
+            const until = performance.now() + 1100
+            while (performance.now() < until) {
+              /* deliberately stalled screen */
+            }
+          })
+        )
+      })
+      observer.observe(document.querySelector('#air')!, { childList: true })
+    })
+    await expect(button(page, 'Next hand')).toBeEnabled()
+    await button(page, 'Next hand').tap()
+    // This test deliberately blocks rendering for over a second. The frame
+    // assertions below, not elapsed wall time, establish the presentation.
+    await expect(page.getByText('Pick two', { exact: true })).toBeVisible({
+      timeout: 12000
+    })
+    const frames = await page.evaluate(() => {
+      window.roomReturns.done = true
+      return window.roomReturns.frames
+    })
+    await info.attach('stalled return frames', {
+      body: JSON.stringify(frames),
+      contentType: 'application/json'
+    })
+    const gathered = frames.findIndex(f => f.gathered)
+    const joined = frames.findIndex(f => f.togetherAtDeck)
+    const dealt = frames.findIndex(f => f.newVisible > 0)
+    expect(gathered).toBeGreaterThan(0)
+    expect(frames[gathered].separate).toBe(true)
+    expect(joined).toBeGreaterThan(gathered)
+    expect(dealt).toBeGreaterThan(joined)
+    const leaving = frames.findIndex((f, i) => i > gathered && !f.gathered)
+    expect(leaving).toBeGreaterThan(gathered + 1)
+    expect(frames[leaving].at - frames[gathered].at).toBeGreaterThanOrEqual(150)
+    expect(frames.slice(gathered, dealt).every(f => !f.canAct)).toBe(true)
   }
 )

@@ -58,6 +58,8 @@ const test = base.extend<{ laptop: Page }, { otherBrowser: Browser }>({
 test.use(PHONE)
 test.describe.configure({ timeout: 60_000 })
 
+const resumeWithMom = (page: Page) =>
+  page.getByRole('button', { name: 'Resume Room 엄마', exact: true })
 const table = (page: Page) => page.locator('#app')
 const mySeat = (page: Page) => page.locator('.me .purse')
 
@@ -136,9 +138,7 @@ test.describe('two people', { tag: '@phone' }, () => {
     await laptop.getByRole('button', { name: 'Menu' }).click()
     const menu = laptop.getByRole('dialog', { name: 'Menu' })
     await menu.getByRole('button', { name: 'Fold and leave' }).click()
-    await expect(
-      laptop.getByRole('button', { name: 'Resume Room 엄마' })
-    ).toBeVisible()
+    await expect(resumeWithMom(laptop)).toBeVisible()
     await expect(table(page)).toContainText('자리에 없어요')
     await expect(table(page)).toContainText('땄어요')
     await expect(page.locator('.rival .nm')).toHaveCSS('opacity', '1')
@@ -148,9 +148,7 @@ test.describe('two people', { tag: '@phone' }, () => {
     await laptop.goBack().catch(() => {}) // there may be nothing to go back to
     expect(laptop.url()).not.toContain('/t/')
     await laptop.goto('/')
-    await laptop
-      .getByRole('button', { name: 'Resume Room 엄마', exact: true })
-      .click()
+    await resumeWithMom(laptop).click()
     await expect(mySeat(laptop)).toBeVisible()
     await expect(table(page)).not.toContainText('자리에 없어요')
   })
@@ -164,9 +162,7 @@ test.describe('two people', { tag: '@phone' }, () => {
     const cards = await playUntilDadChooses(page, laptop)
     await laptop.goBack()
     await expect(table(page)).toContainText('자리에 없어요')
-    await laptop
-      .getByRole('button', { name: 'Resume Room 엄마', exact: true })
-      .click()
+    await resumeWithMom(laptop).click()
     await expect(cards).toBeVisible()
   })
 
@@ -280,6 +276,11 @@ test.describe('two people', { tag: '@phone' }, () => {
     await expect(async () => {
       for (const p of people) {
         if ((await reset(p).isVisible()) && (await won(p)) === 600) {
+          // Each screen finishes the award and deck pass on its own clock.
+          // Stop playing as soon as either sees the winner. Both screens
+          // must finish within this hand's original 60-second budget.
+          const other = p === page ? laptop : page
+          expect(await reset(other).isVisible()).toBe(true)
           winner = p
           return
         }
