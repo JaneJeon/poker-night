@@ -37,6 +37,10 @@ export interface RoomWords {
   /** From the order of hands to the rest of the menu. */
   back: string
   scores: string
+  player: string
+  myLanguage: string
+  restart: (chips: number) => string
+  cancel: string
   chipsNow: string
   wonOrLost: string
   away: string

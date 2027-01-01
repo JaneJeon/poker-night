@@ -6,7 +6,16 @@ import {
   type WagerChoice
 } from '../../src/app/signs/wager.ts'
 import { labels } from '../../src/app/signs/labels.ts'
-import { COVERING, ME, roundTwo, owes, current } from '../wager-fixture.ts'
+import { limitFor } from '../../src/app/things/limits.ts'
+import { carry } from '../../src/bot.ts'
+import {
+  COVERING,
+  ME,
+  roundOne,
+  roundTwo,
+  owes,
+  current
+} from '../wager-fixture.ts'
 
 const see = (t: E.Table) => ({
   ...E.view(t, ME, () => true),
@@ -158,20 +167,56 @@ test('owe.call-one-press: a later raise and the largest wager use the total for 
   expect(t.hand!.did?.n).toBe(299)
 })
 
-test('bet.round1-limits: a capped opening, a black and the all-in shortcut stay unavailable', () => {
-  const t = E.newTable()
-  for (const id of ['a', 'b', 'c', 'd']) E.sit(t, id, id)
-  E.deal(t, n => n - 1, 0, 'a')
-  for (const s of t.hand!.seats) E.pick(t, s.id, s.down.slice(0, 2))
-  E.nextCard(t)
-  const id = current(t)
-  const view = { ...E.view(t, id, () => true), me: id, deal: false }
-  expect(cappedWager(view, E.NONE)).toBeNull()
-  expect(mainWager(view, [0, 0, 5])).toBeNull()
-  expect(mainWager(view, [1, 0, 0])).toBeNull()
-  expect(mainWager(view, [0, 0, 4])).toMatchObject({
-    says: { is: 'bet', n: 4 }
+test.each([2, 3, 4])(
+  'bet.round1-limits: both clients limit the opening to %i whites',
+  count => {
+    const t = roundOne(count)
+    const view = see(t)
+    expect(cappedWager(view, E.NONE)).toBeNull()
+    expect(mainWager(view, [0, 0, count + 1])).toBeNull()
+    expect(mainWager(view, [1, 0, 0])).toBeNull()
+    expect(limitFor(view, 'white')).toEqual({
+      most: count,
+      why: { why: 'at most this to open', n: count }
+    })
+    expect(limitFor(view, 'black')).toEqual({
+      most: 0,
+      why: { why: 'no black in round 1' }
+    })
+    const wager = mainWager(view, [0, 0, count])
+    expect(wager).toMatchObject({ says: { is: 'bet', n: count } })
+    commit(t, wager)
+    expect(E.worth(t.hand!.pot)).toBe(count * 2)
+  }
+)
+
+test('bet.round1-limits: a player who can only spare one chip caps the opening before the pile does', () => {
+  const t = roundOne(3)
+  const short = t.players.find(p => p.id !== ME && p.chips)!
+  const me = E.player(t, ME)
+  me.has = E.plus(me.has, E.plus(short.has, [0, 0, 2], -1))
+  me.chips = E.worth(me.has)
+  short.has = [0, 0, 2]
+  short.chips = 2
+  expect(limitFor(see(t), 'white')).toEqual({
+    most: 1,
+    why: { why: 'no all-in in round 1', who: short.id, has: 2 }
   })
+  expect(main(t, [0, 0, 2])).toBeNull()
+  expect(main(t, [0, 0, 1])).toMatchObject({ says: { is: 'bet', n: 1 } })
+})
+
+test('bet.round1-limits: a bot with an older opening of four in mind can still play', () => {
+  const bot = '~0'
+  const t = roundOne(3, bot)
+  const planned = { k: 'raise', to: 4 } as const
+  const action = carry(t, bot, planned)
+  expect(action).toEqual({
+    move: { k: 'raise', to: 3, c: [0, 0, 3] },
+    change: null
+  })
+  E.act(t, bot, action.move)
+  expect(E.worth(t.hand!.pot)).toBe(6)
 })
 
 test('a partial red call keeps the chosen red and exchanges another red for the missing whites', () => {

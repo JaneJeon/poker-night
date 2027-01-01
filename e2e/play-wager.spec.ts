@@ -1,7 +1,13 @@
 import { expect, test, type Page } from '@playwright/test'
 import * as E from '../src/engine.ts'
 import { Room, type Message } from '../src/room.ts'
-import { roundTwo, owes, COVERING, ME } from '../test/wager-fixture.ts'
+import {
+  roundOne,
+  roundTwo,
+  owes,
+  COVERING,
+  ME
+} from '../test/wager-fixture.ts'
 import {
   openSolo,
   kept,
@@ -79,6 +85,47 @@ const state = (page: Page, client: 'room' | 'solo', t: E.Table) =>
   client === 'room' ? Promise.resolve(t) : kept(page)
 
 for (const client of ['solo', 'room'] as const) {
+  for (const lang of ['en', 'ko']) {
+    test(
+      `bet.round1-limits: ${client} caps the opening when only three players paid antes (${lang})`,
+      { tag: DESKTOP },
+      async ({ page }, info) => {
+        const t = roundOne(3)
+        await open(page, client, t, lang)
+        for (let n = 1; n <= 3; n++) {
+          await page.keyboard.press('ArrowUp')
+          await settle(page)
+        }
+        const name = lang === 'en' ? 'Bet 3' : '베팅 3'
+        await expect(action(page, 'middle')).toContainText(name)
+        await page.keyboard.press('ArrowUp')
+        await settle(page)
+        await expect(action(page, 'middle')).toContainText(name)
+        await expect(
+          page.getByText(
+            lang === 'en'
+              ? '3 at most to open round 1'
+              : '첫 베팅은 3개까지예요',
+            { exact: true }
+          )
+        ).toBeVisible()
+        await expect(action(page, 'right')).toHaveCount(0)
+        await info.attach('Opening after choosing a fourth chip', {
+          body: await page.screenshot(),
+          contentType: 'image/png'
+        })
+        await action(page, 'middle').click()
+        await expect
+          .poll(
+            async () =>
+              (await state(page, client, t)).hand!.seats.find(s => s.id === ME)!
+                .paid
+          )
+          .toBe(4)
+      }
+    )
+  }
+
   const scenarios = [
     {
       kind: 'bet',

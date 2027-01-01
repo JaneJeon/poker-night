@@ -11,7 +11,7 @@ Seven card poker the way one family plays it at home. `src/engine.ts` is the tru
 | Ante | 1 white each, every hand. |
 | The deal | Four cards each, face down. You look at them, choose two, and turn those two face up. Everyone does this in their own time. Once shown, there is no taking back. |
 | Round 1 | One more card each, face up, dealt clockwise from whoever shows the best two cards. Then the best face-up hand bets first, and the betting goes clockwise from there. |
-| Round 1 limits | The first bet is at most 4 whites. A raise can be any size, but no black chips go in, and nobody goes all in. |
+| Round 1 limits | The first bet is at most the worth of all chips already in the middle, including everyone’s ante. A raise may still be any size within the other limits while the call’s part in the new pile limit is unsettled. No black chips go in, and nobody goes all in. |
 | Round 2 | One more card each, face up, dealt clockwise from the best face-up hand. Any size of bet. Black chips and all in are allowed. |
 | Round 3 | One more card each, face down, dealt clockwise from the best face-up hand. No limit. |
 | Best face-up hand | Four of a kind, three of a kind, two pair, pair, high card. Straights and flushes cannot count with four cards. If two are the same, the suit decides. |

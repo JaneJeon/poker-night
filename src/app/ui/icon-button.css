@@ -1,27 +1,36 @@
 .icon-button {
-  position: relative;
-  display: block;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid #33363c70;
+  border-radius: 6px;
+  background: var(--paper);
   color: var(--soft);
+  cursor: pointer;
   touch-action: manipulation;
-}
-/* a finger needs more room than the sign */
-.icon-button::after {
-  content: '';
-  position: absolute;
-  inset: -9px;
 }
 .icon-button svg {
   display: block;
-  width: 26px;
-  height: 26px;
+  width: 22px;
+  height: 22px;
   fill: none;
   stroke: currentColor;
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+.icon-button[data-hovered] {
+  background: var(--hover);
+  color: var(--navy);
+  border-color: var(--navy);
+}
 .icon-button[data-pressed] {
-  opacity: 0.4;
+  background: var(--navy);
+  color: white;
+  border-color: var(--navy);
 }
 .icon-button[data-focus-visible] {
   outline: 3px solid var(--navy);
