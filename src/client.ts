@@ -393,8 +393,8 @@ export function client() {
   function won(id: string) {
     const over = S.hand?.over, gain = over?.gain[id]
     const chips = wonBy(id)
-    if (!gain) return ''
-    const resultOnly = !worth(chips) && !over.still
+    if (!gain || over.still) return ''
+    const resultOnly = !worth(chips)
     const word = `<b class="word ${resultOnly ? 'result' : 'top1'}" data-k="b2">${T.won(String(gain))}</b>`
     // After the chips are stacked, this is still the result of the finished hand at this place.
     if (resultOnly) return word
@@ -406,6 +406,7 @@ export function client() {
   function said(s: Any, h: Any, chips: number) {
     const k = s.last?.k, now = h.just?.id === s.id, o = h.over
     if (o) {
+      if (o.turning) return ''
       // What they had. If two hands were the same, the suit is what decided.
       const b = o.best[s.id], tie = b && o.bySuit && o.best[o.pots[0].win].score >> 2 === b.score >> 2
       return b ? word(`${s.id === S.me ? T.hand(b) : tag(b)}${tie ? suit(b.score & 3) : ''}`) : ''
@@ -442,7 +443,7 @@ export function client() {
   // Somebody is away, has no cards in this hand, and there's no other free place: touch their name, and somebody new can have it.
   const idle = (p: Any) => !p.on && S.players.length > 3 && !!S.me && (between() || !S.hand.seats.some((s: Any) => s.id === p.id))
   function rival(p: Any) {
-    const h = S.hand, s = h?.seats.find((s: Any) => s.id === p.id), over = h?.over, best = over?.best?.[p.id], open = !!s?.down, eyes = glimpses.looking(p.id, S, performance.now())
+    const h = S.hand, s = h?.seats.find((s: Any) => s.id === p.id), over = h?.over, best = over?.turning ? null : over?.best?.[p.id], open = !!s?.down, eyes = glimpses.looking(p.id, S, performance.now())
     const end = best && open ? told([...s.down, ...s.up], p.id) : null
     const cards = !s || s.folded ? ''
       : (open ? s.down.map((c: number, i: number) => card(c, { ...end?.(c), at: h.faceUp ? leaves(p.id, true)(i, s.down.length - 1) : null })).join('') : backs(s.hidden, i => leaves(p.id, true)(i, s.hidden - 1), eyes)) + s.up.map((c: number, i: number) => card(c, { ...end?.(c), at: leaves(p.id, false)(i, s.up.length - 1) })).join('')
@@ -603,7 +604,7 @@ export function client() {
       say = slow && h.turn && h.turn !== S.me && !h.just ? esc(T.turn(who(h.turn))) : ''
       if (late) keys = [skip(late)]
     }
-    const best = over?.best?.[S.me]
+    const best = over?.turning ? null : over?.best?.[S.me]
     if (!resting && waiting().includes(S.me) && !h?.just && (keys.length || (picking && !set)) && !say) { say = task(); calling = true }
     if (s?.gone && !o && !(h.due && S.deal)) say = s.folded ? T.goneFold : T.goneCheck
     if (h && !over && !s) hint = me.chips < 1 ? T.lendMe : T.later
@@ -985,6 +986,8 @@ export function client() {
         if (!a || !z) continue
         const far = Math.hypot(a.x - z.x, a.y - z.y) > 1.5, flip = before != null && before !== up
         if (!far && !flip) continue
+        // In reduced motion an already visible face stays visible while its end-of-hand markings settle.
+        if (calm.matches && !flip && S.hand?.over) continue
         const at = (p: number, d: number) => `translate(${((a.x - z.x) * p).toFixed(1)}px,${((a.y - z.y) * p).toFixed(1)}px) scale(${(1 + (a.w / z.w - 1) * p).toFixed(3)}) perspective(800px) rotateY(${d}deg)`, ms = flip ? 560 : 420
         if (flip && !calm.matches) {
           const c = +k.slice(1), red = (c & 3) === 1 || (c & 3) === 2
@@ -1172,8 +1175,17 @@ export function client() {
   // ------------------------------------------------------------------ keeping a human pace
   // At a table one thing happens at a time: someone acts, everyone sees it, and only then is it the next
   // person's turn. So nothing is drawn the moment it arrives. It waits in line, and every move gets its own moment.
-  type Step = [Any, number, boolean?]
+  type EndStage = 'turning' | 'marking' | 'award' | 'deck'
+  type Step = [Any, number, boolean?, EndStage?]
   let steps: Step[] = [], beat: Any = 0, newest: Any = null
+  let presenting: (() => void) | null = null
+  const pacing = () => !!beat || !!presenting
+  function stopPacing() {
+    clearTimeout(beat)
+    beat = 0
+    presenting?.()
+    presenting = null
+  }
   // Long enough to see it happen and take it in, even while half listening to someone on the phone.
   const PACE: Any = { check: 750, fold: 900, call: 1050, bet: 1150, raise: 1300 }
   // Local, observed stack places. Keep a source we know from a matching answer or a single observed exchange.
@@ -1278,11 +1290,11 @@ export function client() {
     }
     const still = { options: null, pay: null, skipIn: {}, deal: false, landing: true }
     // Nobody decided anything: chips were changed, or someone's connection came or went.
-    if (same && a.n === b.n && a.street === b.street && a.due === b.due && !!a.over === !!b.over) { newest = m; if (beat) { retainResets(m, steps.slice(-1)); steps[steps.length - 1] = [m, 0, steps.at(-1)?.[2]] } else { S = m; draw() } return }
+    if (same && a.n === b.n && a.street === b.street && a.due === b.due && !!a.over === !!b.over) { newest = m; if (pacing()) { retainResets(m, steps.slice(-1)); steps[steps.length - 1] = [m, 0, steps.at(-1)?.[2]] } else { S = m; draw() } return }
     // Not looking, a new hand, or something missed: go straight to how things are.
     if (doc.hidden || !same || forget.length || a.over || b.street > a.street + 1 || b.n > a.n + 2) {
       retainResets(m, steps)
-      clearTimeout(beat); steps = []
+      stopPacing(); steps = []
       // A new hand: the whites go in, the old cards go back, the new ones come round, and nothing is asked of anyone before they've landed.
       if (newest && !doc.hidden && !same && b?.changed?.length && !b.street) {
         const has = Object.fromEntries(newest.players.map((p: Any) => [p.id, p.has]))
@@ -1295,26 +1307,135 @@ export function client() {
       // The table as it was before the pile went to anyone.
       let last = newest
       if (a.street > 0 && did && b.n > a.n) steps.push([(last = acted(newest, did, transfer?.paid ? transfer.columns : undefined, continuous && !doc.hidden)), did.allin ? 1700 : PACE[did.k] - (did.id === m.me ? 250 : 0)])
-      const kept = { ...m, ...still, players: m.players.map((p: Any) => { const x = last.players.find((q: Any) => q.id === p.id); return x ? { ...p, chips: x.chips, has: x.has, localColumns: x.localColumns, localReset: x.localReset } : p }) }
+      const kept = { ...m, ...still, dealer: b.over ? last.dealer : m.dealer, players: m.players.map((p: Any) => { const x = last.players.find((q: Any) => q.id === p.id); return x ? { ...p, chips: x.chips, has: x.has, localColumns: x.localColumns, localReset: x.localReset } : p }) }
       // A new card for everyone: first it lands, then it shows who is highest, and then someone is asked to act.
       if (b.street > a.street) steps.push([{ ...kept, hand: { ...b, over: null, turn: null, next: null, pot: last.hand.pot } }, 500 + gone.length * NEXT + (b.over ? 900 : 0)])
-      // The end. The cards turn over, each straight to where it belongs, with what they make and who won beside them. Everybody
-      // gets to read that, and only then does the pile move.
+      // The end. The cards turn first, then the marks and names settle. Read the hands before the pile moves.
+      // The old dealer keeps the deck until the award has landed, also when everyone else folded.
       const back = b.over?.back && !b.over.swaps?.length ? b.over.back : null // chips nobody matched go home before the hands are read
-      if (b.over) steps.push([{ ...kept, players: back ? kept.players.map((p: Any) => (p.id === back.id ? setLocalColumns({ ...p, has: plus(p.has, back.c), chips: p.chips + back.n }, plus(p.has, back.c), p.id === m.me && p.localColumns ? addStacks(p.localColumns, back.c) : undefined) : p)) : kept.players, hand: { ...b, pot: back ? plus(last.hand.pot, back.c, -1) : last.hand.pot, over: { ...b.over, still: true } } }, b.over.showdown ? 2200 : 700])
+      if (b.over) {
+        const players = back ? kept.players.map((p: Any) => {
+          if (p.id !== back.id) return p
+          const has = plus(p.has, back.c)
+          const columns = p.id === m.me && p.localColumns ? addStacks(p.localColumns, back.c) : undefined
+          return setLocalColumns({ ...p, has, chips: p.chips + back.n }, has, columns)
+        }) : kept.players
+        const hand = { ...b, pot: back ? plus(last.hand.pot, back.c, -1) : last.hand.pot, over: { ...b.over, still: true } }
+        const read = { ...kept, players, hand }
+        if (b.over.showdown) {
+          const turning = { ...hand, over: { ...hand.over, turning: true } }
+          steps.push([{ ...read, hand: turning }, 0, undefined, 'turning'])
+        }
+        steps.push([read, b.over.showdown ? 2200 : 700, undefined, b.over.showdown ? 'marking' : undefined])
+        steps.push([{ ...m, ...still, dealer: read.dealer }, 0, undefined, 'award'])
+        if (read.dealer !== m.dealer) steps.push([{ ...m, ...still }, 0, undefined, 'deck'])
+      }
     }
     newest = m
     steps.push([m, 0, steps.length > 0])
-    if (!beat || steps.length === 1) { clearTimeout(beat); next() }
+    if (!pacing() || steps.length === 1) { stopPacing(); next() }
   }
   function next() {
-    const [m, ms] = steps.shift()!
+    const step = steps.shift()
+    if (!step) return
+    const [m, ms, , stage] = step
     S = m
+    if (stage) {
+      draw()
+      awaitEndStage(stage, ms)
+      return
+    }
     // Between two moves the light still passes from one person to the other.
     const hold = ms || (steps.length ? 550 : 0)
     beat = hold ? setTimeout(() => { beat = 0; next() }, steps.length > 3 ? hold * 0.6 : hold) : 0
     draw()
   }
+  function finishOldSides() {
+    for (const card of root.querySelectorAll('.hand .cards li')) {
+      const turn = cardTurns.get(card)
+      if (turn) finishTurn(card, turn)
+    }
+  }
+  function endMotions(stage: EndStage): Animation[] {
+    let motions: Animation[]
+    if (stage === 'award') {
+      const awarded = [...root.querySelectorAll<SVGGElement>('.won .heap g.c')].map(c => +c.dataset.id!)
+      motions = awarded.flatMap(id => [flying.get(id)?.a, fading.get(id)].filter((a): a is Animation => !!a))
+    } else if (stage === 'deck') {
+      motions = root.querySelector('.deck')?.getAnimations({ subtree: true }) ?? []
+    } else {
+      motions = [...root.querySelectorAll('.hand .cards')].flatMap(cards => cards.getAnimations({ subtree: true }))
+    }
+    return motions.filter(a => a.playState !== 'finished' && a.playState !== 'idle' && a.effect?.getComputedTiming().iterations !== Infinity)
+  }
+  // The animation clock decides when the next stage starts, including when the room is drawn slowly.
+  function awaitEndStage(stage: EndStage, read: number) {
+    let active = true
+    let settledFrame = false
+    let frame = 0
+    let guard: ReturnType<typeof setTimeout> | undefined
+    const cancel = presenting = () => {
+      active = false
+      cancelAnimationFrame(frame)
+      clearTimeout(guard)
+    }
+    const check = () => {
+      if (!active) return
+      if (doc.hidden) { catchUpEnd(); return }
+      const moving = endMotions(stage)
+      if (moving.length) {
+        settledFrame = false
+        let proceeded = false
+        const again = () => {
+          if (!active || proceeded) return
+          proceeded = true
+          clearTimeout(guard)
+          frame = requestAnimationFrame(check)
+        }
+        const settle = () => {
+          if (!active || proceeded) return
+          for (const motion of moving) {
+            try { motion.finish() } catch { motion.cancel() }
+          }
+          again()
+        }
+        const longest = Math.max(...moving.map(a => Number(a.effect?.getComputedTiming().endTime ?? 0)))
+        if (moving.some(a => a.playState === 'paused')) settle()
+        else {
+          guard = setTimeout(settle, Number.isFinite(longest) ? longest * 2 : 0)
+          void Promise.allSettled(moving.map(a => a.finished)).then(again)
+        }
+        return
+      }
+      if (stage === 'turning') finishOldSides()
+      // A frame callback happens before painting. Leave a frame between finding the cards or chips at rest and going on.
+      if (!settledFrame) {
+        settledFrame = true
+        frame = requestAnimationFrame(check)
+        return
+      }
+      cancel()
+      presenting = null
+      if (read) beat = setTimeout(() => { beat = 0; next() }, read)
+      else next()
+    }
+    frame = requestAnimationFrame(check)
+  }
+  function catchUpEnd() {
+    if (!newest?.hand?.over || !pacing()) return
+    stopPacing()
+    retainResets(newest, steps)
+    steps = []
+    finishOldSides()
+    for (const stage of ['turning', 'award', 'deck'] as const)
+      for (const motion of endMotions(stage)) motion.cancel()
+    for (const id of flying.keys()) land(id)
+    for (const id of fading.keys()) stopFade(id)
+    still = 0
+    S = newest
+    draw()
+  }
+  doc.addEventListener('visibilitychange', () => { if (doc.hidden) catchUpEnd() })
 
   // ------------------------------------------------------------------ talking to the table
   let ws: Any = null, tries = 0, dead: Any = 0, deadAt = 0
@@ -1413,7 +1534,7 @@ export function client() {
   // There is no such room, or not any more. So you're at the title screen, and it says so.
   function nowhere() {
     keep.set('rooms' + as0, JSON.stringify(rooms().filter(r => r.key !== key)))
-    clearTimeout(beat); steps = []; beat = 0; newest = null; glimpses.clear(); lastGlimpses = []
+    stopPacing(); steps = []; newest = null; glimpses.clear(); lastGlimpses = []
     ws = null; key = ''; S = null; online = false; asking = null; Object.assign(ui, { sent: false, lie: null })
     history.replaceState(null, '', '/' + location.search)
     draw()

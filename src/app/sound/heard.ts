@@ -54,6 +54,23 @@ export function heard(
   const contact = now.contact
   if (contact && contact !== was.contact) {
     const cards = now.things.filter(t => contact.ids.includes(t.id))
+    if (contact.kind === 'card turn') {
+      // Each person turns their own cards. Hear the cuts from that person's side.
+      const groups = [...new Set(cards.map(c => c.place))].map(place => {
+        const own = cards.filter(c => c.place === place)
+        const spots = own.map(c => spotOf(layout, c, aroundOf(now, c)))
+        return {
+          contact: true,
+          things: own.map(c => c.id),
+          ...soundFrom(
+            spots,
+            whose(place) === layout.me,
+            cardsLaid(own.length, 0, random)
+          )
+        }
+      })
+      return [...arrivals, ...checks, ...groups]
+    }
     if (cards.length) {
       const spots = cards.map(t => spotOf(layout, t, aroundOf(now, t)))
       return [

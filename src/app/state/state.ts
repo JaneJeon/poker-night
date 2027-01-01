@@ -34,7 +34,7 @@ export interface Reveal {
 
 /** A physical change that makes contact in place, without a trip. Each contact is a new object. */
 export interface PhysicalContact {
-  kind: 'card bend' | 'card settle'
+  kind: 'card bend' | 'card settle' | 'card turn'
   ids: readonly string[]
 }
 

@@ -52,6 +52,8 @@ Issue #188 breaks `button.each-is-sayable` and `allin.chips-on-bet-spot`: the ri
 
 ## Physical feedback
 
+A hidden card can turn face up without changing its place. The React table scheduled sound from trips between places, so a showdown with the cards already lying in their rows was silent. Breaks `sound.card-turns` (#216). The candidate uses the presented faces to play each turned card once, from its owner’s place. Both a showdown and an all-in reveal were silent before the correction. The built single-player and room tests now hear six and four turned cards respectively and no repeat after reload. Live verification remains open.
+
 Lifting the edge of a hidden card is silent in single player because the sound follows trips between places. A room plays a card sound at the start of a drag even if the flat edge cannot move that way, and it misses the return to the cloth. Breaks `sound.card-bends` (#200). The candidate connects the real bend and return to the existing card recording on both screens. Reconstructed views remain silent. Live verification remains open.
 
 ## Read off the code
@@ -114,7 +116,7 @@ Lifting the edge of a hidden card is silent in single player because the sound f
 
 - **The deck reaches the winner while the pile is still crossing the table.** Breaks `end.deck-goes-to-winner` (#186). The candidate keeps the dealer through the award and passes the deck in its own step once the pile has landed. This also covers a last card that ends an all-in hand and a win by folds. The dealer who wins keeps the deck.
 
-The two timing fixes above cover single player. Rooms still draw the end of a hand in `src/client.ts`. Check the room from two seats before retiring that path. Both players should see the cards turn before the hand names appear, then the pile arrive before the deck changes hands.
+The single-player fixes above leave the separate room renderer in `src/client.ts`. A two-seat synthetic room showed the same hand names and markings beside six visible old card backs on both screens, for 300ms. The Won word and the transfer of the deck also began before the pile moved. Slowing the shade transition to 1.8 seconds left only 350–367ms for the settled hands to be read. The room candidate now shows the faces first, lets the marks and names settle, holds the full reading interval, awards the pile and waits for it to arrive before passing the deck. Reduced motion leaves each already open face visible while its markings appear. Both seated views passed the same synthetic showdown in WebKit and Chromium, with and without motion, including a 1.8-second shade transition. Fold, final all-in card, dealer win, paused turn and looking away also passed. Live verification remains open.
 
 - **Chips nobody matched can come out of somebody else's bet.** The rules count them out of everything in the middle. If the small chips for it lie only in another person's bet, they go from there to their new owner. It happened once in 240 random evenings of `test/app/things.test.ts`, which follows 60.
 
