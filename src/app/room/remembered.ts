@@ -37,16 +37,18 @@ function write(name: string, value: string) {
 
 export const yourName = () => read(names().name)?.trim() ?? ''
 
+export const roomHistoryKey = () => names().rooms
+
 /** The newest first. */
 export function yourRooms(): YourRoom[] {
   try {
-    return JSON.parse(read(names().rooms) ?? '[]') as YourRoom[]
+    return JSON.parse(read(roomHistoryKey()) ?? '[]') as YourRoom[]
   } catch {
     return []
   }
 }
 export const keepRooms = (rooms: YourRoom[]) =>
-  write(names().rooms, JSON.stringify(rooms))
+  write(roomHistoryKey(), JSON.stringify(rooms))
 
 export function yourLanguage(): Language {
   const language =

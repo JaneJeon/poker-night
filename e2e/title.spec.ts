@@ -1,5 +1,6 @@
 import { expect } from '@playwright/test'
 import { ROOMS_PER_HOUR } from '../src/store.ts'
+import type { YourRoom } from '../src/app/room/remembered.ts'
 import { hand, middle } from './hand.ts'
 import { pressNewRoom, test } from './room-creation.ts'
 
@@ -102,3 +103,121 @@ test(
     ).toBeVisible()
   }
 )
+
+for (const lang of ['en', 'ko']) {
+  test(
+    `title.lists-your-rooms: a delayed refresh cannot reopen a sealed paper (${lang})`,
+    { tag: ['@phone', '@finger'] },
+    async ({ page }) => {
+      const url = `/?lang=${lang}`
+      const open = page.getByRole('button', {
+        name: lang === 'en' ? 'Back to the room with One' : 'One',
+        exact: true
+      })
+      const expired = page.getByRole('button', {
+        name: lang === 'en' ? 'Back to the room with Gone' : 'Gone',
+        exact: true
+      })
+      const result = page.getByRole('button', {
+        name: lang === 'en' ? 'One · It’s over' : 'One · 끝났어요',
+        exact: true
+      })
+      await page.addInitScript(() => {
+        if (!localStorage.getItem('rooms'))
+          localStorage.setItem(
+            'rooms',
+            JSON.stringify([
+              { key: 'dev', who: ['One'], at: 2 },
+              { key: 'gone', who: ['Gone'], at: 1 }
+            ])
+          )
+      })
+      let release!: () => void
+      const delayed = new Promise<void>(done => {
+        release = done
+      })
+      let requested = 0
+      await page.route('**/rooms/known', async route => {
+        requested++
+        if (requested === 1) {
+          await delayed
+          await route.fulfill({ json: ['open', 'gone'] })
+        } else await route.fulfill({ status: 503, body: '' })
+      })
+      const sealed = {
+        v: 1,
+        sealed: [
+          { name: 'One', net: 4 },
+          { name: 'Two', net: -4 }
+        ],
+        me: null,
+        players: [],
+        hand: null,
+        skipIn: {}
+      }
+      const other = await page.context().newPage()
+      try {
+        for (const p of [page, other])
+          await p.routeWebSocket(/\/ws\//, ws => {
+            ws.onMessage(text => {
+              if (String(text).includes('"hi"')) ws.send('{"hi":1}')
+            })
+            ws.send(JSON.stringify(sealed))
+          })
+        await page.goto(url)
+        await expect(open).toBeVisible()
+        await expect(expired).toBeVisible()
+        await expect.poll(() => requested).toBe(1)
+        // Another real room page sees the sealed paper and updates this browser's history.
+        await other.goto(`/t/dev?lang=${lang}`)
+        await expect(
+          other.getByRole('button', {
+            name: lang === 'en' ? 'Play again' : '한 판 더'
+          })
+        ).toBeVisible()
+        await expect
+          .poll(() =>
+            page.evaluate(
+              () =>
+                (JSON.parse(localStorage.getItem('rooms')!) as YourRoom[])[0]
+                  .over
+            )
+          )
+          .toBe(true)
+        await page.bringToFront()
+        await expect(result).toBeVisible()
+        release()
+        // The response really took effect: the unchanged gone room was removed.
+        await expect(expired).toHaveCount(0)
+        await expect(result).toBeVisible()
+        await expect(open).toHaveCount(0)
+        expect(
+          await page.evaluate(
+            () => JSON.parse(localStorage.getItem('rooms')!) as YourRoom[]
+          )
+        ).toEqual([{ key: 'dev', who: ['One'], at: 2, over: true }])
+        // A later temporary refresh failure still leaves a usable saved result.
+        await page.reload()
+        await expect.poll(() => requested).toBeGreaterThan(1)
+        await expect(result).toBeVisible()
+        await result.click()
+        await expect(
+          page.getByRole('button', {
+            name: lang === 'en' ? 'Play again' : '한 판 더'
+          })
+        ).toBeVisible()
+        await page
+          .getByRole('button', {
+            name: lang === 'en' ? 'Leave' : '나가기',
+            exact: true
+          })
+          .click()
+        await expect(page).toHaveURL(url)
+        await expect(result).toBeVisible()
+      } finally {
+        release()
+        await other.close()
+      }
+    }
+  )
+}

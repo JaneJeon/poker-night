@@ -158,7 +158,7 @@ Never: a second 300 in one room. Chips or a line passed on to another person. An
 
 A room is sealed in one of two ways, and no other: one hour with nobody there, or "Start over", which anyone here can press while one person has every chip.
 
-The link of a sealed room shows how it ended: the paper, as it was sealed. From there one way leads on, to one new room. Everyone who follows the old link lands in that same new room, which has its own paper and 300 for each person who sits down.
+The link of a sealed room shows how it ended: the paper, as it was sealed. From there one way leads on, to one new room. Everyone who follows the old link lands in that same new room, which has its own paper and 300 for each person who sits down. A browser that has seen a sealed room remembers that result. An older answer about its rooms cannot reopen the sealed room or forget a newer visit. If a refresh fails, the browser keeps the rooms it already knew.
 
 ## Buttons
 

@@ -46,3 +46,67 @@ test('title.lists-your-rooms: a room you sat down in meanwhile stays', async () 
   await askAboutRooms()
   expect(yourRooms()).toEqual([mom, { ...sis, over: false }])
 })
+
+for (const [kind, malformed] of [
+  ['short', ['gone']],
+  ['unknown', ['open', 'bogus', 'gone']],
+  ['long', ['open', 'over', 'gone', 'gone']]
+] as const) {
+  test(`title.lists-your-rooms: ${kind} reply preserves every record`, async () => {
+    const before = localStorage.getItem('rooms')
+    answer(() => Promise.resolve(Response.json(malformed)))
+    await askAboutRooms()
+    expect(localStorage.getItem('rooms')).toBe(before)
+  })
+}
+
+test('title.lists-your-rooms: a pending refresh cannot undo a newer sealed result or remove a new visit', async () => {
+  let finish!: (reply: Response) => void
+  answer(
+    () =>
+      new Promise<Response>(done => {
+        finish = done
+      })
+  )
+  const pending = askAboutRooms()
+  const newlySealed = { ...mom, over: true }
+  const reentered = { ...dad, at: 4, who: ['New name'] }
+  const newRoom = { key: 'next', who: ['Another'], at: 5 }
+  localStorage.setItem(
+    'rooms',
+    JSON.stringify([newRoom, reentered, newlySealed, sis])
+  )
+  finish(Response.json(['open', 'gone', 'gone']))
+  await pending
+  expect(yourRooms()).toEqual([newRoom, reentered, newlySealed])
+})
+
+test('title.lists-your-rooms: a sealed paper never becomes an open room again', async () => {
+  localStorage.setItem('rooms', JSON.stringify([{ ...mom, over: true }]))
+  answer(() => Promise.resolve(Response.json(['open'])))
+  await askAboutRooms()
+  expect(yourRooms()).toEqual([{ ...mom, over: true }])
+})
+
+test('title.lists-your-rooms: a room sealed while the reply body is being read stays sealed', async () => {
+  let finish!: (states: string[]) => void
+  const body = vi.fn(
+    () =>
+      new Promise<string[]>(done => {
+        finish = done
+      })
+  )
+  answer(() => Promise.resolve({ ok: true, json: body } as unknown as Response))
+  const pending = askAboutRooms()
+  await vi.waitFor(() => expect(body).toHaveBeenCalled())
+  localStorage.setItem(
+    'rooms',
+    JSON.stringify([{ ...mom, over: true }, dad, sis])
+  )
+  finish(['open', 'over', 'gone'])
+  await pending
+  expect(yourRooms()).toEqual([
+    { ...mom, over: true },
+    { ...dad, over: true }
+  ])
+})
