@@ -74,14 +74,14 @@ for (const words of languages) {
         await sit(page, 'Elm')
         const link = new URL(page.url())
         link.searchParams.set('lang', words.lang)
-        for (const [person, name] of [
+        const newcomers = [
           [ben, 'Ben'],
           [cat, 'Cat'],
           [dan, 'Dane']
-        ] as const) {
-          await person.goto(link.href)
-          await sit(person, name)
-        }
+        ] as const
+        await Promise.all(newcomers.map(([person]) => person.goto(link.href)))
+        // Sit in order so the same people occupy the same places.
+        for (const [person, name] of newcomers) await sit(person, name)
         await expect(danSeat).toBeVisible()
         await dan.goto('about:blank')
         await expect(danSeat.getByText(words.away)).toBeVisible()
