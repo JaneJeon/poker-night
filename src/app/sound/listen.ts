@@ -6,9 +6,9 @@ import { carriesCard } from '../state/grip.ts'
 import type { TableState } from '../state/state.ts'
 import { heard } from './heard.ts'
 import type { Sound } from './sound.ts'
-import type { Speaker } from './speaker.ts'
+import { gestureWake, type Speaker } from './speaker.ts'
 
-const TOUCHES = ['pointerdown', 'pointerup', 'touchend', 'click']
+const TOUCHES = ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'click']
 const FIRST = { capture: true, passive: true }
 
 /** An optimistic flight may reach its destination only after the matching act was accepted. */
@@ -140,10 +140,7 @@ export function listen(
     }
   })
   const looked = () => (document.hidden ? hush() : speaker.wake(false))
-  const touched = (e: Event) => {
-    if (e.type !== 'pointerdown' || (e as PointerEvent).pointerType === 'mouse')
-      speaker.wake()
-  }
+  const touched = gestureWake(speaker)
   // Decoding is silent and does not require the first gesture to unlock the speaker.
   speaker.prepare()
   window.addEventListener('keydown', touched, FIRST)
