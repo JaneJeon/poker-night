@@ -187,7 +187,7 @@ function readPictures(result, sizes) {
   const files = readdirSync(result.pictures).sort()
   const pictures = new Map()
   for (const file of files) {
-    if (file.endsWith('.fixture.json')) continue
+    if (file.endsWith('.fixture.json') || file.endsWith('.check.json')) continue
     const match = /^(\d+)-([a-z0-9-]+)\.png$/.exec(file)
     if (!match) throw Error('Unexpected picture: ' + file)
     const [, viewport, story] = match
@@ -208,7 +208,12 @@ function readPictures(result, sizes) {
       : undefined
     if (story.startsWith('screens-table--') && !initialState)
       throw Error('Missing starting game data: ' + file)
+    const reading = file.replace(/\.png$/, '.check.json')
+    const check = files.includes(reading)
+      ? JSON.parse(readFileSync(join(result.pictures, reading), 'utf8'))
+      : undefined
     pictures.set(file, {
+      check,
       story,
       width,
       height,
@@ -247,6 +252,8 @@ function comparison(previous, current, sizes) {
     )
   return [...a].map(([file, before]) => {
     const after = b.get(file)
+    if (!!before.check !== !!after.check)
+      throw Error('Only one side checked the rendered table for ' + file)
     compareStartingData(
       file,
       before.initialState,
@@ -272,7 +279,11 @@ function report(output, manifest) {
       const data = state
         ? ` · <a href="${side}/${state.file}">Starting game data</a>`
         : ''
-      return `<figure><figcaption>${side}${data}</figcaption><a href="${side}/${file}"><img src="${side}/${file}" alt="${side} ${file}"></a></figure>`
+      const { check } = picture[side]
+      const note = check
+        ? `<p class="${check.ok ? 'ok' : 'fault'}">${check.ok ? 'Passed' : 'Failed'} · ${check.message.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')}</p>`
+        : ''
+      return `<figure><figcaption>${side}${data}${note}</figcaption><a href="${side}/${file}"><img src="${side}/${file}" alt="${side} ${file}"></a></figure>`
     })
     return `<section><h2>${file.slice(0, -4)} · ${changed ? 'Different PNGs' : 'Same PNG'}</h2><div class="pair">${sides.join('')}</div></section>`
   })
@@ -280,7 +291,7 @@ function report(output, manifest) {
   writeFileSync(
     join(output, 'index.html'),
     `<!doctype html><html lang="en"><meta charset="utf-8"><title>Gallery comparison</title>
-<style>body{font:16px system-ui;margin:24px;color:#17181c}section{margin-bottom:40px}h2{font-size:20px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}figure{margin:0;min-width:0}figcaption{margin:8px 0;color:#45484d}img{display:block;max-width:100%;height:auto;border:1px solid #ddd}code{overflow-wrap:anywhere}</style>
+<style>body{font:16px system-ui;margin:24px;color:#17181c}section{margin-bottom:40px}h2{font-size:20px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}figure{margin:0;min-width:0}figcaption{margin:8px 0;color:#45484d}img{display:block;max-width:100%;height:auto;border:1px solid #ddd}code{overflow-wrap:anywhere}.fault{font-weight:700;color:#9e2019}.ok{color:#126138}</style>
 <h1>Gallery comparison</h1><p>${changed} of ${pictures.length} pictures differ. Both revisions used the same committed stories, fixtures, dependencies and browser settings.</p>
 <p>Before <code>${before}</code> (${checks.before ? 'checks passed' : 'checks failed'})<br>After <code>${after}</code> (${checks.after ? 'checks passed' : 'checks failed'})<br>Fixture <code>${fixture}</code></p>
 <p>Click a picture for its original size. PNG differences can include anti-aliasing changes. <a href="comparison.json">Comparison details</a></p>${rows.join('')}</html>`
