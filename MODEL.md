@@ -21,7 +21,7 @@ Everything else on this page follows from these. For a case nobody listed, use t
 5. **A hand does what a hand could do.** One hand: pick up from the top, carry, put down, turn over, lift an edge. Only the owner's hand moves a thing. What cannot be done is not offered. If you try something the house rules forbid, the thing goes back where it was and you are told why in the words someone at the table would use. The app moves things only as the dull half of something a person said: dealing out, pushing the pile over, stacking winnings.
 6. **What is awaited is the thing itself, missing.** An outline of exactly that thing, in exactly the place it will lie.
 7. **Words are what someone would say aloud at the table.** "Call." "Raise to 12." "Pair of nines." Never how the app works. The app does not think for the players: during a hand it names no hand and marks no card. An act is named whole: an exchange is an exchange.
-8. **A finger and a mouse are the same hand.** Same places, same moves, same results. With both you take everything above the point you grip: the mouse points at it, the finger runs down the stack to it. How long you hold changes nothing. A held thing stays visible the whole time. The place that answers is the place the held thing is over, not the place the fingertip or the arrow is.
+8. **A finger and a mouse are the same hand.** Same places, same moves, same results. With both you take everything above the point you grip: the mouse points at it, the finger runs down the stack to it. How long you hold changes nothing. A held thing stays visible the whole time. The place that answers is the place the held thing is over, not the place the fingertip or the arrow is. When the screen changes shape, where each resting thing is drawn and where you can take hold of it move together.
 9. **What is dragged is the thing itself.** It leaves its place when you take it and is in your hand the whole way. Never a copy, a ghost, or a mere signal to "move this from here to there". This holds for chips, cards, the top card of the deck when you deal, cards thrown in to fold, and the things in the case on the title.
 
 ## The signs
@@ -46,7 +46,7 @@ The case holds 40 black chips worth 50 each, 40 red chips worth 10 each and 80 w
 | The case | Not on the table | Nobody's |
 | A person's **stacks** | Theirs, at rest | That person's |
 | Their **fingers** | Taken up, being carried | Still theirs, unsaid |
-| The **cloth** in front of them | Laid out for a bet, not said | Still theirs, unsaid |
+| The **cloth** in front of them | Laid out for a bet, not said. Its own fixed ground on their side of the bet spot, with one count of what lies there. | Still theirs, unsaid |
 | Their **bet spot** | What they bet this round, whichever way they said it. On a laptop: their side of the heap. On a phone: one fixed column in their row, by their chips. | The pile's, said |
 | The **heap** in the middle | Everything bet in earlier rounds, and the antes. Its number counts the heap alone | The pile's |
 | A **won heap** beside someone's stacks | What they just won, until the next deal | That person's |
@@ -59,9 +59,9 @@ These are all the moves there are. Anything else is a fault.
 |---|---|
 | Case to stacks | Someone sits down: 300, once in a room. Or someone whose place was freed comes back: what they got up with |
 | Stacks to fingers | The owner touches their own stack, any time |
-| Fingers to the stack they came from | Let go where nothing takes them, or over your own stacks |
-| Fingers to cloth, cloth to fingers | Only on your turn, only chips that may be bet now |
-| Cloth, fingers or stacks to bet spot | You say a bet: the button, or putting the chips on your bet spot or the heap. Only on your turn, only an amount the rules allow |
+| Fingers to the stack they came from | Let go over your own stacks, or where nothing takes chips whose home is on those stacks |
+| Fingers to cloth, cloth to fingers | Only on your turn, only chips that may be bet now. If you let go of chips taken up from your cloth where nothing takes them, or your hand is interrupted, they lie on your cloth again while they can still lie there on that turn |
+| Cloth, fingers or stacks to bet spot | You say a bet: the button, or putting the chips on your bet spot or the heap. A Call button takes the amount it names. A drag puts in only the chips being carried and any already laid out. If that is too little, the carried chips go back. Only on your turn, only an amount the rules allow |
 | Fingers to another person's stacks, and equal worth back from there | An exchange. Any time. Both halves at once |
 | Fingers to the heap, and equal worth back from it | An exchange, when it is not your turn. On your turn a fresh entry onto the heap offers a bet that goes to your bet spot |
 | Fingers to the outline of someone who is out of chips | Lending |
@@ -104,6 +104,10 @@ Never: turned twice for one act. Reordered. Lifted during play for any reason bu
 Your hidden cards rustle when you bend their edges or let them fall flat. A tap, a drag and a key press all move the same edges. Other players see the edges lift. Only you hear them. Coming back to the table never replays the sound.
 
 The deck lies with the dealer for the whole hand and while the pile travels. Once the pile has landed, the same deck travels to the winner if someone else dealt. It is one size and always wholly on the cloth.
+
+## How the places lie
+
+On a laptop, the people at the sides have their names and stacks together above their cards. Across the table, their cards are on the middle line, beside their stacks, and their bet lies toward the heap. Stack counts lie beside their stacks. Your deck lies to the left of your cards and your stacks to their right. The seats and heap use the height of the screen. On a phone, each other person’s cards end on one line, and the deck has its own ground beyond them. The corners of the open cards and the edges of the backs must all be visible. Once bets have joined the heap, turned-up hands can spread into the empty space beside their cards. The heap’s number lies beside the heap as it grows, and your own cloth, bet spot and heap keep their ground when a person sits down.
 
 ## The room and its paper
 
@@ -209,7 +213,7 @@ On the title, the front chip of each row in the open case and the top card of th
 - **Turn.** The table waiting for one person to bet. The lit name. For you: the lit line and the buttons. Dealing is not a turn: the deck is loose and the button says "Deal". Choosing two is not a turn: two outlines wait.
 - **First.** A small flat label by the name of who starts the betting, with a plain edge. From the card landing until the next deal or the hand ends. If no one can bet any more and the remaining hands turn face up, the label goes then.
 - **Round.** The cards show it: three open, four open, a third hidden card. The word for it ("Round 1", "Last round") is something the dealer would say. It is about the table and labels no one thing on it, so it stands in the strip. No counter, no squares.
-- **What it costs you.** The outline of the very chips "Call" would pay, colour by colour, on your bet spot.
+- **What it costs you.** The outline of the very chips "Call" would pay, colour by colour, on your bet spot. Its number counts those additional chips, whether or not any are laid out on your cloth. Keep the word for the earlier paid bet by its chips. If there is one, the amount awaited has a plus sign. The cloth’s separate count follows the chips that actually lie there. If you can Call with an exact mix, the outline shows that whole mix at the paid spot. When the main action is an exchange or a payment with change, the outline does not promise an exact Call. From another seat, the outline shows what a direct Call could pay from the known stacks. When you carry something, the resting outlines give way to the places that could take the thing you are holding. When you let it go, the table again shows what is awaited.
 - **Exchange.** One act, two halves, both shown before and while it happens, on a real stack or the heap. The chips shown coming back are the very colours and counts the exchange delivers. The word is "Exchange", with whom. When a bot needs different chips for its bet, it makes the exchange first, and then the bet it can pay.
 - **Winner.** Where the pile went. Once every shown card lies face up, the counting cards of each shown hand are lifted, the rest shaded, and the hand named. Then the pile goes. After a winner stacks their heap, the same "Won" word stands by their place, beside their hand's name if shown, until the next deal. It says how much they won in this hand. The stack count still counts the chips lying there now.
 - **Out of chips.** No stacks. An outline of a stack stands where they stood.

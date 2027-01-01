@@ -17,9 +17,10 @@ import {
 import type { ChipPlace } from '../things/place.ts'
 import { seatOf } from '../things/said.ts'
 import { isCard, type Card } from '../things/thing.ts'
-import { fromWon, heldAt } from '../state/grip.ts'
+import { clothTurn, fromWon, heldAt } from '../state/grip.ts'
 import { exchangeOf, offeredAt } from '../state/target.ts'
-import type { Offer } from '../things/offers.ts'
+import { offerAt } from '../things/offers.ts'
+import type { Reason } from '../things/limits.ts'
 import type { Hands } from './touch.ts'
 import { deckToDeal } from './target.ts'
 
@@ -39,16 +40,15 @@ export function dropChips(hands: Hands, place = placeOf(hands)) {
   const settles = hand?.moved ? SETTLES : GOES_OVER
   // A drag needs an offer it actually reached; a tap has a single explicit reversible destination.
   const offered = place && (!hand?.moved || target?.place === place)
-  const offer: Offer = offered ? offeredAt(state, place) : { does: 'home' }
+  if (!offered) return returnChips(hands)
+  const offer = offeredAt(state, place)
   switch (offer.does) {
     case 'lay out':
       return table.move(layOut(things), settles, { ...LET_GO })
     case 'home':
       return table.move(letGo(things, me), GOES_BACK, { ...LET_GO })
-    case 'nothing': {
-      const more = { ...LET_GO, why: offer.why }
-      return table.move(letGo(things, me), GOES_BACK, more, [], true)
-    }
+    case 'nothing':
+      return returnChips(hands, offer.why, true)
   }
   if (offer.does === 'bet') {
     table.move(bet(things, me), SETTLES, { ...LET_GO, said: true })
@@ -64,6 +64,22 @@ export function dropChips(hands: Hands, place = placeOf(hands)) {
     table.move(given, SETTLES, { ...LET_GO, said: true })
     say({ t: 'lend', to: offer.to, c: offer.chips, fromWon: won })
   }
+}
+
+/** A failed drop or cancellation returns what you picked up to its source, if it can still lie there. */
+export function returnChips(
+  { table }: Hands,
+  why: Reason | null = null,
+  silent = false
+) {
+  const { hand, things, table: said } = table.store.getState()
+  if (!said?.me) return table.store.setState({ ...LET_GO })
+  const fromCloth =
+    hand?.grip.is === 'cloth' &&
+    clothTurn(hand.grip, said) &&
+    offerAt('cloth', said, things).does === 'lay out'
+  const returned = fromCloth ? layOut(things) : letGo(things, said.me)
+  table.move(returned, GOES_BACK, { ...LET_GO, why }, [], silent)
 }
 
 /** The place the chips are over, not the fingertip. */

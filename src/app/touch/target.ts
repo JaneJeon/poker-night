@@ -7,7 +7,7 @@ import { aroundOf } from '../state/around.ts'
 import type { TableState } from '../state/state.ts'
 import { stackOf } from '../things/hand.ts'
 import { at } from '../things/place.ts'
-import { seatOf, type Said } from '../things/said.ts'
+import { isYourTurn, seatOf, type Said } from '../things/said.ts'
 import { cardsIn, type Card, type Chip } from '../things/thing.ts'
 import type { Grip } from '../state/grip.ts'
 
@@ -47,7 +47,9 @@ function ofChip(chip: Chip, s: TableState): Grip | null {
     return { is: 'won', id: chip.id, no: table.hand.no }
   if (chip.place === `stacks:${table.me}`)
     return { is: 'chips', kind, stack: stackOf(chip) }
-  return chip.place === 'cloth' ? { is: 'cloth', kind } : null
+  return chip.place === 'cloth' && isYourTurn(table)
+    ? { is: 'cloth', kind, no: table.hand!.no, n: table.hand!.n }
+    : null
 }
 function ofCard(card: Card, table: Said, s: TableState): Grip | null {
   const { me } = table

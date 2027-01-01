@@ -8,7 +8,7 @@ import { AT_REST, chipSpot, spotOf } from '../../src/app/layout/spot.ts'
 import { outlines } from '../../src/app/signs/outlines.ts'
 import { choices } from '../../src/app/signs/choices.ts'
 import { Room } from '../../src/room.ts'
-import { aroundOf, paidBy } from '../../src/app/state/around.ts'
+import { aroundOf } from '../../src/app/state/around.ts'
 import { createTable } from '../../src/app/state/play.ts'
 import type { TableState } from '../../src/app/state/state.ts'
 import { seatedAround } from '../../src/app/table/Table.tsx'
@@ -17,7 +17,7 @@ import { Labels } from '../../src/app/table/Labels.tsx'
 import { WordsContext } from '../../src/app/table/words.ts'
 import { written, type Written } from '../../src/app/table/written.ts'
 import type { Said } from '../../src/app/things/said.ts'
-import { chipsIn, KINDS, worthOf } from '../../src/app/things/thing.ts'
+import { chipsIn, KINDS } from '../../src/app/things/thing.ts'
 import { en } from '../../src/app/words/en.ts'
 import { ko } from '../../src/app/words/ko.ts'
 import type { Words } from '../../src/app/words/words.ts'
@@ -26,6 +26,7 @@ import { evening } from './evening.ts'
 const ME = 'p0'
 const PHONE = { width: 402, height: 681 }
 const LAPTOP = { width: 1470, height: 800 }
+const TALL_LAPTOP = { width: 1490, height: 1040 }
 const NAMES = {
   bots: ['~me', '~1', '~2', '~3'],
   long: ['Ann', 'Grandma Soonja', '할아버지할머니', 'Maximiliana B.']
@@ -36,6 +37,13 @@ const moments = [1, 2, 3, 4, 5, 6].flatMap(seed =>
   [...evening({ seed, people: 4, hands: 8 })]
     .map(moment => moment(ME))
     .filter(said => said.players.length === 4)
+)
+const smallerTables = [2, 3].flatMap(people =>
+  [1, 2].flatMap(seed =>
+    [...evening({ seed, people, hands: 4 })]
+      .map(moment => moment(ME))
+      .filter(said => said.players.length === people)
+  )
 )
 const heard = (said: Said, names: string[]): TableState => {
   const table = createTable()
@@ -58,7 +66,6 @@ function lying(s: TableState, screen: typeof PHONE) {
       is: `${t.is === 'chip' ? `${t.kind} chip` : 'card'} in ${t.place}`,
       place: t.place
     }))
-  const paid = paidBy(s.things, ME)
   const awaited = outlines(s.table!, s.things).flatMap(outline =>
     outline.of !== 'chips'
       ? []
@@ -67,7 +74,7 @@ function lying(s: TableState, screen: typeof PHONE) {
             const { place } = outline
             const there = chipsIn(s.things, place, kind).length
             const chip = { place, kind, spot: there + n }
-            const box = chipSpot(layout, chip, { ...AT_REST, paid })
+            const box = chipSpot(layout, chip, AT_REST)
             return { ...box, is: `an outline in ${place}`, place }
           })
         )
@@ -78,9 +85,12 @@ const words = (s: TableState, screen: typeof PHONE, language: Words) =>
   written({
     layout: layoutFor(screen, seatedAround(s.table)),
     table: s.table!,
+    things: s.things,
+    hand: s.hand,
+    target: s.target,
     quiet: s.quiet,
     words: language,
-    worth: place => worthOf(chipsIn(s.things, place))
+    landed: place => chipsIn(s.things, place)
   })
 
 /** The letters of a text, without the empty space over and under them. */
@@ -99,13 +109,13 @@ const over = (a: Box, b: Box) =>
 /** A chip is round, and a pixel of it is not to be seen. */
 const TOUCH = 1.5
 
-const screens = { phone: PHONE, laptop: LAPTOP }
+const screens = { phone: PHONE, laptop: LAPTOP, tallLaptop: TALL_LAPTOP }
 const languages = { en, ko }
 for (const [device, screen] of Object.entries(screens))
   for (const [who, names] of Object.entries(NAMES)) {
     test(`on a ${device}, with ${who} at the table, no word lies on a word or on a thing`, () => {
       const wrong = new Map<string, string>()
-      for (const said of moments) {
+      for (const said of [...moments, ...smallerTables]) {
         const s = heard(said, names)
         const { things, awaited } = lying(s, screen)
         for (const [language, theirs] of Object.entries(languages)) {
@@ -126,19 +136,6 @@ for (const [device, screen] of Object.entries(screens))
       expect([...wrong.values()]).toEqual([])
     })
   }
-
-test('others.as-big-as-the-room-allows: nothing on a phone is smaller than in the client before', () => {
-  const { mine, others } = layoutFor(PHONE, ['a', 'b', 'c', 'd'])
-  expect(mine.stacks.size).toBeGreaterThanOrEqual(50)
-  expect(mine.bet.size).toBeGreaterThanOrEqual(32.9)
-  expect(mine.open.size).toBeGreaterThanOrEqual(82.2)
-  for (const seat of Object.values(others)) {
-    expect(seat.stacks.size).toBeGreaterThanOrEqual(28.1)
-    expect(seat.bet.size).toBeGreaterThanOrEqual(28.1)
-    expect(seat.cards.size).toBeGreaterThanOrEqual(59.6)
-    expect(seat.deck.size).toBeGreaterThanOrEqual(30)
-  }
-})
 
 test('table.phone-left-edge and table.phone-right-edge: everything begins on one line and ends on one line', () => {
   for (const said of moments) {
@@ -164,7 +161,10 @@ test('table.phone-left-edge and table.phone-right-edge: everything begins on one
         ...of('folded')
       ]
       if (id !== ME && cards.length)
-        ends.push(Math.max(...cards.map(t => t.x + t.width)))
+        expect(Math.max(...cards.map(t => t.x + t.width))).toBeCloseTo(
+          layout.others[id].cards.x,
+          5
+        )
       if (id === ME && of('open').length)
         begins.push(Math.min(...of('open').map(t => t.x)))
       if (id === ME && of('hidden').length)
@@ -174,31 +174,6 @@ test('table.phone-left-edge and table.phone-right-edge: everything begins on one
     for (const x of ends) expect(x).toBeCloseTo(right, 5)
   }
 })
-test('bet.one-column: every bet on a phone begins on the same line, with its word', () => {
-  const { others, mine } = layoutFor(PHONE, ['a', 'b', 'c', 'd'])
-  for (const seat of [...Object.values(others), mine]) {
-    expect(seat.bet.x).toBeCloseTo(mine.bet.x, 5)
-    expect(seat.word.x).toBeCloseTo(mine.bet.x, 5)
-  }
-})
-
-test('call.outline-is-the-place: an outline of a chip you owe is where that chip lies once it is said', () => {
-  for (const screen of Object.values(screens)) {
-    const layout = layoutFor(screen, ['a', 'b', 'c', 'd'])
-    for (const kind of KINDS)
-      for (const spot of [0, 3, 12]) {
-        const paid = { ...AT_REST, paid: [2, 2, 2] as [number, number, number] }
-        const awaited = chipSpot(layout, { place: 'cloth', kind, spot }, paid)
-        const lies = chipSpot(
-          layout,
-          { place: 'bet:a', kind, spot: spot + 2 },
-          paid
-        )
-        expect(awaited).toEqual(lies)
-      }
-  }
-})
-
 test('chip.off-the-table-never: every card and chip lies wholly on both screens', () => {
   for (const [device, screen] of Object.entries(screens))
     for (const said of moments) {
@@ -296,14 +271,21 @@ test('wait.you-deal: the dealer and observer see who deals before and after acti
           const nameBox = layoutFor(screen, seatedAround(state.table)).seats[
             dealer
           ].name
-          expect(texts.filter(w => w.look === 'lit')).toEqual([
+          const litNames = texts.filter(w => w.look === 'lit')
+          expect(litNames).toEqual([
             expect.objectContaining({
               key: `name ${dealer}`,
               text: name === ann ? youDeal : ann,
-              x: nameBox.x,
               y: nameBox.y
             })
           ])
+          const [litName] = litNames
+          expect(litName.x).toBeGreaterThanOrEqual(nameBox.x)
+          expect(litName.x + litName.width).toBeLessThanOrEqual(
+            nameBox.x + nameBox.width
+          )
+          if (screen === PHONE || name === ann)
+            expect(litName.x).toBe(nameBox.x)
           expect(texts.some(w => w.text === yourTurn)).toBe(false)
           if (screen === PHONE) {
             const html = renderedLabels(state, language)

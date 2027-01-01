@@ -125,3 +125,19 @@ function lends(table: E.Table) {
   E.lend(table, rich.id, broke.id, chips)
   return true
 }
+
+/** A four-person table, with the second round waiting for single player's first move. */
+export function onSecondRound() {
+  const game = E.newTable()
+  const people = ['me', '~0', '~1', '~2']
+  for (const id of people) E.sit(game, id, id)
+  E.deal(game, n => n - 1, 0, people[0])
+  const h = game.hand!
+  for (const seat of h.seats) E.pick(game, seat.id, seat.down.slice(0, 2))
+  E.nextCard(game)
+  while (!h.due) E.act(game, h.seats[h.turn].id, { k: 'check' })
+  E.nextCard(game)
+  while (h.seats[h.turn].id !== people[0])
+    E.act(game, h.seats[h.turn].id, { k: 'check' })
+  return game
+}

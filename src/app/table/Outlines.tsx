@@ -1,18 +1,12 @@
 import { useShallow } from 'zustand/react/shallow'
-import { NONE, type Chips } from '../../engine.ts'
 import { ChipOutline } from '../draw/ChipOutline.tsx'
 import { AT_REST, cardSpot, chipSpot, type Spot } from '../layout/spot.ts'
-import { landings } from '../signs/landings.ts'
-import { outlines, type Outline } from '../signs/outlines.ts'
+import { visibleOutlines } from '../signs/outlines.ts'
 import type { ChipPlace } from '../things/place.ts'
 import { free, HIGH, isChip, KINDS, type Kind } from '../things/thing.ts'
 import { useLayout, useTable } from './context.ts'
 import { offeredAt } from '../state/target.ts'
-import { paidBy } from '../state/around.ts'
 import './outlines.css'
-
-/** What stands where the stacks of somebody without chips stood. */
-const A_STACK: Chips = [0, 0, 5]
 
 /** What isn't here and has its place here: what the table waits for, and where the things you carry could land. */
 export function Outlines() {
@@ -23,28 +17,15 @@ export function Outlines() {
     })
   )
   if (!table) return null
-  let awaited = quiet ? [] : outlines(table, things)
   const carrying = { table, things, hand, target }
-  const carried = landings(carrying)
-  awaited = awaited.filter(
-    outline =>
-      !(outline.place === 'cloth' || outline.of === 'stack') ||
-      !carried.some(landing => landing.place === outline.place)
-  )
-  // One outline for each place: as much as is awaited there, or as you carry if that's more.
-  const stacks = new Map<ChipPlace, Chips>()
-  for (const { place, chips } of [...awaited.flatMap(asChips), ...carried]) {
-    stacks.set(place, more(stacks.get(place) ?? NONE, chips))
-  }
-  // What you lay out and what you bet stand in the same spots, so one outline is enough.
   const bet: ChipPlace = `bet:${table.me}`
-  if (stacks.has('cloth')) stacks.delete(bet)
+  const { stacks, awaited } = visibleOutlines({ ...carrying, quiet })
   const isOver = (ground: ChipPlace) => {
-    if (!target) return false
+    if (!target?.place) return false
     const offer = offeredAt(carrying, target.place)
     if (offer.does === 'nothing') return false
     // An already offered exchange stays an exchange even when the turn passes.
-    if (offer.does === 'bet') return ground === bet || ground === 'cloth'
+    if (offer.does === 'bet') return ground === bet
     return target.place === ground
   }
   return (
@@ -60,8 +41,9 @@ export function Outlines() {
           />
         ))
       )}
-      {awaited.some(o => o.of === 'cards') &&
-        [0, 1].map(spot => (
+      {awaited
+        .flatMap(o => (o.of === 'cards' ? o.spots : []))
+        .map(spot => (
           <div
             key={spot}
             className="card-outline"
@@ -70,11 +52,6 @@ export function Outlines() {
         ))}
     </>
   )
-}
-const more = (a: Chips, b: Chips) => a.map((n, i) => Math.max(n, b[i])) as Chips
-function asChips(o: Outline): { place: ChipPlace; chips: Chips }[] {
-  if (o.of === 'chips') return [{ place: o.place, chips: o.chips }]
-  return o.of === 'stack' ? [{ place: o.place, chips: A_STACK }] : []
 }
 
 interface ChipsToComeProps {
@@ -94,7 +71,6 @@ function ChipsToCome({ place, kind, n, isOver }: ChipsToComeProps) {
         .map(c => c.spot)
     )
   )
-  const paid = useTable(useShallow(s => paidBy(s.things, layout.me)))
   const spots = free(taken, n)
   const stackOf = (spot: number) =>
     place === 'heap' ? spot : Math.floor(spot / HIGH)
@@ -103,11 +79,12 @@ function ChipsToCome({ place, kind, n, isOver }: ChipsToComeProps) {
   )
   return lowest.map(spot => {
     const high = spots.filter(s => stackOf(s) === stackOf(spot)).length
-    const box = chipSpot(layout, { place, kind, spot }, { ...AT_REST, paid })
+    const box = chipSpot(layout, { place, kind, spot }, AT_REST)
     return (
       <div
         key={spot}
         className="chip-outline"
+        data-place={place}
         data-over={isOver}
         style={{ ...boxAt(box), zIndex: box.z }}
       >
