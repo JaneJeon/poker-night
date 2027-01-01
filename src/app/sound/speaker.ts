@@ -1,6 +1,6 @@
 // The speaker of the phone or laptop: when it may be used, and what is playing.
 import type { Sound } from './sound.ts'
-import { soundAtContact } from './contact.ts'
+import { audioMark, soundAtContact } from './contact.ts'
 import { createTakes } from './takes.ts'
 import { loadRecordings, playKnock, type Recordings } from './tape.ts'
 
@@ -37,6 +37,7 @@ export function createSpeaker(): Speaker {
     void loadRecordings()
       .then(loaded => {
         recordings = loaded
+        audioMark('recording ready')
       })
       .catch(() => undefined)
       .finally(() => {
@@ -83,6 +84,14 @@ export function createSpeaker(): Speaker {
   function play(sound: Sound, delay = 0, current = () => true) {
     const clock = generation
     const context = engine
+    audioMark(
+      'play ' +
+        clock +
+        ' ' +
+        (context?.state ?? 'no engine') +
+        ' delay ' +
+        Math.round(delay)
+    )
     if (!context || !sound.knocks.length) return
     // Inspect the current engine and decoded recording, not the result of one
     // resume attempt. An early failure can be followed by a working resume.
@@ -121,6 +130,7 @@ export function createSpeaker(): Speaker {
 
   function hush() {
     generation++
+    audioMark('stop ' + generation)
     for (const sound of playing.keys()) cancel(sound)
     asked = null
   }
