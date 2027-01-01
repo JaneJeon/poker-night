@@ -54,12 +54,16 @@ test('a directly reached server ignores caller-supplied address headers', async 
     REDIS_URL: '',
     RAILWAY_ENVIRONMENT_ID: ''
   })
+  // localhost can connect over IPv4 or IPv6, which have separate limits.
+  // Every request in this test must come from the same socket address.
+  server.http = `http://127.0.0.1:${server.port}`
   for (let i = 0; i < ROOMS_PER_HOUR; i++) {
     expect((await askForRoom(server)).status).toBe(201)
   }
   expect(
     (
       await askForRoom(server, {
+        'x-real-ip': '192.0.2.1',
         'cf-connecting-ip': '192.0.2.1',
         'x-forwarded-for': '192.0.2.1'
       })
