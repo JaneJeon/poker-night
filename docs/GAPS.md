@@ -37,6 +37,10 @@ The room's fan of four cards could also extend outside the player's column on a 
 
 - **Taking a chip just after resizing can take a card instead.** The resting things were still moving to their new screen positions while the hand already used the new positions. Breaks `drag.is-the-thing`. Released through #219. The React table redraws resting things together when the layout itself changes, leaving actual chip and card movements to their own trips.
 
+## Seeing who is here
+
+The room could receive a departure, then wait for the entire award and deck pass before showing Away. It also dimmed the name and chips. Breaks `leave.others-see-away`. The name and paper now use the latest presence for that person. Their cards and chips still follow the hand you are seeing. A shown hand keeps its name while Away or the choice to free the place appears next to the player. Free still needs a current view.
+
 ## Returning to a place
 
 - **Taking back an existing place replays its chips arriving.** A reload already shows the chips at rest, but the door treated taking back a place just like sitting at a new place. Breaks `place.take-back-when-not-here`. The candidate remembers which places were already occupied at the door.

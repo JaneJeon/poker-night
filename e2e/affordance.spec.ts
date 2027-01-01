@@ -95,8 +95,30 @@ for (const client of ['room', 'single player'] as const) {
     await page.mouse.up()
     await expect.poll(() => chosenIds(page, solo)).toEqual([])
     await expect.poll(() => identity.evaluate(e => e.isConnected)).toBe(true)
+    // A returned card is already in the hand in the game, but its moving
+    // rectangle has not necessarily reached home. A mouse must enter the
+    // resting card, rather than wait at a place the moving card will cover.
+    await expect
+      .poll(() =>
+        card.evaluate(el =>
+          (el.closest('li') ?? el)
+            .getAnimations({ subtree: true })
+            .some(a => a.playState === 'running')
+        )
+      )
+      .toBe(false)
+    // Re-enter from bare cloth, even if the browser still has a hover from
+    // the captured pointer's previous drag.
+    await page.mouse.move(15, 15)
+    await expect.poll(() => liftOf(card, solo)).toBeCloseTo(0, 0)
+    const distanceFromHome = async () => {
+      const now = await middle(card)
+      return Math.hypot(now.x - at.x, now.y - at.y)
+    }
+    await expect.poll(distanceFromHome).toBeLessThanOrEqual(0.5)
     await page.keyboard.press('1')
     await expect.poll(async () => (await chosenIds(page, solo)).length).toBe(1)
+    await expect.poll(distanceFromHome).toBeLessThanOrEqual(0.5)
     await page.mouse.move(at.x, at.y)
     await expect.poll(() => liftOf(card, solo)).toBeCloseTo(-4, 0)
     // The other spot filling removes this grip even with the mouse still there.
