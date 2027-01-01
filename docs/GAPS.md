@@ -5,6 +5,10 @@ The model is `MODEL.md`. Each break names the line of `docs/EXPECTATIONS.md` it 
 This page names observed breaks in the live app and the status of candidate corrections. Issues use the same names from the expectations.
 
 
+## Turning the phone sideways
+
+Practice laid three rows across a short screen. The stacks covered the names and ran into one another, and the buttons fell off the lower edge. Breaks `table.sideways` and `chip.off-the-table-never`. The wide layout now fits above the full button row. The room has its own sideways layout.
+
 ## Choosing a room
 
 The title once put finished games beside games you could still play and cut off the list on small screens. Breaks `title.lists-your-rooms` and `title.past-results`. The title now offers the most recent open room first. Other Rooms and Past Results each open their own list. A saved practice hand changes the Single Player choice to Resume Single Player. A list that only listened for Back left an invisible page after Forward or reload. The browser entry now identifies the open list.

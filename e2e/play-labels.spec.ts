@@ -163,3 +163,47 @@ for (const [width, height] of [
     }
   )
 }
+
+test(
+  'table.sideways: your cards and all three betting choices remain in reach after a turn',
+  { tag: ['@phone', '@finger'] },
+  async ({ page }) => {
+    const errors = await openSolo(page, yourTurn())
+    await untilYouAreAsked(page)
+    const choices = page.locator('.buttons button')
+    await expect(choices).toHaveCount(3)
+    for (const size of [
+      { width: 844, height: 390 },
+      { width: 568, height: 320 },
+      { width: 402, height: 681 }
+    ]) {
+      await page.setViewportSize(size)
+      await expect
+        .poll(async () => {
+          const buttons = await choices.evaluateAll(nodes =>
+            nodes.map(node => node.getBoundingClientRect().toJSON() as DOMRect)
+          )
+          const cards = (await things(page)).filter(
+            t => t.at === 'open' || t.at === 'hidden'
+          )
+          const floor = Math.max(...cards.map(t => t.top + t.height))
+          return (
+            buttons.length === 3 &&
+            buttons.every(
+              b =>
+                b.height >= 44 &&
+                b.top >= floor &&
+                b.bottom <= size.height &&
+                b.left >= 0 &&
+                b.right <= size.width
+            )
+          )
+        })
+        .toBe(true)
+    }
+    await page.setViewportSize({ width: 844, height: 390 })
+    await page.getByRole('button', { name: 'Check' }).tap()
+    await expect(page.getByRole('button', { name: 'Check' })).toHaveCount(0)
+    expect(errors).toEqual([])
+  }
+)
