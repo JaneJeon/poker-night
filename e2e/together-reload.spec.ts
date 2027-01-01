@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { everyMoment } from './moments.ts'
+import { browserMoments } from './moments.ts'
 import { Room, type Message } from '../src/room.ts'
 
 declare global {
@@ -31,7 +31,7 @@ const tags = { tag: ['@laptop', '@firefox', '@finger'] }
 
 for (const name of ['Choose two to show', 'Everyone else folded']) {
   test(`reload.stays: ${name} is still on reload`, tags, async ({ page }) => {
-    const moment = everyMoment().find(m => m.name === name)!
+    const moment = browserMoments.find(m => m.name === name)!
     await watchMotions(page)
     await page.routeWebSocket(/\/ws\//, ws => {
       ws.onMessage(raw => {
