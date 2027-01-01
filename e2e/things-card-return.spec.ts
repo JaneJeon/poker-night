@@ -133,7 +133,11 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
       expect(dealt).toBeGreaterThan(joined)
       expect(frames.slice(gathered, dealt).every(f => !f.canAct)).toBe(true)
       await expect(page.locator('.thing[data-at="return"]')).toHaveCount(0)
-      await expect(page.locator('.thing[data-at="hand"]')).toHaveCount(16)
+      // The bots are free to pick while Playwright attaches the trace.
+      // Count cards on the actual first frame of the new deal.
+      expect(frames[dealt].dealt).toBe(16)
+      expect(frames[dealt].returned).toBe(0)
+      expect(frames[dealt].deckOrder).toHaveLength(36)
     }
   )
 }

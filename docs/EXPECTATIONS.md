@@ -134,6 +134,7 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 | `ante.exchange-shown` | A player with chips but no white has one exchanged first, and both halves of that exchange are seen. | both | D |
 | `ante.takes-from-stack` | If the white the ante needs is in your fingers or on your cloth, your unsaid chips go home first and then the ante leaves. | both | D |
 | `card.four-face-you` | Four cards come from the deck to your hand and face you once they have landed; everyone else's show four backs. | both | |
+| `pick.after-landing` | While the room deals the four cards, a number key cannot take one out of the moving hand. Once they lie there you can choose two in succession. | both | D |
 | `pick.two-outlines` | Two card outlines wait at the first two places of your open row. | both | D |
 | `pick.card-under-finger` | A card you drag stays under the finger the whole way. | finger | D |
 | `pick.spot-answers` | While a card is over a free spot, that spot shows the card would land there. | both | D |
