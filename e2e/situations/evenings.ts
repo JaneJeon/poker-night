@@ -1,6 +1,7 @@
 // Evenings played by dice, in a real room, and every table somebody got to see in them.
 import * as E from '../../src/engine.ts'
 import { Room } from '../../src/room.ts'
+import { returnRequest } from '../../test/return-proof.ts'
 import { about, QUESTIONS, type View } from './questions.ts'
 import { HANDS } from './hands.ts'
 
@@ -150,7 +151,7 @@ function evening(random: Random, see: (view: View) => void) {
       const here = table.players.find(person => !offline.has(person.id))
       if (gone && here) {
         view(room, offline, false, here.id)
-        room.take(here.id, { t: 'remove', id: gone.id })
+        room.take(here.id, returnRequest(room, here.id, 'remove', gone.id))
         offline.delete(gone.id)
         look()
       }
@@ -241,14 +242,14 @@ function witnesses(see: (view: View) => void) {
     const removed = last === 'a lot' ? loser : winner
     delete room.heard[`${removed} 1`]
     room.heard[removed] = room.now - 5000
-    room.take('dad', { t: 'remove', id: removed })
+    room.take('dad', returnRequest(room, 'dad', 'remove', removed))
     see(room.view(last === 'a lot' ? winner : loser))
     // A newcomer can fill the vacant place, and can also return it before playing.
     sit('new')
     see(room.view(last === 'a lot' ? winner : loser))
-    room.take('new', { t: 'notme' })
-    room.take('sis', { t: 'notme' })
-    room.take('dad', { t: 'notme' })
+    room.take('new', returnRequest(room, 'new', 'notme', room.playerOf['new']))
+    room.take('sis', returnRequest(room, 'sis', 'notme', room.playerOf['sis']))
+    room.take('dad', returnRequest(room, 'dad', 'notme', room.playerOf['dad']))
     see(room.view(last === 'a lot' ? winner : loser))
   }
   {
@@ -279,15 +280,15 @@ function witnesses(see: (view: View) => void) {
     const remove = (id: string, by: string) => {
       delete room.heard[`${id} 1`]
       room.heard[id] = room.now - 5000
-      room.take(by, { t: 'remove', id })
+      room.take(by, returnRequest(room, by, 'remove', id))
     }
     sit('sis')
     E.lend(t, winner, recipient, [0, 1, 0])
     remove(recipient, 'sis')
     sit('new')
     remove(winner, 'sis')
-    room.take('new', { t: 'notme' })
-    room.take('sis', { t: 'notme' })
+    room.take('new', returnRequest(room, 'new', 'notme', room.playerOf['new']))
+    room.take('sis', returnRequest(room, 'sis', 'notme', room.playerOf['sis']))
     // Keep the one-empty-seat state for a second path through the room.
     const emptyRoom = new Room(
       { text: room.text(), v: room.v, heard: { ...room.heard } },
@@ -303,8 +304,12 @@ function witnesses(see: (view: View) => void) {
     }
     delete emptyRoom.heard[`${empty} 1`]
     emptyRoom.heard[empty] = emptyRoom.now - 5000
-    emptyRoom.take('new', { t: 'remove', id: empty })
-    for (const id of ['new', 'sis', 'guest']) emptyRoom.take(id, { t: 'notme' })
+    emptyRoom.take('new', returnRequest(emptyRoom, 'new', 'remove', empty))
+    for (const id of ['new', 'sis', 'guest'])
+      emptyRoom.take(
+        id,
+        returnRequest(emptyRoom, id, 'notme', emptyRoom.playerOf[id])
+      )
     E.sit(emptyRoom.t, recipient, recipient)
     emptyRoom.playerOf[recipient] = recipient
     emptyRoom.heard[`${recipient} 1`] = emptyRoom.now
@@ -332,8 +337,8 @@ function witnesses(see: (view: View) => void) {
     E.lend(t, winner, loser, [5, 6, 0])
     delete room.heard[`${loser} 1`]
     room.heard[loser] = room.now - 5000
-    room.take('sis', { t: 'remove', id: loser })
-    room.take('sis', { t: 'notme' })
+    room.take('sis', returnRequest(room, 'sis', 'remove', loser))
+    room.take('sis', returnRequest(room, 'sis', 'notme', room.playerOf.sis))
     see(room.view(winner))
   }
   {

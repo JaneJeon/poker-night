@@ -149,6 +149,8 @@ A person is **here** or **not here**. The browser's back, closing the page and a
 | The last person leaves | All stay | Stay | Nothing |
 | The room is sealed | Nobody's any more | An unfinished hand is given back first. Then every chip is counted and goes to the case | Borrowing is settled, each line gets its final up or down, the lines add up to zero, and nothing on it can change again |
 
+Freeing a place or saying "Not me" applies to the place you saw. If the room or the absence has changed, look again and choose again. A returned answer does not repeat the act.
+
 Never: a second 300 in one room. Chips or a line passed on to another person. Anything carried from one room into another. A paper that does not add up. A sealed room that changes.
 
 - Single player is not a room. It is the same table in your own browser, with three bots, no link or room paper, and nobody else can come to it. The corner shows the chips you and each bot have, the loans, and how far each is up or down.
