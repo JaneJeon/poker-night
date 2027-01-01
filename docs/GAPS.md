@@ -28,7 +28,7 @@ The room's fan of four cards could also extend outside the player's column on a 
 
 ## Seeing who is here
 
-The room could receive a departure, then wait for the entire award and deck pass before showing Away. It also dimmed the name and chips. Breaks `leave.others-see-away`. The name and paper now use the latest presence for that person. Their cards and chips still follow the hand you are seeing. Free still needs a current view.
+The room could receive a departure, then wait for the entire award and deck pass before showing Away. It also dimmed the name and chips. Breaks `leave.others-see-away`. The name and paper now use the latest presence for that person. Their cards and chips still follow the hand you are seeing. A shown hand keeps its name while Away or the choice to free the place appears next to the player. Free still needs a current view.
 
 ## Returning to a place
 

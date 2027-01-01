@@ -454,11 +454,14 @@ export function client() {
   const present = (p: Any) => newest?.players?.find((latest: Any) => latest.id === p.id)?.on ?? p.on
   function rivalIdentity(p: Any, h: Any, s: Any, end: boolean, what: string) {
     const over = h?.over, broke = !p.chips && (between() || !s || s.folded)
-    const did = !present(p) ? T.away : broke ? T.broke : h && !s && !over ? T.later : ''
-    const state = freeOffered(p.id) && idle(p) ? btn('remove', T.free1, 'send', p.id) : did && !end ? `<em class="did">${did}</em>` : ''
+    const away = !present(p)
+    const did = away ? T.away : broke ? T.broke : h && !s && !over ? T.later : ''
+    const state = freeOffered(p.id) && idle(p) ? btn('remove', T.free1, 'send', p.id) : did && (away || !end) ? `<em class="did">${did}</em>` : ''
     // On a phone what they did or have stands in one place, over the place for their bet.
     const line = wide.matches || !s ? state : over ? said(s, h, p.chips) || state : state || what || aside(s, h, p.chips)
-    return `<div class="id" data-k="id"><span class="nm" data-k="nm"><h2>${idle(p) ? `<button data-do="who" data-arg="${p.id}" aria-expanded="${freeOffered(p.id)}">${esc(nm(p))}</button>` : esc(nm(p))}</h2><span class="by" data-k="by">${first(s, h) ? starts() : ''}${!wide.matches ? '' : state || (s && !over ? aside(s, h, p.chips) : '')}</span></span>${wide.matches || !line ? '' : `<span class="line" data-k="line">${line}</span>`}</div>`
+    // A shown hand has its own words. Keep the player's status beside their name.
+    const byName = wide.matches || (end && away)
+    return `<div class="id${!wide.matches && byName ? ' away-result' : ''}" data-k="id"><span class="nm" data-k="nm"><h2>${idle(p) ? `<button data-do="who" data-arg="${p.id}" aria-expanded="${freeOffered(p.id)}">${esc(nm(p))}</button>` : esc(nm(p))}</h2><span class="by" data-k="by">${first(s, h) ? starts() : ''}${byName ? state || (s && !over ? aside(s, h, p.chips) : '') : ''}</span></span>${wide.matches || !line ? '' : `<span class="line" data-k="line">${line}</span>`}</div>`
   }
   function rival(p: Any) {
     const h = S.hand, s = h?.seats.find((s: Any) => s.id === p.id), over = h?.over, best = over?.turning ? null : over?.best?.[p.id], open = !!s?.down, eyes = glimpses.looking(p.id, S, performance.now())
