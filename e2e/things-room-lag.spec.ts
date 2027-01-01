@@ -103,10 +103,17 @@ async function watch(page: Page) {
   await page.waitForFunction(() => window.lagWatch.frames.length > 0)
 }
 
-for (const mode of ['late view', 'slow shade'] as const) {
+for (const mode of ['late view', 'slow shade', 'loose top card'] as const) {
   test(
     `end.read-before-chips, end.deck-goes-to-winner: a consecutive room deal (${mode})`,
-    { tag: mode === 'slow shade' ? ['@phone', '@finger'] : '@finger' },
+    {
+      tag:
+        mode === 'slow shade'
+          ? ['@phone', '@finger']
+          : mode === 'loose top card'
+            ? '@phone'
+            : '@finger'
+    },
     async ({ page, browser, baseURL }, info) => {
       const table = beforeEnd()
       const no = table.hand!.no
@@ -134,6 +141,13 @@ for (const mode of ['late view', 'slow shade'] as const) {
         await page.bringToFront()
         await button(page, 'Call 2').click()
         await expect(button(peer, 'Next hand')).toBeEnabled({ timeout: 12000 })
+        if (mode === 'loose top card') {
+          // The winner waits until the other browser has also shown the loose card.
+          await page.waitForFunction(() => {
+            const deck = document.querySelector('.deck.off')
+            return deck && !deck.getAnimations({ subtree: true }).length
+          })
+        }
         const atDeal = await page.evaluate(() => window.lagWatch.frames.at(-1))
         await button(peer, 'Next hand').click()
         expect(room.t.hand!.no).toBe(no + 1)
