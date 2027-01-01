@@ -136,7 +136,7 @@ export interface Table {
   hand: Hand | null
   news: News | null
   no: number // counts every hand ever dealt, so two hands never share a number
-  at: number // when the last hand was dealt
+  at: number // latest hand dealt or accepted seated act in a room
   putAway: PutAway[]
   loans: Loan[]
 }
@@ -366,7 +366,6 @@ export function sit(t: Table, id: string, name: string) {
 export function leave(t: Table, id: string) {
   must(!playing(t) || !t.hand!.seats.some(s => s.id === id), 'busy')
   const p = player(t, id)
-  const at = t.players.indexOf(p)
   const others = places(t).filter(q => q !== id)
   for (const q of others)
     for (let c; lies(t, q)[0] && (c = gives(p.has, 0));)
@@ -374,11 +373,22 @@ export function leave(t: Table, id: string) {
   for (const q of others)
     while (lies(t, q)[1] && p.has[2] >= 10)
       trade(t, id, q, [0, 0, 10], [0, 1, 0])
-  t.players.splice(at, 1)
   t.putAway.push({ name: p.name, has: p.has, lent: p.lent ?? 0 })
-  if (t.dealer === id) t.dealer = t.players[at % t.players.length]?.id ?? null // passes clockwise
-  if (t.hand?.seats.some(s => s.id === id)) t.hand = null
+  removePlace(t, p)
 }
+// Undo a mistaken new name. The room has checked that these are still the same chips from the case.
+export function cancelSit(t: Table, id: string) {
+  must(!t.hand?.seats.some(s => s.id === id), 'busy')
+  removePlace(t, player(t, id))
+}
+
+function removePlace(t: Table, p: Player) {
+  const at = t.players.indexOf(p)
+  t.players.splice(at, 1)
+  if (t.dealer === p.id) t.dealer = t.players[at % t.players.length]?.id ?? null // passes clockwise
+  if (t.hand?.seats.some(s => s.id === p.id)) t.hand = null
+}
+
 // Whoever has no chips left can only be given some by somebody else, and the score remembers. Not by somebody who is still in a hand:
 // what they have on the table is what they play for.
 export function lend(

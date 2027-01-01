@@ -149,6 +149,10 @@ A person is **here** or **not here**. The browser's back, closing the page and a
 | The last person leaves | All stay | Stay | Nothing |
 | The room is sealed | Nobody's any more | An unfinished hand is given back first. Then every chip is counted and goes to the case | Borrowing is settled, each line gets its final up or down, the lines add up to zero, and nothing on it can change again |
 
+Freeing a place or saying "Not me" applies to the place you saw. If the room or the absence has changed, look again and choose again. A returned answer does not repeat the act.
+
+“Not me” gives up this device’s access to a place. Its person, chips and line stay. A name first entered by this device can be undone while its place has never been played from, claimed or touched by a chip movement. Only the new chips go back to the case, and only that new line is erased. The earlier line of a returning person always stays.
+
 Never: a second 300 in one room. Chips or a line passed on to another person. Anything carried from one room into another. A paper that does not add up. A sealed room that changes.
 
 - Single player is not a room. It is the same table in your own browser, with three bots, no link or room paper, and nobody else can come to it. The corner shows the chips you and each bot have, the loans, and how far each is up or down. You decide when the next hand starts, so the result stays until you are ready. When a bot has the deck, it still deals. Your name is lit while it waits for you to start that hand.
@@ -159,6 +163,8 @@ Never: a second 300 in one room. Chips or a line passed on to another person. An
 ### Sealing
 
 A room is sealed in one of two ways, and no other: one hour with nobody there, or "Start over", which anyone here can press while one person has every chip.
+
+The hour starts when nobody is here. A person saying Not me was still here until that act. Waiting at the door afterward does not keep the room open.
 
 The link of a sealed room shows how it ended: the paper, as it was sealed. From there one way leads on, to one new room. Everyone who follows the old link lands in that same new room, which has its own paper and 300 for each person who sits down.
 

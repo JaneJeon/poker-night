@@ -109,3 +109,16 @@ test('a returning person alone with one red chip gets a generated still', () => 
   expect(view.players).toHaveLength(1)
   expect(view.players[0].has).toEqual([0, 1, 0])
 })
+
+// Existing rooms may include lone seats left by the older Not me behavior.
+test('old saved singleton rooms stay represented even without random evenings', () => {
+  const views = [...possible(0).values()].map(about)
+  for (const chips of ['none', 'one colour gone', 'no whites'])
+    expect(views).toContainEqual(
+      expect.objectContaining({
+        people: 'one',
+        you: 'wait for more people',
+        'your chips': chips
+      })
+    )
+})
