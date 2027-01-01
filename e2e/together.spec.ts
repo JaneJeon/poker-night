@@ -9,6 +9,7 @@ import {
   type BrowserContextOptions,
   type Page
 } from '@playwright/test'
+import { slowAward } from './slow-award.ts'
 import { middle } from './hand.ts'
 import { replacementPort, replacementRedisPort } from '../test/ports.ts'
 import {
@@ -125,10 +126,11 @@ test.describe('two people', { tag: '@phone' }, () => {
     await expect(table(page)).toContainText('Dad')
   })
 
-  test('one folds and leaves in the middle of a hand, and comes back', async ({
+  test('leave.others-see-away: one folds and leaves in the middle of a hand, and comes back', async ({
     page,
     laptop
   }) => {
+    await slowAward(page)
     await bothSit(page, laptop)
     await playUntilDadChooses(page, laptop)
     await laptop.getByRole('button', { name: 'Menu' }).click()
@@ -139,6 +141,9 @@ test.describe('two people', { tag: '@phone' }, () => {
     ).toBeVisible()
     await expect(table(page)).toContainText('자리에 없어요')
     await expect(table(page)).toContainText('땄어요')
+    await expect(page.locator('.rival .nm')).toHaveCSS('opacity', '1')
+    await expect(page.locator('.rival .own')).toHaveCSS('opacity', '1')
+    await expect(page.locator('svg[data-fly]').first()).toBeVisible()
 
     await laptop.goBack().catch(() => {}) // there may be nothing to go back to
     expect(laptop.url()).not.toContain('/t/')
