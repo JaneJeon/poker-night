@@ -131,11 +131,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: Layout of every moment on a phone, first half
-            tests: moments choose --project phone --shard 1/2
+          - name: Layout of every moment on a phone, English and choosing
+            tests: moments choose --project phone --grep-invert @ko
             minutes: 6 # Leave room for the report after the layout tests finish.
-          - name: Layout of every moment on a phone, second half
-            tests: moments choose --project phone --shard 2/2
+          - name: Layout of every moment on a phone, Korean
+            tests: moments choose --project phone --grep @ko
             minutes: 6
           # A bare "server" also matches "observer" in the chip tests.
           - name: Layout of every moment on a laptop, first half
@@ -151,10 +151,10 @@ jobs:
             tests: e2e/buttons.spec.ts
             minutes: 4
           - name: Title and room entry
-            tests: e2e/title.spec.ts e2e/door.spec.ts
+            tests: e2e/title.spec.ts e2e/door.spec.ts e2e/menu-navigation.spec.ts
             minutes: 4
           - name: Menu controls
-            tests: e2e/menu e2e/room-strip.spec.ts
+            tests: e2e/menu.spec.ts e2e/menu-use.spec.ts e2e/menu-paper.spec.ts e2e/room-strip.spec.ts
             minutes: 4
           - name: Table sounds
             tests: e2e/sound.spec.ts
