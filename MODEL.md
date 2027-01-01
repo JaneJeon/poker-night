@@ -201,6 +201,7 @@ On the title, the front chip of each row in the open case and the top card of th
 ## Not things, and how each shows
 
 - **Turn.** The table waiting for one person to bet. The lit name. For you: the lit line and the buttons. Dealing is not a turn: the deck is loose and the button says "Deal". Choosing two is not a turn: two outlines wait.
+- **Starting a hand in single player.** You decide when to start the next hand. If a bot won the last hand, the deck still lies with the winner, but your place is lit with "Next hand", the same as the button.
 - **First.** A small flat label by the name of who starts the betting, with a plain edge. From the card landing until the next deal or the hand ends. If no one can bet any more and the remaining hands turn face up, the label goes then.
 - **Round.** The cards show it: three open, four open, a third hidden card. The word for it ("Round 1", "Last round") is something the dealer would say. It is about the table and labels no one thing on it, so it stands in the strip. No counter, no squares.
 - **What it costs you.** The outline of the very chips "Call" would pay, colour by colour, on your bet spot.

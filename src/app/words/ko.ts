@@ -32,6 +32,8 @@ function hand(best: Best): string {
   return names[best.cat]
 }
 
+const nextHand = () => '다음 판'
+
 export const ko: Words = {
   language: 'ko',
   bet: ({ n }) => `베팅 ${n}`,
@@ -45,6 +47,7 @@ export const ko: Words = {
   yourTurn: () => '내 차례',
   pickTwo: () => '두 장 고르세요',
   youDeal: () => '카드 돌릴 차례',
+  nextHand,
   round: ({ round }) => ['첫 베팅', '두 번째 베팅', '마지막 베팅'][round - 1],
   won: ({ n }) => `${n} 땄어요`,
   hand: ({ best }) => hand(best),
@@ -126,7 +129,7 @@ export const ko: Words = {
   },
   button: {
     deal: () => '카드 돌리기',
-    'next hand': () => '다음 판',
+    'next hand': nextHand,
     'start over': () => '처음부터 다시',
     'show these two': () => '이 두 장 오픈',
     fold: () => '다이',

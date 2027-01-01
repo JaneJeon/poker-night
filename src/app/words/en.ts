@@ -36,6 +36,8 @@ function hand(best: Best): string {
   return names[best.cat]
 }
 
+const nextHand = () => 'Next hand'
+
 export const en: Words = {
   language: 'en',
   bet: ({ n }) => `Bet ${n}`,
@@ -49,6 +51,7 @@ export const en: Words = {
   yourTurn: () => 'Your turn',
   pickTwo: () => 'Pick two',
   youDeal: () => 'You deal',
+  nextHand,
   round: ({ round }) => ['Round 1', 'Round 2', 'Last round'][round - 1],
   won: ({ n }) => `Won ${n}`,
   hand: ({ best }) => hand(best),
@@ -133,7 +136,7 @@ export const en: Words = {
   },
   button: {
     deal: () => 'Deal',
-    'next hand': () => 'Next hand',
+    'next hand': nextHand,
     'start over': () => 'Start over',
     'show these two': () => 'Show these two',
     fold: () => 'Fold',

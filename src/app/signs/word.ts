@@ -14,6 +14,7 @@ export type Word =
   | { say: 'yourTurn' }
   | { say: 'pickTwo' }
   | { say: 'youDeal' }
+  | { say: 'nextHand' }
   | { say: 'round'; round: 1 | 2 | 3 }
   | { say: 'won'; n: number }
   | { say: 'hand'; best: Best }
