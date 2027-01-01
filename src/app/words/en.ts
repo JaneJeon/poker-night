@@ -69,15 +69,15 @@ export const en: Words = {
   you: 'You',
   bot: number => `Bot ${number}`,
   room: {
-    title: 'Poker night',
-    makeRoom: 'New room',
-    singlePlayer: 'Single player',
-    backTo: names => {
-      const last = names.at(-1)
-      const before = names.slice(0, -1).join(', ')
-      return `Back to the room with ${before ? `${before} and ` : ''}${last}`
-    },
-    backToYourRoom: 'Back to your room',
+    title: 'Poker Night',
+    makeRoom: 'New Room',
+    singlePlayer: 'Single Player',
+    resumeRoom: 'Resume Room',
+    resumePractice: 'Resume Single Player',
+    otherRooms: 'Other Rooms',
+    pastResults: 'Past Results',
+    lastVisit: 'Last Visit',
+    yourRoom: 'Your room',
     roomIsGone: 'That room isn’t there any more. Ask for the link again.',
     tooManyRooms: 'No more rooms can be made right now.',
     roomRateLimit: 'That’s a lot of new rooms. Try again in an hour.',

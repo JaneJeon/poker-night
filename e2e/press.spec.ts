@@ -75,12 +75,12 @@ test(
     await page.goto('/?lang=en')
     await slideOff(
       page,
-      page.getByRole('button', { name: 'New room' }),
+      page.getByRole('button', { name: 'New Room' }),
       isMobile
     )
     await slideOff(
       page,
-      page.getByRole('button', { name: 'Single player' }),
+      page.getByRole('button', { name: 'Single Player' }),
       isMobile
     )
     await slideOff(page, page.getByRole('radio', { name: '한국어' }), isMobile)

@@ -68,16 +68,18 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 
 | Name | Expectation | With | |
 |---|---|---|---|
-| `title.is-their-case` | The title shows the family's own open case, with "Make a room", single player, and each room this device still has a place in. | both | |
+| `title.is-their-case` | The title shows the family's own open case, with New Room, Single Player and a way to reach every room this device still has a place in. | both | |
 | `title.case-can-be-touched` | The front chip of every row and the top card of the deck come with the hand and drop back when let go. The rest of the row or deck stays in the case. | both | |
-| `title.lists-your-rooms` | A room this device has a place in stands on the title with the names at it, and one tap brings you back to your place. | both | D |
+| `title.lists-your-rooms` | The most recently visited open room has the other players’ names on the title. One tap returns you there. Other Rooms holds every other open place. | both | D |
+| `title.past-results` | Only Past Results lists finished rooms, by people and last visit. Opening one shows its paper. Going back from the list leaves you on the title. Forward and reload restore the same list if it still has rooms. | both | D |
+| `title.practice-continues` | Single Player says Resume once this browser has played a hand. It opens the saved game. | both | D |
 | `title.lists-room-results` | A remembered sealed room remains a past result when an older title refresh arrives. A newer visit survives that older reply, and a failed refresh keeps the known rooms. | both | D |
 | `language.before-sitting` | The title and the door can be read in Korean or English before you have a name or a place, starting in the browser's language. | both | D |
 | `language.only-your-screen` | Changing the language changes your screen and nobody else's. | both | |
 | `name.asked-once` | Your name is asked once, when you first make or sit in a room, and this device remembers it. | both | D |
 | `name.always-fits` | A name is short enough to be shown whole wherever it stands. | both | D |
 | `name.one-of-each` | No two places in a room carry the same name. | both | D |
-| `room.make-gives-link` | "Make a room" puts you at a new table with the deck, and the address shown is the room's link. | both | D |
+| `room.make-gives-link` | New Room puts you at a new table with the deck, and the address shown is the room's link. | both | D |
 | `room.alone-shows-send` | While you are alone in a room, "Send the link" stands in the strip, without anything having to be opened. | both | |
 | `room.send-answers` | "Send the link" opens the phone's share sheet, or copies the link where there is none or it fails, and says that it was copied. | both | D |
 | `room.link-has-no-names` | The link and what a chat app shows for it contain no name and nothing about the people. | both | |

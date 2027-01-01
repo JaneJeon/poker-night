@@ -1,7 +1,9 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 
 /** What history says while something lies over the page. */
+type Sheet = 'menu' | 'past' | 'others'
 interface Covered {
+  sheet?: Sheet
   covered?: boolean
   corner?: string
   via?: unknown
@@ -101,6 +103,7 @@ function canCloseCorner(requireProof = false) {
 /** An unproven corner cannot lead back farther. Clear it in place, including an unproven title flag. */
 export function discardCorner() {
   const rest: Record<string, unknown> = { ...(history.state as object) }
+  delete rest.sheet
   delete rest.covered
   delete rest.corner
   delete rest.via
@@ -146,13 +149,16 @@ export function afterCorner(closed: () => void, requireProof = false) {
   history.back()
 }
 
-/** The corner follows the history entry. Back closes it, Forward opens it again. */
-export function useSoloCornerHistory() {
-  const [isOpen, setOpen] = useState(isCovered)
+/** Older practice entries have a cover but no name for the sheet. */
+const currentSheet = () => (isCovered() ? (entryState().sheet ?? 'menu') : null)
+
+/** The sheet follows its browser entry, including Forward and reload. */
+export function useSheetHistory() {
+  const [sheet, setSheet] = useState(currentSheet)
   const closing = useRef(false)
 
   useEffect(() => {
-    const sync = () => setOpen(isCovered())
+    const sync = () => setSheet(currentSheet())
     addEventListener('popstate', sync)
     addEventListener('pageshow', sync)
     return () => {
@@ -161,22 +167,35 @@ export function useSoloCornerHistory() {
     }
   }, [])
 
-  function changeOpen(next: boolean) {
-    if (next === isCovered() || closing.current) return
+  function show(next: Sheet | null) {
+    if (next === currentSheet() || closing.current) return
     if (next) {
       history.pushState(
-        { ...(history.state as object), covered: true, corner: cornerHere },
+        {
+          ...(history.state as object),
+          covered: true,
+          corner: cornerHere,
+          sheet: next
+        },
         ''
       )
-      setOpen(true)
+      setSheet(next)
     } else {
       // The popover may hear the same outside press twice. Traverse only once.
       closing.current = true
       afterCorner(() => {
         closing.current = false
-        setOpen(isCovered())
+        setSheet(currentSheet())
       })
     }
   }
-  return [isOpen, changeOpen] as const
+  return [sheet, show] as const
+}
+
+export function useSoloCornerHistory() {
+  const [sheet, show] = useSheetHistory()
+  return [
+    sheet === 'menu',
+    (open: boolean) => show(open ? 'menu' : null)
+  ] as const
 }

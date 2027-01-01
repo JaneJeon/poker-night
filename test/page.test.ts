@@ -154,7 +154,7 @@ test('what React has drawn stays when the old client draws the page anew', async
 
 // tab.names-the-game: an action belongs after the localised name; the icon returns to its ordinary chip.
 test.each([
-  ['en', 'Poker night', 'Pick two', 'Your turn'],
+  ['en', 'Poker Night', 'Pick two', 'Your turn'],
   ['ko', '포커 한판', '두 장 고르세요', '내 차례']
 ])(
   'the room tab in %s keeps the game’s name',

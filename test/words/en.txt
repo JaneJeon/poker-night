@@ -276,24 +276,24 @@
    [Next hand]
 
 36. The title screen, first time
-   Poker night · [한국어] · [English]
-   [New room] · [Single player]
+   Poker Night · [한국어] · [English]
+   [New Room] · [Single Player]
 
 37. The title screen, back again
-   Poker night · [한국어] · [English]
-   [Back to the room with Mom and Dad] · [New room] · [Single player]
+   Poker Night · [한국어] · [English]
+   [Resume Room Mom, Dad] · [New Room] · [Single Player]
 
 38. The title screen, three rooms and long names
-   Poker night · [한국어] · [English]
-   [Back to the room with 할아버지할머니, Grandma Soonja and Maximiliana] · [Back to the room with 엄마 and 아빠] · [Back to your room] · [New room] · [Single player]
+   Poker Night · [한국어] · [English]
+   [Resume Room 할아버지할머니, Grandma Soonja, Maximiliana] · [New Room] · [Single Player] · [Other Rooms]
 
 43. A link to a room that isn’t there any more
-   Poker night · [한국어] · [English]
-   That room isn’t there any more. Ask for the link again. · [New room] · [Single player]
+   Poker Night · [한국어] · [English]
+   That room isn’t there any more. Ask for the link again. · [New Room] · [Single Player]
 
 44. A room that is over
    It’s over · Won · 할아버지할머니 · +912 · Maximiliana · −12 · Grandma Soonja · −300 · 엄마 · −300 · Kate · −300 · [Play again] · [한국어] · [English] · [Leave]
 
 45. The title screen, and one of the rooms is over
-   Poker night · [한국어] · [English]
-   [Back to the room with Mom and Dad] · [New room] · [Single player] · [아빠, Sis, Kate · It’s over]
+   Poker Night · [한국어] · [English]
+   [Resume Room Mom, Dad] · [New Room] · [Single Player] · [Past Results]

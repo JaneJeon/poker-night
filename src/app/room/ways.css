@@ -1,18 +1,115 @@
 .ways {
   display: grid;
-  gap: 10px;
-  max-width: 480px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  width: min(100%, 454px);
 }
 .ways .button {
-  min-height: 52px;
-  padding-inline: 22px;
+  height: auto;
+  min-height: 53px;
+  padding-inline: 14px;
   font-size: 21px;
   line-height: 1.15;
   text-wrap: balance;
   white-space: normal;
 }
-.ways .text-button {
-  justify-self: start;
-  color: var(--soft);
+.resume-room {
+  padding: 10px 0 8px;
+  overflow-wrap: anywhere;
+}
+.resume-room small {
+  display: block;
+  margin-top: 4px;
+  font-size: 16px;
   font-weight: 500;
+}
+.room-lists {
+  display: flex;
+  gap: 22px;
+  --sheet-padding: 0px;
+  border-top: 1px solid #25294642;
+  margin-top: 6px;
+}
+.room-lists .menu-row {
+  font-size: clamp(16px, 4.6vw, 19px);
+}
+.room-shade {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: #1414244d;
+  z-index: 4;
+}
+.room-list {
+  width: min(100%, 454px);
+  min-width: 0;
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 12px 36px #15152738;
+}
+.room-list [role='dialog'] {
+  display: flex;
+  flex-direction: column;
+  max-height: min(80dvh, 600px);
+  outline: none;
+}
+.room-list header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 6px 6px 16px;
+  border-bottom: 1px solid var(--ink);
+}
+.room-list h2 {
+  font-size: 23px;
+}
+.visits {
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.visits .menu-row {
+  padding-block: 14px 10px;
+  border-bottom: 1px solid #25294626;
+  overflow-wrap: anywhere;
+}
+.visits .menu-row::after {
+  flex: none;
+}
+.visits small {
+  display: block;
+  margin-top: 4px;
+}
+@media (min-width: 1000px) {
+  .ways {
+    gap: 16px;
+  }
+  .ways .button {
+    min-height: 64px;
+    font-size: 23px;
+  }
+  .resume-room {
+    padding-block: 16px;
+  }
+  .room-lists {
+    --row-height: 60px;
+  }
+}
+@media (max-width: 350px), (max-height: 360px) {
+  .ways {
+    gap: 9px;
+  }
+  .ways .button {
+    min-height: 46px;
+    font-size: 19px;
+  }
+  .resume-room {
+    padding-block: 6px;
+  }
+  .room-lists {
+    margin-top: 3px;
+    --row-height: 44px;
+  }
 }

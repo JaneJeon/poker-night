@@ -25,7 +25,7 @@ test('the part is on the page as soon as island() returns', () => {
   const at = place()
   island(at, <MakeRoom />)
   expect(at.hasAttribute('data-island')).toBe(true)
-  expect(makeRoom()?.textContent).toBe('New room')
+  expect(makeRoom()?.textContent).toBe('New Room')
 })
 
 test('drawing it again keeps the element and follows the language', () => {

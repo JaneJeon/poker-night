@@ -19,7 +19,7 @@ for (const entry of ['title', 'direct']) {
           JSON.stringify({ table, wants: null })
         )
       }, table)
-      const start = page.getByRole('button', { name: 'Single player' })
+      const start = page.getByRole('button', { name: 'Single Player' })
       const menu = page.getByRole('dialog', { name: 'Menu' })
       const lines = page.getByRole('button', { name: 'Menu' })
       if (entry === 'title') await start.click()
@@ -28,7 +28,9 @@ for (const entry of ['title', 'direct']) {
       await lines.click()
       await expect(menu).toBeVisible()
       await menu.getByRole('button', { name: 'Leave', exact: true }).click()
-      await expect(start).toBeVisible()
+      await expect(
+        page.getByRole('button', { name: 'Resume Single Player', exact: true })
+      ).toBeVisible()
       await expect(page).toHaveURL(
         entry === 'title' ? previous : '/?lang=en&as=leave'
       )
@@ -53,7 +55,7 @@ for (const action of ['Close', 'Leave']) {
     { tag: BROWSERS },
     async ({ page }) => {
       await page.goto('/?lang=en')
-      const start = page.getByRole('button', { name: 'Single player' })
+      const start = page.getByRole('button', { name: 'Single Player' })
       await start.click()
       await page.getByRole('button', { name: 'Menu' }).click()
       const menu = page.getByRole('dialog', { name: 'Menu' })
@@ -99,7 +101,7 @@ test(
       .getByRole('dialog', { name: 'Menu' })
       .getByRole('button', { name: 'Leave', exact: true })
       .click()
-    const start = page.getByRole('button', { name: 'Single player' })
+    const start = page.getByRole('button', { name: 'Single Player' })
     await expect(start).toBeVisible()
     await page.goBack()
     await expect(lines).toBeVisible()
@@ -121,7 +123,7 @@ test(
   { tag: BROWSERS },
   async ({ page }) => {
     await page.goto('/?lang=en')
-    const start = page.getByRole('button', { name: 'Single player' })
+    const start = page.getByRole('button', { name: 'Single Player' })
     const lines = page.getByRole('button', { name: 'Menu' })
     const menu = page.getByRole('dialog', { name: 'Menu' })
     await start.click()
@@ -247,7 +249,7 @@ for (const old of [
       await menu.getByRole('button', { name: 'Leave', exact: true }).click()
       await expect(page).toHaveURL(titleURL)
       await expect(
-        page.getByRole('button', { name: 'Single player' })
+        page.getByRole('button', { name: 'Single Player' })
       ).toBeVisible()
       // The actual previous sealed paper is still reachable, but never by Leave.
       await page.goBack()
@@ -276,7 +278,7 @@ test(
       Object.defineProperty(window, 'navigation', { value: undefined })
     })
     await page.goto(titleURL)
-    const start = page.getByRole('button', { name: 'Single player' })
+    const start = page.getByRole('button', { name: 'Single Player' })
     await start.click()
     const lines = page.getByRole('button', { name: 'Menu' })
     const menu = page.getByRole('dialog', { name: 'Menu' })
@@ -391,7 +393,7 @@ test(
     )
     await sealedRoom(page)
     await page.goto(titleURL)
-    await page.getByRole('button', { name: 'Single player' }).click()
+    await page.getByRole('button', { name: 'Single Player' }).click()
     const menu = page.getByRole('dialog', { name: 'Menu' })
     await page.getByRole('button', { name: 'Menu' }).click()
     await expect(menu).toBeVisible()
@@ -405,7 +407,7 @@ test(
     await expect(menu).toBeVisible()
     await menu.getByRole('button', { name: 'Leave', exact: true }).click()
     await expect(
-      page.getByRole('button', { name: 'Single player' })
+      page.getByRole('button', { name: 'Single Player' })
     ).toBeVisible()
     await expect(page).toHaveURL(titleURL)
   }
