@@ -53,16 +53,22 @@ export function heard(
   })
   const contact = now.contact
   if (contact && contact !== was.contact) {
-    const cards = now.things.filter(t => contact.ids.includes(t.id))
-    if (cards.length) {
-      const spots = cards.map(t => spotOf(layout, t, aroundOf(now, t)))
+    const things = now.things.filter(t => contact.ids.includes(t.id))
+    if (things.length) {
+      const spots = things.map(t => spotOf(layout, t, aroundOf(now, t)))
       return [
         ...arrivals,
         ...checks,
         {
           contact: true,
-          things: cards.map(t => t.id),
-          ...soundFrom(spots, true, [cardEdge(contact.kind === 'card settle')])
+          things: things.map(t => t.id),
+          ...soundFrom(
+            spots,
+            true,
+            contact.kind === 'chip part'
+              ? chipsTakenUp(0)
+              : [cardEdge(contact.kind === 'card settle')]
+          )
         }
       ]
     }

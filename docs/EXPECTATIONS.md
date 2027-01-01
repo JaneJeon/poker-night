@@ -222,6 +222,7 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 | `finger.answer-is-above` | Everything that answers a touch on your stacks lies above the fingertip, never beside or below it, so either hand sees it. | finger | D |
 | `finger.no-browser-gestures` | A long press opens no menu, selects no text and magnifies nothing, and no drag starts the browser's back swipe or reload. | finger | D |
 | `finger.top-thing-gets-touch` | A touch takes the thing that is on top under it and never reaches through to a thing beneath. | both | D |
+| `sound.stack-parts` | Pointing into your own stack makes a small chip sound once for each deliberately different grip. Wobbling, leaving the stack and redrawing the same grip are quiet. | mouse | D |
 | `mouse.point-parts-stack` | Pointing into a stack parts it at that chip, with the wider gap only there and no sideways shift. | mouse | |
 | `mouse.click-takes-from-there-up` | A click takes that chip and all above it to the cloth on your turn. | mouse | |
 | `grip.same-rule-for-both` | With a finger as with a mouse, what you take is everything above the point you grip. | both | |

@@ -96,7 +96,13 @@ export function listen(
     const here = layout()
     for (const sound of heard(was, now, here, Math.random)) {
       if (sound.contact) {
-        speaker.play(sound, 0, () => store.getState().contact === now.contact)
+        speaker.play(sound, 0, () => {
+          const seen = store.getState()
+          return (
+            seen.contact === now.contact &&
+            (now.contact?.kind !== 'chip part' || seen.pointed === now.pointed)
+          )
+        })
         continue
       }
       const trips = new Map(sound.things.map(id => [id, now.trips.get(id)!]))

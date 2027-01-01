@@ -3,6 +3,7 @@ import { expect, type Page } from '@playwright/test'
 interface AudioProof {
   runningStarts: number
   offsets: number[]
+  startedAt: number[]
   signal: number
   resetSignal: () => void
   tapeFetches: number
@@ -31,6 +32,7 @@ export async function watchSound(
       const proof: AudioProof = (window.audioProof = {
         runningStarts: 0,
         offsets: [],
+        startedAt: [],
         signal: 0,
         resetSignal: () => {
           proof.signal = 0
@@ -72,6 +74,7 @@ export async function watchSound(
         if (this.context.state === 'running') {
           proof.runningStarts++
           proof.offsets.push(offset)
+          proof.startedAt.push(performance.now())
         }
       }
       const connect = Reflect.get(AudioNode.prototype, 'connect')

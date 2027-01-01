@@ -9,7 +9,7 @@ import { readGrip } from './grip.ts'
 import { canDrop, enterDrop, observeDrop, type DropAim, type DropEntry } from './drop-intent.ts'
 import { GLIMPSE_AGAIN, Glimpses } from './glimpses.ts'
 import { island } from './app/island.tsx'
-import { cardEdge } from './app/sound/knocks.ts'
+import { cardEdge, gripClicks } from './app/sound/knocks.ts'
 import { speaker } from './app/sound/speaker.ts'
 import type { Recording } from './app/sound/sound.ts'
 import { Door } from './app/room/Door.tsx'
@@ -1100,6 +1100,7 @@ export function client() {
   // The room and single-player table use the same recordings and speaker. The room still decides
   // which contact belongs to each visible move and when it can be heard.
   let lastClack = 0, edgeEpoch = 0
+  const hearGrip = gripClicks()
   const listen = () => speaker.wake()
   for (const e of ['pointerup', 'touchend', 'click']) addEventListener(e, listen, { capture: true, passive: true })
   addEventListener('keydown', () => { edgeEpoch++; listen() }, { capture: true, passive: true })
@@ -1114,12 +1115,12 @@ export function client() {
     speaker.play({ things: [], side: from0, knocks: [{ recording, at: 0, loud, speed: o.slow ?? 1, dull: o.dull ?? 0 }] }, ms, o.current)
   }
   // A chip put down: on other chips it clicks, on the cloth it's a dull knock with the table under it.
-  function clack(ms: number, loud: number, cloth = false) {
+  function clack(ms: number, loud: number, cloth = false, current?: () => boolean) {
     const at = performance.now() + ms
     if (Math.abs(at - lastClack) < 16) return
     lastClack = at
-    sound('chip', ms, loud * (cloth ? 0.42 : 0.6), { dull: cloth ? 11 : 0, slow: cloth ? 0.93 : 1 })
-    if (cloth) sound('thud', ms, loud * 0.5, { dull: 6 })
+    sound('chip', ms, loud * (cloth ? 0.42 : 0.6), { dull: cloth ? 11 : 0, slow: cloth ? 0.93 : 1, current })
+    if (cloth) sound('thud', ms, loud * 0.5, { dull: 6, current })
   }
   const flick = (ms: number) => sound('card', ms, 0.36), riffle = (ms: number) => sound('riffle', ms, 0.4), sweep = (ms: number) => sound('shove', ms, 0.34)
   // Knuckles on a table with a cloth over it.
@@ -1698,7 +1699,6 @@ export function client() {
       g.classList.toggle('up1', i >= stay)
       g.setAttribute('style', o ? `transform:translate(${((i ? +g.dataset.r - 0.5 : 0) * 3.4 + (Math.floor(i / 5) % 2 ? 8.5 : 0)).toFixed(1)}px,${((-high[i] * 100) / w).toFixed(1)}px)` : where1(i, i ? +g.dataset.r : 0.5, i - stay))
     })
-    if (n !== +b.style.getPropertyValue('--u')) clack(0, 0.35)
     b.classList.toggle('maybe', n !== up); b.classList.toggle('pick', n > 0); b.classList.toggle('open', !!o); b.style.setProperty('--u', String(n))
     b.querySelector('.tag')?.remove()
     if (n) { b.insertAdjacentHTML('beforeend', tagged(n, b.dataset.arg)); if (o) b.querySelector('.tag').style.cssText = `left:50%;bottom:${b.getBoundingClientRect().bottom - s.top + high.at(-1)! + 5}px` }
@@ -1722,9 +1722,13 @@ export function client() {
   doc.addEventListener('pointermove', e => {
     if (e.pointerType !== 'mouse' || grip || peel) return
     const b = (e.target as HTMLElement).closest?.('.slot') as Any
-    if (!b || busy()) return leave()
+    if (!b || !count0(b) || busy() || ui.sent || !online) return leave()
     if (over0?.col !== b.dataset.col) { leave(); over0 = { col: b.dataset.col, n: null, open: true } }
-    const n = able(b, deep(b, e.clientY)); if (n !== over0.n || !b.classList.contains('open')) { over0.n = n; paint(b, n) }
+    const n = able(b, deep(b, e.clientY)), changed = n !== over0.n
+    if (changed || !b.classList.contains('open')) {
+      over0.n = n; paint(b, n)
+      if (changed && n > 0 && hearGrip()) { const { s, w } = feet(b), col = b.dataset.col; hear(s.x + w / 2); clack(0, 0.35, false, () => over0?.col === col && over0.n === n) }
+    }
   })
   doc.addEventListener('pointerleave', leave)
 
@@ -2026,7 +2030,7 @@ export function client() {
         air.insertAdjacentHTML('beforeend', `<span class="card back held2" style="width:${g.b.offsetWidth * 0.84}px">${back}</span>`); g.air = air.lastElementChild
       }
       if (g.kind === 'chip' || g.kind === 'fore') { refresh(g); g.offers = g.quotes; announce(g) }
-      flick(0)
+      if (g.kind === 'card' || g.kind === 'deck' || g.kind === 'fold') flick(0)
     }
     carry(e)
   }

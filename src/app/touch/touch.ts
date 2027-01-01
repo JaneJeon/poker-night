@@ -7,6 +7,7 @@ import { letGo, stackFromTop, take, takeBack } from '../things/hand.ts'
 import { chipsIn } from '../things/thing.ts'
 import { dropCard, dropChips, dropDeck, returnChips, tapCard } from './drop.ts'
 import { bendPeek, finishPeek } from '../state/peek.ts'
+import { gripClicks } from '../sound/knocks.ts'
 import type { Hand } from '../state/grip.ts'
 import { carriedTo, observedTarget } from '../state/target.ts'
 import { chipsPointedAt } from './pointed.ts'
@@ -44,6 +45,7 @@ export function createTouch({ table, layout, say }: Hands): Touch {
   /** Where the finger has been since it went down on a stack. */
   let path: Point[] = []
   const here = { table, layout, say }
+  const hearGrip = gripClicks()
 
   function down(p: Pointer) {
     const s = store.getState()
@@ -141,18 +143,24 @@ export function createTouch({ table, layout, say }: Hands): Touch {
   /** A mouse that isn't holding anything parts the stack it points into. */
   function point(p: Pointer) {
     const s = store.getState()
-    const grip = targetAt(s, layout(), p, true)
+    const grip = s.said || s.released ? null : targetAt(s, layout(), p, true)
     if (grip?.is !== 'chips') {
       if (s.pointed) store.setState({ pointed: null })
       return
     }
     const { kind, stack } = grip
-    const high = stackFromTop(s.things, s.table!.me!, kind, stack).length
+    const chips = stackFromTop(s.things, s.table!.me!, kind, stack)
+    const high = chips.length
     const same = s.pointed?.kind === kind && s.pointed.stack === stack
     const before = same ? s.pointed!.n : null
     const n = chipsPointedAt(p.y, high, layout().mine.stacks, before)
     if (n !== before)
-      store.setState({ pointed: { kind, stack, n, from: high - n } })
+      store.setState({
+        pointed: { kind, stack, n, from: high - n },
+        ...(hearGrip() && {
+          contact: { kind: 'chip part', ids: chips.slice(0, n).map(c => c.id) }
+        })
+      })
   }
 
   function up(p: Pointer) {
