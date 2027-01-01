@@ -19,6 +19,7 @@ import process from 'node:process'
 import { pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
 import console from 'node:console'
+import { requireSameStartingData } from './gallery-data.ts'
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
@@ -178,28 +179,52 @@ function render(side, ref, filters, fixture) {
   }
 }
 
-function readPictures(result, widths) {
+function readPictures(result, sizes) {
   if (!existsSync(result.pictures))
     throw Error(
       'No pictures were captured. Check the story filter and test output.'
     )
+  const files = readdirSync(result.pictures).sort()
   const pictures = new Map()
-  for (const file of readdirSync(result.pictures).sort()) {
+  for (const file of files) {
+    if (file.endsWith('.fixture.json')) continue
     const match = /^(\d+)-([a-z0-9-]+)\.png$/.exec(file)
     if (!match) throw Error('Unexpected picture: ' + file)
     const [, viewport, story] = match
     const buffer = readFileSync(join(result.pictures, file))
     const width = buffer.readUInt32BE(16)
     const height = buffer.readUInt32BE(20)
-    if (!widths.includes(Number(viewport)) || width !== Number(viewport))
-      throw Error('Wrong picture width: ' + file)
-    pictures.set(file, { story, width, height, sha256: sha(buffer) })
+    const size = sizes.find(size => size.width === Number(viewport))
+    if (
+      !size ||
+      width !== size.width ||
+      (!story.startsWith('controls-') && height !== size.height)
+    )
+      throw Error('Wrong picture size: ' + file)
+
+    const data = file.replace(/\.png$/, '.fixture.json')
+    const initialState = files.includes(data)
+      ? { file: data, sha256: sha(readFileSync(join(result.pictures, data))) }
+      : undefined
+    if (story.startsWith('screens-table--') && !initialState)
+      throw Error('Missing starting game data: ' + file)
+    pictures.set(file, {
+      story,
+      width,
+      height,
+      sha256: sha(buffer),
+      initialState
+    })
+  }
+  for (const file of files.filter(file => file.endsWith('.fixture.json'))) {
+    if (!pictures.has(file.replace(/\.fixture\.json$/, '.png')))
+      throw Error('Starting game data without a picture: ' + file)
   }
   if (!pictures.size)
     throw Error('No pictures were captured. Check the story filter.')
   const stories = new Set([...pictures.values()].map(picture => picture.story))
   for (const story of stories) {
-    for (const width of widths) {
+    for (const { width } of sizes) {
       if (!pictures.has(`${width}-${story}.png`))
         throw Error(`Missing picture for ${story} at ${width}px`)
     }
@@ -207,29 +232,48 @@ function readPictures(result, widths) {
   return pictures
 }
 
-function comparison(a, b) {
+function compareStartingData(file, before, after, previous, current) {
+  const data = (initial, result) =>
+    initial && readFileSync(join(result.pictures, initial.file), 'utf8')
+  requireSameStartingData(file, data(before, previous), data(after, current))
+}
+
+function comparison(previous, current, sizes) {
+  const a = readPictures(previous, sizes)
+  const b = readPictures(current, sizes)
   if ([...a.keys()].join() !== [...b.keys()].join())
     throw Error(
       'Both revisions must capture exactly the same stories and viewports.'
     )
-  return [...a].map(([file, previous]) => {
-    const current = b.get(file)
+  return [...a].map(([file, before]) => {
+    const after = b.get(file)
+    compareStartingData(
+      file,
+      before.initialState,
+      after.initialState,
+      previous,
+      current
+    )
     return {
       file,
-      changed: previous.sha256 !== current.sha256,
-      before: previous,
-      after: current
+      changed: before.sha256 !== after.sha256,
+      before,
+      after
     }
   })
 }
 
 function report(output, manifest) {
   const { before, after, fixture, checks, pictures } = manifest
-  const rows = pictures.map(({ file, changed }) => {
-    const sides = ['before', 'after'].map(
-      side =>
-        `<figure><figcaption>${side}</figcaption><a href="${side}/${file}"><img src="${side}/${file}" alt="${side} ${file}"></a></figure>`
-    )
+  const rows = pictures.map(picture => {
+    const { file, changed } = picture
+    const sides = ['before', 'after'].map(side => {
+      const state = picture[side].initialState
+      const data = state
+        ? ` · <a href="${side}/${state.file}">Starting game data</a>`
+        : ''
+      return `<figure><figcaption>${side}${data}</figcaption><a href="${side}/${file}"><img src="${side}/${file}" alt="${side} ${file}"></a></figure>`
+    })
     return `<section><h2>${file.slice(0, -4)} · ${changed ? 'Different PNGs' : 'Same PNG'}</h2><div class="pair">${sides.join('')}</div></section>`
   })
   const changed = pictures.filter(picture => picture.changed).length
@@ -257,7 +301,7 @@ try {
   for (const name of projects) {
     if (!viewports[name]) throw Error('Unknown viewport: ' + name)
   }
-  const widths = projects.map(name => viewports[name].width)
+  const sizes = projects.map(name => viewports[name])
   const filters = [...files, ...projects.flatMap(name => ['--project', name])]
   if (values.testNamePattern) filters.push('-t', values.testNamePattern)
   if (values.maxWorkers) {
@@ -270,10 +314,7 @@ try {
   cloneDependencies()
   const previous = render('before', before, filters, fixture)
   const current = render('after', after, filters, fixture)
-  const pictures = comparison(
-    readPictures(previous, widths),
-    readPictures(current, widths)
-  )
+  const pictures = comparison(previous, current, sizes)
   const manifest = {
     before,
     after,
@@ -313,8 +354,13 @@ try {
     ['after', current]
   ]) {
     mkdirSync(join(output, side))
-    for (const { file } of pictures)
+    for (const picture of pictures) {
+      const { file } = picture
       copyFileSync(join(result.pictures, file), join(output, side, file))
+      const data = picture[side].initialState?.file
+      if (data)
+        copyFileSync(join(result.pictures, data), join(output, side, data))
+    }
   }
   writeFileSync(
     join(output, 'comparison.json'),
