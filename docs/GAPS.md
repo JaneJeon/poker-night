@@ -4,6 +4,10 @@ The model is `MODEL.md`. Each break names the line of `docs/EXPECTATIONS.md` it 
 
 This page names observed breaks in the live app and the status of candidate corrections. Issues use the same names from the expectations.
 
+## Opening the corner
+
+On a 402 × 681 phone the three lines start 2 pixels below the edge. Close appears 12 pixels lower. The last score heading touches the cross, the scores run together, and the language switch shares a line with the order of hands. On a laptop neither the lines nor a row responds to the pointer before a press. Breaks `strip.corner-is-three-lines`, `corner.what-it-holds` and `paper.line-says`. See #152 and #206. Compare the same sheet with zero scores, after a hand and with loans in the [gallery](GALLERY.md).
+
 ## Leaving single player
 
 - **Leave closes the corner without leaving the table.** The corner has a history step of its own. A first press on Leave goes back to the uncovered table, and reload or Forward can restore a corner history step without showing the corner. Breaks `leave.goes-to-title` and `corner.follows-history`. The single-player candidate follows the actual history entry and leaves the game intact. Duplicate corner entries already created by older builds may still require another browser Back press. Close and single-player Leave pass those entries in one press. See #108.
