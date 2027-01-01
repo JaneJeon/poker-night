@@ -14,8 +14,23 @@ interface SoloMenuProps {
   onLeave: () => void
 }
 /** The menu at the end of the strip, with the practice scores and no room link. */
-export function SoloMenu({ say, ...menu }: SoloMenuProps) {
+export function SoloMenu(props: SoloMenuProps) {
   const [isOpen, setOpen] = useSoloCornerHistory()
+  return <ControlledSoloMenu {...props} isOpen={isOpen} setOpen={setOpen} />
+}
+
+interface ControlledSoloMenuProps extends SoloMenuProps {
+  isOpen: boolean
+  setOpen: (open: boolean) => void
+}
+
+/** The same corner when its enclosing screen owns whether it is open. */
+export function ControlledSoloMenu({
+  say,
+  isOpen,
+  setOpen,
+  ...menu
+}: ControlledSoloMenuProps) {
   const { strip, mine } = useLayout()
   const words = useWords()
   const scores = useTable(s => s.table?.paper) ?? []
