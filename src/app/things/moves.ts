@@ -5,7 +5,8 @@ import { at, whose, type At, type CardPlace, type ChipPlace } from './place.ts'
 export type Act =
   | 'sit' // somebody sits down, or comes back to an evening they had left
   | 'home' // what you hold goes back, because something needs it or your turn is over
-  | 'tidy' // "Next hand": the old cards go back to the deck, winnings go onto stacks, and stacks are made level
+  | 'tidy' // "Next hand": old cards gather, winnings go onto stacks, and stacks are made level
+  | 'return' // the collected cards join the deck
   | 'ante'
   | 'deal' // four each
   | 'show' // "Show these two"
@@ -91,8 +92,9 @@ export const CARD_MOVES: Move<CardPlace>[] = [
   { from: 'open', to: 'folded', acts: ['fold'], who: 'same' },
   { from: 'hidden', to: 'folded', acts: ['fold'], who: 'same' },
   ...(['hand', 'spots', 'open', 'hidden', 'folded'] as const).map(
-    (from): Move<CardPlace> => ({ from, to: 'deck', acts: ['tidy'] })
-  )
+    (from): Move<CardPlace> => ({ from, to: 'return', acts: ['tidy'] })
+  ),
+  { from: 'return', to: 'deck', acts: ['return'] }
 ]
 
 const fits = (who: Move<ChipPlace>['who'], from: string, to: string) =>

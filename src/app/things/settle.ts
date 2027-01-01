@@ -36,7 +36,7 @@ export function settle(
 ): Settled {
   const next = new Map<string, Thing>([
     ...settleChips(things, table, act, carried),
-    ...settleCards(things, table)
+    ...settleCards(things, table, act)
   ])
   const moved = movedBetween(things, next)
   return {

@@ -18,6 +18,15 @@
   overflow: visible;
 }
 
+/* Even with motion reduced, the return pile is seen before it joins the deck. */
+@media (prefers-reduced-motion: reduce) {
+  .thing[data-returning='true'],
+  .thing[data-returning='true'] .card,
+  .thing[data-returning='true'] .card > * {
+    transition: none !important;
+  }
+}
+
 /* A card has two sides, and turning it over is one movement. */
 .card {
   position: relative;

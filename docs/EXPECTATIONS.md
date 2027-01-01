@@ -302,6 +302,7 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 | `end.everyone-folded` | When everyone else has folded, no cards are shown and the pile goes to the one left. | both | |
 | `end.deck-goes-to-winner` | The deck moves to the winner, seen moving, after the pile. | both | |
 | `end.one-press-next` | One press of "Next hand" by the winner clears the cards, stacks the winnings, takes the antes and deals. | both | |
+| `card.returns-separately` | On the next deal, the old dealt cards first gather face down in a crosswise pile near the middle, well apart from the deck. After the pile has landed, the same cards slide together onto the deck in their order. No card for the new hand leaves before they have joined the deck. | both | |
 | `end.something-to-do` | At the end everyone can tell whether they have to do something, and the one who has to has a button. | both | |
 
 ## Out of chips

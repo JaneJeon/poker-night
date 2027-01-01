@@ -82,7 +82,8 @@ Where you bring your chips and what the table offers you there determine what le
 
 | Place | What it means |
 |---|---|
-| The **deck** | Not dealt. It lies with whoever deals |
+| The **deck** | Ready to deal. It lies with whoever deals |
+| The **return pile** | Cards from the finished hand, face down, lying crosswise in a loose pile near the middle. It is separate from the deck and lies there only while the next hand is being prepared |
 | Your **hand** of four | Dealt, faces to you, backs to everyone else |
 | The **two spots** | Chosen, not said. They are the first two places of your open row |
 | **Open** in front of a person | Everyone knows it |
@@ -97,7 +98,8 @@ Where you bring your chips and what the table offers you there determine what le
 | Deck to open, deck to hidden | One card each per round, by the dealer's press |
 | Hidden to open | Everyone at once at the end, or when nobody can bet any more |
 | Anything of yours to folded | You say "Fold", or throw your cards in |
-| Everything to the deck | The next deal |
+| Every dealt card to the return pile | When the dealer says "Next hand", gathered face down from where each lay |
+| Return pile to the deck | All the returned cards slide together onto the deck, in their order. Only then can the next cards come off the deck |
 
 Never: turned twice for one act. Reordered. Lifted during play for any reason but being held. Shown to others before it is said.
 

@@ -1,12 +1,24 @@
 // Moves cards to where the table says they lie. A card that lies there already stays; one of that person's own is taken before one
 // off the deck; and what's left over goes back to the deck.
 import { at } from './place.ts'
+import type { Act } from './moves.ts'
 import { cardsSaid, isAt, type CardSaid, type Said } from './said.ts'
 import { free, isCard, type Card, type Things } from './thing.ts'
 
-export function settleCards(things: Things, table: Said): Map<string, Card> {
-  const cards = things.filter(isCard)
-  const next = new Map<string, Card>()
+export function settleCards(
+  things: Things,
+  table: Said,
+  act: Act
+): Map<string, Card> {
+  const before = things.filter(isCard)
+  if (act === 'tidy') return collect(before)
+  // When the dealer changes during collection, only the old deck travels.
+  if (act === 'deck' && before.some(c => c.place === 'return')) return new Map()
+  const next = joinDeck(before)
+  if (act === 'return') return next
+  // A reconstructed view may interrupt the collection. Treat its cards as
+  // already returned before reconciling the latest dealt hand.
+  const cards = before.map(c => next.get(c.id) ?? c)
   const used = new Set<string>()
   const put = (c: Card, to: CardSaid) => {
     used.add(c.id)
@@ -52,6 +64,35 @@ export function settleCards(things: Things, table: Said): Map<string, Card> {
     })
   )
   return next
+}
+
+/** First gather all of the old cards face down. Keep their known faces until
+ * their turn to the back has settled. The former deck-return order is unchanged. */
+function collect(cards: Card[]): Map<string, Card> {
+  return new Map(
+    cards
+      .filter(c => c.place !== 'deck')
+      .map((c, spot) => [c.id, { ...c, place: 'return', spot, up: false }])
+  )
+}
+
+/** Slide the collected cards into the same free deck spots they would have
+ * gone into directly, without changing the order of the cards already there. */
+function joinDeck(cards: Card[]): Map<string, Card> {
+  const returned = cards
+    .filter(c => c.place === 'return')
+    .sort((a, b) => a.spot - b.spot)
+  if (!returned.length) return new Map()
+  const spots = free(
+    cards.filter(c => c.place === 'deck').map(c => c.spot),
+    returned.length
+  )
+  return new Map(
+    returned.map((c, i) => [
+      c.id,
+      { ...c, place: 'deck', spot: spots[i], face: null, up: false }
+    ])
+  )
 }
 
 /** Clockwise from whoever gets the first card. */

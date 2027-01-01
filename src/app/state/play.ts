@@ -180,8 +180,9 @@ export function createTable(): PlayedTable {
     stop,
     mute: () => contacts.mute(waiting),
     hear(said, looking = true) {
-      if (!looking) stop()
-      waiting.push(...steps(looking ? newest : null, said))
+      const reset = newest?.hand && !said.hand
+      if (!looking || reset) stop()
+      waiting.push(...steps(looking && !reset ? newest : null, said))
       newest = said
       store.setState({ said: false })
       if (!playing) next()

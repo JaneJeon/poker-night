@@ -21,13 +21,15 @@ import {
 } from './layout.ts'
 
 export interface Spot {
-  /** Its top left corner. */
+  /** Its top left corner before its own turn. */
   x: number
   y: number
   width: number
   height: number
   /** What has a higher one lies on top. */
   z: number
+  /** A returned card's turn about its own centre. */
+  turn?: number
 }
 export interface Point {
   x: number
@@ -209,6 +211,7 @@ const cardBox = (x: number, y: number, size: number, z: number): Spot => {
 
 function cardLies(l: Layout, card: LyingCard, around: Around): Spot {
   if (card.place === 'deck') return inDeck(l, card.spot, around)
+  if (card.place === 'return') return inReturnPile(l, card.spot)
   if (card.place === 'spots') return inRow(l.mine.open, card.spot, 310)
   const theirs = l.others[whose(card.place)]
   if (theirs) return inTheirRow(theirs.cards, card, around.row)
@@ -235,6 +238,28 @@ function inDeck(l: Layout, spot: number, around: Around): Spot {
   const aside = isLoose ? g.size * 0.12 : 0
   const up = spot * g.size * 0.004 + (isLoose ? g.size * 0.1 : 0)
   return cardBox(g.x - aside, g.y - up, g.size, 210 + spot)
+}
+
+/** Between hands the cloth is clear. Let the returned backs lie crosswise
+ * near its middle, slightly astray and apart from the deck at any seat. */
+function inReturnPile(l: Layout, spot: number): Spot {
+  const size = l.mine.deck.size
+  const centreY =
+    l.width > l.height && l.height > 520
+      ? l.heap.y + size * 0.2
+      : Math.max(l.height * 0.44, l.mine.open.y - size * CARD_HEIGHT)
+  return {
+    ...cardBox(
+      l.width / 2 - size / 2 + ((spot % 3) - 1) * size * 0.045,
+      centreY -
+        (size * CARD_HEIGHT) / 2 +
+        ((Math.floor(spot / 3) % 3) - 1) * size * 0.04 -
+        spot * size * 0.004,
+      size,
+      220 + spot
+    ),
+    turn: 90 + ((spot % 5) - 2) * 3
+  }
 }
 
 /** Hidden cards and then open ones. Folded ones lie squared. */

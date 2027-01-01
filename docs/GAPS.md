@@ -42,6 +42,10 @@ Issue #188 breaks `button.each-is-sayable` and `allin.chips-on-bet-spot`: the ri
 
 **The paper hides current holdings and zero scores.** The shared room and practice menu shows the chips won or lost only when somebody is up or down. The candidate keeps both amounts visible, includes loans on both lines, and distinguishes chips someone took away. Longer papers scroll above the player’s place with the headings and controls visible. Breaks `paper.line-says` and `paper.live-in-corner`. See #136.
 
+## Returning cards before the next deal
+
+The old cards move straight to the deck, and the source of the next deal can be confused with them as they arrive. Breaks `card.returns-separately`. The React candidate gathers the same cards into a crosswise return pile, lets it land, then joins the cards to the deck in their former order. The phone and laptop browser tests cover normal and reduced motion; the rules tests cover interrupted returns, folded cards, and card identity and order. The room client still sends the cards straight to the deck.
+
 ## Physical feedback
 
 A hidden card can turn face up without changing its place. The React table scheduled sound from trips between places, so a showdown with the cards already lying in their rows was silent. Breaks `sound.card-turns` (#216). The candidate uses the presented faces to play each turned card once, from its owner’s place. Both a showdown and an all-in reveal were silent before the correction. The built single-player and room tests now hear six and four turned cards respectively and no repeat after reload. Live verification remains open.
