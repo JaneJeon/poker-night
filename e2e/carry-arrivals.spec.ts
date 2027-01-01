@@ -132,31 +132,56 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
           .poll(() => holdings)
           .toEqual(money([3, 13, 20], [5, 3, 20]))
         await expect(page.locator('.hold')).toHaveAttribute('data-c', '1,0,0')
+        // A preview replaces stock nodes. Query and read the animations in
+        // one page evaluation, so none can be read from a detached node array.
         const arrivals = () =>
-          page.locator(target).evaluateAll(elements =>
-            elements
-              .flatMap(e => e.getAnimations())
-              .filter(a => a.playState === 'paused')
-              .map(a => {
-                const e = (a.effect as KeyframeEffect).target!
-                return `${e.getAttribute('data-fly') ?? e.getAttribute('data-id')}:${String(a.currentTime)}`
-              })
-              .sort()
+          page.evaluate(
+            target =>
+              [...document.querySelectorAll(target)]
+                .flatMap(e => e.getAnimations())
+                .filter(a => a.playState === 'paused')
+                .map(a => {
+                  const e = (a.effect as KeyframeEffect).target!
+                  return `${e.getAttribute('data-fly') ?? e.getAttribute('data-id')}:${String(a.currentTime)}`
+                })
+                .sort(),
+            target
           )
         await expect.poll(async () => (await arrivals()).length).toBe(6)
-        const firstArrivals = await arrivals()
-        const firstAnimations = await page.evaluateHandle(
-          target =>
-            [...document.querySelectorAll(target)]
-              .flatMap(e => e.getAnimations())
-              .filter(a => a.playState === 'paused'),
-          target
-        )
+        // Capture the chip identities and the original Animation objects
+        // together, before any drag preview is changed.
+        const firstAnimations = await page.evaluateHandle(target => {
+          const animations = [...document.querySelectorAll(target)]
+            .flatMap(e => e.getAnimations())
+            .filter(a => a.playState === 'paused')
+          const ids = animations
+            .map(a => {
+              const e = (a.effect as KeyframeEffect).target!
+              return `${e.getAttribute('data-fly') ?? e.getAttribute('data-id')}:${String(a.currentTime)}`
+            })
+            .sort()
+          return { animations, ids }
+        }, target)
+        const firstArrivals = await firstAnimations.evaluate(s => s.ids)
+        expect(firstArrivals).toHaveLength(6)
+        expect(new Set(firstArrivals).size).toBe(6)
+        expect(firstArrivals.every(id => id.endsWith(':0'))).toBe(true)
         const originalStillMoving = () =>
           firstAnimations.evaluate(
-            animations =>
+            ({ animations }) =>
               animations.filter(a => a.playState === 'paused').length
           )
+        const currentlyOriginal = () =>
+          firstAnimations.evaluate(({ animations }, target) => {
+            const current = [...document.querySelectorAll(target)]
+              .flatMap(e => e.getAnimations())
+              .filter(a => a.playState === 'paused')
+            return (
+              current.length ===
+                animations.filter(a => a.playState === 'paused').length &&
+              current.every(a => animations.includes(a))
+            )
+          }, target)
         const snapshot = async () =>
           page.evaluate(() => {
             const value = (e: Element) =>
@@ -185,11 +210,16 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
                   : id
               })
               .filter(Boolean)
-            return { groups, copies }
+            const ids = [...document.querySelectorAll('g.c[data-id]')].map(
+              chip => chip.getAttribute('data-id')
+            )
+            const duplicates = ids.filter((id, i) => ids.indexOf(id) !== i)
+            return { groups, copies, duplicates }
           })
         const check = async () => {
           const state = await snapshot()
           expect(state.copies, JSON.stringify(state)).toEqual([])
+          expect(state.duplicates, JSON.stringify(state)).toEqual([])
           expect(state.groups).toHaveLength(2)
           expect(
             state.groups.every(g => g.label === g.worth && g.total === 300),
@@ -202,9 +232,10 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
         for (const name of ['Giver', 'Holder']) {
           const to = await middle(rival(page, name))
           await page.mouse.move(to.x, to.y, { steps: 2 })
-          await check()
+          expect(await check()).toBe(500)
           expect(await arrivals()).toEqual(firstArrivals)
           expect(await originalStillMoving()).toBe(6)
+          expect(await currentlyOriginal()).toBe(true)
         }
         const finish = async (all: boolean) =>
           page.evaluate(
@@ -231,6 +262,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
         expect(await check()).toBe(500 + landed)
         expect(await arrivals()).toHaveLength(5)
         expect(await originalStillMoving()).toBe(5)
+        expect(await currentlyOriginal()).toBe(true)
         // Reverse the exchange while five chips are still on their way. The full table update interrupts those flights.
         for (const p of [giver, holder]) {
           await expect(p.locator('[data-fly], .hold')).toHaveCount(0)
