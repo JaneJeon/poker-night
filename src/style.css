@@ -251,6 +251,9 @@ html[data-drag],html[data-drag] *{cursor:grabbing!important}html[data-drag=deck]
 .rivals{grid-row:2/5}
 .rival{padding-inline:12px;--fit:15cqw}.who h2{font-size:15px;line-height:18px}.did{font-size:14px}
 .pot{min-height:36px;padding-block:1px}.pot .heap{height:34px}.status{font-size:19px}.small{font-size:14px}
+/* Both the four cards and their destinations must fit the player's column.
+   A portrait minimum in viewport widths can exceed the height of this whole place. */
+.choosing .me .hand{--cc:min(var(--c0),(100cqh - var(--ph) - 22px)/2.8,(100cqw - 14px)/4.46)}
 .me{padding-block:1px 4px}.say small{font-size:13.5px}.say .word,.me .won .word{font-size:17px}
 .purse{gap:7px}.purse .n{font-size:18px}.purse .stock{gap:5px}.me>.deck{width:30px;bottom:5px}}
 
