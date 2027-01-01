@@ -1,73 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import * as E from '../src/engine.ts'
 import { button } from './solo.ts'
-
-const people = ['me', '~0', '~1', '~2']
-// In #187, Bot 2 has 8♠ 7♥ 7♦ 3♥ open and 7♣ hidden.
-// The last decision is your call, with a second five still hidden.
-const rows = [
-  { up: [12, 3, 29, 2], down: [14, 40, 25] },
-  { up: [8, 16, 32, 36], down: [48, 28, 4] },
-  { up: [27, 21, 22, 5], down: [20, 43, 34] },
-  { up: [47, 46, 51, 10], down: [18, 31, 38] }
-]
-const current = (t: E.Table) => t.hand!.seats[t.hand!.turn].id
-const act = (t: E.Table, move: E.Move) => E.act(t, current(t), move)
-const checkRound = (t: E.Table) => {
-  while (!t.hand!.due) act(t, { k: 'check' })
-}
-
-function setNextCards(t: E.Table, round: number) {
-  const h = t.hand!
-  const leader = h.seats.reduce(
-    (best, s, i) =>
-      E.rank(s.up).score > E.rank(h.seats[best].up).score ? i : best,
-    0
-  )
-  const order = people.map((_, i) => (leader + i) % people.length)
-  const cards = order.map(i =>
-    round === 3 ? rows[i].down[2] : rows[i].up[round + 1]
-  )
-  h.deck = [...h.deck.filter(c => !cards.includes(c)), ...cards.reverse()]
-}
-
-function beforeEnd(allIn = false) {
-  const t = E.newTable()
-  people.forEach((id, i) => E.sit(t, id, i ? `~${i}` : '~me'))
-  E.deal(t, n => n - 1, 0, 'me')
-  const h = t.hand!
-  h.seats.forEach((seat, i) => {
-    seat.down = [...rows[i].up.slice(0, 2), ...rows[i].down.slice(0, 2)]
-    E.pick(t, seat.id, rows[i].up.slice(0, 2))
-  })
-  const taken = h.seats.flatMap(s => [...s.down, ...s.up])
-  h.deck = Array.from({ length: 52 }, (_, i) => i).filter(
-    c => !taken.includes(c)
-  )
-  setNextCards(t, 1)
-  E.nextCard(t)
-  checkRound(t)
-  setNextCards(t, 2)
-  E.nextCard(t)
-  if (allIn) {
-    act(t, { k: 'raise', to: E.options(t, current(t))!.max })
-    while (!h.due) act(t, { k: 'call' })
-    expect(h.faceUp).toBe(true)
-    setNextCards(t, 3)
-  } else {
-    checkRound(t)
-    setNextCards(t, 3)
-    E.nextCard(t)
-    expect(current(t)).toBe('~2')
-    act(t, { k: 'check' })
-    act(t, { k: 'check' })
-    act(t, { k: 'fold' })
-    act(t, { k: 'raise', to: 2 })
-    act(t, { k: 'fold' })
-    expect(current(t)).toBe('me')
-  }
-  return t
-}
+import { beforeEnd, openShowdownSolo } from './showdown.ts'
 
 interface Turn {
   id: string
@@ -177,14 +111,6 @@ async function observations(page: Page) {
   return page.evaluate(() => window.showdownWatch.frames)
 }
 
-async function open(page: Page, table: E.Table) {
-  await page.addInitScript(
-    text => localStorage.setItem('solo', text),
-    JSON.stringify({ table, wants: null })
-  )
-  await page.goto('/solo?lang=en')
-}
-
 const tags = ['@phone', '@laptop', '@firefox', '@finger']
 const names = ['Three sevens', 'Fives and twos']
 test(
@@ -198,7 +124,7 @@ test(
     expect(expected.hand!.over!.gain).toEqual({ '~1': 8 })
     expect(expected.hand!.over!.best['~1'].cat).toBe(3)
     expect(expected.hand!.over!.best.me.cat).toBe(2)
-    await open(page, t)
+    await openShowdownSolo(page, t)
     await expect(button(page, 'Call 2')).toBeEnabled()
     await watch(page, names)
     await button(page, 'Call 2').click()
@@ -252,7 +178,7 @@ test(
   'end.read-before-chips: slow markings still leave time to read the settled hands',
   { tag: '@finger' },
   async ({ page }, info) => {
-    await open(page, beforeEnd())
+    await openShowdownSolo(page, beforeEnd())
     await expect(button(page, 'Call 2')).toBeEnabled()
     // The hands need enough reading time even when a style transition lands late.
     await page.addStyleTag({
@@ -277,7 +203,7 @@ test(
   'end.everyone-folded: folding the last opponent never names or opens hands',
   { tag: tags },
   async ({ page }) => {
-    await open(page, beforeEnd())
+    await openShowdownSolo(page, beforeEnd())
     await expect(button(page, 'Fold')).toBeEnabled()
     await watch(page, names)
     await button(page, 'Fold').click()
@@ -294,7 +220,7 @@ test(
   'allin.cards-open: the last dealt cards are readable before the showdown names',
   { tag: tags },
   async ({ page }) => {
-    await open(page, beforeEnd(true))
+    await openShowdownSolo(page, beforeEnd(true))
     await expect(button(page, 'Deal')).toBeEnabled()
     await watch(page, names)
     await button(page, 'Deal').click()
@@ -328,7 +254,7 @@ test(
   'end.hand-is-named: cancelling a physical turn still presents the readable result',
   { tag: '@finger' },
   async ({ page }) => {
-    await open(page, beforeEnd())
+    await openShowdownSolo(page, beforeEnd())
     await expect(button(page, 'Call 2')).toBeEnabled()
     await watch(page, names)
     await button(page, 'Call 2').click()
@@ -355,7 +281,7 @@ test(
   'back.no-replay: reloading during a turn shows the finished hands at rest',
   { tag: '@finger' },
   async ({ page }) => {
-    await open(page, beforeEnd())
+    await openShowdownSolo(page, beforeEnd())
     await expect(button(page, 'Call 2')).toBeEnabled()
     await button(page, 'Call 2').click()
     await waitForTurning(page)
@@ -379,7 +305,7 @@ test(
   'end.hand-is-named: a stalled turn settles without leaving the game waiting',
   { tag: '@finger' },
   async ({ page }) => {
-    await open(page, beforeEnd())
+    await openShowdownSolo(page, beforeEnd())
     await expect(button(page, 'Call 2')).toBeEnabled()
     await watch(page, names)
     await button(page, 'Call 2').click()

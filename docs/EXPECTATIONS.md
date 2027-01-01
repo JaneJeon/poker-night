@@ -52,6 +52,7 @@ True at every moment, on every screen.
 | `sound.table-only` | The only sounds are the ones chips, cards and knuckles make on a table. | both | |
 | `sound.first-contact` | Once someone has touched the page, a newly made contact can be heard even while the speaker is waking. Returning to a table replays no earlier sounds. | both | D |
 | `sound.card-bends` | Bending or settling your hidden cards makes a quiet card sound once for each deliberate bend and each return to flat, even though the cards stay in the same place. Nothing is heard on a rejected touch or from a restored view. | both | D |
+| `sound.card-turns` | When hidden cards turn face up for everyone, each card sounds once as it comes to rest. A restored view of open cards is silent. | both | D |
 | `act.gives-feedback` | Every touch on something of yours shows an answer at once, also when the answer is "not now". | both | |
 | `act.not-offered-if-impossible` | A button is there only while what it says can be said now. | both | |
 | `act.forbidden-goes-back-with-why` | A thing put where the house rules forbid it goes back where it was, and the reason stands by it in table words until you touch something else. | both | |

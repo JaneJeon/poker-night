@@ -156,8 +156,10 @@ jobs:
           - name: Menu controls
             tests: e2e/menu.spec.ts e2e/menu-use.spec.ts e2e/menu-paper.spec.ts e2e/room-strip.spec.ts
             minutes: 4
+          # Use one browser at a time for the native audio checks.
+          # The tests exercise actual output within a 400 ms contact window.
           - name: Table sounds
-            tests: e2e/sound.spec.ts e2e/sound-first-contact.spec.ts
+            tests: e2e/sound.spec.ts e2e/sound-first-contact.spec.ts --workers 1
             minutes: 4
           - name: Chips and cards in motion
             tests: things
