@@ -20,6 +20,7 @@ declare global {
     heardTurns: HeardTurn[]
     releaseTape: () => void
     turnGripTiming: { shownAt: number; heldAt: number }
+    takeChip: () => Promise<void>
   }
 }
 
@@ -157,8 +158,10 @@ test(
           [...document.querySelectorAll('.label')].some(
             label => label.textContent === 'Three sevens'
           )
-        )
+        ) {
           timing.shownAt = performance.now()
+          void window.takeChip()
+        }
         if (
           !timing.shownAt ||
           !document.querySelector('.thing[data-at="fingers"]')
@@ -191,14 +194,20 @@ test(
     // The call uses whites. Locate a red before the turn so the new hover and
     // grip need only genuine pointer events once the public faces are shown.
     const at = middleOf((await mine(page, 'stacks', 'red'))[0])
+    // Begin the real pointer gesture on the first named frame. Polling for
+    // that name from the driver could itself consume the 400 ms interval.
+    await page.exposeFunction('takeChip', async () => {
+      await page.mouse.down()
+      await page.mouse.move(at.x - 24, at.y - 20)
+    })
     await choice.click()
+    await page.mouse.move(at.x, at.y)
     await page
       .getByText('Three sevens', { exact: true })
       .waitFor({ state: 'visible', timeout: 10000 })
-    await page.mouse.move(at.x, at.y)
-    await page.mouse.down()
-    await page.mouse.move(at.x - 24, at.y - 20)
-    expect((await mine(page, 'fingers')).length).toBeGreaterThan(0)
+    await expect
+      .poll(async () => (await mine(page, 'fingers')).length)
+      .toBeGreaterThan(0)
     const timing = await page.evaluate(() => window.turnGripTiming)
     await info.attach('turn and grip timing', {
       body: JSON.stringify(timing),
