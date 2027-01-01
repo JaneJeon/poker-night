@@ -694,9 +694,9 @@ export function client() {
     return createElement(RoomStrip, {
       round: me && !wide.matches ? round() : undefined,
       showLink,
+      place: root.querySelector('.me'),
       menu: {
         lines: paper(),
-        paperBottom: root.querySelector('.me')?.getBoundingClientRect().top,
         yourName: me?.name,
         onNotMe: go.notme,
         onSendLink: invite,

@@ -241,7 +241,14 @@ html[data-drag],html[data-drag] *{cursor:grabbing!important}html[data-drag=deck]
 .cloth{--lh:88px;--up:45px}.pot{--w:32px}.status{font-size:26px}.me .lane{padding-bottom:9px;gap:3px}.me{padding-bottom:10px}}
 /* a phone on its side: the others on the left, you on the right */
 @media (max-height:559px) and (min-aspect-ratio:1/1),(max-width:899px) and (min-aspect-ratio:1/1){.cloth{--dk:29px;--bx:17.5vw;--rw:21px;--w1:35px;--wr:23px;--wb:30px;--lh:58px;--ph:48px;--nl:19px;--f:15px;--say:19px}
-.cloth:not(.door){grid-template:auto auto minmax(0,1fr) auto/minmax(0,1fr) minmax(0,1.2fr)}.strip{grid-column:1/3;padding-left:12px;font-size:15px}.rivals{grid-row:2/5}
+/* On a sideways phone the other places are in the left column. Open the paper there, away from the hand on the right. */
+:root{--sheet-space:calc(100vw / 2.2)}
+.cloth:not(.door){grid-template:auto auto minmax(0,1fr) auto/var(--sheet-space) minmax(0,1fr)}
+.strip{grid-column:1/3;grid-template-columns:calc(var(--sheet-space) - 44px - 44px) auto 1fr;padding-left:12px;font-size:15px}
+.strip>.icon-button{grid-column:2;grid-row:1}
+.strip>.text-button{grid-column:3;grid-row:1;justify-self:end}
+.menu-sheet{--available:100dvh}
+.rivals{grid-row:2/5}
 .rival{padding-inline:12px;--fit:15cqw}.who h2{font-size:15px;line-height:18px}.did{font-size:14px}
 .pot{min-height:36px;padding-block:1px}.pot .heap{height:34px}.status{font-size:19px}.small{font-size:14px}
 .me{padding-block:1px 4px}.say small{font-size:13.5px}.say .word,.me .won .word{font-size:17px}

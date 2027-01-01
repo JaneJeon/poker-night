@@ -40,8 +40,8 @@ for (const lang of ['en', 'ko']) {
       await menu.click()
       await expect(paper.getByRole('columnheader')).toHaveText(
         lang === 'en'
-          ? ['Chips now', 'Won/lost']
-          : ['지금 가진 칩', '딴/잃은 칩']
+          ? ['Player', 'Chips now', 'Won/lost']
+          : ['이름', '지금 가진 칩', '딴/잃은 칩']
       )
       await expect(cells(alex)).toHaveText(['300', '0'])
       await expect(cells(jamie)).toHaveText(['300', '0'])
@@ -139,6 +139,7 @@ test(
     await expect(winnerRow).toContainText('lent 50 to Bot 1')
     await page.getByRole('radio', { name: '한국어' }).click()
     await expect(paper.getByRole('columnheader')).toHaveText([
+      '이름',
       '지금 가진 칩',
       '딴/잃은 칩'
     ])

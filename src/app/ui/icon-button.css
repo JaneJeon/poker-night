@@ -23,7 +23,7 @@
   stroke-linejoin: round;
 }
 .icon-button[data-hovered] {
-  background: #e2e5f3;
+  background: var(--hover);
   color: var(--navy);
   border-color: var(--navy);
 }

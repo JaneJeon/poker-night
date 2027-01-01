@@ -6,7 +6,9 @@ This page names observed breaks in the live app and the status of candidate corr
 
 ## Opening the corner
 
-On a 402 × 681 phone the three lines start 2 pixels below the edge. Close appears 12 pixels lower. The last score heading touches the cross, the scores run together, and the language switch shares a line with the order of hands. On a laptop neither the lines nor a row responds to the pointer before a press. Breaks `strip.corner-is-three-lines`, `corner.what-it-holds` and `paper.line-says`. See #152 and #206. The candidate gives the lines and cross the same 44-pixel target on both tables and keeps Enter and Space on the focused control. Compare the same sheet with zero scores, after a hand and with loans in the [gallery](GALLERY.md).
+On a 402 × 681 phone the three lines start 2 pixels below the edge. Close appears 12 pixels lower. The last score heading touches the cross, the scores run together, and the language switch shares a line with the order of hands. On a laptop neither the lines nor a row responds to the pointer before a press. Breaks `strip.corner-is-three-lines`, `corner.what-it-holds` and `paper.line-says`. See #152 and #206. The candidate gives the lines and cross the same 44-pixel target on both tables and keeps Enter and Space on the focused control. Each score now has a ruled row, with notes under the name and both amounts aligned. The language switch has its own row and starting practice over asks before clearing the saved game.
+
+On a sideways phone (745 × 393), the room had only 86 pixels above your place. The paper shrank to zero and the remaining menu rows covered your hand. Breaks `corner.never-covers-you`. Use the space above the opponents in portrait and over their column in landscape. Check the position again after rotation. Compare the same sheet with zero scores, after a hand and with loans in the [gallery](GALLERY.md).
 
 ## Leaving single player
 

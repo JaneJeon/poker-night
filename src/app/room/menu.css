@@ -10,120 +10,165 @@
   }
 }
 
-/* A sheet of paper on the cloth, no bigger than it has to be. On a phone it's as wide as the screen, and what's on it begins and ends
-   where everything else does. */
+/* The sheet has one inset. The cross sits over the opener. */
 .menu-sheet {
+  --sheet-padding: 20px;
+  --score-gap: 6px;
+  --row-height: 48px;
+  --rule: #25294626;
+  --section: #25294642;
+  --available: var(--place-top, 100dvh);
   display: flex;
-  --sheet-padding: 12px;
   width: min(
-    400px,
-    100vw - 2 * (var(--corner-right) - var(--header-inset, 4px))
+    404px,
+    var(--sheet-space, 100vw) - 2 *
+      (var(--corner-right) - var(--header-inset, 4px))
   );
   background: var(--paper);
   color: var(--ink);
   box-shadow:
-    0 0 0 0.5px #17181c38,
-    0 2px 3px #0003,
-    0 12px 26px -6px #0007;
+    0 0 0 1px #27264224,
+    0 5px 12px #19172517,
+    0 15px 38px #201d2930;
+  border-radius: 10px;
+  overflow: hidden;
+  container-type: inline-size;
 }
 .menu-sheet [role='dialog'] {
-  position: relative;
   flex: 1;
   display: flex;
   flex-direction: column;
   min-width: 0;
+  max-height: calc(var(--available) - var(--corner-top) + var(--header-inset));
   outline: none;
 }
-.menu-sheet [role='dialog']:has(.paper) {
-  max-height: calc(
-    var(--place-top, 100dvh) - var(--corner-top) + var(--header-inset)
-  );
-}
-.menu-sheet .group {
-  flex: none;
-  padding-inline: var(--sheet-padding);
-}
-.group + .group {
-  border-top: 1px solid #17181c33;
-}
-/* The cross is as far from the top as from the side. */
 .menu-sheet header {
-  flex: none;
   display: flex;
+  flex: none;
   justify-content: flex-end;
   align-items: center;
+  gap: 6px;
   padding: var(--header-inset) var(--header-inset) 0;
 }
-.menu-sheet header > :first-child:not(:last-child) {
-  margin-right: auto;
+.menu-sheet header h2 {
+  min-width: 0;
+  flex: 1;
+  padding-top: 0.2em;
+  font-weight: 700;
+  font-size: 22px;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
 }
-.with-language {
+.menu-sheet header h2:first-child {
+  margin-inline-start: calc(var(--sheet-padding) - var(--header-inset));
+}
+.menu-sheet header .icon-button:not([data-hovered], [data-pressed]) {
+  background: transparent;
+  border-color: transparent;
+}
+.menu-sheet header .icon-button[data-focus-visible] {
+  outline-offset: -3px;
+}
+.menu-body {
   display: flex;
-  align-items: center;
-}
-/* A press beside the language does nothing. */
-.with-language .menu-row {
-  margin-right: 20px;
-}
-
-/* What there's to read. If it's too much it scrolls, and what can be pressed stays. */
-.scrolls {
+  flex-direction: column;
   min-height: 0;
-  padding-inline: var(--sheet-padding);
   overflow: auto;
   overscroll-behavior: contain;
 }
+.menu-options {
+  flex: none;
+  border-top: 1px solid var(--section);
+}
+.menu-options > * + * {
+  border-top: 1px solid var(--rule);
+}
+.menu-language {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-weight: 600;
+  min-height: calc(var(--row-height) + 6px);
+  padding: 6px var(--sheet-padding);
+}
+.menu-language .language::after {
+  inset-block: -5px;
+}
+.menu-sheet footer {
+  display: flex;
+  border-top: 1px solid var(--section);
+  flex: none;
+  background: var(--ivory);
+}
+.menu-sheet footer .menu-row {
+  flex: 1 1 0;
+  min-width: 0;
+  justify-content: center;
+  flex-wrap: wrap;
+  column-gap: 6px;
+  row-gap: 0;
+  padding-inline: 8px;
+  text-align: center;
+}
+.menu-sheet footer .menu-row + .menu-row {
+  border-left: 1px solid var(--section);
+}
 
-/* Plain writing, so that nobody takes it for something to press. */
-.paper {
-  width: 100%;
-  border-collapse: collapse;
+.menu-sheet .scrolls {
+  flex: 0 1 auto;
+  min-height: 0;
+  padding: 0 var(--sheet-padding) var(--score-gap);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.menu-body .scrolls {
+  /* Keep at least the column headings and one line reachable. */
+  min-height: 46px;
+}
+.menu-sheet .scrolls:focus-visible {
+  outline: 2px solid var(--navy);
+  outline-offset: -2px;
+}
+.menu-sheet[data-compact] {
+  --score-gap: 2px;
+  --row-height: 44px;
+  --sheet-padding: 14px;
   font-size: 16px;
+}
+/* On very short screens one scrollbar should reach the whole sheet.
+   Keep Close in place while the rest passes underneath. */
+@media (max-height: 520px) and (min-aspect-ratio: 1) {
+  body:has(.strip-end) .menu-body .scrolls {
+    flex: none;
+    overflow: visible;
+  }
+}
+.menu-sheet[data-compact] .paper {
   line-height: 18px;
 }
-.paper th {
-  font-weight: 500;
-  text-align: left;
-  vertical-align: top;
+.menu-sheet[data-compact] .paper thead th {
+  padding-block: 0 3px;
 }
-.paper thead {
-  position: sticky;
-  top: 0;
-  background: var(--paper);
+.menu-sheet[data-compact] .menu-language {
+  min-height: 44px;
+  padding-block: 4px;
 }
-.paper thead th {
-  width: 1%;
-  text-align: right;
-  font-size: 15px;
-  line-height: 17px;
-  color: var(--soft);
-  white-space: nowrap;
+.menu-sheet[data-compact] header h2 {
+  font-size: 20px;
 }
-.paper :is(thead th, tbody td) {
-  padding-left: 12px;
-}
-.paper td {
-  text-align: right;
-  vertical-align: top;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.paper small {
-  margin-left: 6px;
-  font-size: 15px;
-  line-height: 18px;
-  color: var(--soft);
-}
-.paper tbody th {
-  overflow-wrap: anywhere;
-}
-/* Several notes read as separate lines, even when one wraps beside the name. */
-.paper th:has(small + small) small {
-  display: block;
-  margin-left: 0;
-}
-.paper :is([data-place='away'], [data-place='got up']) th {
-  color: #74777d;
+@container (max-width: 310px) {
+  .menu-sheet [role='dialog'] {
+    --sheet-padding: 10px;
+  }
+  .menu-sheet .language {
+    padding-inline: 6px;
+    font-size: 15px;
+  }
+  .menu-language {
+    font-size: 15px;
+  }
 }
 
 .order-of-hands {

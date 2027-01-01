@@ -77,7 +77,7 @@ for (const mode of ['room', 'single player'] as const) {
           body: await page.screenshot(),
           contentType: 'image/png'
         })
-      await menu.getByRole('button', { name: 'Order of hands' }).click()
+      await menu.getByRole('button', { name: 'Hand Rankings' }).click()
       await boxOf(menu.getByRole('button', { name: 'Back' }))
       const ranksCross = await boxOf(cross)
       expect(Math.abs(ranksCross.x - box.x)).toBeLessThanOrEqual(1)
@@ -219,7 +219,7 @@ test(
   { tag },
   async ({ page }) => {
     const { lines, menu } = await table(page)
-    const orderOfHands = menu.getByRole('button', { name: 'Order of hands' })
+    const orderOfHands = menu.getByRole('button', { name: 'Hand Rankings' })
     await lines.click()
     await orderOfHands.click()
     await expect(menu.getByText('Royal flush')).toBeInViewport()

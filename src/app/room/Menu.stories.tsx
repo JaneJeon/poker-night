@@ -44,7 +44,13 @@ function Sheet({
     <WordsContext value={words}>
       <div id="over" />
       <main className="cloth" lang={language} style={{ height: '100dvh' }}>
-        <div style={{ position: 'absolute', top: 12, right: 16 }}>
+        <div
+          style={{
+            position: 'absolute',
+            top: 'var(--corner-top, 12px)',
+            right: 'var(--corner-right, 16px)'
+          }}
+        >
           <ControlledMenu
             lines={lines}
             language={language}
