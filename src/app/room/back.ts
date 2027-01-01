@@ -3,7 +3,7 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react'
 /** What history says while something lies over the page. */
 interface Covered {
   covered?: boolean
-  corner?: boolean
+  corner?: string
   via?: unknown
 }
 const entryState = () => (history.state ?? {}) as Covered
@@ -84,10 +84,18 @@ export function canBackWithinDocument(steps = 1) {
   ).every(Boolean)
 }
 
-function canCloseCorner() {
+// Without history-entry inspection, only a corner opened by this active
+// document can be closed by traversal. A restored document loses that proof.
+let cornerHere = Math.random().toString(36)
+if (typeof window !== 'undefined')
+  window.addEventListener('pageshow', e => {
+    if (e.persisted) cornerHere = Math.random().toString(36)
+  })
+
+function canCloseCorner(requireProof = false) {
   return window.navigation?.currentEntry
     ? canBackWithinDocument()
-    : !!entryState().corner
+    : !requireProof && entryState().corner === cornerHere
 }
 
 /** An unproven corner cannot lead back farther. Clear it in place, including an unproven title flag. */
@@ -107,7 +115,7 @@ export function useBackCloses(isOpen: boolean, close: () => void) {
   useEffect(() => {
     if (!isOpen) return
     history.pushState(
-      { ...(history.state as object), covered: true, corner: true },
+      { ...(history.state as object), covered: true, corner: cornerHere },
       ''
     )
     addEventListener('popstate', onBack)
@@ -122,15 +130,19 @@ export function useBackCloses(isOpen: boolean, close: () => void) {
 }
 
 /** Run an act once every open corner entry has been passed. Older builds could add several. */
-export function afterCorner(closed: () => void) {
+export function afterCorner(closed: () => void, requireProof = false) {
   if (!isCovered()) return closed()
-  if (!canCloseCorner()) {
+  if (!canCloseCorner(requireProof)) {
     discardCorner()
     return closed()
   }
-  addEventListener('popstate', () => setTimeout(() => afterCorner(closed)), {
-    once: true
-  })
+  addEventListener(
+    'popstate',
+    () => setTimeout(() => afterCorner(closed, requireProof)),
+    {
+      once: true
+    }
+  )
   history.back()
 }
 
@@ -153,7 +165,7 @@ export function useSoloCornerHistory() {
     if (next === isCovered() || closing.current) return
     if (next) {
       history.pushState(
-        { ...(history.state as object), covered: true, corner: true },
+        { ...(history.state as object), covered: true, corner: cornerHere },
         ''
       )
       setOpen(true)

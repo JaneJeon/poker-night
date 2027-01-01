@@ -383,3 +383,32 @@ for (const returning of [false, true]) {
     }
   )
 }
+
+test(
+  'leave.goes-to-title: a restored orphan corner without history entries stays safe',
+  { tag: '@finger' },
+  async ({ page }) => {
+    await page.addInitScript(() =>
+      Object.defineProperty(window, 'navigation', { value: undefined })
+    )
+    await sealedRoom(page)
+    await page.goto(titleURL)
+    await page.getByRole('button', { name: 'Single Player' }).click()
+    const menu = page.getByRole('dialog', { name: 'Menu' })
+    await page.getByRole('button', { name: 'Menu' }).click()
+    await expect(menu).toBeVisible()
+    await page.goBack()
+    await expect(menu).toHaveCount(0)
+    // Replace the actual uncovered document behind the forward corner.
+    await page.evaluate(url => location.replace(url), sealedURL)
+    await expect(page.getByRole('button', { name: 'Play again' })).toBeVisible()
+    await page.goForward()
+    await expect(page).toHaveURL(soloURL)
+    await expect(menu).toBeVisible()
+    await menu.getByRole('button', { name: 'Leave', exact: true }).click()
+    await expect(
+      page.getByRole('button', { name: 'Single Player' })
+    ).toBeVisible()
+    await expect(page).toHaveURL(titleURL)
+  }
+)

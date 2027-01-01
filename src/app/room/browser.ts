@@ -47,5 +47,5 @@ export function goToTitle() {
     if (titleBehind()) history.back()
     // A new navigation discards the corner from Forward history of a direct visit.
     else location.assign(`/${location.search}`)
-  })
+  }, true)
 }

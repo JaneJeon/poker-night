@@ -1413,7 +1413,8 @@ export function client() {
   const cut = () => { glimpses.clear(); lastGlimpses = []; if (online) { ui.gone = performance.now(); setTimeout(draw, PATIENCE + 50) } online = false }
   // There is no such room, or not any more. So you're at the title screen, and it says so.
   function nowhere() {
-    keep.set('rooms' + as0, JSON.stringify(rooms().filter(r => r.key !== key)))
+    // A late socket closure cannot erase a paper already seen sealed. A fresh title refresh may confirm a gone link.
+    keep.set('rooms' + as0, JSON.stringify(rooms().filter(r => r.key !== key || r.over)))
     clearTimeout(beat); steps = []; beat = 0; newest = null; glimpses.clear(); lastGlimpses = []
     ws = null; key = ''; S = null; online = false; asking = null; Object.assign(ui, { sent: false, lie: null })
     history.replaceState(null, '', '/' + location.search)
@@ -1421,9 +1422,12 @@ export function client() {
   }
   function remember(m: Any) {
     if (!key) return
-    if (m.sealed) return keep.set('rooms' + as0, JSON.stringify(rooms().map(r => (r.key === key ? { ...r, over: true } : r))))
-    if (!m.me) { if (rooms().some(r => r.key === key)) keep.set('rooms' + as0, JSON.stringify(rooms().filter(r => r.key !== key))); return } // only rooms you have a place in
-    const who = m.players.filter((p: Any) => p.id !== m.me).map((p: Any) => p.name), all = rooms(), old = all.find(r => r.key === key)
+    const all = rooms(), old = all.find(r => r.key === key)
+    // Another tab can see the sealed paper before this connection's last live view arrives.
+    if (old?.over) return
+    if (m.sealed) { if (old) keep.set('rooms' + as0, JSON.stringify(all.map(r => r.key === key ? { ...r, over: true } : r))); return }
+    if (!m.me) { if (old) keep.set('rooms' + as0, JSON.stringify(all.filter(r => r.key !== key))); return } // only rooms you have a place in
+    const who = m.players.filter((p: Any) => p.id !== m.me).map((p: Any) => p.name)
     if (old !== all[0] || !old || String(old.who) !== String(who) || Date.now() - old.at > 6e4) keep.set('rooms' + as0, JSON.stringify([{ key, who, at: Date.now() }, ...all.filter(r => r.key !== key)].slice(0, 12)))
   }
   // A phone can come back to a connection that looks open but isn't, so ask and expect an answer.
