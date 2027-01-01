@@ -1,4 +1,5 @@
-import { expect } from '@playwright/test'
+import { expect, type WebSocketRoute } from '@playwright/test'
+import { Room } from '../src/room.ts'
 import { ROOMS_PER_HOUR } from '../src/store.ts'
 import type { YourRoom } from '../src/app/room/remembered.ts'
 import { hand, middle } from './hand.ts'
@@ -221,3 +222,77 @@ for (const lang of ['en', 'ko']) {
     }
   )
 }
+
+test(
+  'title.lists-room-results: an old live room view cannot reopen or forget a sealed paper',
+  { tag: '@finger' },
+  async ({ page }) => {
+    const room = new Room()
+    room.take('me', { t: 'sit', name: 'Me' })
+    room.take('one', { t: 'sit', name: 'One' })
+    const initial = room.view('me')
+    room.take('two', { t: 'sit', name: 'Two' })
+    const delayed = room.view('me')
+    const unseated = room.view('visitor')
+    room.seal()
+    let slow!: WebSocketRoute
+    await page.routeWebSocket(/\/ws\//, ws => {
+      slow = ws
+      ws.onMessage(raw => {
+        if (String(raw).includes('"hi"')) ws.send('{"hi":1}')
+      })
+      ws.send(JSON.stringify(initial))
+    })
+    await page.route('**/rooms/known', route =>
+      route.fulfill({ status: 503, body: '' })
+    )
+    await page.goto('/t/dev?lang=en')
+    await expect(page.getByRole('heading', { name: 'One' })).toBeVisible()
+    const sealed = await page.context().newPage()
+    const title = await page.context().newPage()
+    try {
+      await sealed.routeWebSocket(/\/ws\//, ws => {
+        ws.onMessage(raw => {
+          if (String(raw).includes('"hi"')) ws.send('{"hi":1}')
+        })
+        ws.send(JSON.stringify(room.view('me')))
+      })
+      await sealed.goto('/t/dev?lang=en')
+      await expect(
+        sealed.getByRole('button', { name: 'Play again' })
+      ).toBeVisible()
+      await title.route('**/rooms/known', route =>
+        route.fulfill({ status: 503, body: '' })
+      )
+      await title.goto('/?lang=en')
+      const result = title.getByRole('button', {
+        name: 'One · It’s over',
+        exact: true
+      })
+      await expect(result).toBeVisible()
+      const records = () =>
+        title.evaluate(
+          () => JSON.parse(localStorage.getItem('rooms')!) as YourRoom[]
+        )
+      const before = await records()
+      expect(before).toEqual([
+        { key: 'dev', who: ['One'], at: expect.any(Number), over: true }
+      ])
+      slow.send(JSON.stringify(delayed))
+      // The stale message really did reach the open viewer.
+      await expect(page.getByRole('heading', { name: 'Two' })).toBeVisible()
+      expect(await records()).toEqual(before)
+      await expect(result).toBeVisible()
+      slow.send(JSON.stringify(unseated))
+      await expect(page.locator('.door-questions')).toBeVisible()
+      expect(await records()).toEqual(before)
+      await slow.close({ code: 4404 })
+      await expect(page).toHaveURL('/?lang=en')
+      expect(await records()).toEqual(before)
+      await expect(result).toBeVisible()
+    } finally {
+      await sealed.close()
+      await title.close()
+    }
+  }
+)
