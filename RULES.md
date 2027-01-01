@@ -57,4 +57,4 @@ Seven card poker the way one family plays it at home. `src/engine.ts` is the tru
 | The scores | One line each for this room: took 300, lent or borrowed, has now or got up with. Up or down is what you have, plus what you lent, less 300. Nobody writes it, and nobody hands borrowed chips back during play. One room never touches another. |
 | The room is sealed | After one hour with nobody there, or by "Start over", which is only offered while one person has every chip. A hand still running is given back. Every chip is counted and goes back to the case, borrowing is settled, and from then on nothing in the room can change. Its link shows how it ended and leads to one new room, the same for everyone, where each person who sits down gets 300. |
 | How many people | Two to four. |
-| Single player | The same rules, against three bots. |
+| Single player | The same rules, against three bots. You choose when the next hand starts. The winner still deals. |

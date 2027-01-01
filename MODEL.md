@@ -155,7 +155,7 @@ Freeing a place or saying "Not me" applies to the place you saw. If the room or 
 
 Never: a second 300 in one room. Chips or a line passed on to another person. Anything carried from one room into another. A paper that does not add up. A sealed room that changes.
 
-- Single player is not a room. It is the same table in your own browser, with three bots, no link or room paper, and nobody else can come to it. The corner shows the chips you and each bot have, the loans, and how far each is up or down.
+- Single player is not a room. It is the same table in your own browser, with three bots, no link or room paper, and nobody else can come to it. The corner shows the chips you and each bot have, the loans, and how far each is up or down. You decide when the next hand starts, so the result stays until you are ready. When a bot has the deck, it still deals. Your name is lit while it waits for you to start that hand.
 - Reloading or taking back an existing place shows every chip where it already lies, without bringing it from the case again.
 - A free place shows as the outline of the chips that will stand there, until the first hand is dealt.
 - Nobody owes anybody outside their line: a loan is part of up or down, and is settled when the room is sealed.
@@ -178,7 +178,7 @@ A button says what you can do now. The middle betting button uses the chips you 
 
 **An action belongs to the thing it acts on.** What acts on a chip, a card or a place is done there. The corner opens from the three lines. It holds only what belongs to the table as a whole: the paper, "Send the link", the order of hands, the language, and, set apart, "Fold and leave". There is no sitting out and no ending the room for everyone. Read the paper across a row: one name, the chips there now, then the change from the start. A note about a loan or an absence belongs under the name. The column headings stay in view as the lines scroll. Hand rankings open on their own page of the sheet. Changing the language affects only you and leaves the sheet open. Leaving has a separate place at the foot. In practice, Leave keeps the game. Starting over would discard it, so the sheet asks before dealing out fresh stacks.
 
-The sheet opens over the others, leaving your own cards and actions in reach. On a sideways phone in a room, the others sit on the left, so the three lines and the sheet move there together. If there is too little height even for the controls and one score, the contents scroll below the fixed close button.
+The sheet opens over the others, leaving your own cards and actions in reach. On a sideways phone in a room, the others sit on the left, so the three lines and the sheet move there together. In a sideways practice game the controls sit beside the scores. If there is too little height even for the controls and one score, the contents scroll below the fixed close button.
 
 The browser tab keeps the name of the game in the chosen language. When the table is waiting for you, the chip icon carries a dot and the name is followed by what is awaited, in parentheses. The dot goes away when the table no longer waits for you.
 

@@ -24,6 +24,7 @@ list() {
       | (.specs[]? | . as $spec | .tests[] | {
           id: $spec.id,
           project: .projectName,
+          tags: $spec.tags,
           source: [$spec.file, $spec.line, $spec.column, $path + [$spec.title]]
         }),
         (.suites[]? | specs($path));
@@ -50,6 +51,16 @@ jq -c '.source' "$work/all" | sort -u > "$work/all-sources"
 jq -c '.source' "$work/discovered" | sort -u > "$work/tagged-sources"
 comm -23 "$work/all-sources" "$work/tagged-sources" > "$work/untagged"
 
+# The phone jobs split these suites by language. An incorrect or missing tag
+# would still run once, but put a case in the wrong job.
+jq -c '
+  select(.project == "phone" and
+    (.source[0] == "moments.spec.ts" or .source[0] == "moments-bet-places.spec.ts"))
+  | ([.source[3][] | select(test(" (en|ko)$"))] | first // "") as $suite
+  | select(($suite | endswith(" ko")) != ((.tags | index("ko")) != null) or
+           ($suite | endswith(" en")) != ((.tags | index("en")) != null) or
+           $suite == "")' "$work/discovered" > "$work/language-mismatch"
+
 sort -u "$work/discovered" > "$work/expected"
 sort "$work/selected" > "$work/actual"
 uniq -d "$work/actual" > "$work/duplicates"
@@ -57,7 +68,11 @@ comm -23 "$work/expected" "$work/actual" > "$work/missing"
 sort -u "$work/actual" > "$work/selected-unique"
 comm -13 "$work/expected" "$work/selected-unique" > "$work/unexpected"
 
-if [[ -s "$work/untagged" || -s "$work/missing" || -s "$work/duplicates" || -s "$work/unexpected" ]]; then
+if [[ -s "$work/language-mismatch" || -s "$work/untagged" || -s "$work/missing" || -s "$work/duplicates" || -s "$work/unexpected" ]]; then
+  if [[ -s "$work/language-mismatch" ]]; then
+    echo 'A phone layout case has a language tag that disagrees with its suite:'
+    jq -cr '[.source, .tags]' "$work/language-mismatch"
+  fi
   if [[ -s "$work/untagged" ]]; then
     echo 'No browser project selects these tests. Give them an applicable project tag:'
     cat "$work/untagged"

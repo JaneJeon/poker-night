@@ -6,10 +6,11 @@ export function lit(said: Said, quiet: boolean): string[] {
   if (quiet) return []
   const hand = said.hand
   const dealer = said.dealer ? [said.dealer] : []
-  if (!hand || hand.over)
-    return said.players.filter(p => p.on && p.chips > 0).length > 1
-      ? dealer
-      : []
+  if (!hand || hand.over) {
+    if (said.players.filter(p => p.on && p.chips > 0).length < 2) return []
+    // In practice you decide when to go on, even when a bot has the deck.
+    return said.deal && said.me ? [said.me] : dealer
+  }
   if (hand.due) return dealer
   if (hand.street === 0) return hand.seats.filter(choosing).map(s => s.id)
   return hand.turn ? [hand.turn] : []
