@@ -118,7 +118,7 @@ for (const size of [
         await expect(page.locator('.label.lit')).toHaveText(
           end.winner === 'me' ? 'You deal' : 'You'
         )
-        await expect(page).toHaveTitle('Poker night (Next hand)')
+        await expect(page).toHaveTitle('Poker Night (Next hand)')
         await page.waitForFunction(() => window.awardFrames.some(f => f.next))
         const frames = await page.evaluate(() => {
           window.stopAwardWatch = true
@@ -183,7 +183,7 @@ for (const view of [
     tag: '@laptop',
     you: 'You',
     next: 'Next hand',
-    title: 'Poker night'
+    title: 'Poker Night'
   },
   {
     language: 'ko',
