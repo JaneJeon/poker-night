@@ -44,7 +44,7 @@ Issue #188 breaks `button.each-is-sayable` and `allin.chips-on-bet-spot`: the ri
 
 ## Returning cards before the next deal
 
-The old cards move straight to the deck, and the source of the next deal can be confused with them as they arrive. Breaks `card.returns-separately`. The candidate gathers the old cards into a crosswise return pile in both clients, lets it land, then joins the cards to the deck in their former order. Single player keeps every physical card identity. The room gathers the rendered backs, including the squared folded piles, before it draws the next hand. Phone and laptop browser tests cover normal and reduced motion, folded cards, and interrupted returns. Live verification remains open.
+The old cards move straight to the deck, and the source of the next deal can be confused with them as they arrive. Breaks `card.returns-separately`. The candidate gathers the old cards into a crosswise return pile in both clients, lets it land, then joins the cards to the deck in their former order. Single player keeps every physical card identity. The room gathers the rendered backs, including the squared folded piles, before it draws the next hand. Phone and laptop browser tests cover normal and reduced motion, folded cards, and interrupted returns. In the room a screen rotation during the return now retargets the existing cards to the current deck, and pending return sweeps are cancelled on interruption. Live verification remains open.
 
 ## Physical feedback
 

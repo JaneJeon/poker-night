@@ -947,8 +947,31 @@ export function client() {
   const RETURN_BEAT = 150
   const RETURN_MERGE = 320
   type CardLocation = { x: number; y: number; w: number }
+  type ReturnTarget = { deck: CardLocation; centre: { x: number; y: number } }
+  const RETURN_DURATION = RETURN_GATHER + RETURN_BEAT + RETURN_MERGE
   const returningCards = new Map<HTMLElement, Animation>()
-  let returnSound: ReturnType<typeof setTimeout> | undefined
+  const returnSweeps = new Set<ReturnType<typeof setTimeout>>()
+  let returnTarget: ReturnTarget | null = null, returnSoundEpoch = 0
+
+  function clearReturnSweeps() {
+    returnSoundEpoch++
+    for (const timer of returnSweeps) clearTimeout(timer)
+    returnSweeps.clear()
+  }
+
+  // Delay the sound itself, rather than already scheduling it on the audio
+  // clock. Resizing, hiding or catching up must not leave an old sweep behind.
+  function returnSweep(x: number, delay: number) {
+    const epoch = returnSoundEpoch
+    const timer = setTimeout(() => {
+      returnSweeps.delete(timer)
+      when(() => {
+        if (epoch !== returnSoundEpoch || doc.hidden || !returningCards.size) return
+        hear(x); sweep(0); hear()
+      })
+    }, delay)
+    returnSweeps.add(timer)
+  }
 
   function trackReturn(e: HTMLElement, animation: Animation, after?: () => void) {
     returningCards.set(e, animation)
@@ -958,6 +981,7 @@ export function client() {
       e.remove()
       animation.cancel()
       after?.()
+      if (!returningCards.size) { clearReturnSweeps(); returnTarget = null }
     }
     void animation.finished.then(finish, finish)
   }
@@ -978,52 +1002,85 @@ export function client() {
     trackReturn(e, animation, () => flag(''))
   }
 
+  function targetForReturn(deck: CardLocation): ReturnTarget {
+    const table = root.querySelector('.cloth')!.getBoundingClientRect()
+    return {
+      deck,
+      centre: { x: table.left + table.width / 2, y: table.top + table.height * (wide.matches ? 0.44 : 0.48) }
+    }
+  }
+
+  function returnFrames(width: number, i: number, target: ReturnTarget, from?: CardLocation): Keyframe[] {
+    const { deck, centre } = target
+    const gathered = RETURN_GATHER / RETURN_DURATION
+    const joining = (RETURN_GATHER + RETURN_BEAT) / RETURN_DURATION
+    const { x, y, turn } = returnOffset(i, deck.w)
+    const at = (x: number, y: number, angle: number, size: number) =>
+      `translate(${x}px,${y}px) translate(-50%,-50%) rotate(${angle}deg) scale(${(size / width).toFixed(3)})`
+    const pile = at(centre.x + x, centre.y + y, turn, deck.w)
+    const end = at(deck.x, deck.y, 0, deck.w)
+    const start = from ? at(from.x, from.y, 0, from.w) : pile
+    return calm.matches
+      ? [
+          { transform: pile, easing: 'steps(1,end)' },
+          { transform: end, offset: joining },
+          { transform: end }
+        ]
+      : [
+          { transform: start, easing: 'cubic-bezier(.4,.05,.2,1)' },
+          { transform: pile, offset: gathered },
+          { transform: pile, offset: joining, easing: 'cubic-bezier(.4,.05,.2,1)' },
+          { transform: end }
+        ]
+  }
+
   // Old cards are no longer in the table drawing. These same visible cards
   // travel face down to the middle, then as one pile to the deck.
   function returnCards(cards: CardLocation[], deck: CardLocation) {
     if (!cards.length || !deck) return 0
     putTopBack(deck)
-    const duration = RETURN_GATHER + RETURN_BEAT + RETURN_MERGE
-    const gathered = RETURN_GATHER / duration
-    const joining = (RETURN_GATHER + RETURN_BEAT) / duration
-    const table = root.querySelector('.cloth')!.getBoundingClientRect()
-    const centre = {
-      x: table.left + table.width / 2,
-      y: table.top + table.height * (wide.matches ? 0.44 : 0.48)
-    }
+    const target = returnTarget = targetForReturn(deck)
     cards.forEach((card, i) => {
-      air.insertAdjacentHTML('beforeend', '<span class="card back" data-return-card aria-hidden="true">' + back + '</span>')
+      air.insertAdjacentHTML('beforeend', '<span class="card back" data-return-card="' + i + '" aria-hidden="true">' + back + '</span>')
       const e = air.lastElementChild as HTMLElement
       e.style.width = card.w + 'px'
-      const { x, y, turn } = returnOffset(i, deck.w)
-      const at = (x: number, y: number, angle: number, size: number) =>
-        `translate(${x}px,${y}px) translate(-50%,-50%) rotate(${angle}deg) scale(${(size / card.w).toFixed(3)})`
-      const from = at(card.x, card.y, 0, card.w)
-      const pile = at(centre.x + x, centre.y + y, turn, deck.w)
-      const end = at(deck.x, deck.y, 0, deck.w)
-      const frames = calm.matches
-        ? [
-            { transform: pile, easing: 'steps(1,end)' },
-            { transform: end, offset: joining },
-            { transform: end }
-          ]
-        : [
-            { transform: from, easing: 'cubic-bezier(.4,.05,.2,1)' },
-            { transform: pile, offset: gathered },
-            { transform: pile, offset: joining, easing: 'cubic-bezier(.4,.05,.2,1)' },
-            { transform: end }
-          ]
-      trackReturn(e, e.animate(frames, { duration, fill: 'both' }))
+      trackReturn(e, e.animate(returnFrames(card.w, i, target, card), { duration: RETURN_DURATION, fill: 'both' }))
     })
-    hear(centre.x); sweep(60)
-    if (cards.length > 14) sweep(300)
-    returnSound = setTimeout(() => {
-      if (returningCards.size) { hear(deck.x); sweep(60); hear() }
-    }, RETURN_GATHER + RETURN_BEAT)
-    return duration
+    returnSweep(target.centre.x, 60)
+    if (cards.length > 14) returnSweep(target.centre.x, 300)
+    returnSweep(deck.x, RETURN_GATHER + RETURN_BEAT + 60)
+    return RETURN_DURATION
+  }
+
+  // A viewport change relocates the resting pile and the dealer's deck.
+  // Keep the animation clock, but discard the obsolete gathering origins.
+  // A pile already on its way to the deck continues toward the new deck.
+  function retargetReturns(deck: CardLocation) {
+    if (!returningCards.size || !returnTarget || !deck) return
+    const target = targetForReturn(deck)
+    const old = returnTarget
+    if (Math.hypot(deck.x - old.deck.x, deck.y - old.deck.y) < 0.5 &&
+        Math.abs(deck.w - old.deck.w) < 0.5 &&
+        Math.hypot(target.centre.x - old.centre.x, target.centre.y - old.centre.y) < 0.5) return
+    clearReturnSweeps()
+    returnTarget = target
+    for (const [e, animation] of returningCards) {
+      const effect = animation.effect
+      if (!(effect instanceof KeyframeEffect)) continue
+      if (e.hasAttribute('data-return-card')) {
+        effect.setKeyframes(returnFrames(parseFloat(e.style.width), Number(e.dataset.returnCard), target))
+      } else {
+        // A carried top card is already returning to the deck. Settle it
+        // there when the screen changes underneath it.
+        const at = `translate(${deck.x}px,${deck.y}px)`
+        effect.setKeyframes([{ transform: at }, { transform: at }])
+        animation.finish()
+      }
+    }
   }
   function cancelReturns() {
-    clearTimeout(returnSound)
+    clearReturnSweeps()
+    returnTarget = null
     for (const [e, animation] of returningCards) {
       returningCards.delete(e)
       animation.cancel()
@@ -1163,6 +1220,7 @@ export function client() {
     if (ui.thrown) for (const c of mineAll()) c.style.translate = ui.thrown
     if (seated) drawHand()
     const lies = seated ? lie() : null
+    if (S?.returning && lies?.on.deck) retargetReturns(lies.on.deck)
     landed = 0
     // Only somebody who really sits down gets chips out of the case. Whoever comes back finds the table as it is.
     const came = !seated ? [] : here0 ? S.players.filter((p: Any) => !here0.includes(p.id)).map((p: Any) => 's:' + p.id) : ui.door && !ui.door.includes(S.me) ? ['s:' + S.me] : []
@@ -2421,6 +2479,7 @@ export function client() {
   // The ring round whatever has the focus is only for people moving about with Tab.
   addEventListener('keydown', e => { if (e.key === 'Tab') doc.documentElement.classList.add('typing') }); addEventListener('pointerdown', () => doc.documentElement.classList.remove('typing'))
   doc.addEventListener('click', () => { const el = doc.activeElement as HTMLElement | null; if (el?.matches('button') && !el.closest('[role=dialog]') && !doc.documentElement.classList.contains('typing')) el.blur() })
+  addEventListener('resize', () => { if (S?.returning) retargetReturns(spot(root.querySelector('.deck'))!) })
   wide.addEventListener('change', () => { if (S) draw() })
   doc.addEventListener('contextmenu', e => { if (!(e.target as HTMLElement).closest('input,dialog,a')) e.preventDefault() })
   draw()

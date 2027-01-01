@@ -3,8 +3,10 @@ import * as E from '../src/engine.ts'
 import { button } from './buttons.ts'
 import { finishedForReturn } from './return-fixture.ts'
 import { showdownRoom } from './showdown.ts'
+import { watchSound, heard } from './audio.ts'
 
 interface RoomReturnFrame {
+  width: number
   returned: number
   gathered: boolean
   separate: boolean
@@ -17,12 +19,34 @@ interface RoomReturnFrame {
 
 declare global {
   interface Window {
+    returnSweepStarts: { at: number; ahead: number }[]
     roomReturns: {
       frames: RoomReturnFrame[]
       done: boolean
       seenReturn: boolean
     }
   }
+}
+
+async function watchReturnSweeps(page: Page) {
+  await page.addInitScript(() => {
+    window.returnSweepStarts = []
+    const start = Reflect.get(AudioBufferSourceNode.prototype, 'start')
+    AudioBufferSourceNode.prototype.start = function (
+      when = 0,
+      offset = 0,
+      duration?: number
+    ) {
+      // The shove cuts on the tape lie between the card and riffle cuts.
+      if (offset > 7.8 && offset < 9.5)
+        window.returnSweepStarts.push({
+          at: performance.now(),
+          ahead: when - this.context.currentTime
+        })
+      if (duration === undefined) start.call(this, when, offset)
+      else start.call(this, when, offset, duration)
+    }
+  })
 }
 
 async function watchReturn(page: Page) {
@@ -65,6 +89,7 @@ async function watchReturn(page: Page) {
         )
       if (moving.length) watch.seenReturn = true
       watch.frames.push({
+        width: innerWidth,
         returned: moving.length,
         gathered:
           moving.length === oldCards &&
@@ -180,11 +205,13 @@ test(
   async ({ page }) => {
     const table = finishedForReturn(1)
     const { room, open } = showdownRoom(table)
+    await watchReturnSweeps(page)
     await open(page, 'me')
     await expect(button(page, 'Next hand')).toBeEnabled()
     await button(page, 'Next hand').click()
     await expect(page.locator('#air [data-return-card]')).toHaveCount(22)
-    await page.evaluate(() => {
+    const interruptedAt = await page.evaluate(() => {
+      const at = performance.now()
       Object.defineProperty(document, 'hidden', {
         configurable: true,
         value: true
@@ -194,6 +221,7 @@ test(
         value: 'hidden'
       })
       document.dispatchEvent(new Event('visibilitychange'))
+      return at
     })
     await expect(page.locator('#air [data-return-card]')).toHaveCount(0)
     await expect(page.locator('.hand .cards li:not(.gap,.hole)')).toHaveCount(
@@ -207,6 +235,12 @@ test(
     await expect(page.getByText('Pick two', { exact: true })).toBeVisible()
     expect(room.t.hand?.no).toBe(2)
     await expect(page.locator('#air [data-return-card]')).toHaveCount(0)
+    // Cross the original merge sweep's due time after restoring visibility.
+    await page.waitForTimeout(750)
+    const sweeps = await page.evaluate(() => window.returnSweepStarts)
+    expect(sweeps.every(s => s.at <= interruptedAt && s.ahead <= 0.025)).toBe(
+      true
+    )
   }
 )
 
@@ -250,5 +284,49 @@ test(
     expect(dealt).toBeGreaterThan(gathered)
     expect(frames.slice(gathered, dealt).every(f => f.heldTop === 0)).toBe(true)
     await expect(page.locator('#air .held2')).toHaveCount(0)
+  }
+)
+
+test(
+  'card.returns-separately: rotating during the gather retargets the same cards and cancels pending sweeps',
+  { tag: '@phone' },
+  async ({ page }, info) => {
+    await watchSound(page)
+    await watchReturnSweeps(page)
+    const { open } = showdownRoom(finishedForReturn(1))
+    await open(page, 'me')
+    const next = button(page, 'Next hand')
+    await expect(next).toBeEnabled()
+    await watchReturn(page)
+    await next.tap()
+    await expect(page.locator('#air [data-return-card]')).toHaveCount(22)
+    await page.waitForTimeout(100)
+    await page.setViewportSize({ width: 745, height: 393 })
+    await page.waitForFunction(() =>
+      window.roomReturns.frames.some(f => f.width === 745 && f.gathered)
+    )
+    const retargetedAt = await page.evaluate(() => performance.now())
+    await expect(page.getByText('Pick two', { exact: true })).toBeVisible()
+    const frames = await page.evaluate(() => {
+      window.roomReturns.done = true
+      return window.roomReturns.frames
+    })
+    await info.attach('rotated room return frames', {
+      body: JSON.stringify(frames),
+      contentType: 'application/json'
+    })
+    const gathered = frames.findIndex(f => f.width === 745 && f.gathered)
+    const merged = frames.findIndex(f => f.width === 745 && f.togetherAtDeck)
+    const dealt = frames.findIndex(f => f.newVisible > 0)
+    expect(gathered).toBeGreaterThan(0)
+    expect(frames[gathered].separate).toBe(true)
+    expect(merged).toBeGreaterThan(gathered)
+    expect(dealt).toBeGreaterThan(merged)
+    await heard(page)
+    const sweeps = await page.evaluate(() => window.returnSweepStarts)
+    expect(sweeps.every(s => s.at <= retargetedAt && s.ahead <= 0.025)).toBe(
+      true
+    )
+    await expect(page.locator('#air [data-return-card]')).toHaveCount(0)
   }
 )
