@@ -292,7 +292,7 @@ test(
     await expect(
       menu.getByRole('button', { name: 'Send the link' })
     ).toHaveCount(0)
-    for (const name of ['Start over', 'Order of hands', 'Leave', 'Close'])
+    for (const name of ['Start over', 'Hand Rankings', 'Leave', 'Close'])
       await expect(menu.getByRole('button', { name })).toBeInViewport()
     await info.attach('Practice scores in English', {
       body: await page.screenshot(),

@@ -33,11 +33,18 @@ it('end.read-before-chips: the reading interval waits for the actual shown faces
   const state = () => play.store.getState()
   const reveal = state().reveal!
   expect(reveal.cards).toHaveLength(14)
+  expect(reveal.stage).toBe('turning')
   expect(state().quiet).toBe(true)
   expect(state().table?.hand?.over?.got).toEqual({})
   vi.advanceTimersByTime(10000)
   expect(state().reveal).toBe(reveal)
   reveal.finish('readable')
+  const marking = state().reveal!
+  expect(marking.stage).toBe('marking')
+  vi.advanceTimersByTime(10000)
+  expect(state().reveal).toBe(marking)
+  expect(state().table?.hand?.over?.got).toEqual({})
+  marking.finish('readable')
   expect(state().reveal).toBeNull()
   vi.advanceTimersByTime(2199)
   expect(state().table?.hand?.over?.got).toEqual({})
@@ -47,21 +54,26 @@ it('end.read-before-chips: the reading interval waits for the actual shown faces
   expect(state().quiet).toBe(false)
 })
 
-it('back.no-replay: looking away during a reveal discards its remaining steps', () => {
-  vi.useFakeTimers()
-  const { before, after } = lastCard()
-  const play = createTable()
-  play.hear(before)
-  play.hear(after)
-  vi.runAllTimers()
-  const reveal = play.store.getState().reveal!
-  reveal.finish('look away')
-  const state = play.store.getState()
-  expect(state.reveal).toBeNull()
-  expect(state.snap).toBe(true)
-  expect(state.table).toEqual(after)
-  expect(state.trips.size).toBe(0)
-  reveal.finish('readable')
-  vi.runAllTimers()
-  expect(play.store.getState()).toBe(state)
-})
+for (const stage of ['turning', 'marking'] as const) {
+  it(`back.no-replay: looking away while ${stage} discards the remaining steps`, () => {
+    vi.useFakeTimers()
+    const { before, after } = lastCard()
+    const play = createTable()
+    play.hear(before)
+    play.hear(after)
+    vi.runAllTimers()
+    const turn = play.store.getState().reveal!
+    if (stage === 'marking') turn.finish('readable')
+    const reveal = play.store.getState().reveal!
+    expect(reveal.stage).toBe(stage)
+    reveal.finish('look away')
+    const state = play.store.getState()
+    expect(state.reveal).toBeNull()
+    expect(state.snap).toBe(true)
+    expect(state.table).toEqual(after)
+    expect(state.trips.size).toBe(0)
+    reveal.finish('readable')
+    vi.runAllTimers()
+    expect(play.store.getState()).toBe(state)
+  })
+}

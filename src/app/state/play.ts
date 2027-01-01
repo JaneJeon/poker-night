@@ -92,34 +92,49 @@ export function createTable(): PlayedTable {
     const dropsHeld =
       now.act === 'home' && now.moved.some(m => m.from === 'fingers')
     const shown = step.table.hand?.over?.shown
-    let facesReady = false
+    let handsReady = false
     let travelDone = false
     const read = () => {
-      if (facesReady && travelDone) after(step.read, next)
+      if (handsReady && travelDone) after(step.read, next)
     }
-    const reveal: Reveal | null =
+    function awaiting(stage: Reveal['stage'], cards: string[]): Reveal {
+      const reveal: Reveal = {
+        stage,
+        cards,
+        finish(as) {
+          const state = store.getState()
+          if (state.reveal !== reveal) return
+          if (as === 'look away' && newest) {
+            stop()
+            waiting.push(...steps(null, newest))
+            next()
+            return
+          }
+          if (stage === 'turning' || (as === 'snap' && !state.snap)) {
+            // The faces are open. Now lift and shade the cards and show the names.
+            // Even a snap needs to be drawn before the reading interval begins.
+            store.setState({
+              reveal: awaiting('marking', cards),
+              ...(as === 'snap' && { snap: true })
+            })
+            return
+          }
+          store.setState({ reveal: null })
+          handsReady = true
+          read()
+        }
+      }
+      return reveal
+    }
+    const reveal =
       !later.length && step.act === 'turn' && shown?.length
-        ? {
-            cards: now.things
+        ? awaiting(
+            'turning',
+            now.things
               .filter(isCard)
               .filter(c => shown.includes(whose(c.place)))
-              .map(c => c.id),
-            finish(as) {
-              if (store.getState().reveal !== reveal) return
-              if (as === 'look away' && newest) {
-                stop()
-                waiting.push(...steps(null, newest))
-                next()
-                return
-              }
-              store.setState({
-                reveal: null,
-                ...(as === 'snap' && { snap: true })
-              })
-              facesReady = true
-              read()
-            }
-          }
+              .map(c => c.id)
+          )
         : null
     const rest = contacts.send(now.things, going, {
       ...(answers && { released: null }),

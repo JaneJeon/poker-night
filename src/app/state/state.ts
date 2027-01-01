@@ -25,8 +25,9 @@ export interface Released {
   ids: ReadonlySet<string>
 }
 
-/** Which cards must lie face up before their hands can be read. */
+/** The faces must turn, then the marked hands must lie still before the reading interval. */
 export interface Reveal {
+  stage: 'turning' | 'marking'
   cards: readonly string[]
   finish: (as: 'readable' | 'snap' | 'look away') => void
 }
@@ -47,7 +48,7 @@ export interface TableState {
   trips: ReadonlyMap<string, Trip>
   /** Things are simply where they are: nothing is shown on its way there. */
   snap: boolean
-  /** The shown hands are still turning. */
+  /** The shown hands are still turning or settling into their final marks. */
   reveal: Reveal | null
   /** Goes up when everything that's still to be heard is out of date. */
   soundEpoch: number

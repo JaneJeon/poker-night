@@ -1,5 +1,6 @@
 coverage/
 dist/
+dist-gallery/
 playwright-report/
 test-results/
 shots/
