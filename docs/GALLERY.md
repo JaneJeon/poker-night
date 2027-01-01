@@ -20,7 +20,9 @@ The same story and test selection run on both revisions. If all pictures can be 
 
 ## Try the table
 
-Open [Screens / Table](http://localhost:6006/?path=/story/screens-table--before-the-deal) to see the actual practice table in six moments, in either language. Use the real controls, select cards, carry chips or open the corner and change language. After you play, use Storybook's Remount button to return to the starting scene. Leave closes the scene. No story uses the game saved in your browser.
+The Screens examples give the full canvas to the game. The inspector stays available on Controls. Select a Phone or Laptop size in the toolbar for a specific comparison.
+
+Open [Screens / Table](http://localhost:6006/?path=/story/screens-table--before-the-deal) to see the actual practice table in six moments, in either language. Use the real controls, select cards, carry chips or open the corner and change language. After you play, use Storybook's Reload story button in the toolbar to return to the starting scene. Leave closes the scene. No story uses the game saved in your browser.
 
 ```sh
 npm run test:gallery -- src/app/table/Table.stories.tsx
