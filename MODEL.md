@@ -140,7 +140,7 @@ Three things are always true in an open room.
 
 ### Here and not here
 
-A person is **here** or **not here**. The browser's back, closing the page and a dead phone are the same: nothing at their place moves, they get no cards at the next deal and pay no ante, and if the table waits for them during a hand the others can go on without them, as `RULES.md` says. "Away" is a plain label by the name.
+A person is **here** or **not here**. The browser's back, closing the page and a dead phone are the same: nothing at their place moves, they get no cards at the next deal and pay no ante, and if the table waits for them during a hand the others can go on without them, as `RULES.md` says. "Away" is a plain label by the name. The name and stacks stay as clear as before. You see who left or returned even while the pile is moving.
 
 "Fold and leave" in the corner is the one way of going that does something: it lays down your cards if you hold any, unless you are all in: then they stay and can still win. After it you are not here, like anyone else.
 
@@ -190,7 +190,7 @@ Your open cards lie to your left and the hidden ones to your right, between the 
 
 ## Buttons
 
-A button says what you can do now. The middle betting button uses the chips you chose, adding only what is missing for a call. From round 2, the right button offers the legal cap when you can pay that exact amount using the chosen chips and what is still in your stacks. It says Bet or Raise if you would keep some chips. All in means you are paying every chip you still have. Call and All in say how many more chips you will pay. A raise names the total bet for this round. If the chosen chips cannot make an amount, no button quietly chooses another amount or replaces those chips. The main action has a cream face with the same thin navy edge on all four sides. A solid ring outside the button shows where a key press will go. The face still goes down when pressed and stays down until the answer shows. Dashed outlines belong to missing chips and cards. See [Choosing a control](docs/IMPLEMENTATION.md#choosing-a-control) for the React components and their states.
+A button says what you can do now. The middle betting button uses the chips you chose, adding only what is missing for a call. From round 2, the right button offers the legal cap when you can pay that exact amount using the chosen chips and what is still in your stacks. It says Bet or Raise if you would keep some chips. All in means you are paying every chip you still have. Call and All in say how many more chips you will pay. A raise names the total bet for this round. If the chosen chips cannot make an amount, no button quietly chooses another amount or replaces those chips. The moment a button can be pressed, it has its full color. The main action has a cream face with the same thin navy edge on all four sides. A solid ring outside the button shows where a key press will go. The face still goes down when pressed and stays down until the answer shows. Dashed outlines belong to missing chips and cards. See [Choosing a control](docs/IMPLEMENTATION.md#choosing-a-control) for the React components and their states.
 
 ## The strip and the corner
 

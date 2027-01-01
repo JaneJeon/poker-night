@@ -5,9 +5,17 @@ The model is `MODEL.md`. Each break names the line of `docs/EXPECTATIONS.md` it 
 This page names observed breaks in the live app and the status of candidate corrections. Issues use the same names from the expectations.
 
 
+## Keeping the corner in reach
+
+With Scores open, widening a practice table from 390 to 1440 pixels could leave the sheet 1026 pixels away from the corner. Breaks `strip.corner-is-three-lines`. The practice sheet now uses the same corner insets as its opener. A room still follows its own strip, which can move to the left.
+
 ## Turning the phone sideways
 
 Practice laid three rows across a short screen. The stacks covered the names and ran into one another, and the buttons fell off the lower edge. Breaks `table.sideways` and `chip.off-the-table-never`. The wide layout now fits above the full button row. The room has its own sideways layout.
+
+## Buttons at the start of a turn
+
+An enabled button could still look disabled. Breaks `button.ready`. A button may dim while waiting for a reply. When it becomes available again it returns to full color immediately.
 
 ## Choosing a room
 
@@ -36,6 +44,14 @@ The room's fan of four cards could also extend outside the player's column on a 
 - **An unsaid bet is lost when you drop it nowhere.** In single player, taking all the chips off your cloth and letting go where they cannot land returns them to your stacks, and the same happens when the pointer is cancelled. Breaks `chip.back-if-nowhere` and `cloth.carried-as-one`. Released through #219 in single player. The React table puts them back on the cloth while the same turn is valid. Putting them on your own stacks still brings them home. When that turn ends, any chips held from the cloth go home. The return after a refused request from the table still needs work.
 
 - **Taking a chip just after resizing can take a card instead.** The resting things were still moving to their new screen positions while the hand already used the new positions. Breaks `drag.is-the-thing`. Released through #219. The React table redraws resting things together when the layout itself changes, leaving actual chip and card movements to their own trips.
+
+## Coming back to a hand already in progress
+
+If the room had reached the second round while you still saw the opening four cards, the client could replay movements from a hand you had already missed. Breaks `back.no-replay`. A large gap in the same hand now drops stale movements just as it does during the previous award.
+
+## Seeing who is here
+
+The room could receive a departure, then wait for the entire award and deck pass before showing Away. It also dimmed the name and chips. Breaks `leave.others-see-away`. The name and paper now use the latest presence for that person. Their cards and chips still follow the hand you are seeing. A shown hand keeps its name while Away or the choice to free the place appears next to the player. Free still needs a current view.
 
 ## Returning to a place
 
@@ -75,7 +91,9 @@ Issue #188 breaks `button.each-is-sayable` and `allin.chips-on-bet-spot`: the ri
 
 ## Returning cards before the next deal
 
-The old cards move straight to the deck, and the source of the next deal can be confused with them as they arrive. Breaks `card.returns-separately`. The candidate gathers the old cards into a crosswise return pile in both clients, lets it land, then joins the cards to the deck in their former order. Single player keeps every physical card identity. The room gathers the rendered backs, including the squared folded piles, before it draws the next hand. Phone and laptop browser tests cover normal and reduced motion, folded cards, and interrupted returns. In the room a screen rotation during the return now retargets the existing cards to the current deck, and pending return sweeps are cancelled on interruption. Live verification remains open.
+On a slow screen, practice could begin gathering the deck before the browser had drawn the return pile at rest. The pile and the rejoined deck now each wait for their own settled frame. Breaks `card.returns-separately`.
+
+The old cards move straight to the deck, and the source of the next deal can be confused with them as they arrive. Breaks `card.returns-separately`. The candidate gathers the old cards into a crosswise return pile in both clients, lets it land, then joins the cards to the deck in their former order. Single player keeps every physical card identity. The room gathers the rendered backs, including the squared folded piles, before it draws the next hand. Phone and laptop browser tests cover normal and reduced motion, folded cards, and interrupted returns. In the room a screen rotation during the return retargets the existing cards to the current deck, and pending return sweeps are cancelled on interruption. Collection and joining have separate presentation checkpoints, so a slow screen still shows the settled return pile before the cards join the deck. Live verification remains open.
 
 ## Choosing a card before the deal has landed
 

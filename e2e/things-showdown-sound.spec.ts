@@ -19,6 +19,8 @@ declare global {
   interface Window {
     heardTurns: HeardTurn[]
     releaseTape: () => void
+    turnGripTiming: { shownAt: number; heldAt: number }
+    takeChip: () => Promise<void>
   }
 }
 
@@ -138,13 +140,43 @@ for (const allIn of [false, true]) {
 test(
   'sound.card-turns: a new chip grip cannot cancel an already observed public turn',
   { tag: '@finger' },
-  async ({ page }) => {
+  async ({ page }, info) => {
     await watchTurnSound(page)
     await page.addInitScript(() => {
       // Prepare the real recording, but hold its delivery to the speaker until
       // the new grip. The public turn and the later pickup should both sound.
       const heldTape = new Promise<void>(resolve => {
         window.releaseTape = resolve
+      })
+      // Release the existing recording as soon as a real new grip is drawn.
+      // This keeps the overlap within its physical contact window even if the
+      // next Playwright request is delayed by another browser on the runner.
+      const timing = (window.turnGripTiming = { shownAt: 0, heldAt: 0 })
+      const observer = new MutationObserver(() => {
+        if (
+          !timing.shownAt &&
+          [...document.querySelectorAll('.label')].some(
+            label => label.textContent === 'Three sevens'
+          )
+        ) {
+          timing.shownAt = performance.now()
+          void window.takeChip()
+        }
+        if (
+          !timing.shownAt ||
+          !document.querySelector('.thing[data-at="fingers"]')
+        )
+          return
+        timing.heldAt = performance.now()
+        observer.disconnect()
+        window.releaseTape()
+      })
+      observer.observe(document, {
+        childList: true,
+        characterData: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['data-at']
       })
       const decode = Reflect.get(
         OfflineAudioContext.prototype,
@@ -159,16 +191,31 @@ test(
     await openShowdownSolo(page, beforeEnd())
     const choice = button(page, 'Call 2')
     await expect(choice).toBeEnabled()
+    // The call uses whites. Locate a red before the turn so the new hover and
+    // grip need only genuine pointer events once the public faces are shown.
+    const at = middleOf((await mine(page, 'stacks', 'red'))[0])
+    // Begin the real pointer gesture on the first named frame. Polling for
+    // that name from the driver could itself consume the 400 ms interval.
+    await page.exposeFunction('takeChip', async () => {
+      await page.mouse.down()
+      await page.mouse.move(at.x - 24, at.y - 20)
+    })
     await choice.click()
+    await page.mouse.move(at.x, at.y)
     await page
       .getByText('Three sevens', { exact: true })
       .waitFor({ state: 'visible', timeout: 10000 })
-    const at = middleOf((await mine(page, 'stacks', 'white'))[0])
-    await page.mouse.move(at.x, at.y)
-    await page.mouse.down()
-    await page.mouse.move(at.x - 24, at.y - 20)
-    expect((await mine(page, 'fingers')).length).toBeGreaterThan(0)
-    await page.evaluate(() => window.releaseTape())
+    await expect
+      .poll(async () => (await mine(page, 'fingers')).length)
+      .toBeGreaterThan(0)
+    const timing = await page.evaluate(() => window.turnGripTiming)
+    await info.attach('turn and grip timing', {
+      body: JSON.stringify(timing),
+      contentType: 'application/json'
+    })
+    expect(timing.shownAt).toBeGreaterThan(0)
+    expect(timing.heldAt).toBeGreaterThan(timing.shownAt)
+    expect(timing.heldAt - timing.shownAt).toBeLessThan(400)
     await expect
       .poll(() =>
         page.evaluate(
