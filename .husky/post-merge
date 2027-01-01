@@ -1,1 +1,45 @@
+# npm's hidden lock records the installed resolution and integrity. Query the
+# actual package manifests too, since a file edit can leave that record stale.
+locked_install() {
+  inventory=$(npm query '*' --json --offline --no-package-lock-only) &&
+    printf '%s' "$inventory" |
+    node --input-type=module -e '
+      import { readFileSync } from "node:fs"
+      import { isDeepStrictEqual } from "node:util"
+      const read = path => JSON.parse(readFileSync(path, "utf8"))
+      const expected = read("package-lock.json")
+      const installed = read("node_modules/.package-lock.json")
+      const packages = read(0).filter(pkg => pkg.location)
+      const actual = new Map(packages.map(pkg => [pkg.location, pkg]))
+      const matches =
+        expected.lockfileVersion === installed.lockfileVersion &&
+        actual.size === packages.length &&
+        actual.size === Object.keys(installed.packages).length &&
+        Object.entries(installed.packages).every(([path, entry]) => {
+          const pkg = actual.get(path)
+          const name = entry.name ?? path.split("node_modules/").at(-1)
+          return isDeepStrictEqual(entry, expected.packages[path]) &&
+            pkg?.name === name && pkg.version === entry.version
+        }) &&
+        Object.entries(expected.packages).every(([path, entry]) =>
+          !path || entry.optional || Object.hasOwn(installed.packages, path)
+        )
+      process.exit(matches ? 0 : 1)
+    '
+}
+# Ask npm about missing packages or links as well. Keep the install only when
+# the dependency files are unchanged and npm plans no change.
+if [ -f node_modules/.package-lock.json ] &&
+  git diff --quiet ORIG_HEAD HEAD -- package.json package-lock.json .npmrc .nvmrc &&
+  locked_install &&
+  plan=$(npm install --dry-run --offline --ignore-scripts --json) &&
+  node -e '
+    const { added, removed, changed } = JSON.parse(process.argv[1]);
+    process.exit(added === 0 && removed === 0 && changed === 0 ? 0 : 1);
+  ' "$plan"
+then
+  echo "Dependencies already match the lockfile."
+  exit 0
+fi
+
 npm ci
