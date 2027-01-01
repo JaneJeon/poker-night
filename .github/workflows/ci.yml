@@ -157,7 +157,7 @@ jobs:
             tests: e2e/menu.spec.ts e2e/menu-use.spec.ts e2e/menu-paper.spec.ts e2e/room-strip.spec.ts
             minutes: 4
           - name: Table sounds
-            tests: e2e/sound.spec.ts
+            tests: e2e/sound.spec.ts e2e/sound-first-contact.spec.ts
             minutes: 4
           - name: Chips and cards in motion
             tests: things
