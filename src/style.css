@@ -170,7 +170,18 @@ h2{font-weight:600}.n{font-size:var(--f);font-weight:500;color:var(--soft)}.purs
 /* as wide as four cards, whether all four are still in it or not: an empty place has no width of its own to give to the row */
 .fan{--fw:min(var(--cw),calc((100vw - 18px)/4.46));position:absolute!important;width:calc(var(--fw)*3.76);left:50%;bottom:min(5px,var(--low,calc(100cqh - var(--ph) - 17px - var(--cw)*2.8)));translate:-50% 0;z-index:8}.me .fan li,.me .fan li:last-child{flex:0 0 calc(var(--fw)*.92);rotate:calc(var(--f)*4.5deg);transform-origin:50% 170%}.fan li>.card{width:var(--fw)}
 :is(.fan,.pub) li:has(>[data-do=mark]){z-index:1}li:has(>[data-do=mark])>.back{position:absolute;inset:0;opacity:0}button.card{cursor:pointer;touch-action:none;box-shadow:0 0 0 .5px #17181c55,0 14px 20px -6px #000a,0 2px 5px #0005}
-.sel{translate:0 -7px}@media (hover:hover){.fan li:hover{translate:0 -12px}}.fan li{transition:translate .2s,rotate .3s}.me .pub .ready{translate:0 -10px}
+.sel{translate:0 -7px}.fan li{transition:translate .2s,rotate .3s}.me .pub .ready{translate:0 -10px}
+/* Only choices that can come with the hand respond. The card's hit area stays in its original li. */
+#app[data-grip-ready=true] .choosing li:has(>button[data-do=mark]:not([aria-disabled=true])){cursor:grab}
+.choosing button[data-do=mark][aria-disabled=true]{cursor:default}
+#app[data-grip-ready=true] .choosing button[data-do=mark]:not([aria-disabled=true]){cursor:grab}
+@media (hover:hover){#app[data-grip-ready=true] .choosing li:not(.drag):hover>button[data-do=mark]:not([aria-disabled=true]){translate:0 -4px;box-shadow:0 0 0 .5px #17181c55,0 16px 22px -6px #000b,0 4px 7px #0006}}
+.choosing button[data-do=mark]{transition:translate .12s ease-out,box-shadow .12s ease-out}
+.me .pub[data-can-fold=true]{cursor:grab}
+#app[data-grip-ready=false] :is(.slot,.me .fore button,.me button.won,button.deck,.me .pub,button[data-do=mark]){cursor:default}
+.bar[data-peeking=true] .button[data-disabled]{opacity:1}
+/* The deck becomes playable when its loose card has come to rest. */
+#app[data-grip-ready=true] button.deck.soon.off{pointer-events:auto;cursor:grab}
 .sec [data-do=mark],.slot{touch-action:none}
 .purse{grid-area:3/1;align-self:end;height:var(--ph);display:flex;align-items:flex-end;gap:9px}.purse .n{font-size:22px;font-weight:700;padding-bottom:2px}.purse .cnt:not(.n){font-size:var(--f);color:var(--soft);padding-bottom:4px;white-space:normal;max-width:3.6em;line-height:1.15}.me>.deck{position:absolute;right:14px;bottom:11px;width:40px}
 @property --w{syntax:"<length>";inherits:true;initial-value:28px}
@@ -238,7 +249,8 @@ html[data-drag],html[data-drag] *{cursor:grabbing!important}html[data-drag=deck]
 .me .side{width:auto}.me .lane{display:flex;grid-area:1/2;height:var(--lh);width:0;min-width:100%;align-items:flex-end;padding-bottom:16px;gap:0}.say{width:auto;min-width:215px;align-self:flex-end;padding:0;justify-items:start;gap:5px;grid-template-rows:auto calc(var(--say)*.66*1.1);font-size:var(--say)}.choosing .me .lane{grid-area:1/1;justify-content:flex-end;align-items:flex-start;padding-top:8px;translate:calc(min(var(--free),var(--c0)*5.72 + 51px)/2 - var(--cc)) 0}.done .me .say{grid-template-rows:auto}.choosing .me .hand{grid-area:1/2/3/3;min-height:calc(var(--lh) + var(--c0)*1.4);width:min(var(--free),calc(var(--c0)*5.72 + 51px))}.choosing .me .pub{left:50%;top:calc(var(--up,0px)*-1)}.choosing .me .fan{--low:-10px}:is(.choosing,.done) .me .say{min-width:0}.choosing .spot{display:none}.rival:has(.told) .lane{translate:0 8px}.say small{font-size:calc(var(--say)*.66)}.spot{min-height:calc(var(--wb)*.95);gap:10px}
 .me .hand{grid-area:2/2;gap:30px;width:calc(var(--cw)*2.72 + 3*var(--st) + 30px);min-height:calc(var(--cw)*1.4)}.me .all{--st:min(var(--cw)*.82,(100% - var(--cw))/6);width:100%;justify-content:center}.me .hand:has(.all){justify-content:center}
 .purse{grid-area:2/3;height:auto;gap:12px}.purse .n{font-size:30px}.purse .stock{gap:9px}
-.me>.deck{position:static;grid-area:2/1;justify-self:end;align-self:end;width:calc(var(--cw)*.74)}
+/* The deck anchors its own enlarged hit area, even in the desktop grid. */
+.me>.deck{position:relative;inset:auto;grid-area:2/1;justify-self:end;align-self:end;width:calc(var(--cw)*.74)}
 }
 @media (min-width:900px) and (min-height:560px) and (max-height:760px) and (min-aspect-ratio:1/1){.rival{grid-template-rows:auto auto 44px;row-gap:5px;--cw:min((100cqh - 150px)*.71,25cqw)}.rival .lane{height:42px}.id{height:26px}.who h2{line-height:25px}:is(.n1 .rival,.n3 .rival:nth-child(2)){grid-template-rows:auto 40px;row-gap:4px;padding-top:7px;--cw:min((100cqh - 52px)*.71,8.4vw,126px)}:is(.n1 .rival,.n3 .rival:nth-child(2)) .lane{height:40px}
 .seat{min-height:calc(min(15.4vh,var(--free)/4,150px)*1.4 + 98px)}.full .seat{min-height:0}

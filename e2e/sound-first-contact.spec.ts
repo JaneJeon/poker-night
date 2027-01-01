@@ -36,6 +36,10 @@ test('sound.first-contact: the first peek survives a refused resume attempt @pho
 test('sound.first-contact: a delayed room readiness poll cannot lose the first visible contact @phone', async ({
   page
 }) => {
+  // Exercise the precise 100 ms delivery and 450 ms poll. On a busy
+  // runner a real 100 ms timer took 676 ms, beyond the 400 ms cutoff.
+  // The recording, touch, speaker and signal measurement remain native.
+  await page.clock.install()
   await watchSound(page)
   await page.addInitScript(() => {
     // Release the decoded tape shortly after the touch, without changing the
@@ -64,8 +68,13 @@ test('sound.first-contact: a delayed room readiness poll cannot lose the first v
   await openRoom(page, hiddenTable())
   const target = page.locator('.me button.touch')
   await expect(target).toHaveAttribute('aria-pressed', 'false')
-  await target.tap()
+  const point = await middle(target)
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 300))
+  await page.touchscreen.tap(point.x, point.y)
+  await page.clock.runFor(101)
   await expect(target).toHaveAttribute('aria-pressed', 'true')
+  await expect.poll(() => starts(page)).toBe(1)
+  await page.clock.resume()
   await oneCardSound(page, 0)
 })
 
@@ -138,7 +147,10 @@ test('sound.first-contact: a stuck speaker after returning is replaced by the fi
   await page.evaluate(() =>
     (Reflect.get(window, 'interruptSpeaker') as () => Promise<void>)()
   )
-  await page.touchscreen.tap(at.x, at.y)
+  // Coming back has already put the previous peek down, without replaying it.
   await expect.poll(() => peel(page)).toEqual([0, 0])
+  expect(await starts(page)).toBe(1)
+  await page.touchscreen.tap(at.x, at.y)
+  await expect.poll(() => peel(page)).toEqual([1, 1])
   await oneCardSound(page, 1)
 })

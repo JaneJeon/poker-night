@@ -4,6 +4,10 @@ The model is `MODEL.md`. Each break names the line of `docs/EXPECTATIONS.md` it 
 
 This page names observed breaks in the live app and the status of candidate corrections. Issues use the same names from the expectations.
 
+## Buttons at the start of a turn
+
+An enabled button could still look disabled. Breaks `button.ready`. A button may dim while waiting for a reply. When it becomes available again it returns to full color immediately.
+
 ## Opening the corner
 
 On a 402 × 681 phone the three lines start 2 pixels below the edge. Close appears 12 pixels lower. The last score heading touches the cross, the scores run together, and the language switch shares a line with the order of hands. On a laptop neither the lines nor a row responds to the pointer before a press. Breaks `strip.corner-is-three-lines`, `corner.what-it-holds` and `paper.line-says`. See #152 and #206. The candidate gives the lines and cross the same 44-pixel target on both tables and keeps Enter and Space on the focused control. Each score now has a ruled row, with notes under the name and both amounts aligned. The language switch has its own row and starting practice over asks before clearing the saved game.
@@ -25,6 +29,10 @@ The room's fan of four cards could also extend outside the player's column on a 
 - **An unsaid bet is lost when you drop it nowhere.** In single player, taking all the chips off your cloth and letting go where they cannot land returns them to your stacks, and the same happens when the pointer is cancelled. Breaks `chip.back-if-nowhere` and `cloth.carried-as-one`. Released through #219 in single player. The React table puts them back on the cloth while the same turn is valid. Putting them on your own stacks still brings them home. When that turn ends, any chips held from the cloth go home. The return after a refused request from the table still needs work.
 
 - **Taking a chip just after resizing can take a card instead.** The resting things were still moving to their new screen positions while the hand already used the new positions. Breaks `drag.is-the-thing`. Released through #219. The React table redraws resting things together when the layout itself changes, leaving actual chip and card movements to their own trips.
+
+## Coming back to a hand already in progress
+
+If the room had reached the second round while you still saw the opening four cards, the client could replay movements from a hand you had already missed. Breaks `back.no-replay`. A large gap in the same hand now drops stale movements just as it does during the previous award.
 
 ## Seeing who is here
 
@@ -68,13 +76,21 @@ Issue #188 breaks `button.each-is-sayable` and `allin.chips-on-bet-spot`: the ri
 
 ## Physical feedback
 
-A hidden card can turn face up without changing its place. The React table scheduled sound from trips between places, so a showdown with the cards already lying in their rows was silent. Breaks `sound.card-turns` (#216). The candidate uses the presented faces to play each turned card once, from its owner’s place. The React table’s showdown and all-in reveal were silent before the correction. On both the single-player and room tables, the built tests hear six card sounds at the showdown and four at the all-in reveal, with no repeat after reload. Live verification remains open.
+On a wide room table a loose deck could take a press meant for the chips on the opposite side of your hand. Its larger touch area used the whole player area as its reference. Breaks `hover.possible-grip` and `deal.by-pulling`. The deck now owns that touch area at every size.
+
+A hidden card can turn face up without changing its place. The React table scheduled sound from trips between places, so a showdown with the cards already lying in their rows was silent. Breaks `sound.card-turns` (#216). The candidate uses the presented faces to play each turned card once, from its owner’s place. The React table’s showdown and all-in reveal were silent before the correction. On both the single-player and room tables, the built tests hear six card sounds at the showdown and four at the all-in reveal, with no repeat after reload. The integrated candidate also retains the sound of a public turn if a later chip grip occurs while the recording is still decoding. A built browser test delays the actual recording and hears all six turned cards and a chip pickup. Live verification remains open.
 
 Lifting the edge of a hidden card is silent in single player because the sound follows trips between places. A room plays a card sound at the start of a drag even if the flat edge cannot move that way, and it misses the return to the cloth. Breaks `sound.card-bends` (#200). Released through #214. Both screens connect the real bend and return to the existing card recording. Reconstructed views remain silent. In a synthetic deployed single-player table the browser produced audio on the tap and return. Public card-turn sound remains #216.
 
 A browser trace caught the recording and the speaker ready 100 ms after the first visible frame. The next frame check arrived 658 ms after the first, too late for the tap. Breaks `sound.first-contact`. A ready speaker or recording now wakes the waiting sounds. Each delayed contact keeps its own landing time, and several events from one touch belong to one attempt. Looking away or replacing a contact still stops the old sound.
 
 Both clients can also lose the first contact while the speaker starts. On a WebKit phone, rejecting one resume request left the first real peek silent in single player, though the next gesture worked. A late readiness poll in a room missed the first peek even when the recording was ready within 100 ms of the touch. Breaks `sound.first-contact` and `sound.card-bends`. Returning to a table must let new contacts be heard without replaying sounds from before the return. The two clients now share the same speaker and wait for the actual engine and recording to become available. A refused resume or a late timer no longer loses those first contacts in the controlled WebKit tests. The tests also return to both screens and interrupt the engine, measuring native sound from the next touch.
+
+Pointing into your stacks parts them silently in single player, unlike the earlier table. In a room, rebuilding or closing a parted stack can replay its click even when the hand did not choose a new grip. Breaks `sound.stack-parts`. A room also sounds a card when picking up chips. The candidate sounds only a new pointed grip, suppresses clicks within 60 ms of one another, and uses a chip rather than a card sound for taking chips. Native output tests cover both WebKit and Chromium. Firefox can select the same grip there, but in the local Firefox test harness both audio decoding contexts never returned results for MP3, WAV, Ogg or FLAC. Live Firefox sound remains unverified.
+
+Single player lost the private edge bend and the response from available cards when the pointer moves over them. Peeking dims the betting buttons before the finger moves, and removes them during a drag. Equivalent synthetic hands on either side of the React migration show these breaks of `hover.possible-grip` and `peek.choices-stay` (#205). In the current room, dragging a third card onto an occupied choice replaces that card, breaking `pick.third-card-stays` and `pick.others-hold-still`. The room's loose deck is also under a CSS rule that blocks pointer actions, breaking `deal.by-pulling`. The candidate uses the real grip to decide which things respond, keeps the same visible buttons while peeking, refuses to replace an occupied choice and permits the loose deck to be pulled. The card and edge response was compared on both the old layout and the #221 layout. Live verification remains open.
+
+Hiding a room during a held hidden-card peek leaves the edges bent and the hand still occupied after returning, so Fold and Check are blocked. The earlier room before the shared controls also retained the bend, but its buttons stayed available. The single-player visibility handler puts the edges down, but a pagehide followed by pageshow can still leave them held. Breaks `peek.puts-down-when-hidden` and `back.their-turn-is-plain`. The candidate silently releases the peek on both page events. The late release of an interrupted pointer does nothing. Built mouse and finger tests retain the chosen wager words and hand, then hear a new tap and an ordinary visible cancellation. Live verification remains open.
 
 ## Read off the code
 

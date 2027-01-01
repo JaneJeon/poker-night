@@ -142,7 +142,7 @@ Chips: `deep` turns where you point on a stack into how many come (one at the to
 
 The place in front of you has a fixed spot for each colour, shares its ground with no text, and does not rearrange when you let go. That was a fault once; keep it so.
 
-Everything that can be dragged can also be done with a tap, a button or a key.
+Everything that can be dragged can also be done with a tap, a button or a key. On the React table, `targetAt` supplies both the mouse response and the actual grip on pointer down. A hover only draws the slight card lift or a shallow private bend. The actual peek amount and the table's choices stay separate. In a room, the card mark button can be gripped only if it is already chosen or a spot is free. The button bar keeps its appearance while one hand holds the private edges, with presses blocked until it lets go. Both clients silently put the edges down if the page is hidden or leaves the screen. A late release from the interrupted hand cannot do anything.
 
 ## Words
 

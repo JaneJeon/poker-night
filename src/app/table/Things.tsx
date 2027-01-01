@@ -27,6 +27,16 @@ export function Things() {
   const privateCards = useTable(useShallow(s => peekCards(s).map(c => c.id)))
   const peek = useTable(s => s.peek)
   const pulling = useTable(s => s.hand?.grip.is === 'peek' && s.hand.moved)
+  const pointedCard = useTable(s =>
+    s.hand
+      ? !s.hand.moved && s.hand.grip.is === 'card'
+        ? s.hand.grip.id
+        : null
+      : s.hover?.is === 'card'
+        ? s.hover.id
+        : null
+  )
+  const pointingAtEdges = useTable(s => !s.hand && s.hover?.is === 'peek')
   const reveal = useTable(s => s.reveal)
   const layer = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
@@ -52,6 +62,8 @@ export function Things() {
             shaded={face !== null && shaded.has(face)}
             privatePeek={privateCards.includes(t.id)}
             peek={privateCards.includes(t.id) ? peek : 0}
+            pointingAtEdges={pointingAtEdges && privateCards.includes(t.id)}
+            hovered={pointedCard === t.id}
             pulling={pulling && privateCards.includes(t.id)}
           />
         )
@@ -67,6 +79,8 @@ interface OneThingProps {
   privatePeek: boolean
   peek: number
   pulling: boolean
+  hovered: boolean
+  pointingAtEdges: boolean
 }
 const OneThing = memo(function OneThing(props: OneThingProps) {
   const { thing, raised, shaded } = props
@@ -110,6 +124,8 @@ const OneThing = memo(function OneThing(props: OneThingProps) {
           privatePeek={props.privatePeek}
           peek={props.peek}
           pulling={props.pulling}
+          hovered={props.hovered}
+          pointingAtEdges={props.pointingAtEdges}
         />
       )}
     </div>
@@ -136,6 +152,8 @@ interface CardOnTableProps {
   privatePeek: boolean
   peek: number
   pulling: boolean
+  hovered: boolean
+  pointingAtEdges: boolean
 }
 
 function CardOnTable({
@@ -143,7 +161,9 @@ function CardOnTable({
   covered,
   privatePeek,
   peek,
-  pulling
+  pulling,
+  hovered,
+  pointingAtEdges
 }: CardOnTableProps) {
   const { bigLetters } = useLayout()
   const me = useTable(s => s.table?.me)
@@ -156,6 +176,8 @@ function CardOnTable({
       className="card-surface"
       data-private-peek={edge}
       data-pulling={pulling}
+      data-hovered={hovered}
+      data-pointing-at-edges={edge && pointingAtEdges}
       style={{ '--peel': edge ? peek : 0 } as React.CSSProperties}
     >
       <div className="card" data-side={showsFace ? 'face' : 'back'}>

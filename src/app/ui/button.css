@@ -23,7 +23,6 @@
   cursor: pointer;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
-  transition: opacity 0.15s;
 }
 .button[data-look='goes on'] {
   background: var(--ivory);
@@ -44,7 +43,8 @@
 }
 .button[data-disabled] {
   opacity: 0.45;
-  transition-delay: 0.3s; /* an answer that comes at once dims nothing */
+  /* Dim only after a wait. An enabled button is ready at once. */
+  transition: opacity 0.15s 0.3s;
   --shadow: 0 var(--depth) 0 var(--side);
   pointer-events: none; /* React Aria never ends a touch that began on a disabled button, and then hears no other */
 }

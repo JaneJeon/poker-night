@@ -17,6 +17,7 @@ export function Choices({ say }: { say: (say: Say) => Promise<void> }) {
   const { x, y, width, height } = useLayout().buttons
   const words = useWords()
   const now = useTable(s => s)
+  const peeking = now.hand?.grip.is === 'peek'
   const buttons = shown(now).map(({ says, hears, side }) => ({
     says:
       says.is === 'exchange' && says.name
@@ -28,7 +29,8 @@ export function Choices({ say }: { say: (say: Say) => Promise<void> }) {
   return (
     <div
       className="buttons"
-      data-preview={!!now.released || !!now.hand?.moved}
+      data-preview={!!now.released || (!peeking && !!now.hand?.moved)}
+      data-peeking={peeking}
       style={{ left: x, top: y, width, height, fontSize: height * 0.36 }}
     >
       <Buttons buttons={buttons} isWaiting={!!now.hand || !!now.released} />
@@ -38,7 +40,7 @@ export function Choices({ say }: { say: (say: Say) => Promise<void> }) {
 
 function shown(now: TableState): Choice[] {
   if (now.released) return [exchangeChoice(now.table!, now.released.says)]
-  if (!now.hand?.moved) return choices(now)
+  if (!now.hand?.moved || now.hand.grip.is === 'peek') return choices(now)
   const preview = dropChoice(now)
   return preview ? [preview] : []
 }

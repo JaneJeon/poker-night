@@ -96,7 +96,19 @@ export function listen(
     const here = layout()
     for (const sound of heard(was, now, here, Math.random)) {
       if (sound.contact) {
-        speaker.play(sound, 0, () => store.getState().contact === now.contact)
+        if (now.contact?.kind === 'card turn') {
+          // The public turn already happened. A later personal grip cannot
+          // withdraw it while the same visible table waits for the speaker.
+          speaker.play(sound)
+          continue
+        }
+        speaker.play(sound, 0, () => {
+          const seen = store.getState()
+          return (
+            seen.contact === now.contact &&
+            (now.contact?.kind !== 'chip part' || seen.pointed === now.pointed)
+          )
+        })
         continue
       }
       const trips = new Map(sound.things.map(id => [id, now.trips.get(id)!]))

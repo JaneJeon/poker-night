@@ -8,3 +8,8 @@
 .buttons[data-preview='true'] .button[data-disabled] {
   opacity: 0.88;
 }
+
+/* Looking at an edge takes your hand, but has nothing to say about the wager. */
+.buttons[data-peeking='true'] .button[data-disabled] {
+  opacity: 1;
+}

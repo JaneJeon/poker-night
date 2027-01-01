@@ -53,11 +53,11 @@ export function heard(
   })
   const contact = now.contact
   if (contact && contact !== was.contact) {
-    const cards = now.things.filter(t => contact.ids.includes(t.id))
+    const things = now.things.filter(t => contact.ids.includes(t.id))
     if (contact.kind === 'card turn') {
       // Each person turns their own cards. Hear the cuts from that person's side.
-      const groups = [...new Set(cards.map(c => c.place))].map(place => {
-        const own = cards.filter(c => c.place === place)
+      const groups = [...new Set(things.map(c => c.place))].map(place => {
+        const own = things.filter(c => c.place === place)
         const spots = own.map(c => spotOf(layout, c, aroundOf(now, c)))
         return {
           contact: true,
@@ -71,15 +71,21 @@ export function heard(
       })
       return [...arrivals, ...checks, ...groups]
     }
-    if (cards.length) {
-      const spots = cards.map(t => spotOf(layout, t, aroundOf(now, t)))
+    if (things.length) {
+      const spots = things.map(t => spotOf(layout, t, aroundOf(now, t)))
       return [
         ...arrivals,
         ...checks,
         {
           contact: true,
-          things: cards.map(t => t.id),
-          ...soundFrom(spots, true, [cardEdge(contact.kind === 'card settle')])
+          things: things.map(t => t.id),
+          ...soundFrom(
+            spots,
+            true,
+            contact.kind === 'chip part'
+              ? chipsTakenUp(0)
+              : [cardEdge(contact.kind === 'card settle')]
+          )
         }
       ]
     }
