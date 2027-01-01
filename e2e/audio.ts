@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, type Page, type TestInfo } from '@playwright/test'
 
 interface AudioProof {
   timeline: string[]
@@ -18,7 +18,7 @@ declare global {
 
 // Record successful gestures too, so a failed start can be compared with
 // the same browser on the same runner. The observer changes no deadlines.
-test.afterEach(async ({ page }, info) => {
+export async function attachTiming({ page }: { page: Page }, info: TestInfo) {
   if (page.isClosed()) return
   const lines = await page.evaluate(() => window.audioProof?.timeline)
   if (lines?.length)
@@ -26,7 +26,7 @@ test.afterEach(async ({ page }, info) => {
       body: lines.join('\n'),
       contentType: 'text/plain'
     })
-})
+}
 
 /** Listen to the native output graph without changing the game's audio, volume or mute state. */
 export async function watchSound(

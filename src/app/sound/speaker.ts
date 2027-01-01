@@ -8,7 +8,7 @@ export interface Speaker {
   /** Decode the tape without asking to use the device speaker. */
   prepare: () => void
   /** Somebody touched the page or came back to it, so now it may be heard. */
-  wake: (touched?: boolean) => void
+  wake: (touched?: boolean, retry?: boolean) => void
   /** Begin the knocks now or at the already determined point in a movement. */
   play: (sound: Sound, delay?: number, current?: () => boolean) => void
   /** Stops at once, also what's still to come. */
@@ -17,7 +17,7 @@ export interface Speaker {
   cancel?: (sound: Sound) => void
 }
 
-const SAME_TOUCH = 350 // one touch arrives as a pointer, a finger and a click
+const RETRY_AFTER = 350 // a distinct gesture can recover an engine that still has not started
 
 export function createSpeaker(): Speaker {
   const take = createTakes(Math.random)
@@ -30,6 +30,14 @@ export function createSpeaker(): Speaker {
   let returning = false
   let recordings: Recordings | null = null
   let loading = false
+  const waiters = new Set<() => void>()
+  const notifyReady = () => {
+    for (const check of [...waiters]) check()
+  }
+  function onReady(check: () => void) {
+    waiters.add(check)
+    return () => waiters.delete(check)
+  }
 
   function prepare() {
     if (recordings || loading) return
@@ -38,6 +46,7 @@ export function createSpeaker(): Speaker {
       .then(loaded => {
         recordings = loaded
         audioMark('recording ready')
+        notifyReady()
       })
       .catch(() => undefined)
       .finally(() => {
@@ -45,7 +54,7 @@ export function createSpeaker(): Speaker {
       })
   }
 
-  function wake(touched = true) {
+  function wake(touched = true, retry = false) {
     if (document.hidden) return
     prepare()
     if (engine?.state === 'running') {
@@ -62,7 +71,7 @@ export function createSpeaker(): Speaker {
     if (
       returning ||
       engine?.state === 'closed' ||
-      (asked !== null && now - asked >= SAME_TOUCH)
+      (!retry && asked !== null && now - asked >= RETRY_AFTER)
     ) {
       // After a trip to another app Safari can leave an engine stuck for good. Asking it didn't help, so there's a new one.
       hush()
@@ -72,10 +81,16 @@ export function createSpeaker(): Speaker {
     returning = false
     asked ??= now
     try {
-      engine ??= startEngine()
+      if (!engine) {
+        engine = startEngine()
+        const context = engine
+        context.addEventListener('statechange', () => {
+          if (engine === context) notifyReady()
+        })
+      }
       // More than one event belongs to the first touch. A later one may be allowed
       // to resume audio even if the earlier resume was rejected or stayed pending.
-      void engine.resume().catch(() => undefined)
+      void engine.resume().then(notifyReady, () => undefined)
     } catch {
       return
     }
@@ -103,9 +118,9 @@ export function createSpeaker(): Speaker {
         context === engine &&
         current(),
       () => !!recordings && context.state === 'running',
-      () => {
+      remaining => {
         const { knocks, side } = sound
-        const start = context.currentTime + delay / 1000
+        const start = context.currentTime + remaining / 1000
         const sources = new Set<AudioBufferSourceNode>()
         playing.set(sound, sources)
         for (const knock of knocks) {
@@ -118,7 +133,9 @@ export function createSpeaker(): Speaker {
             if (!sources.size) playing.delete(sound)
           }
         }
-      }
+      },
+      delay,
+      onReady
     )
   }
 
@@ -126,11 +143,13 @@ export function createSpeaker(): Speaker {
     cancelled.add(sound)
     for (const source of playing.get(sound) ?? []) source.stop()
     playing.delete(sound)
+    notifyReady()
   }
 
   function hush() {
     generation++
     audioMark('stop ' + generation)
+    notifyReady()
     for (const sound of playing.keys()) cancel(sound)
     asked = null
   }
@@ -157,3 +176,24 @@ function startEngine() {
   return new AudioContext()
 }
 type WithAudioSession = Navigator & { audioSession?: { type: string } }
+
+/** A new physical gesture is distinct from its later activation events. */
+export function gestureWake(speaker: Speaker) {
+  let attempted = false
+  return (event: Event) => {
+    if (event.type === 'pointerdown') {
+      const pointer = event as PointerEvent
+      if (pointer.isPrimary) attempted = false
+      if (pointer.pointerType !== 'mouse') return
+    } else if (event.type === 'touchstart') {
+      if (!('PointerEvent' in window)) attempted = false
+      return
+    } else if (event.type === 'keydown' && !(event as KeyboardEvent).repeat) {
+      attempted = false
+    }
+    speaker.wake(true, attempted)
+    // A standalone click (including assistive activation) can itself
+    // start a fresh attempt. Click is the last event of a pointer tap.
+    attempted = event.type !== 'click'
+  }
+}
