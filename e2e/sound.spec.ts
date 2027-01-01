@@ -1,54 +1,17 @@
 import { expect, test, type Page } from '@playwright/test'
-import * as E from '../src/engine.ts'
-import { Room, type Message } from '../src/room.ts'
 import { button } from './buttons.ts'
 import { middleOf, mine } from './solo.ts'
 import { hand, middle } from './hand.ts'
 import { watchSound, heard, starts, oneCardSound } from './audio.ts'
-
-function freshTable() {
-  const table = E.newTable()
-  for (const id of ['me', '~0', '~1', '~2']) E.sit(table, id, id)
-  table.dealer = 'me'
-  return table
-}
-
-function wonTable() {
-  const me = 'me'
-  const table = freshTable()
-  E.deal(table, () => 0, Date.now(), me)
-  const hand = table.hand!
-  for (const seat of hand.seats) E.pick(table, seat.id, seat.down.slice(0, 2))
-  E.nextCard(table)
-  while (hand.seats[hand.turn].id !== me)
-    E.act(table, hand.seats[hand.turn].id, { k: 'check' })
-  E.act(table, me, { k: 'raise', to: 1, c: [0, 0, 1] })
-  while (!hand.over) E.act(table, hand.seats[hand.turn].id, { k: 'fold' })
-  return table
-}
-
-// The room page and its audio come from the built app. The socket sends the
-// real Room's views and applies the same requested actions as the server.
-async function openRoom(page: Page, table = freshTable()) {
-  const room = new Room()
-  room.t = table
-  for (const { id } of table.players) {
-    room.playerOf[id] = id
-    room.heard[`${id} connection`] = room.now
-  }
-  await page.routeWebSocket(/\/ws\//, ws => {
-    ws.onMessage(text => {
-      const message = JSON.parse(String(text)) as Message
-      if (message.t === 'hi') ws.send('{"hi":1}')
-      else if (message.t !== 'hold' && message.t !== 'look') {
-        if (room.take('me', message)) ws.send(JSON.stringify(room.view('me')))
-      }
-    })
-    ws.send(JSON.stringify(room.view('me')))
-  })
-  await page.goto('/t/dev?lang=en')
-  return room
-}
+import {
+  hiddenTable,
+  openRoom,
+  openHiddenSolo,
+  otherHidden,
+  peel,
+  privateEdges,
+  wonTable
+} from './sound-table.ts'
 
 async function deal(page: Page, solo = false) {
   const target = solo
@@ -153,46 +116,6 @@ test('a second phone gesture recovers single-player’s failed recording request
     .toBe(1)
   await heard(page)
 })
-
-function hiddenTable() {
-  const table = freshTable()
-  E.deal(table, () => 0, Date.now(), 'me')
-  for (const seat of table.hand!.seats)
-    E.pick(table, seat.id, seat.down.slice(0, 2))
-  E.nextCard(table)
-  const h = table.hand!
-  while (h.seats[h.turn].id !== 'me')
-    E.act(table, h.seats[h.turn].id, { k: 'check' })
-  return table
-}
-
-const privateEdges = (page: Page) =>
-  page.locator(
-    '.thing[data-at="hidden"] .card-surface[data-private-peek="true"]'
-  )
-const otherHidden = (page: Page) =>
-  page.locator('.thing[data-at="hidden"]').filter({
-    has: page.locator('.card-surface[data-private-peek="false"]')
-  })
-const peel = (page: Page) =>
-  privateEdges(page).evaluateAll(cards =>
-    cards.map(card =>
-      Number((card as HTMLElement).style.getPropertyValue('--peel'))
-    )
-  )
-async function openHiddenSolo(page: Page, sampleEvery = 100) {
-  await page.addInitScript(
-    saved => localStorage.setItem('react-solo', saved),
-    JSON.stringify({ table: hiddenTable(), wants: null })
-  )
-  await watchSound(page, false, sampleEvery)
-  await page.goto('/solo?lang=en')
-  await expect(privateEdges(page)).toHaveCount(2)
-  await expect.poll(() => peel(page)).toEqual([0, 0])
-  await expect(otherHidden(page).locator('.face')).toHaveCount(0)
-  const [card] = await mine(page, 'hidden', 'card')
-  return middleOf(card)
-}
 
 test('sound.card-bends: a phone tap lifts and settles the same private cards @phone @finger', async ({
   page
