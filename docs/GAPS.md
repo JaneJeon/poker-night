@@ -52,7 +52,7 @@ Issue #188 breaks `button.each-is-sayable` and `allin.chips-on-bet-spot`: the ri
 
 ## Physical feedback
 
-A hidden card can turn face up without changing its place. The React table scheduled sound from trips between places, so a showdown with the cards already lying in their rows was silent. Breaks `sound.card-turns` (#216). The candidate uses the presented faces to play each turned card once, from its owner’s place. Both a showdown and an all-in reveal were silent before the correction. The built single-player and room tests now hear six and four turned cards respectively and no repeat after reload. Live verification remains open.
+A hidden card can turn face up without changing its place. The React table scheduled sound from trips between places, so a showdown with the cards already lying in their rows was silent. Breaks `sound.card-turns` (#216). The candidate uses the presented faces to play each turned card once, from its owner’s place. The React table’s showdown and all-in reveal were silent before the correction. On both the single-player and room tables, the built tests hear six card sounds at the showdown and four at the all-in reveal, with no repeat after reload. Live verification remains open.
 
 Lifting the edge of a hidden card is silent in single player because the sound follows trips between places. A room plays a card sound at the start of a drag even if the flat edge cannot move that way, and it misses the return to the cloth. Breaks `sound.card-bends` (#200). The candidate connects the real bend and return to the existing card recording on both screens. Reconstructed views remain silent. Live verification remains open.
 
