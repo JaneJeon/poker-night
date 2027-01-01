@@ -22,6 +22,8 @@ This page names observed breaks in the live app and the status of candidate corr
 
 - **Not me can erase an existing person's line.** A claimed unused place or a player back at 300 after previous hands looks like a new name to the old room. The candidate only cancels a provably new unused place, and releases the device from other places without moving anyone's chips. Breaks `place.not-me-keeps-the-person` and `paper.one-line-each`.
 
+- **The last player saying Not me can seal the room at once.** Removing the link between a device and its place also loses its latest time here. An hour after the last deal, that can end a room before its players have been gone at all. Breaks `seal.after-one-hour-empty`. The candidate preserves the latest accepted act of a seated person, so a person at the door can return before the hour passes.
+
 ## The room strip
 
 - **An invitation leaves the strip when you are alone or when a hand is in progress.** The lone player sees a large invitation on the cloth, and during play the invitation is hidden inside the corner even when a place is free. Breaks `room.alone-shows-send` and `strip.holds-what-is-about-the-table`. The candidate offers the room's link beside the corner while a place is free, including during a hand. The corner still offers it when all places are occupied. A person returning to a freed place can need the link even when the case cannot offer a new 300.

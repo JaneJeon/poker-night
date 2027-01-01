@@ -311,6 +311,7 @@ export class Room {
     if (this.sealed) throw new E.Nope('sealed')
     if (message.i && this.lastRequestOf[token] === message.i) return false
     const me = this.playerOf[token]
+    const at = this.t.at
     if (message.t === 'remove' || message.t === 'notme')
       checkReturn(this, message, me)
     if (message.t === 'sit' && !me) this.sit(token, message.name, true)
@@ -318,6 +319,8 @@ export class Room {
     else if (!me) throw new E.Nope('seat')
     else this.act(token, me, message)
 
+    // An accepted act from a seated browser proves somebody was here. Keep that time even if this act released its place.
+    this.t.at = Math.max(at, this.t.at, this.now)
     if (message.i) this.lastRequestOf[token] = String(message.i).slice(0, 40)
     dropTokensWithoutPlace(this, token)
     forgetUsedPlaces(this)
