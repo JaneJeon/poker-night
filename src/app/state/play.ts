@@ -7,7 +7,7 @@ import type { Exchange } from '../talk/talk.ts'
 import type { Said } from '../things/said.ts'
 import { happen, settle, type Settled } from '../things/settle.ts'
 import { chipsIn, isCard, type Things } from '../things/thing.ts'
-import { whose } from '../things/place.ts'
+import { at, whose } from '../things/place.ts'
 import { contactsFor } from './contacts.ts'
 import { clothTurn, heldAt } from './grip.ts'
 import { offerAt } from '../things/offers.ts'
@@ -75,18 +75,22 @@ export function createTable(): PlayedTable {
       hand?.grip.is === 'cloth' &&
       (!clothTurn(hand.grip, step.table) ||
         offerAt('cloth', step.table, things).does !== 'lay out')
-    begin(
-      step,
-      happen(things, step.table, step.act, carried, returnCloth),
-      answers
-    )
+    const settled = happen(things, step.table, step.act, carried, returnCloth)
+    const turned =
+      step.act === 'turn' ? turnedInPlace(things, settled.at(-1)!.things) : []
+    begin(step, settled, answers, turned)
   }
   /** Whether this is the exchange you let go of chips for, or a jump to how things are now. */
   function answersYours({ act, table }: Step) {
     const { news, me } = table
     return act === 'look' || (act === 'exchange' && news?.who === me)
   }
-  function begin(step: Step, [now, ...later]: Settled[], answers: boolean) {
+  function begin(
+    step: Step,
+    [now, ...later]: Settled[],
+    answers: boolean,
+    turned: string[]
+  ) {
     const snap = now.act === 'look'
     const { going, soundState } = contacts.forStep(step, now)
     const dropsHeld =
@@ -110,16 +114,25 @@ export function createTable(): PlayedTable {
             next()
             return
           }
-          if (stage === 'turning' || (as === 'snap' && !state.snap)) {
-            // The faces are open. Now lift and shade the cards and show the names.
-            // Even a snap needs to be drawn before the reading interval begins.
-            store.setState({
-              reveal: awaiting('marking', cards),
-              ...(as === 'snap' && { snap: true })
-            })
+          if (as === 'snap' && !state.snap) {
+            // Even a snap needs to be drawn before the stage has settled.
+            store.setState({ reveal: awaiting(stage, cards), snap: true })
             return
           }
-          store.setState({ reveal: null })
+          const contact =
+            stage === 'turning' &&
+            as === 'readable' &&
+            turned.length > 0 &&
+            soundState.soundAct === 'turn' &&
+            state.soundEpoch === soundState.soundEpoch
+              ? { kind: 'card turn' as const, ids: turned }
+              : state.contact
+          if (stage === 'turning' && shown?.length) {
+            // The faces are open. Now lift and shade the cards and show the names.
+            store.setState({ reveal: awaiting('marking', cards), contact })
+            return
+          }
+          store.setState({ reveal: null, contact })
           handsReady = true
           read()
         }
@@ -127,13 +140,15 @@ export function createTable(): PlayedTable {
       return reveal
     }
     const reveal =
-      !later.length && step.act === 'turn' && shown?.length
+      !later.length && step.act === 'turn' && (shown?.length || turned.length)
         ? awaiting(
             'turning',
-            now.things
-              .filter(isCard)
-              .filter(c => shown.includes(whose(c.place)))
-              .map(c => c.id)
+            shown?.length
+              ? now.things
+                  .filter(isCard)
+                  .filter(c => shown.includes(whose(c.place)))
+                  .map(c => c.id)
+              : turned
           )
         : null
     const rest = contacts.send(now.things, going, {
@@ -144,9 +159,10 @@ export function createTable(): PlayedTable {
       quiet: step.quiet || later.length > 0 || waiting[0]?.act === 'deck',
       lifted: null,
       snap,
-      reveal
+      reveal,
+      ...(store.getState().contact?.kind === 'card turn' && { contact: null })
     })
-    if (later.length) after(rest, () => begin(step, later, answers))
+    if (later.length) after(rest, () => begin(step, later, answers, turned))
     else if (reveal) {
       const landed = () => {
         travelDone = true
@@ -193,4 +209,23 @@ export function createTable(): PlayedTable {
       contacts.send(things, going, { snap: false, ...more })
     }
   }
+}
+
+/** A hidden card that changes its side while it lies in exactly the same place. */
+function turnedInPlace(before: Things, after: Things): string[] {
+  const old = new Map(before.filter(isCard).map(c => [c.id, c]))
+  return after
+    .filter(isCard)
+    .filter(c => {
+      const was = old.get(c.id)
+      return (
+        c.up &&
+        at(c.place) === 'hidden' &&
+        was &&
+        !was.up &&
+        was.place === c.place &&
+        was.spot === c.spot
+      )
+    })
+    .map(c => c.id)
 }
