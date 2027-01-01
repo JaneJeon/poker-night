@@ -2,6 +2,7 @@ import { definePreview } from '@storybook/react-vite'
 import '../src/app/base.css'
 import { Symbols } from '../src/app/draw/Symbols.tsx'
 import '../src/fonts.css'
+import { tableCheck } from './table-checks.ts'
 import { viewports } from './viewports.ts'
 
 export default definePreview({
@@ -37,7 +38,7 @@ export default definePreview({
       </>
     )
   ],
-  async afterEach({ id, title, canvasElement }) {
+  async afterEach({ id, title, canvasElement, args }) {
     if (import.meta.env.MODE !== 'test') return
     await document.fonts.ready
     await new Promise<void>(done => requestAnimationFrame(() => done()))
@@ -74,6 +75,19 @@ export default definePreview({
         '.png'
     })
     if (control) measure(id, canvasElement)
+    if (title === 'Screens/Table') {
+      // Keep the picture even when a historical revision breaks the expectation.
+      const check = tableCheck(canvasElement, args.moment, args.initial)
+      if (check) {
+        const { commands } = await import('vitest/browser')
+        const name = innerWidth + '-' + id + '.check.json'
+        await commands.writeFile(
+          import.meta.env.GALLERY_SCREENSHOTS + '/' + name,
+          JSON.stringify(check)
+        )
+        if (!check.ok) throw Error(id + ' · ' + check.message)
+      }
+    }
   }
 })
 

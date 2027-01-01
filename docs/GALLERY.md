@@ -18,6 +18,8 @@ The command prints the path to a new `shots/compare/…/index.html` for the befo
 
 The same story and test selection run on both revisions. If all pictures can be paired but a test fails on either side, the page records the failure and the command exits unsuccessfully. If the older source cannot render this story, choose a story whose inputs both versions accept.
 
+A check beside a picture reports what the browser saw. **Bot Won** checks whose name is lit. **Before the Deal** and **Raised Bet to Call** measure the center of the button face. The gallery saves the picture before reporting a failure, so the older mistake and its correction stay visible together. The comparison still exits with a failure if either side failed.
+
 ## Try the table
 
 The Screens examples give the full canvas to the game. The inspector stays available on Controls. Select a Phone or Laptop size in the toolbar for a specific comparison.
@@ -43,6 +45,10 @@ Earlier source cannot render the tabletop stories with this harness. Start a com
 ```sh
 npm run gallery:compare -- BEFORE AFTER src/app/table/Table.stories.tsx --project laptop -t 'Raised Bet To Call'
 ```
+
+## Try the title
+
+Open [Screens / Title](http://localhost:6006/?path=/story/screens-title--open-and-finished). Drag a chip from the case, switch languages and look at two past games with the same players. Compare that page with **First Visit** and **Only Finished**. These examples use saved-room samples. Opening a real room or starting single player needs the app.
 
 ## Add an example
 
