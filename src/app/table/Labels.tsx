@@ -22,7 +22,7 @@ export function Labels() {
     layout,
     table,
     quiet,
-    revealing: !!reveal,
+    revealing: reveal?.stage === 'turning',
     words,
     // A number counts the chips that have landed there.
     worth: place =>
