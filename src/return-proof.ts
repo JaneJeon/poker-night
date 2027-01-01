@@ -1,5 +1,5 @@
 // A return refers to the room and the place as someone last saw them.
-import { Nope, player, leave, STACK, MAX_PLAYERS } from './engine.ts'
+import { Nope, cancelSit, leave, MAX_PLAYERS, STACK } from './engine.ts'
 import type { Message, Room } from './room.ts'
 
 export const HEARD_FOR = 24 * 3600_000
@@ -110,15 +110,28 @@ function awayWitness(
   }
 }
 
-// An unused place can go back to the case. A played place waits for its owner.
+export function canCancelSit(room: Room, id: string) {
+  const fresh = room.freshPlaces[id]
+  const p = room.t.players.find(p => p.id === id)
+  return !!(
+    fresh &&
+    p &&
+    p.chips === STACK &&
+    !p.lent &&
+    p.has.every((count, i) => count === fresh[i]) &&
+    !room.t.hand?.seats.some(seat => seat.id === id)
+  )
+}
+
+export function forgetUsedPlaces(room: Room) {
+  for (const id of Object.keys(room.freshPlaces))
+    if (!canCancelSit(room, id)) delete room.freshPlaces[id]
+}
+
+// Not me releases a device. Only an unused new name can also go back to the case.
 export function returnSeat(room: Room, token: string, id: string) {
-  const { name, chips, lent } = player(room.t, id)
-  const played =
-    chips !== STACK || !!lent || !!room.t.hand?.seats.some(s => s.id === id)
-  if (!played) {
-    leave(room.t, id)
-    room.t.putAway = room.t.putAway.filter(p => p.name !== name)
-  }
+  if (canCancelSit(room, id)) cancelSit(room.t, id)
+  delete room.freshPlaces[id]
   delete room.playerOf[token]
 }
 

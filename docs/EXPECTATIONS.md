@@ -330,6 +330,7 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 | `away.deck-moves-on` | If the person not here has the deck, between hands it lies with the next person clockwise, and during a hand anyone still in can deal. | both | |
 | `free.at-their-place` | Freeing a place is offered at the place of someone who is not here, to anyone at the table, only while that person holds no cards. | both | D |
 | `free.current-place` | A delayed Free or Not me request cannot affect a different place or a new absence. Look at the changed room before choosing again. | both | |
+| `place.not-me-keeps-the-person` | Not me releases this device's place. The person and their paper stay unless the device just entered a new, unused name. That mistake sends its original chips back to the case. | both | |
 | `free.chips-to-case` | Freeing exchanges that person's small chips for big ones with the others, both halves seen, and then their stacks go to the case. | both | |
 | `free.line-stays` | After a place is freed, that person's line is still on the paper, with what they got up with. | both | D |
 | `free.back-with-what-they-had` | Someone whose place was freed and who sits down again gets what they got up with, and their line goes on. | both | D |

@@ -167,12 +167,19 @@ function witnesses(see: (view: View) => void) {
   const game = (ids = ['me', 'mom']) => {
     const room = new Room(undefined, 1e9)
     const t = room.t
-    const sit = (id: string) => {
+    // Seed the players who played the first hand with stable IDs.
+    for (const id of ids) {
       E.sit(t, id, id)
       room.playerOf[id] = id
       room.heard[`${id} 1`] = room.now
     }
-    ids.forEach(sit)
+    // Later names are entered through the room, so Not me can distinguish a
+    // fresh name from an already established place.
+    const sit = (token: string) => {
+      room.take(token, { t: 'sit', name: token })
+      room.heard[`${token} 1`] = room.now
+      return room.playerOf[token]
+    }
     E.deal(t, () => 0, room.now, 'me', ids)
     for (const seat of t.hand!.seats) E.pick(t, seat.id, seat.down.slice(0, 2))
     E.nextCard(t)
@@ -195,9 +202,9 @@ function witnesses(see: (view: View) => void) {
   }
   {
     const { room, t, sit, loser, winner } = game()
-    sit('dad')
-    E.lend(t, 'dad', loser, [0, 0, 1])
-    E.deal(t, () => 0, room.now, winner, ['me', 'mom', 'dad'])
+    const dad = sit('dad')
+    E.lend(t, dad, loser, [0, 0, 1])
+    E.deal(t, () => 0, room.now, winner, ['me', 'mom', dad])
     delete room.heard[`${loser} 1`]
     room.heard[loser] = room.now - 5000
     room.take('dad', { t: 'skip', id: loser, no: t.hand!.no, n: t.hand!.n })
@@ -252,81 +259,78 @@ function witnesses(see: (view: View) => void) {
     room.take('dad', returnRequest(room, 'dad', 'notme', room.playerOf['dad']))
     see(room.view(last === 'a lot' ? winner : loser))
   }
-  {
-    const room = new Room(undefined, 1e9)
-    const t = room.t
-    for (const id of ['me', 'mom', 'dad']) {
-      E.sit(t, id, id)
-      room.playerOf[id] = id
-      room.heard[`${id} 1`] = room.now
-    }
-    E.deal(t, () => 0, room.now, 'me', ['me', 'mom', 'dad'])
-    for (const seat of t.hand!.seats) E.pick(t, seat.id, seat.down.slice(0, 2))
-    E.nextCard(t)
-    while (!t.hand!.due)
-      E.act(t, t.hand!.seats[t.hand!.turn].id, { k: 'check' })
-    E.nextCard(t)
-    const id = t.hand!.seats[t.hand!.turn].id
-    E.act(t, id, { k: 'raise', to: E.options(t, id)!.max })
-    while (!t.hand!.due) E.act(t, t.hand!.seats[t.hand!.turn].id, { k: 'call' })
-    while (E.playing(t)) E.nextCard(t)
-    const winner = t.players.find(p => p.chips)!.id
-    const [recipient, empty] = t.players.filter(p => !p.chips).map(p => p.id)
-    const sit = (id: string) => {
-      E.sit(t, id, id)
-      room.playerOf[id] = id
-      room.heard[`${id} 1`] = room.now
-    }
-    const remove = (id: string, by: string) => {
-      delete room.heard[`${id} 1`]
-      room.heard[id] = room.now - 5000
-      room.take(by, returnRequest(room, by, 'remove', id))
-    }
-    sit('sis')
-    E.lend(t, winner, recipient, [0, 1, 0])
-    remove(recipient, 'sis')
-    sit('new')
-    remove(winner, 'sis')
-    room.take('new', returnRequest(room, 'new', 'notme', room.playerOf['new']))
-    room.take('sis', returnRequest(room, 'sis', 'notme', room.playerOf['sis']))
-    // Keep the one-empty-seat state for a second path through the room.
-    const emptyRoom = new Room(
-      { text: room.text(), v: room.v, heard: { ...room.heard } },
-      room.now
+  // Saved tables from the earlier generator, before the rule preserving used
+  // seats. Load them through the room's older storage format. A later return
+  // still has to work, even when the same path could no longer create the room.
+  const storedRoom = (t: E.Table, owners: Record<string, string>) =>
+    new Room(
+      {
+        text: JSON.stringify({
+          t,
+          owners,
+          before: {},
+          got: {},
+          dealtTo: { no: 0, tokens: {} },
+          sealed: null
+        }),
+        v: 0,
+        heard: Object.fromEntries(
+          Object.keys(owners).map(token => [`${token} 1`, t.at])
+        )
+      },
+      t.at
     )
-    sit(recipient)
-    see(room.view(recipient))
-    // Free the empty place while the table is full, return the fillers, then come back.
-    for (const id of ['new', 'sis', 'guest']) {
-      E.sit(emptyRoom.t, id, id)
-      emptyRoom.playerOf[id] = id
-      emptyRoom.heard[`${id} 1`] = emptyRoom.now
+  const oldTable = (): E.Table => ({
+    ...E.newTable(),
+    v: 1,
+    hands: 1,
+    no: 1,
+    at: 1e9
+  })
+  for (const n of [0, 1]) {
+    const t = oldTable()
+    t.players = [{ id: 'me', name: 'me', chips: n, has: [0, 0, n], lent: -n }]
+    t.dealer = 'me'
+    t.putAway = [{ name: 'mom', has: n ? [11, 4, 9] : [12, 0, 0], lent: n }]
+    t.loans = n ? [{ from: 'mom', to: 'me', n }] : []
+    t.news = { n: n ? 6 : 5, k: 'sat', who: 'new' }
+    see(storedRoom(t, { me: 'me' }).view('me'))
+  }
+  // One remaining empty stack, or no seats at all, after a three-player hand.
+  for (const remaining of [true, false]) {
+    const t = oldTable()
+    t.players = remaining
+      ? [{ id: 'dad', name: 'dad', chips: 0, has: E.NONE, lent: 0 }]
+      : []
+    t.dealer = remaining ? 'dad' : null
+    t.putAway = [
+      { name: 'me', has: [0, 1, 0], lent: -10 },
+      { name: 'mom', has: [17, 4, 0], lent: 10 },
+      ...(!remaining ? [{ name: 'dad', has: E.NONE, lent: 0 }] : [])
+    ]
+    t.loans = [{ from: 'mom', to: 'me', n: 10 }]
+    t.news = {
+      n: remaining ? 6 : 9,
+      k: 'sat',
+      who: remaining ? 'new' : 'guest'
     }
-    delete emptyRoom.heard[`${empty} 1`]
-    emptyRoom.heard[empty] = emptyRoom.now - 5000
-    emptyRoom.take('new', returnRequest(emptyRoom, 'new', 'remove', empty))
-    for (const id of ['new', 'sis', 'guest'])
-      emptyRoom.take(
-        id,
-        returnRequest(emptyRoom, id, 'notme', emptyRoom.playerOf[id])
-      )
-    E.sit(emptyRoom.t, recipient, recipient)
-    emptyRoom.playerOf[recipient] = recipient
-    emptyRoom.heard[`${recipient} 1`] = emptyRoom.now
-    see(emptyRoom.view(recipient))
+    const room = storedRoom(t, remaining ? { dad: 'dad' } : {})
+    room.take('me', { t: 'sit', name: 'me' })
+    room.heard['me 1'] = room.now
+    see(room.view('me'))
   }
   {
     // A wealthy winner can still need small change before answering a bet.
     const { room, t, sit, loser, winner } = game(['me', 'mom', 'dad'])
-    sit('sis')
+    const sis = sit('sis')
     E.lend(t, winner, loser, [0, 0, 9])
-    while (E.player(t, winner).has[2] >= 10) E.swap(t, winner, 2, 'sis')
-    E.deal(t, () => 0, room.now, winner, [winner, 'sis'])
+    while (E.player(t, winner).has[2] >= 10) E.swap(t, winner, 2, sis)
+    E.deal(t, () => 0, room.now, winner, [winner, sis])
     for (const seat of t.hand!.seats) E.pick(t, seat.id, seat.down.slice(0, 2))
     E.nextCard(t)
     if (t.hand!.seats[t.hand!.turn].id === winner)
       E.act(t, winner, { k: 'check' })
-    E.act(t, 'sis', { k: 'raise', to: 2 })
+    E.act(t, sis, { k: 'raise', to: 2 })
     see(room.view(winner))
   }
   {
