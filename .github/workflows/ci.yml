@@ -11,8 +11,9 @@ on:
     types: [opened, synchronize, reopened, ready_for_review]
 
 concurrency:
-  group: check-${{ github.ref }}
-  # On master a run is finished before the next one starts, or nothing would go live while changes come quickly.
+  # Let each master revision finish independently, even if an older run is stuck.
+  # Railway can deploy a revision whose Check was cancelled, so only cancel superseded PR runs.
+  group: check-${{ github.ref }}${{ github.event_name == 'push' && format('-{0}', github.sha) || '' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
@@ -28,6 +29,17 @@ jobs:
       files: ${{ steps.look.outputs.files }}
       passed: ${{ steps.look.outputs.passed }}
     steps:
+      - name: Refuse to deploy a master revision already superseded before its checks start
+        if: ${{ github.event_name == 'push' }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          master=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/master" --jq '.object.sha')
+          if [ "$master" != "$GITHUB_SHA" ]; then
+            echo "This revision has been superseded by $master. Its deployment must be skipped."
+            exit 1
+          fi
       # What's left out here can change without anything being checked again. No job gets to see it, so a check that needs it fails.
       - &files
         uses: actions/checkout@v7
