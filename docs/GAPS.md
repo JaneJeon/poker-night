@@ -20,6 +20,8 @@ This page names observed breaks in the live app and the status of candidate corr
 
 - **An obsolete Free or Not me request can remove a place.** Issue #132. The candidate pins the request to the observed room revision and actor, and checks the target absence again at the save. Tests cover refused and accepted retries, reclaimed seats and reconnect races. `free.current-place`.
 
+- **Not me can erase an existing person's line.** A claimed unused place or a player back at 300 after previous hands looks like a new name to the old room. The candidate only cancels a provably new unused place, and releases the device from other places without moving anyone's chips. Breaks `place.not-me-keeps-the-person` and `paper.one-line-each`.
+
 ## The room strip
 
 - **An invitation leaves the strip when you are alone or when a hand is in progress.** The lone player sees a large invitation on the cloth, and during play the invitation is hidden inside the corner even when a place is free. Breaks `room.alone-shows-send` and `strip.holds-what-is-about-the-table`. The candidate offers the room's link beside the corner while a place is free, including during a hand. The corner still offers it when all places are occupied. A person returning to a freed place can need the link even when the case cannot offer a new 300.

@@ -6,6 +6,7 @@ import {
   dropTokensWithoutPlace,
   freeSeat,
   returnSeat,
+  forgetUsedPlaces,
   checkReturn,
   returnProofView,
   type AwayWitness
@@ -54,6 +55,7 @@ export class Room {
   t = E.newTable()
   playerOf: Record<string, string> = {} // by token
   formerPlayerOf: Record<string, string> = {} // by token: they had this place until another browser claimed it
+  freshPlaces: Record<string, E.Chips> = {} // new names whose chips have never moved
   lastRequestOf: Record<string, string> = {} // by token, so that a repeated request counts once
   dealtTo: { no: number; tokens: Record<string, string[]> } = {
     no: 0,
@@ -74,6 +76,7 @@ export class Room {
     this.playerOf = kept.owners
     this.formerPlayerOf = kept.before
     this.lastRequestOf = kept.got
+    this.freshPlaces = kept.freshPlaces ?? {}
     this.dealtTo = kept.dealtTo ?? this.dealtTo
     this.sealed = kept.sealed ?? null
     this.v = stored.v
@@ -88,6 +91,7 @@ export class Room {
       owners: this.playerOf,
       before: this.formerPlayerOf,
       got: this.lastRequestOf,
+      freshPlaces: this.freshPlaces,
       dealtTo: this.dealtTo,
       sealed: this.sealed
     })
@@ -309,19 +313,20 @@ export class Room {
     const me = this.playerOf[token]
     if (message.t === 'remove' || message.t === 'notme')
       checkReturn(this, message, me)
-    if (message.t === 'sit' && !me) this.sit(token, message.name)
+    if (message.t === 'sit' && !me) this.sit(token, message.name, true)
     else if (message.t === 'claim' && !me) this.claim(token, message.id)
     else if (!me) throw new E.Nope('seat')
     else this.act(token, me, message)
 
     if (message.i) this.lastRequestOf[token] = String(message.i).slice(0, 40)
     dropTokensWithoutPlace(this, token)
+    forgetUsedPlaces(this)
     this.rememberWhoWasDealt()
     if (CHANGES_THE_HAND.includes(message.t)) this.t.v++
     return true
   }
 
-  private sit(token: string, wanted: unknown) {
+  private sit(token: string, wanted: unknown, enteredName = false) {
     const text = typeof wanted === 'string' ? wanted : ''
     const visible = text.replace(/[\p{C}\s]+/gu, ' ')
     const ownName = visible.replace(/^[~ ]+/, '') // a name with ~ in front is a bot's
@@ -329,8 +334,11 @@ export class Room {
     if (!name) throw new E.Nope('name')
     if (this.t.players.some(p => p.name === name)) throw new E.Nope('taken')
     const player = newId()
+    const returning = this.t.putAway.some(p => p.name === name)
     E.sit(this.t, player, name)
     this.playerOf[token] = player
+    if (enteredName && !returning)
+      this.freshPlaces[player] = [...E.player(this.t, player).has]
   }
 
   // "That's me", from another browser. Only for a place nobody is using, except that its former owner can always take it back.
@@ -344,6 +352,7 @@ export class Room {
       this.formerPlayerOf[other] = player
     }
     this.playerOf[token] = player
+    delete this.freshPlaces[player]
     delete this.formerPlayerOf[token]
   }
 
