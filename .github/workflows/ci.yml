@@ -151,10 +151,10 @@ jobs:
             tests: e2e/buttons.spec.ts
             minutes: 4
           - name: Title and room entry
-            tests: e2e/title.spec.ts e2e/door.spec.ts
+            tests: e2e/title.spec.ts e2e/door.spec.ts e2e/menu-navigation.spec.ts
             minutes: 4
           - name: Menu controls
-            tests: e2e/menu e2e/room-strip.spec.ts
+            tests: e2e/menu.spec.ts e2e/menu-use.spec.ts e2e/menu-paper.spec.ts e2e/room-strip.spec.ts
             minutes: 4
           - name: Table sounds
             tests: e2e/sound.spec.ts
