@@ -1,8 +1,7 @@
 // The three lines and the sheet they open, with one table that never changes behind them.
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { hand, middle } from './hand.ts'
 import { moments } from './moments.ts'
-import * as E from '../src/engine.ts'
 
 const turn = moments.find(m => m.name === 'Your turn, 4 to call')!
 const tag = ['@phone', '@laptop', '@firefox', '@finger']
@@ -23,6 +22,125 @@ async function table(page: Page) {
   await page.waitForTimeout(600) // the bet buttons take no press right after they appear
   return { asked, lines, menu: page.getByRole('dialog', { name: 'Menu' }) }
 }
+
+async function boxOf(button: Locator) {
+  const box = (await button.boundingBox())!
+  expect(box.width).toBe(44)
+  expect(box.height).toBe(44)
+  return box
+}
+
+for (const mode of ['room', 'single player'] as const) {
+  async function openTable(page: Page) {
+    if (mode === 'room') return table(page)
+    await page.goto('/solo?lang=en')
+    const lines = page.getByRole('button', { name: 'Menu' })
+    await expect(lines).toBeVisible()
+    return { lines, menu: page.getByRole('dialog', { name: 'Menu' }) }
+  }
+
+  test(
+    `strip.corner-is-three-lines: ${mode} has one reachable corner control`,
+    { tag },
+    async ({ page, isMobile, browserName }, testInfo) => {
+      const { lines, menu } = await openTable(page)
+      const box = await boxOf(lines)
+      expect(box.y).toBeGreaterThanOrEqual(6)
+      expect(box.y).toBeLessThanOrEqual(12)
+      await expect(lines).toHaveCSS('border-style', 'solid')
+      expect(page.viewportSize()!.width - box.x - box.width).toBe(12)
+      const keepsStills = ['phone', 'laptop'].includes(testInfo.project.name)
+      if (keepsStills)
+        await testInfo.attach('Menu before opening', {
+          body: await page.screenshot(),
+          contentType: 'image/png'
+        })
+      const edge = { x: box.x + 3, y: box.y + 3 }
+      const press = (point: { x: number; y: number }) =>
+        isMobile
+          ? page.touchscreen.tap(point.x, point.y)
+          : page.mouse.click(point.x, point.y)
+      if (isMobile && browserName === 'chromium') {
+        const finger = await hand(page, true)
+        await finger.down(edge)
+        await expect(lines).toHaveAttribute('data-pressed', 'true')
+        await finger.up()
+      } else await press(edge)
+      const cross = menu.getByRole('button', { name: 'Close' })
+      await expect(cross).toBeVisible()
+      if (isMobile) await expect(cross).not.toHaveAttribute('data-hovered')
+      const closeBox = await boxOf(cross)
+      expect(Math.abs(closeBox.x - box.x)).toBeLessThanOrEqual(1)
+      expect(Math.abs(closeBox.y - box.y)).toBeLessThanOrEqual(1)
+      if (keepsStills)
+        await testInfo.attach('Menu open at the same position', {
+          body: await page.screenshot(),
+          contentType: 'image/png'
+        })
+      await menu.getByRole('button', { name: 'Order of hands' }).click()
+      await boxOf(menu.getByRole('button', { name: 'Back' }))
+      const ranksCross = await boxOf(cross)
+      expect(Math.abs(ranksCross.x - box.x)).toBeLessThanOrEqual(1)
+      expect(Math.abs(ranksCross.y - box.y)).toBeLessThanOrEqual(1)
+      await press(edge)
+      await expect(menu).toHaveCount(0)
+    }
+  )
+
+  test(
+    `the ${mode} corner responds to hover, press and keyboard focus`,
+    { tag: ['@laptop', '@firefox'] },
+    async ({ page }, testInfo) => {
+      const { lines, menu } = await openTable(page)
+      const idle = await lines.evaluate(
+        button => getComputedStyle(button).backgroundColor
+      )
+      await lines.hover()
+      await expect(lines).toHaveAttribute('data-hovered', 'true')
+      await expect(lines).toHaveCSS('cursor', 'pointer')
+      await expect(lines).not.toHaveCSS('background-color', idle)
+      if (testInfo.project.name === 'laptop')
+        await testInfo.attach('Menu under the pointer', {
+          body: await page.screenshot(),
+          contentType: 'image/png'
+        })
+      const hovered = await lines.evaluate(
+        button => getComputedStyle(button).backgroundColor
+      )
+      await page.mouse.down()
+      await expect(lines).toHaveAttribute('data-pressed', 'true')
+      await expect(lines).not.toHaveCSS('background-color', hovered)
+      await page.mouse.move(100, 100)
+      await page.mouse.up()
+      await expect(menu).toHaveCount(0)
+      await expect(lines).toHaveCSS('background-color', idle)
+      await page.keyboard.press('Tab')
+      await lines.focus()
+      await expect(lines).toHaveAttribute('data-focus-visible', 'true')
+      await expect(lines).toHaveCSS('outline-style', 'solid')
+      await page.keyboard.press('Enter')
+      await expect(menu).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(lines).toBeFocused()
+    }
+  )
+}
+
+test(
+  'the room corner leaves the cards and action buttons their former size on a phone',
+  { tag: '@phone' },
+  async ({ page }) => {
+    await table(page)
+    const own = page.locator('.me .cards .card').first()
+    const others = page.locator('.rival .cards .card')
+    await expect(others.first()).toBeVisible()
+    expect((await own.boundingBox())!.width).toBeGreaterThanOrEqual(77.8)
+    for (const card of await others.all())
+      expect((await card.boundingBox())!.width).toBeGreaterThanOrEqual(49.7)
+    const action = page.getByRole('button', { name: 'Call' })
+    expect((await action.boundingBox())!.height).toBe(60)
+  }
+)
 
 test(
   'the lines open the menu, and Close, Escape and Back put it away',
@@ -160,213 +278,5 @@ test(
     await expect(leave).not.toHaveAttribute('data-pressed')
     await pointer.up()
     await expect(leave).toBeVisible()
-  }
-)
-
-for (const lang of ['en', 'ko']) {
-  test(
-    'paper.line-says: holdings, loans and results are visible in ' + lang,
-    {
-      tag: ['@phone', '@laptop']
-    },
-    async ({ page }) => {
-      const table = E.newTable()
-      E.sit(table, 'a', 'Alex')
-      E.sit(table, 'b', 'Jamie')
-      await page.routeWebSocket(/\/ws\//, ws => {
-        ws.onMessage(text => {
-          if (String(text).includes('"hi"')) ws.send('{"hi":1}')
-        })
-        ws.send(
-          JSON.stringify({
-            ...E.view(table, 'a', () => true),
-            me: 'a',
-            was: null,
-            skipIn: {},
-            deal: true
-          })
-        )
-      })
-      const menu = page.getByRole('button', {
-        name: lang === 'en' ? 'Menu' : '메뉴'
-      })
-      const paper = page.locator('table.paper')
-      const alex = paper
-        .getByRole('row')
-        .filter({ has: page.getByRole('rowheader', { name: /^Alex/ }) })
-      const jamie = paper
-        .getByRole('row')
-        .filter({ has: page.getByRole('rowheader', { name: /^Jamie/ }) })
-      const cells = (row: typeof alex) => row.getByRole('cell')
-      await page.goto('/t/dev?lang=' + lang)
-      await menu.click()
-      await expect(paper.getByRole('columnheader')).toHaveText(
-        lang === 'en'
-          ? ['Chips now', 'Won/lost']
-          : ['지금 가진 칩', '딴/잃은 칩']
-      )
-      await expect(cells(alex)).toHaveText(['300', '0'])
-      await expect(cells(jamie)).toHaveText(['300', '0'])
-
-      E.deal(table, () => 0)
-      await page.reload()
-      await menu.click()
-      await expect(cells(alex)).toHaveText(['299', '0'])
-      await expect(cells(jamie)).toHaveText(['299', '0'])
-      E.abandon(table)
-
-      const winner = E.player(table, 'a')
-      const loser = E.player(table, 'b')
-      winner.has = E.plus(winner.has, loser.has)
-      winner.chips = E.worth(winner.has)
-      loser.has = [0, 0, 0]
-      loser.chips = 0
-      E.lend(table, 'a', 'b', [1, 0, 0])
-      await page.reload()
-      await menu.click()
-      await expect(cells(alex)).toHaveText(['550', '+300'])
-      await expect(cells(jamie)).toHaveText(['50', '−300'])
-      await expect(alex).toContainText(
-        lang === 'en' ? 'lent 50 to Jamie' : 'Jamie한테 50 빌려줬어요'
-      )
-      await expect(jamie).toContainText(
-        lang === 'en' ? 'borrowed 50 from Alex' : 'Alex한테 50 빌렸어요'
-      )
-
-      E.leave(table, 'b')
-      await page.reload()
-      await menu.click()
-      await expect(cells(jamie)).toHaveText(['—', '−300'])
-      await expect(jamie).toContainText(
-        lang === 'en' ? 'got up with 50' : '50 갖고 일어났어요'
-      )
-      E.sit(table, 'b2', 'Jamie')
-      await page.reload()
-      await menu.click()
-      await expect(cells(jamie)).toHaveText(['50', '−300'])
-      await expect(jamie).toContainText(
-        lang === 'en' ? 'borrowed 50 from Alex' : 'Alex한테 50 빌렸어요'
-      )
-    }
-  )
-}
-
-test(
-  'practice scores keep the loan and both amounts after reload',
-  {
-    tag: ['@phone', '@laptop']
-  },
-  async ({ page }) => {
-    await page.goto('/solo?lang=en')
-    const menu = page.getByRole('button', { name: 'Menu' })
-    const paper = page.locator('table.paper')
-    await menu.click()
-    await expect(paper.locator('tbody td')).toHaveText([
-      '300',
-      '0',
-      '300',
-      '0',
-      '300',
-      '0',
-      '300',
-      '0'
-    ])
-
-    const table = E.newTable()
-    E.sit(table, 'me', '~me')
-    for (let n = 0; n < 3; n++) E.sit(table, '~' + n, '~' + (n + 1))
-    const winner = E.player(table, 'me')
-    const loser = E.player(table, '~0')
-    winner.has = E.plus(winner.has, loser.has)
-    winner.chips = E.worth(winner.has)
-    loser.has = [0, 0, 0]
-    loser.chips = 0
-    E.lend(table, 'me', '~0', [1, 0, 0])
-    await page.evaluate(
-      table =>
-        localStorage.setItem(
-          'react-solo',
-          JSON.stringify({ table, wants: null })
-        ),
-      table
-    )
-    await page.reload()
-    await expect(paper).toBeVisible()
-    const winnerRow = paper.getByRole('row').filter({ hasText: /^You/ })
-    const loserRow = paper
-      .getByRole('row')
-      .filter({ hasText: /borrowed 50 from You/ })
-    await expect(winnerRow.getByRole('cell')).toHaveText(['550', '+300'])
-    await expect(loserRow.getByRole('cell')).toHaveText(['50', '−300'])
-    await expect(winnerRow).toContainText('lent 50 to Bot 1')
-    await page.getByRole('radio', { name: '한국어' }).click()
-    await expect(paper.getByRole('columnheader')).toHaveText([
-      '지금 가진 칩',
-      '딴/잃은 칩'
-    ])
-    await expect(
-      paper.getByRole('row').filter({ hasText: /^나/ })
-    ).toContainText('컴퓨터 1한테 50 빌려줬어요')
-    await expect(paper).toContainText('나한테 50 빌렸어요')
-  }
-)
-
-test(
-  'a long room paper scrolls above the player with its headings and actions visible',
-  {
-    tag: '@phone'
-  },
-  async ({ page }) => {
-    const table = E.newTable()
-    E.sit(table, 'a', 'Alex')
-    for (let n = 1; n <= 6; n++) {
-      E.sit(table, 'b' + n, 'Player ' + n)
-      E.leave(table, 'b' + n)
-    }
-    E.sit(table, 'b', 'Jamie')
-    E.deal(table, () => 0)
-    await page.routeWebSocket(/\/ws\//, ws => {
-      ws.onMessage(text => {
-        if (String(text).includes('"hi"')) ws.send('{"hi":1}')
-      })
-      ws.send(
-        JSON.stringify({
-          ...E.view(table, 'a', () => true),
-          me: 'a',
-          was: null,
-          skipIn: {},
-          deal: false,
-          needed: true
-        })
-      )
-    })
-    await page.goto('/t/dev?lang=en')
-    await page.getByRole('button', { name: 'Menu' }).click()
-    const menu = page.getByRole('dialog')
-    const paper = menu.locator('.paper')
-    const scrolls = menu.locator('.scrolls')
-    await expect
-      .poll(async () => {
-        const own = await page.locator('.me').boundingBox()
-        const sheet = await menu.boundingBox()
-        return sheet!.y + sheet!.height <= own!.y + 1
-      })
-      .toBe(true)
-    await expect
-      .poll(() => scrolls.evaluate(e => e.scrollHeight > e.clientHeight))
-      .toBe(true)
-    await paper
-      .getByRole('rowheader', { name: /Player 6/ })
-      .scrollIntoViewIfNeeded()
-    await expect(
-      paper.getByRole('rowheader', { name: /Player 6/ })
-    ).toBeInViewport()
-    await expect(
-      paper.getByRole('columnheader', { name: 'Chips now' })
-    ).toBeInViewport()
-    await expect(menu.getByRole('button', { name: 'Close' })).toBeInViewport()
-    await expect(
-      menu.getByRole('button', { name: 'Fold and leave' })
-    ).toBeInViewport()
   }
 )

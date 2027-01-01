@@ -34,13 +34,12 @@ export interface MenuProps {
   onLeave: Act
 }
 
-/** The sheet lies over the lines that open it: the cross is where they were, and what's on it ends where they do. On a phone the lines are
- * so near the edge that the cross is a little lower, still under the finger. */
-const PADDING = 10
-const EDGE = 4
+/** The cross replaces the three lines, even when a finger presses the edge. */
+const HEADER_INSET = 4
+const EDGE = 2
 const corner = (lines: Element) => {
   const { right, top } = lines.getBoundingClientRect()
-  return new DOMRect(right + PADDING, Math.max(EDGE, top - PADDING), 0, 0)
+  return new DOMRect(right + HEADER_INSET, top - HEADER_INSET, 0, 0)
 }
 
 /** Three lines, and the sheet of paper they open. A press beside the sheet puts it away and does what it does. */
@@ -83,11 +82,11 @@ export function ControlledMenu({
           className="menu-sheet"
           style={
             {
-              '--sheet-padding': `${PADDING}px`,
-              '--paper-height':
+              '--header-inset': `${HEADER_INSET}px`,
+              '--place-top':
                 contents.paperBottom === undefined
                   ? undefined
-                  : `${Math.max(0, Math.ceil(contents.paperBottom) - EDGE)}px`
+                  : `${Math.max(0, Math.floor(contents.paperBottom))}px`
             } as CSSProperties
           }
           isNonModal

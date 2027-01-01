@@ -1,9 +1,25 @@
+/* The strip in a room and in practice share one corner. The open sheet
+   measures its free height from the very same position. */
+:root {
+  --corner-top: 6px;
+  --corner-right: 12px;
+}
+@media (min-width: 900px) and (min-height: 560px) and (min-aspect-ratio: 1/1) {
+  :root {
+    --corner-top: 12px;
+  }
+}
+
 /* A sheet of paper on the cloth, no bigger than it has to be. On a phone it's as wide as the screen, and what's on it begins and ends
    where everything else does. */
 .menu-sheet {
   display: flex;
-  width: min(394px, 100vw - 8px);
-  background: #fbfaf5;
+  --sheet-padding: 12px;
+  width: min(
+    400px,
+    100vw - 2 * (var(--corner-right) - var(--header-inset, 4px))
+  );
+  background: var(--paper);
   color: var(--ink);
   box-shadow:
     0 0 0 0.5px #17181c38,
@@ -19,7 +35,9 @@
   outline: none;
 }
 .menu-sheet [role='dialog']:has(.paper) {
-  max-height: var(--paper-height, none);
+  max-height: calc(
+    var(--place-top, 100dvh) - var(--corner-top) + var(--header-inset)
+  );
 }
 .menu-sheet .group {
   flex: none;
@@ -33,7 +51,8 @@
   flex: none;
   display: flex;
   justify-content: flex-end;
-  padding: var(--sheet-padding) var(--sheet-padding) 0;
+  align-items: center;
+  padding: var(--header-inset) var(--header-inset) 0;
 }
 .menu-sheet header > :first-child:not(:last-child) {
   margin-right: auto;
@@ -70,7 +89,7 @@
 .paper thead {
   position: sticky;
   top: 0;
-  background: #fbfaf5;
+  background: var(--paper);
 }
 .paper thead th {
   width: 1%;

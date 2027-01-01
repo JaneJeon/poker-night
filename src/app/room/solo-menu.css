@@ -1,7 +1,9 @@
 /* Where the three lines stand: at the end of the strip. */
 .strip-end {
   position: absolute;
-  top: 0;
+  top: var(--corner-top);
+  right: var(--corner-right);
+  height: 44px;
   z-index: 1200;
   display: flex;
   justify-content: flex-end;
