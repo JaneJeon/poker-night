@@ -26,9 +26,13 @@ This page names observed breaks in the live app and the status of candidate corr
 
 - **An invitation leaves the strip when you are alone or when a hand is in progress.** The lone player sees a large invitation on the cloth, and during play the invitation is hidden inside the corner even when a place is free. Breaks `room.alone-shows-send` and `strip.holds-what-is-about-the-table`. The candidate offers the room's link beside the corner while a place is free, including during a hand. The corner still offers it when all places are occupied. A person returning to a freed place can need the link even when the case cannot offer a new 300.
 
+## Starting the next hand in single player
+
+- **After a bot wins, the bot is lit even though you start the next hand.** The winning bot holds the deck and has a lit name while you have the "Next hand" button. The tab does not show the awaited action. Breaks `solo.you-start-next-hand`, `end.something-to-do` and `tab.names-the-game`. The candidate lights your name and marks the next hand in the tab. The deck stays with the winner. Checked English endings on laptop and phone-sized screens, and returning to a bot’s win in English and Korean. Live verification remains open.
+
 ## Browser tab
 
-An action such as “Pick two” used to replace the game’s name in the tab. Both clients now keep the name and mark the chip icon when they ask you to act. A player who can deal may still miss that cue after a bot wins or when the dealer is away. These cases remain open under `tab.names-the-game` (#27, #123).
+An action such as “Pick two” used to replace the game’s name in the tab. Both clients now keep the name and mark the chip icon when they ask you to act. A player who can deal may still miss that cue when the dealer is away in a room. That case remains open under `tab.names-the-game` (#27, #123).
 
 ## Chips for returning players
 
