@@ -15,6 +15,7 @@ export type ChipPlace =
 
 export type CardPlace =
   | 'deck'
+  | 'return'
   | Theirs<'hand'>
   | 'spots' // yours: the first two places of your open row, chosen and not said
   | Theirs<'open'>

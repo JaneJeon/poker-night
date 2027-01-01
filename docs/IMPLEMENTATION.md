@@ -119,7 +119,7 @@ At a table one thing happens, everyone sees it, and then the next. Messages from
 - `play` puts each new table into a queue of steps. A step is a table plus how long to hold it (`PACE`: a check is shorter than a raise).
 - Between the table before and the table after, `play` makes in-between tables: the table right after someone's move and before the turn passes (`acted`), the new card landed before anyone is asked to act, the cards turned over with the result readable before the pile moves (`over.still`).
 - While a step is held, `landing` is set and nothing can be pressed. `rest` and `settled` keep the buttons back until everything they depend on has come to rest.
-- A consecutive deal received while the preceding hand is still being shown waits behind its reading, award and deck pass. Old actions are unavailable once the newer hand has arrived. The queue still accepts the room’s next acts.
+- A consecutive deal received while the preceding hand is still being shown waits behind its reading, award and deck pass. The return pile then joins the deck before the deal. Old actions are unavailable once the newer hand has arrived. The queue still accepts the room’s next acts.
 - If the page was hidden, or too much was missed, it skips straight to the present.
 - Things a person does to their own chips are not held back. You can take the next chip while the last one is still moving.
 
@@ -128,7 +128,7 @@ At a table one thing happens, everyone sees it, and then the next. Messages from
 - `lie` records every place chips can be: each person's stacks, the place in front of you, each person's side of the pile, the heap.
 - `settle` works out what each stack gained and lost and what the pile gained and lost, and decides which journey that was: person to pile, pile to person, or two people exchanging (both halves move at once).
 - `toss` flies one stack per colour from where the chips were to the exact place they now lie. The chips already drawn at the destination stay hidden until the flying ones arrive, so nothing is ever in two places or in none.
-- `shove` pushes the whole heap to the winner as it lies. `drop` sets down stacks out of the case. `muck` sends cards back to the deck face down.
+- `shove` pushes the whole heap to the winner as it lies. `drop` sets down stacks out of the case. `muck` gathers folded cards. At the next hand, React has a `tidy` step into the return pile and a `return` step onto the deck. The room has a return animation stage before drawing the new hand. Both keep the same crosswise pile geometry.
 - `sides` splits the pile into the heap and what each person put in this round. When the next card comes, what stood on the sides goes into the heap it was touching.
 
 ## Taking hold of things

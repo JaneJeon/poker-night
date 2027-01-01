@@ -4,6 +4,7 @@ import { CardBack } from '../draw/CardBack.tsx'
 import { CardFace } from '../draw/CardFace.tsx'
 import { ChipPicture } from '../draw/ChipPicture.tsx'
 import { isRed } from '../draw/rank.ts'
+import { CARD_HEIGHT } from '../layout/layout.ts'
 import { spotOf } from '../layout/spot.ts'
 import { shown } from '../signs/end.ts'
 import { comingBack } from '../signs/landings.ts'
@@ -93,9 +94,15 @@ const OneThing = memo(function OneThing(props: OneThingProps) {
   const isHeld = useTable(s => holds(s.hand, thing))
   // Everything is drawn as large as it is in front of you, and scaled down where it lies further away.
   const full = thing.is === 'chip' ? layout.mine.stacks : layout.mine.open
+  const middleX = full.size / 2
+  const middleY = middleX * CARD_HEIGHT
+  const turn =
+    spot.turn === undefined
+      ? ''
+      : ` translate(${middleX}px, ${middleY}px) rotate(${spot.turn}deg) translate(${-middleX}px, ${-middleY}px)`
   const style: React.CSSProperties = {
     width: full.size,
-    transform: `translate(${spot.x}px, ${spot.y}px) scale(${spot.width / full.size})`,
+    transform: `translate(${spot.x}px, ${spot.y}px) scale(${spot.width / full.size})${turn}`,
     zIndex: trip ? spot.z + 1000 : spot.z,
     transitionDuration: snap
       ? '0ms'
@@ -111,6 +118,7 @@ const OneThing = memo(function OneThing(props: OneThingProps) {
       className="thing"
       data-id={thing.id}
       data-at={at(thing.place)}
+      data-returning={trip?.returning || undefined}
       data-shaded={shaded}
       data-snap={snap}
       style={style}
@@ -222,7 +230,14 @@ function waitForHands(layer: HTMLElement | null, reveal: Reveal): () => void {
       layer?.querySelector<HTMLElement>(`[data-id="${id}"]`)
     )
     // Reading styles first makes the browser calculate the newly applied sides.
-    const readable = cards.map(faceRead)
+    const returning = reveal.stage === 'gathered' || reveal.stage === 'joined'
+    // Reduced motion can finish the transform before the trip has landed.
+    // A slow browser can do the opposite. Wait for both.
+    if (returning && cards.some(c => c?.hasAttribute('data-returning'))) {
+      frame = requestAnimationFrame(check)
+      return
+    }
+    const readable = returning ? cards.map(backRead) : cards.map(faceRead)
     const moving = cards.flatMap(c =>
       (c?.getAnimations({ subtree: true }) ?? []).filter(
         a =>
@@ -270,6 +285,16 @@ function waitForHands(layer: HTMLElement | null, reveal: Reveal): () => void {
     clearTimeout(guard)
     document.removeEventListener('visibilitychange', lookAway)
   }
+}
+
+function backRead(thing: HTMLElement | null | undefined) {
+  const card = thing?.querySelector<HTMLElement>('.card')
+  const back = card?.querySelector('.back')
+  return (
+    card?.dataset.side === 'back' &&
+    !!back &&
+    getComputedStyle(back).visibility === 'visible'
+  )
 }
 
 function faceRead(thing: HTMLElement | null | undefined): boolean {

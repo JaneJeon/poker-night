@@ -11,6 +11,8 @@ interface Frame {
   flying: number
   dealer: string | undefined
   deckMoving: boolean
+  returning: number
+  returnJoined: boolean
   dealing: boolean
   cardsMoving: boolean
   actions: string[]
@@ -54,6 +56,20 @@ async function watch(page: Page) {
       const deck = document.querySelector('.deck')!
       const holder = deck.closest<HTMLElement>('.patch')!
       const dealer = holder.classList.contains('me') ? 'me' : holder.dataset.id
+      const deckBox = deck.getBoundingClientRect()
+      const returned = [...document.querySelectorAll('#air [data-return-card]')]
+      const returnJoined =
+        returned.length > 0 &&
+        returned.every(card => {
+          const r = card.getBoundingClientRect()
+          return (
+            r.width < r.height &&
+            Math.abs(r.x + r.width / 2 - deckBox.x - deckBox.width / 2) <
+              deckBox.width * 0.4 &&
+            Math.abs(r.y + r.height / 2 - deckBox.y - deckBox.height / 2) <
+              deckBox.width * 0.4
+          )
+        })
       const fan = document.querySelector('.choosing .me .fan')
       const dealing = !!fan
       const cardsMoving = cards.some(moving)
@@ -65,6 +81,8 @@ async function watch(page: Page) {
         flying,
         dealer,
         deckMoving: moving(deck),
+        returning: returned.length,
+        returnJoined,
         dealing,
         cardsMoving,
         actions: [
@@ -85,10 +103,17 @@ async function watch(page: Page) {
   await page.waitForFunction(() => window.lagWatch.frames.length > 0)
 }
 
-for (const mode of ['late view', 'slow shade'] as const) {
+for (const mode of ['late view', 'slow shade', 'loose top card'] as const) {
   test(
     `end.read-before-chips, end.deck-goes-to-winner: a consecutive room deal (${mode})`,
-    { tag: mode === 'slow shade' ? ['@phone', '@finger'] : '@finger' },
+    {
+      tag:
+        mode === 'slow shade'
+          ? ['@phone', '@finger']
+          : mode === 'loose top card'
+            ? '@phone'
+            : '@finger'
+    },
     async ({ page, browser, baseURL }, info) => {
       const table = beforeEnd()
       const no = table.hand!.no
@@ -116,6 +141,13 @@ for (const mode of ['late view', 'slow shade'] as const) {
         await page.bringToFront()
         await button(page, 'Call 2').click()
         await expect(button(peer, 'Next hand')).toBeEnabled({ timeout: 12000 })
+        if (mode === 'loose top card') {
+          // The winner waits until the other browser has also shown the loose card.
+          await page.waitForFunction(() => {
+            const deck = document.querySelector('.deck.off')
+            return deck && !deck.getAnimations({ subtree: true }).length
+          })
+        }
         const atDeal = await page.evaluate(() => window.lagWatch.frames.at(-1))
         await button(peer, 'Next hand').click()
         expect(room.t.hand!.no).toBe(no + 1)
@@ -167,13 +199,23 @@ for (const mode of ['late view', 'slow shade'] as const) {
           (f, i) =>
             i > transfer && f.dealer === '~1' && !f.deckMoving && !f.dealing
         )
+        const returned = frames.findIndex(f => f.returning > 0)
+        const joined = frames.findIndex(f => f.returnJoined)
         const deal = frames.findIndex(f => f.dealing)
         expect(award).toBeDefined()
         expect(award.ms - settled.ms).toBeGreaterThan(1000)
         expect(landed).toBeGreaterThan(0)
         expect(transfer).toBeGreaterThan(landed)
         expect(deckLanded).toBeGreaterThan(transfer)
-        expect(deal).toBeGreaterThan(deckLanded)
+        expect(returned).toBeGreaterThan(deckLanded)
+        expect(joined).toBeGreaterThan(returned)
+        expect(deal).toBeGreaterThan(joined)
+        // The winner already received the deck before the return began.
+        expect(
+          frames
+            .slice(returned, deal)
+            .every(f => !f.deckMoving && f.dealer === '~1')
+        ).toBe(true)
         expect(
           frames.slice(named, deal).every(f => f.actions.length === 0)
         ).toBe(true)

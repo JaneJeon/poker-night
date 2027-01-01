@@ -27,9 +27,22 @@ export function swapped(
 export function newHand(was: Said, now: Said): Step[] {
   const h = now.hand!
   const out = [
-    step('tidy', { ...was, hand: null, players: seated(was, now) }, 100)
+    step(
+      'tidy',
+      { ...was, hand: null, players: seated(was, now) },
+      was.hand ? 150 : 100
+    )
   ]
   let last = out[0].table
+  if (was.hand) {
+    // The old cards and the upright deck lie apart for a beat. If the keeper
+    // has changed, the deck travels to the dealer before the return joins it.
+    if (last.dealer !== now.dealer) {
+      last = { ...last, dealer: now.dealer }
+      out.push(step('deck', last, 0))
+    }
+    out.push(step('return', last, 0))
+  }
   // Whoever has no white gets one changed first.
   for (const { id, change } of h.changed) {
     last = swapped(last, id, change.who, change.give, change.get)

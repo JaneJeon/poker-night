@@ -139,8 +139,18 @@ export function createTable(): PlayedTable {
       }
       return reveal
     }
-    const reveal =
-      !later.length && step.act === 'turn' && (shown?.length || turned.length)
+    // The same presentation check that protects the reading interval
+    // keeps the return pile and the rejoined deck visible on slow screens.
+    const returning =
+      !later.length && (now.act === 'tidy' || now.act === 'return')
+        ? now.things
+            .filter(isCard)
+            .filter(c => going.get(c.id)?.returning)
+            .map(c => c.id)
+        : []
+    const reveal = returning.length
+      ? awaiting(now.act === 'tidy' ? 'gathered' : 'joined', returning)
+      : !later.length && step.act === 'turn' && (shown?.length || turned.length)
         ? awaiting(
             'turning',
             shown?.length
@@ -180,8 +190,9 @@ export function createTable(): PlayedTable {
     stop,
     mute: () => contacts.mute(waiting),
     hear(said, looking = true) {
-      if (!looking) stop()
-      waiting.push(...steps(looking ? newest : null, said))
+      const reset = newest?.hand && !said.hand
+      if (!looking || reset) stop()
+      waiting.push(...steps(looking && !reset ? newest : null, said))
       newest = said
       store.setState({ said: false })
       if (!playing) next()

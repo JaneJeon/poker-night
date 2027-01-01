@@ -67,7 +67,7 @@ These are all the moves there are. Anything else is a fault.
 | Fingers to another person's stacks, and equal worth back from there | An exchange. Any time. Both halves at once |
 | Fingers to the heap, and equal worth back from it | An exchange, when it is not your turn. On your turn a fresh entry onto the heap offers a bet that goes to your bet spot |
 | Fingers to the outline of someone who is out of chips | Lending |
-| Stacks to heap | The ante, when the dealer says "Next hand" |
+| Stacks to heap | The ante, when the next hand starts |
 | Bet spot to heap | When the next card is dealt, or the last bet is answered |
 | Bet spot to its owner's stacks | Chips nobody matched, as soon as that round of betting is over |
 | Heap to won heap | At the end, after the hands can be read |
@@ -86,7 +86,8 @@ Where you bring your chips and what the table offers you there determine what le
 
 | Place | What it means |
 |---|---|
-| The **deck** | Not dealt. It lies with whoever deals |
+| The **deck** | Ready to deal. It lies with whoever deals |
+| The **return pile** | Cards from the finished hand, face down, lying crosswise in a loose pile near the middle. It is separate from the deck and lies there only while the next hand is being prepared |
 | Your **hand** of four | Dealt, faces to you, backs to everyone else |
 | The **two spots** | Chosen, not said. They are the first two places of your open row |
 | **Open** in front of a person | Everyone knows it |
@@ -101,7 +102,10 @@ Where you bring your chips and what the table offers you there determine what le
 | Deck to open, deck to hidden | One card each per round, by the dealer's press |
 | Hidden to open | Everyone at once at the end, or when nobody can bet any more |
 | Anything of yours to folded | You say "Fold", or throw your cards in |
-| Everything to the deck | The next deal |
+| Every dealt card to the return pile | When the next hand starts, gathered face down from where each lay |
+| Return pile to the deck | All the returned cards slide together onto the deck, in their order. Only then can the next cards come off the deck |
+
+A card can be chosen only after the deal has landed. A number key takes the same card as pressing it, at the same moment.
 
 Never: turned twice for one act. Reordered. Lifted during play for any reason but being held. Shown to others before it is said.
 

@@ -9,6 +9,7 @@ import { readGrip } from './grip.ts'
 import { canDrop, enterDrop, observeDrop, type DropAim, type DropEntry } from './drop-intent.ts'
 import { GLIMPSE_AGAIN, Glimpses } from './glimpses.ts'
 import { island } from './app/island.tsx'
+import { returnOffset } from './app/layout/return-pile.ts'
 import { cardEdge, gripClicks } from './app/sound/knocks.ts'
 import { speaker, gestureWake } from './app/sound/speaker.ts'
 import type { Recording } from './app/sound/sound.ts'
@@ -981,15 +982,177 @@ export function client() {
       e.animate([{ transform: `translate(${c.x}px,${c.y}px) translate(-50%,-50%)` }, { transform: `translate(${to.x}px,${to.y}px) translate(-50%,-50%) rotate(${(i % 5) * 14 - 30}deg) scale(${(to.w / c.w).toFixed(2)})`, opacity: 1, offset: 0.92 }, { transform: `translate(${to.x}px,${to.y}px) translate(-50%,-50%) scale(${(to.w / c.w).toFixed(2)})`, opacity: 0 }], { duration: 620, delay: wait + i * 26, easing: 'cubic-bezier(.4,.1,.4,1)', fill: 'both' }).onfinish = () => e.remove()
     })
   }
+  const RETURN_GATHER = 420
+  const RETURN_BEAT = 150
+  const RETURN_MERGE = 320
+  type CardLocation = { x: number; y: number; w: number }
+  type ReturnTarget = { deck: CardLocation; centre: { x: number; y: number } }
+  const RETURN_DURATION = RETURN_GATHER + RETURN_BEAT + RETURN_MERGE
+  const returningCards = new Map<HTMLElement, Animation>()
+  const returnSweeps = new Set<ReturnType<typeof setTimeout>>()
+  let returnTarget: ReturnTarget | null = null, returnSoundEpoch = 0
+  let returnPhase: 'gather' | 'join' | null = null, returnLayoutEpoch = 0
+  let returnMuted = false
+
+  function clearReturnSweeps() {
+    returnSoundEpoch++
+    for (const timer of returnSweeps) clearTimeout(timer)
+    returnSweeps.clear()
+  }
+
+  // Delay the sound itself, rather than already scheduling it on the audio
+  // clock. Resizing, hiding or catching up must not leave an old sweep behind.
+  function returnSweep(x: number, delay: number) {
+    const epoch = returnSoundEpoch
+    const timer = setTimeout(() => {
+      returnSweeps.delete(timer)
+      const current = () => epoch === returnSoundEpoch && !doc.hidden && returningCards.size > 0
+      if (!current()) return
+      hear(x); sound('shove', 0, 0.34, { current }); hear()
+    }, delay)
+    returnSweeps.add(timer)
+  }
+
+  function trackReturn(e: HTMLElement, animation: Animation, after?: () => void) {
+    returningCards.set(e, animation)
+    const finish = () => {
+      if (returningCards.get(e) !== animation) return
+      returningCards.delete(e)
+      e.remove()
+      animation.cancel()
+      after?.()
+      if (!returningCards.size) { clearReturnSweeps(); returnTarget = null }
+    }
+    void animation.finished.then(finish, finish)
+  }
+
+  // Pulling the top card says to begin the next hand. It belongs with the
+  // rest of the deck before the old cards join it. In a round, the pulled
+  // card still goes straight to the person being dealt to.
+  function putTopBack(deck: CardLocation) {
+    const top = ui.top
+    if (!top) return
+    ui.top = null
+    const e = top.e as HTMLElement
+    if (calm.matches) { e.remove(); flag(''); return }
+    const animation = e.animate(
+      [{ transform: e.style.transform }, { transform: `translate(${deck.x}px,${deck.y}px)` }],
+      { duration: 200, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'forwards' }
+    )
+    trackReturn(e, animation, () => flag(''))
+  }
+
+  function targetForReturn(deck: CardLocation): ReturnTarget {
+    const table = root.querySelector('.cloth')!.getBoundingClientRect()
+    return {
+      deck,
+      centre: { x: table.left + table.width / 2, y: table.top + table.height * (wide.matches ? 0.44 : 0.48) }
+    }
+  }
+
+  function returnFrames(width: number, i: number, target: ReturnTarget, phase: 'gather' | 'join', from?: CardLocation): Keyframe[] {
+    const { deck, centre } = target
+    const { x, y, turn } = returnOffset(i, deck.w)
+    const at = (x: number, y: number, angle: number, size: number) =>
+      `translate(${x}px,${y}px) translate(-50%,-50%) rotate(${angle}deg) scale(${(size / width).toFixed(3)})`
+    const pile = at(centre.x + x, centre.y + y, turn, deck.w)
+    const end = at(deck.x, deck.y, 0, deck.w)
+    const start = from ? at(from.x, from.y, 0, from.w) : pile
+    if (phase === 'gather') return [
+      { transform: calm.matches ? pile : start, easing: 'cubic-bezier(.4,.05,.2,1)' },
+      { transform: pile }
+    ]
+    return [
+      { transform: calm.matches ? end : pile, easing: 'cubic-bezier(.4,.05,.2,1)' },
+      { transform: end }
+    ]
+  }
+
+  // Old cards are no longer in the table drawing. These same visible cards
+  // travel face down to the middle, then as one pile to the deck.
+  function returnCards(cards: CardLocation[], deck: CardLocation) {
+    if (!cards.length || !deck) return 0
+    putTopBack(deck)
+    const target = returnTarget = targetForReturn(deck)
+    returnPhase = 'gather'
+    returnMuted = false
+    cards.forEach((card, i) => {
+      air.insertAdjacentHTML('beforeend', '<span class="card back" data-return-card="' + i + '" aria-hidden="true">' + back + '</span>')
+      const e = air.lastElementChild as HTMLElement
+      e.style.width = card.w + 'px'
+      // Keep the finished animation and its visible card for the pile checkpoint.
+      returningCards.set(e, e.animate(returnFrames(card.w, i, target, 'gather', card), { duration: RETURN_GATHER, fill: 'both' }))
+    })
+    returnSweep(target.centre.x, 60)
+    if (cards.length > 14) returnSweep(target.centre.x, 300)
+    return RETURN_DURATION
+  }
+
+  function joinReturnedCards() {
+    const target = returnTarget
+    if (!target) return
+    clearReturnSweeps()
+    returnPhase = 'join'
+    for (const [e, gathering] of returningCards) {
+      if (!e.hasAttribute('data-return-card')) continue
+      const joining = e.animate(
+        returnFrames(parseFloat(e.style.width), Number(e.dataset.returnCard), target, 'join'),
+        { duration: RETURN_MERGE, fill: 'both' }
+      )
+      returningCards.set(e, joining)
+      gathering.cancel()
+    }
+    if (!returnMuted) returnSweep(target.deck.x, 60)
+  }
+
+  // A viewport change relocates the resting pile and the dealer's deck.
+  // Keep the animation clock, but discard the obsolete gathering origins.
+  // A pile already on its way to the deck continues toward the new deck.
+  function retargetReturns(deck: CardLocation) {
+    if (!returningCards.size || !returnTarget || !deck) return
+    const target = targetForReturn(deck)
+    const old = returnTarget
+    if (Math.hypot(deck.x - old.deck.x, deck.y - old.deck.y) < 0.5 &&
+        Math.abs(deck.w - old.deck.w) < 0.5 &&
+        Math.hypot(target.centre.x - old.centre.x, target.centre.y - old.centre.y) < 0.5) return
+    clearReturnSweeps()
+    returnMuted = true
+    returnLayoutEpoch++
+    returnTarget = target
+    for (const [e, animation] of returningCards) {
+      const effect = animation.effect
+      if (!(effect instanceof KeyframeEffect)) continue
+      if (e.hasAttribute('data-return-card')) {
+        effect.setKeyframes(returnFrames(parseFloat(e.style.width), Number(e.dataset.returnCard), target, returnPhase!))
+      } else {
+        // A carried top card is already returning to the deck. Settle it
+        // there when the screen changes underneath it.
+        const at = `translate(${deck.x}px,${deck.y}px)`
+        effect.setKeyframes([{ transform: at }, { transform: at }])
+        animation.finish()
+      }
+    }
+  }
+  function cancelReturns() {
+    clearReturnSweeps()
+    returnTarget = null
+    returnPhase = null
+    for (const [e, animation] of returningCards) {
+      returningCards.delete(e)
+      animation.cancel()
+      if (e.classList.contains('held2')) flag('')
+      e.remove()
+    }
+  }
   function settle(was: Any, now: Any) {
     const dealing = now.no !== null && now.no !== was.no, cleared = now.no === null && was.no !== null, deck = (cleared ? now.on.deck : was.on.deck) ?? now.on.deck ?? now.on.heap
-    let lag = 0
-    if (dealing || cleared) {
-      // The old cards go back first, and only then do the new ones come out.
-      const old = Object.values(was.on).flatMap((p: Any) => (p?.cards ? [...p.cards.values()] : []))
-      if (old.length) { hear(deck.x); muck(old, deck); sweep(60); sweep(330); if (old.length > 14) sweep(560); landed = Math.max(landed, 620 + old.length * 26); lag = dealing ? 760 : 0 }
-      if (dealing) riffle(lag)
+    if (cleared) {
+      const old = Object.values(was.on).flatMap((p: Any) => (p?.cards ? [...p.cards.values()] : [])) as CardLocation[]
+      if (S.returning) landed = Math.max(landed, returnCards(old, deck))
+      else if (old.length) { hear(deck.x); muck(old, deck); sweep(60); sweep(330); if (old.length > 14) sweep(560); landed = Math.max(landed, 620 + old.length * 26) }
     }
+    // The return stage must have finished before this fresh hand is drawn.
+    if (dealing) riffle(0)
     for (const { id } of S.players) if (was.on[id]?.box && now.on[id] && now.folded[id] && !was.folded[id] && !dealing) {
       const pile = now.on[id].box.querySelector('.folded-cards .back'), to = now.on[id].cards.get('folded'), old = [...was.on[id].cards.values()]
       if (!pile || !to) continue
@@ -1047,7 +1210,7 @@ export function client() {
       if (!e.matches('.cards li:not(.gap,.hole)') || e.closest('.folded-cards')) continue
       if (turned.has(e)) continue
       const id = e.closest('.rival')?.dataset.k ?? S.me, known = !dealing && !cleared && was.on[id]?.cards.has(e.dataset.k)
-      const at = !known && e.dataset.at && +e.dataset.at + lag, c = e.firstElementChild, me = spot(e)!
+      const at = !known && e.dataset.at && +e.dataset.at, c = e.firstElementChild, me = spot(e)!
       if (at) {
         const held1 = top && +e.dataset.at === firstAt ? top.at : null, d = held1 ?? deck
         const mine4 = e.querySelector('button'), from = { transform: `translate(${d.x - me.x}px,${d.y - me.y}px) ${held1 ? '' : 'rotate(-50deg) '}scale(${Math.min(1, d.w / me.w).toFixed(2)})`, opacity: held1 ? 1 : 0 }
@@ -1081,7 +1244,7 @@ export function client() {
   }
   const settled = () => {
     const left = still - performance.now(), bar = root.querySelector('.bar')
-    root.dataset.gripReady = String(left <= 0 && online && !ui.sent && !ui.hand && !peel)
+    root.dataset.gripReady = String(left <= 0 && online && !ui.sent && !ui.hand && !peel && !showingOlderHand() && !S?.returning)
     if (bar) { bar.setAttribute('data-peeking', String(!!peel)); island(bar, createElement(Buttons, { buttons: left > 0 ? [] : ui.buttons, isWaiting: ui.sent || !!ui.hand || !!peel })) }
     bar?.classList.toggle('wait', left > 0)
     for (const d of root.querySelectorAll('.deck')) d.classList.toggle('off', left <= 0 && d.classList.contains('soon'))
@@ -1116,6 +1279,7 @@ export function client() {
     if (ui.thrown) for (const c of mineAll()) c.style.translate = ui.thrown
     if (seated) drawHand()
     const lies = seated ? lie() : null
+    if (S?.returning && lies?.on.deck) retargetReturns(lies.on.deck)
     landed = 0
     // Only somebody who really sits down gets chips out of the case. Whoever comes back finds the table as it is.
     const came = !seated ? [] : here0 ? S.players.filter((p: Any) => !here0.includes(p.id)).map((p: Any) => 's:' + p.id) : ui.door && !ui.door.includes(S.me) ? ['s:' + S.me] : []
@@ -1183,7 +1347,7 @@ export function client() {
   // ------------------------------------------------------------------ keeping a human pace
   // At a table one thing happens at a time: someone acts, everyone sees it, and only then is it the next
   // person's turn. So nothing is drawn the moment it arrives. It waits in line, and every move gets its own moment.
-  type EndStage = 'turning' | 'marking' | 'award' | 'deck'
+  type EndStage = 'turning' | 'marking' | 'award' | 'deck' | 'return'
   type Step = [Any, number, boolean?, EndStage?]
   let steps: Step[] = [], beat: Any = 0, newest: Any = null
   let presenting: (() => void) | null = null
@@ -1196,6 +1360,7 @@ export function client() {
     beat = 0
     presenting?.()
     presenting = null
+    if (S?.returning || returningCards.size) { cancelReturns(); ui.lie = null }
   }
   // Long enough to see it happen and take it in, even while half listening to someone on the phone.
   const PACE: Any = { check: 750, fold: 900, call: 1050, bet: 1150, raise: 1300 }
@@ -1307,8 +1472,11 @@ export function client() {
     const observedDeal = continuous && !doc.hidden && a?.over && b && b.no === a.no + 1 &&
       !b.street && !b.over && b.seats.every((s: Any) => !s.ready && !s.folded)
     const displayed = S?.hand
-    const tooFarBehind = displayed && b && b.no > displayed.no &&
-      (b.no > displayed.no + 1 || b.street > 1 || b.n > 2)
+    // The return has cleared the displayed cards, but it's still preparing
+    // the known new hand. A later betting round cannot wait for that deal.
+    const displayedNo = displayed?.no ?? (S?.returning && a ? a.no - 1 : undefined)
+    const tooFarBehind = displayedNo != null && b && b.no > displayedNo &&
+      (b.no > displayedNo + 1 || b.street > 1 || b.n > 2)
     const missed = same && (b.street > a.street + 1 || b.n > a.n + 2)
     if (missed || (endPending() && (doc.hidden || m.me !== S?.me || (!same && !observedDeal) || tooFarBehind))) {
       // Once the opening deal or several acts have been missed there is no sequence left to replay.
@@ -1329,16 +1497,31 @@ export function client() {
       } else {
         retainResets(m, steps)
         stopPacing(); steps = []
-        if (a && !same && !observedDeal) { snapDraw = true; ui.lie = null }
       }
-      // A new hand: the whites go in, the old cards go back, the new ones come round, and nothing is asked of anyone before they've landed.
-      const sawDeal = continuous && !doc.hidden && !same && b && !b.street && !b.over && (!a || observedDeal)
-      if (newest && sawDeal && b.changed?.length) {
-        const has = Object.fromEntries(newest.players.map((p: Any) => [p.id, p.has]))
+      // A consecutive visible deal first clears the old cards into their
+      // return pile. A retained end queue already passes the deck to its winner.
+      let beforeDeal = newest
+      const observed = observedDeal && displayed?.no === a.no
+      if (observed) {
+        const players = m.players.map((p: Any) => newest.players.find((q: Any) => q.id === p.id) ?? p)
+        const oldHand = { ...newest, ...still, players, dealer: m.dealer }
+        const deckNeedsPass = preserveEnd
+          ? newest.dealer !== m.dealer
+          : S.dealer !== m.dealer || endMotions('deck').length > 0
+        if (deckNeedsPass) steps.push([oldHand, 0, undefined, 'deck'])
+        beforeDeal = { ...oldHand, hand: null }
+        steps.push([{ ...beforeDeal, returning: true }, 0, undefined, 'return'])
+      } else if (a && !same) {
+        snapDraw = true; ui.lie = null
+        if (ui.top) { ui.top.e.remove(); ui.top = null; flag('') }
+      }
+      const sawDeal = continuous && !doc.hidden && !same && b && !b.street && !b.over && (!a || observed)
+      if (beforeDeal && sawDeal && b.changed?.length) {
+        const has = Object.fromEntries(beforeDeal.players.map((p: Any) => [p.id, p.has]))
         for (const { id, change: x } of b.changed) if (has[id] && has[x.who]) { has[id] = plus(plus(has[id], x.give, -1), x.get); has[x.who] = plus(plus(has[x.who], x.get, -1), x.give) }
-        steps.push([{ ...newest, ...still, players: newest.players.map((p: Any) => ({ ...p, has: has[p.id], chips: worth(has[p.id]) })) }, 1100])
+        steps.push([{ ...beforeDeal, ...still, players: beforeDeal.players.map((p: Any) => ({ ...p, has: has[p.id], chips: worth(has[p.id]) })) }, 1100])
       }
-      if (newest && sawDeal) steps.push([{ ...m, ...still }, 500 + b.seats.length * 4 * DEAL + 640 + (a ? 760 : 0)])
+      if (newest && sawDeal) steps.push([{ ...m, ...still }, 500 + b.seats.length * 4 * DEAL + 640])
     } else {
       const did = b.did, gone = b.seats.filter((s: Any) => !s.folded)
       // The table as it was before the pile went to anyone.
@@ -1397,7 +1580,8 @@ export function client() {
   }
   function endMotions(stage: EndStage): Animation[] {
     let motions: Animation[]
-    if (stage === 'award') {
+    if (stage === 'return') motions = [...returningCards.values()]
+    else if (stage === 'award') {
       const awarded = [...root.querySelectorAll<SVGGElement>('.won .heap g.c')].map(c => +c.dataset.id!)
       motions = awarded.flatMap(id => [flying.get(id)?.a, fading.get(id)].filter((a): a is Animation => !!a))
     } else if (stage === 'deck') {
@@ -1411,6 +1595,7 @@ export function client() {
   function awaitEndStage(stage: EndStage, read: number) {
     let active = true
     let settledFrame = false
+    let returnFramesShown = 0, returnShownAt = 0, layoutEpoch = returnLayoutEpoch
     let frame = 0
     let guard: ReturnType<typeof setTimeout> | undefined
     const cancel = presenting = () => {
@@ -1421,9 +1606,16 @@ export function client() {
     const check = () => {
       if (!active) return
       if (doc.hidden) { catchUpEnd(); return }
+      if (stage === 'return' && layoutEpoch !== returnLayoutEpoch) {
+        layoutEpoch = returnLayoutEpoch
+        returnFramesShown = 0
+        returnShownAt = 0
+      }
       const moving = endMotions(stage)
       if (moving.length) {
         settledFrame = false
+        returnFramesShown = 0
+        returnShownAt = 0
         let proceeded = false
         const again = () => {
           if (!active || proceeded) return
@@ -1445,6 +1637,30 @@ export function client() {
           void Promise.allSettled(moving.map(a => a.finished)).then(again)
         }
         return
+      }
+      if (stage === 'return' && returnPhase) {
+        // Two full frames must have painted the resting cards. A busy main
+        // thread can finish a transition without ever having presented it.
+        if (returnFramesShown++ < 2) {
+          frame = requestAnimationFrame(check)
+          return
+        }
+        if (returnPhase === 'gather') {
+          returnShownAt ||= performance.now()
+          if (performance.now() - returnShownAt < RETURN_BEAT) {
+            frame = requestAnimationFrame(check)
+            return
+          }
+          joinReturnedCards()
+          returnFramesShown = 0
+          returnShownAt = 0
+          frame = requestAnimationFrame(check)
+          return
+        }
+        // The cards have visibly joined the deck; only now remove these
+        // backs and allow the new hand to be drawn.
+        cancelReturns()
+        settledFrame = true
       }
       if (stage === 'turning') finishOldSides()
       // A frame callback happens before painting. Leave a frame between finding the cards or chips at rest and going on.
@@ -1668,7 +1884,7 @@ export function client() {
   // What lies in front of you and isn't said yet (`out`), and what a mouse holds just above its stack (`lift`), both by the stack it
   // came off. Everything else about them follows from that.
   const hold = (out: Lift, lift: Lift = {}) => { ui.own = true; const fore = amount(out), bag = plus(fore, amount(lift)); Object.assign(ui, { out, lift, fore, bag, x: worth(bag) }); navigator.vibrate?.(8); draw() }
-  const busy = () => performance.now() < still || showingOlderHand()
+  const busy = () => performance.now() < still || showingOlderHand() || !!S?.returning
   const mine = () => S.players.find((p: Any) => p.id === S.me).has as Mix, black = () => S.hand?.street !== 1
   // The chips still missing for the call: the outlines in front of you.
   const lacks = (n = Math.max(0, (S.options?.call ?? 0) - ui.x), left = plus(mine(), ui.bag, -1)) => { return exact(left, n, black()) ?? exact([99, 99, 99], n, black())! }
@@ -2233,11 +2449,12 @@ export function client() {
     stopPreparedGrip()
     return true
   }
+  const canTake = () => !grip && !peel && !ui.sent && !ui.hand && online && !busy()
   function take(e: PointerEvent, interaction: Any) {
     moved = false
-    const b = e.button || grip || peel ? null : ((markAt(e.target) ?? (e.target as HTMLElement).closest('.slot,.fore button,.me .fore,.me button.won,button.deck,.me .pub')) as HTMLElement | null)
+    const b = e.button || !canTake() ? null : ((markAt(e.target) ?? (e.target as HTMLElement).closest('.slot,.fore button,.me .fore,.me button.won,button.deck,.me .pub')) as HTMLElement | null)
     const kind = !b ? '' : b.matches('.slot') ? 'chip' : b.matches('.won') ? 'won' : b.closest('.fore') ? 'fore' : b.dataset.do === 'mark' ? 'card' : b.matches('.deck') ? 'deck' : 'fold'
-    if (!b || b.getAttribute('aria-disabled') === 'true' || ui.sent || ui.hand || !online || busy() || (kind === 'fold' && !S.options) || (kind === 'fore' && !worth(ui.fore))) return
+    if (!b || b.getAttribute('aria-disabled') === 'true' || (kind === 'fold' && !S.options) || (kind === 'fore' && !worth(ui.fore))) return
     const g: Any = (grip = { b, id: e.pointerId, x: e.clientX, y: e.clientY, k: b.dataset.arg, kind, mouse: e.pointerType === 'mouse', interaction })
     if (kind === 'fore') { g.w = b.querySelector('.stack')!.getBoundingClientRect().width; rememberGripSource(g, ui.out) }
     if (kind === 'won') { g.k = chipAt0(b, e.clientX, e.clientY); g.fromWon = S.hand.no }
@@ -2405,7 +2622,7 @@ export function client() {
     if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || el?.matches('input,a')) return
     if ((e.key === ' ' || e.key === 'Enter') && el?.matches('button') && el.matches(':focus-visible,[data-focus-visible]')) return // someone moving about with Tab
     const k = e.key.length === 1 ? e.key.toLowerCase() : e.key, n = '1234'.indexOf(k)
-    if (grip && (k === 'ArrowUp' || k === 'ArrowDown')) { e.preventDefault(); return } // the hand already holds these chips
+    if ((n >= 0 || k === 'ArrowUp' || k === 'ArrowDown') && !canTake()) { e.preventDefault(); return }
     const b = (KEYS[k] ? root.querySelector(KEYS[k]) : null) as HTMLButtonElement | null
     if (b) { e.preventDefault(); moved = false; b.click() }
     else if (n >= 0 && root.querySelector('.choosing') && !(S.hand.seats.find((s: Any) => s.id === S.me)?.ready) && faces()[n] != null) go.mark(String(faces()[n]))
@@ -2415,6 +2632,7 @@ export function client() {
   // The ring round whatever has the focus is only for people moving about with Tab.
   addEventListener('keydown', e => { if (e.key === 'Tab') doc.documentElement.classList.add('typing') }); addEventListener('pointerdown', () => doc.documentElement.classList.remove('typing'))
   doc.addEventListener('click', () => { const el = doc.activeElement as HTMLElement | null; if (el?.matches('button') && !el.closest('[role=dialog]') && !doc.documentElement.classList.contains('typing')) el.blur() })
+  addEventListener('resize', () => { if (S?.returning) retargetReturns(spot(root.querySelector('.deck'))!) })
   wide.addEventListener('change', () => { if (S) draw() })
   doc.addEventListener('contextmenu', e => { if (!(e.target as HTMLElement).closest('input,dialog,a')) e.preventDefault() })
   draw()

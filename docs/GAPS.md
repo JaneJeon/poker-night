@@ -74,6 +74,18 @@ Issue #188 breaks `button.each-is-sayable` and `allin.chips-on-bet-spot`: the ri
 
 **The paper hides current holdings and zero scores.** The shared room and practice menu shows the chips won or lost only when somebody is up or down. The candidate keeps both amounts visible, includes loans on both lines, and distinguishes chips someone took away. Longer papers scroll above the player’s place with the headings and controls visible. Breaks `paper.line-says` and `paper.live-in-corner`. See #136.
 
+## Returning cards before the next deal
+
+Once the loose top card became hidden, its movement could continue into the return. The deck itself stayed with the winner. Only the visible lift now moves. This keeps the deck still for `card.returns-separately`.
+
+On a slow screen, practice could begin gathering the deck before the browser had drawn the return pile at rest. The pile and the rejoined deck now each wait for their own settled frame. Breaks `card.returns-separately`.
+
+The old cards move straight to the deck, and the source of the next deal can be confused with them as they arrive. Breaks `card.returns-separately`. The candidate gathers the old cards into a crosswise return pile in both clients, lets it land, then joins the cards to the deck in their former order. Single player keeps every physical card identity. The room gathers the rendered backs, including the squared folded piles, before it draws the next hand. Phone and laptop browser tests cover normal and reduced motion, folded cards, and interrupted returns. In the room a screen rotation during the return retargets the existing cards to the current deck, and pending return sweeps are cancelled on interruption. Collection and joining have separate presentation checkpoints, so a slow screen still shows the settled return pile before the cards join the deck. Live verification remains open.
+
+## Choosing a card before the deal has landed
+
+In a room the number keys could take a card from the next hand while the dealer was still giving it out. Breaks `pick.after-landing`. Choosing by number now waits for the same free hand and settled table as a pointer.
+
 ## Physical feedback
 
 On a wide room table a loose deck could take a press meant for the chips on the opposite side of your hand. Its larger touch area used the whole player area as its reference. Breaks `hover.possible-grip` and `deal.by-pulling`. The deck now owns that touch area at every size.
@@ -155,7 +167,7 @@ At 1490 × 1040 in practice the Deal button sat 8.45 pixels left of center. The 
 
 - **A hand name and its marked cards can show while hidden cards are still turning.** Breaks `end.hand-is-named` and `word.stands-by-its-thing` (#187). The candidate waits for the presented card sides before naming and marking the hands. A stalled turn settles at rest. Leaving during the turn skips to the current result. The hosted phone tests in #219, #220 and #221 missed part of the turn or recorded too little reading time. In the #221 trace, the pile starts moving 221ms after the first captured still of the fully lifted and shaded hands. Breaks `end.read-before-chips`. A controlled test that slows the shade transition to 1.8 seconds leaves just 383ms to read the settled hands. The deployed practice table now starts the full reading interval after the shown cards have settled into their markings and the names have appeared (#223).
 
-- **A faster viewer can begin the next hand while another viewer still reads.** A connected caller with a slower shade transition lost the entire visible award when the winner pressed Next hand. Breaks `end.read-before-chips`, `end.deck-goes-to-winner` and `end.pile-goes-whole`. A viewer who is present can finish the end of the hand and then see the consecutive deal. A page that was hidden or missed too much must catch up without replay. The room candidate keeps the full old award and deck pass ahead of the queued deal and keeps old actions quiet. Synthetic tests with a delayed room view and a slow shade preserve the award and deck landing before the next cards appear, including a further real pick received while the viewer is behind. Hiding the page or missing several acts in the next hand shows the current table at rest. Live verification remains open.
+- **A faster viewer can begin the next hand while another viewer still reads.** A connected caller with a slower shade transition lost the entire visible award when the winner pressed Next hand. Breaks `end.read-before-chips`, `end.deck-goes-to-winner` and `end.pile-goes-whole`. A viewer who is present can finish the end of the hand and then see the consecutive deal. A page that was hidden or missed too much must catch up without replay. The room candidate keeps the full old award and deck pass ahead of the return pile and queued deal, and keeps old actions quiet. Synthetic tests with a delayed room view and a slow shade preserve the award and deck landing before the next cards appear, including a further real pick received while the viewer is behind. Hiding the page or missing several acts in the next hand shows the current table at rest, including if the return pile is still moving. Live verification remains open.
 
 - **The deck reaches the winner while the pile is still crossing the table.** Breaks `end.deck-goes-to-winner` (#186). Released through #214. The React table keeps the dealer through the award and passes the deck in its own step once the pile has landed. This also covers a last card that ends an all-in hand and a win by folds. The dealer who wins keeps the deck.
 
