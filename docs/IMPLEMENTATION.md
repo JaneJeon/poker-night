@@ -117,6 +117,7 @@ At a table one thing happens, everyone sees it, and then the next. Messages from
 - `play` puts each new table into a queue of steps. A step is a table plus how long to hold it (`PACE`: a check is shorter than a raise).
 - Between the table before and the table after, `play` makes in-between tables: the table right after someone's move and before the turn passes (`acted`), the new card landed before anyone is asked to act, the cards turned over with the result readable before the pile moves (`over.still`).
 - While a step is held, `landing` is set and nothing can be pressed. `rest` and `settled` keep the buttons back until everything they depend on has come to rest.
+- A consecutive deal received while the preceding hand is still being shown waits behind its reading, award and deck pass. Old actions are unavailable once the newer hand has arrived. The queue still accepts the room’s next acts.
 - If the page was hidden, or too much was missed, it skips straight to the present.
 - Things a person does to their own chips are not held back. You can take the next chip while the last one is still moving.
 

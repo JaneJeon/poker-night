@@ -404,7 +404,7 @@ export function client() {
     const word = `<b class="word ${resultOnly ? 'result' : 'top1'}" data-k="b2">${T.won(String(gain))}</b>`
     // After the chips are stacked, this is still the result of the finished hand at this place.
     if (resultOnly) return word
-    const [tag, act] = id === S.me && worth(chips) ? ['button', ' data-do="stack"'] : ['span', '']
+    const [tag, act] = id === S.me && worth(chips) && !showingOlderHand() ? ['button', ' data-do="stack"'] : ['span', '']
     const pile = `<span class="heap" data-k="wh" data-won="${id}">${worth(chips) ? heap(chips, NONE, 0.5) : ''}</span>`
     return `<${tag} class="won" data-k="won"${act}>${word}${pile}</${tag}>`
   }
@@ -428,7 +428,7 @@ export function client() {
   // Everyone the table is waiting for right now. While something is still moving, that's nobody.
   function waiting(): string[] {
     const h = S.hand
-    if (S.landing || h?.over?.still) return []
+    if (S.landing || h?.over?.still || showingOlderHand()) return []
     if (S.all && S.players.length > 1) return [S.all] // nobody can play until they lend some
     if (between()) return ready() && dealing() ? [dealing()] : []
     if (h.just) return [] // what they just did is said by their word and their chips
@@ -474,7 +474,7 @@ export function client() {
   // What you're asked to do, by its name: a turn is something to say about the bet, and nothing else is called one.
   const task = () => (between() ? T.again0 : S.hand.due ? T.youDeal : S.hand.street ? T.yourTurn : T.choose)
   const picked = () => ui.sel.filter((x: Any) => x != null) as number[]
-  const deckReady = () => !S.landing && (between() ? ready() : S.hand.due)
+  const deckReady = () => !S.landing && !showingOlderHand() && (between() ? ready() : S.hand.due)
   const deck = `<i class="deck" data-k="deck" aria-hidden="true"><svg viewBox="0 0 122 170"><path d="M6 144L20 166H118V24L104 6V140Z" fill="#e9e8e1"/>${Array.from({ length: 9 }, (_, i) => `<path d="M${5 + i * 1.7} ${142 + i * 2.6}H${103 + i * 1.7}V${8 + i * 2.2}" fill="none" stroke="#8d8c84" stroke-width=".8"/>`).join('')}<path d="M4 140L18.500 166.500H118.500V22L103 4" fill="none" stroke="#17181c" stroke-opacity=".5" stroke-width="1"/><svg x="2" y="2" width="102" height="142.800" viewBox="0 0 100 140"><rect width="100" height="140" rx="5" fill="#fff"/><use href="#back"/></svg><g class="next0"><path d="M3 5h102v142h-102z" fill="#000" fill-opacity=".28" transform="translate(5 4)"/><svg x="2" y="2" width="102" height="142.800" viewBox="0 0 100 140"><rect width="100" height="140" rx="5" fill="#fff"/><use href="#back"/></svg></g></svg></i>`.replace(/(\.\d*?[1-9])0+(?=\D)/g, '$1')
   // The strip's contents are React's. On a laptop the round stands under the pile.
   const strip = () => '<header class="strip" data-k="strip"></header>'
@@ -572,7 +572,7 @@ export function client() {
     const slow = now - ui.quiet > 7000, all = (f: (p: Any) => boolean) => S.players.filter(f).map((p: Any) => esc(nm(p))).join(', ')
     const set = picking && s?.ready, blind = picking && s?.down?.includes(null)
 
-    if (S.landing) {
+    if (S.landing || showingOlderHand()) {
       // Something is still on its way. Nothing is asked of anyone until it has come to rest.
     } else if (resting) {
       // Between two hands. The old cards stay to be looked at until whoever has the deck starts the next hand. That's one press for
@@ -1058,7 +1058,10 @@ export function client() {
   }
 
   const root = doc.getElementById('app')!
+  let snapDraw = false
   function draw() {
+    const animate = !doc.hidden && !snapDraw
+    snapDraw = false
     glimpses.expire(performance.now())
     if (!S && !key) {
       discardChipGrip()
@@ -1085,9 +1088,9 @@ export function client() {
     // Only somebody who really sits down gets chips out of the case. Whoever comes back finds the table as it is.
     const came = !seated ? [] : here0 ? S.players.filter((p: Any) => !here0.includes(p.id)).map((p: Any) => 's:' + p.id) : ui.door && !ui.door.includes(S.me) ? ['s:' + S.me] : []
     ui.here = seated ? S.players.map((p: Any) => p.id) : undefined; ui.door = S && !seated ? S.players.map((p: Any) => p.id) : undefined
-    if (seated) { const owner = ownerOf(S), pending = pendingResets(owner), recovery = pending.map(reset => reset.colour); for (const reset of pending) reset.applied = true; if (owner) delete owner.localReset; try { moveChips(doc.hidden ? new Map() : at0, doc.hidden ? [] : came, recovery) } catch (e) { console.error(e) } } else { for (const id of flying.keys()) land(id); for (const id of fading.keys()) stopFade(id); counts = []; ledger = new Map() }
+    if (seated) { const owner = ownerOf(S), pending = pendingResets(owner), recovery = pending.map(reset => reset.colour); for (const reset of pending) reset.applied = true; if (owner) delete owner.localReset; try { moveChips(animate ? at0 : new Map(), animate ? came : [], recovery) } catch (e) { console.error(e) } } else { for (const id of flying.keys()) land(id); for (const id of fading.keys()) stopFade(id); counts = []; ledger = new Map() }
     // If a movement ever goes wrong, the table itself must still be right.
-    if (was && lies && !doc.hidden) { try { rest(settle(was, lies).cards, was) } catch (e) { console.error(e) } }
+    if (was && lies && animate) { try { rest(settle(was, lies).cards, was) } catch (e) { console.error(e) } }
     ui.lie = lies
     if (peel) bend(peel.p)
     if (seated && !S.sealed) restoreCarryOffer()
@@ -1186,6 +1189,9 @@ export function client() {
   let steps: Step[] = [], beat: Any = 0, newest: Any = null
   let presenting: (() => void) | null = null
   const pacing = () => !!beat || !!presenting
+  const endPending = () => pacing() && (!!S?.hand?.over || !!presenting || steps.some(step => !!step[3]))
+  // While the next hand is already known, the one still being presented cannot receive another act.
+  const showingOlderHand = () => !!(S?.hand && newest?.hand && S.hand.no !== newest.hand.no)
   function stopPacing() {
     clearTimeout(beat)
     beat = 0
@@ -1295,19 +1301,40 @@ export function client() {
       if (columns) m.players = m.players.map((p: Any) => p.id === m.me ? setLocalColumns(p, stockHas(m, p), columns) : p)
     }
     const still = { options: null, pay: null, skipIn: {}, deal: false, landing: true }
+    const observedDeal = continuous && !doc.hidden && a?.over && b && b.no === a.no + 1 &&
+      !b.street && !b.over && b.seats.every((s: Any) => !s.ready && !s.folded)
+    const displayed = S?.hand
+    const tooFarBehind = displayed && b && b.no > displayed.no &&
+      (b.no > displayed.no + 1 || b.street > 1 || b.n > 2)
+    if (endPending() && (doc.hidden || m.me !== S?.me || (!same && !observedDeal) || tooFarBehind)) {
+      // Once the opening deal or several acts have been missed there is no sequence left to replay.
+      newest = m
+      catchUpEnd()
+      return
+    }
+    const preserveEnd = observedDeal && endPending() && displayed?.no === a.no
     // Nobody decided anything: chips were changed, or someone's connection came or went.
     if (same && a.n === b.n && a.street === b.street && a.due === b.due && !!a.over === !!b.over) { newest = m; if (pacing()) { retainResets(m, steps.slice(-1)); steps[steps.length - 1] = [m, 0, steps.at(-1)?.[2]] } else { S = m; draw() } return }
     // Not looking, a new hand, or something missed: go straight to how things are.
     if (doc.hidden || !same || forget.length || a.over || b.street > a.street + 1 || b.n > a.n + 2) {
-      retainResets(m, steps)
-      stopPacing(); steps = []
+      if (preserveEnd) {
+        // Finish the queued reading, award and deck on this view. Even the final old table is quiet because the next deal is known.
+        const last = steps.at(-1)
+        if (last && !last[3]) last[0] = { ...last[0], ...still }
+        discardChipGrip()
+      } else {
+        retainResets(m, steps)
+        stopPacing(); steps = []
+        if (a && !same && !observedDeal) { snapDraw = true; ui.lie = null }
+      }
       // A new hand: the whites go in, the old cards go back, the new ones come round, and nothing is asked of anyone before they've landed.
-      if (newest && !doc.hidden && !same && b?.changed?.length && !b.street) {
+      const sawDeal = continuous && !doc.hidden && !same && b && !b.street && !b.over && (!a || observedDeal)
+      if (newest && sawDeal && b.changed?.length) {
         const has = Object.fromEntries(newest.players.map((p: Any) => [p.id, p.has]))
         for (const { id, change: x } of b.changed) if (has[id] && has[x.who]) { has[id] = plus(plus(has[id], x.give, -1), x.get); has[x.who] = plus(plus(has[x.who], x.get, -1), x.give) }
         steps.push([{ ...newest, ...still, players: newest.players.map((p: Any) => ({ ...p, has: has[p.id], chips: worth(has[p.id]) })) }, 1100])
       }
-      if (newest && !doc.hidden && !same && b && !b.street && !b.over) steps.push([{ ...m, ...still }, 500 + b.seats.length * 4 * DEAL + 640 + (a ? 760 : 0)])
+      if (newest && sawDeal) steps.push([{ ...m, ...still }, 500 + b.seats.length * 4 * DEAL + 640 + (a ? 760 : 0)])
     } else {
       const did = b.did, gone = b.seats.filter((s: Any) => !s.folded)
       // The table as it was before the pile went to anyone.
@@ -1339,6 +1366,7 @@ export function client() {
     }
     newest = m
     steps.push([m, 0, steps.length > 0])
+    if (preserveEnd) { ui.buttons = []; settled() }
     if (!pacing() || steps.length === 1) { stopPacing(); next() }
   }
   function next() {
@@ -1428,7 +1456,7 @@ export function client() {
     frame = requestAnimationFrame(check)
   }
   function catchUpEnd() {
-    if (!newest?.hand?.over || !pacing()) return
+    if (!newest || !endPending()) return
     stopPacing()
     retainResets(newest, steps)
     steps = []
@@ -1437,8 +1465,12 @@ export function client() {
       for (const motion of endMotions(stage)) motion.cancel()
     for (const id of flying.keys()) land(id)
     for (const id of fading.keys()) stopFade(id)
+    if (ui.top) { ui.top.e.remove(); ui.top = null; flag('') }
+    discardChipGrip()
     still = 0
     S = newest
+    ui.lie = null
+    snapDraw = true
     draw()
   }
   doc.addEventListener('visibilitychange', () => { if (doc.hidden) catchUpEnd() })
@@ -1473,6 +1505,7 @@ export function client() {
     draw()
   }
   const tell = (m: Any) => {
+    if (showingOlderHand() && ['act', 'pick', 'deal', 'stack', 'skip', 'reset', 'remove', 'swap', 'lend'].includes(m.t)) return Promise.resolve()
     const done = far()
     asking = { ...m, i: Math.random().toString(36).slice(2), at: performance.now() }
     localTransfer = captureTransfer(asking)
@@ -1584,7 +1617,7 @@ export function client() {
   doc.addEventListener('visibilitychange', () => { if (doc.visibilityState === 'visible') { tries = 0; connect(); check(2500); wake(); if (audio?.state !== 'running') audio?.resume().catch(() => {}); draw() } else publishGlimpses() })
 
   const at = () => ({ no: S.hand?.no, n: S.hand?.n }), fades: Any = {}, soft = (k: string, v: Any, ms: number) => { ui[k] = v; draw(); clearTimeout(fades[k]); fades[k] = setTimeout(() => { ui[k] = ''; draw() }, ms) }
-  const shout = (m: Any) => { if (ws?.readyState === 1) ws.send(JSON.stringify(m)) }
+  const shout = (m: Any) => { if (ws?.readyState === 1 && !showingOlderHand()) ws.send(JSON.stringify(m)) }
   // The room sees a person's own unsaid chips and the edges they lift. Renew only while the same gesture is still visible.
   // A table may be several beats behind the server while chips or cards move: never stamp an older gesture with the new hand.
   let lastGlimpses: string[] = []
@@ -1608,7 +1641,7 @@ export function client() {
   // What lies in front of you and isn't said yet (`out`), and what a mouse holds just above its stack (`lift`), both by the stack it
   // came off. Everything else about them follows from that.
   const hold = (out: Lift, lift: Lift = {}) => { ui.own = true; const fore = amount(out), bag = plus(fore, amount(lift)); Object.assign(ui, { out, lift, fore, bag, x: worth(bag) }); navigator.vibrate?.(8); draw() }
-  const busy = () => performance.now() < still
+  const busy = () => performance.now() < still || showingOlderHand()
   const mine = () => S.players.find((p: Any) => p.id === S.me).has as Mix, black = () => S.hand?.street !== 1
   // The chips still missing for the call: the outlines in front of you.
   const lacks = (n = Math.max(0, (S.options?.call ?? 0) - ui.x), left = plus(mine(), ui.bag, -1)) => { return exact(left, n, black()) ?? exact([99, 99, 99], n, black())! }
@@ -1661,6 +1694,7 @@ export function client() {
     // One of them comes back to your stack.
     unfore(k: string) { const col = Object.keys(ui.out).filter(c => c[0] === k).sort().at(-1); if (col) hold(both(ui.out, { [col]: 1 }, -1), ui.lift) },
     stack() {
+      if (showingOlderHand()) return
       ui.stacked = S.hand.no
       ui.own = true
       return tell({ t: 'stack', no: S.hand.no })
@@ -2002,6 +2036,7 @@ export function client() {
   // While this browser is showing the previous act, a later room view may already have arrived.
   // A new request can only commit an entered offer that is still exact in that view.
   function currentDrop(g: Any, to: Offer | null): Offer | null {
+    if (showingOlderHand()) return null
     if (!to || to.at === 'fore') return to
     if (!online || ws?.readyState !== 1 || ui.sent || !newest?.me || newest.me !== S.me || newest.sealed || (g.fromWon != null && g.fromWon !== newest.hand?.no)) return null
     const mine = ownerOf(S), latest = ownerOf(newest)
