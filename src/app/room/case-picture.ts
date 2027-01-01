@@ -1,4 +1,4 @@
-// The picture of the family's own case. What it's made of (the chip's face, the card's back, the metal) is in src/sprite.ts.
+// The picture of the family's own case. The chip face and card back come from the table. The case carries its own metalwork.
 
 /** Every drawing that lies exactly over this one has the same. */
 export const BOX = {
@@ -128,7 +128,15 @@ const OVER_THE_HANDLE =
 const STRING_BEHIND = `<path d="M270.4 286.6C265 275 253 265 239 267" ${STRING}/>`
 const TAG = `<g style="--c:#ebe8dc;--n:#25347c;--e:.16"><g transform="translate(285.4 305.6) rotate(-16) scale(.72 1)" fill="#b9b6a8"><circle r="26"/></g><use href="#chip" x="-26" y="-26" width="52" height="52" transform="translate(284 305) rotate(-16) scale(.72 1) rotate(20)"/></g><ellipse cx="270.4" cy="286.6" rx="1.9" ry="2.3" fill="#6d6e66"/><path d="${OVER_THE_HANDLE}" fill="none" stroke="#0003" stroke-width="2.2" transform="translate(.6 1.2)"/><path d="${OVER_THE_HANDLE}" ${STRING}/>`
 
+const METAL = `<defs>
+<linearGradient id="chrome" x2="0" y2="1"><stop stop-color="#fdfefe"/><stop offset=".2" stop-color="#c6cbd0"/><stop offset=".42" stop-color="#f1f3f4"/><stop offset=".58" stop-color="#a3aab0"/><stop offset=".8" stop-color="#dde0e3"/><stop offset="1" stop-color="#868d94"/></linearGradient>
+<radialGradient id="rivet" cx=".38" cy=".32" r=".75"><stop stop-color="#fff"/><stop offset=".45" stop-color="#b4bac0"/><stop offset="1" stop-color="#5f656c"/></radialGradient>
+<linearGradient id="alu" x2="0" y2="1"><stop stop-color="#f7f8f9"/><stop offset=".14" stop-color="#bfc3c7"/><stop offset=".22" stop-color="#eceef0"/><stop offset=".3" stop-color="#b9bdc2"/><stop offset=".36" stop-color="#d9dcdf"/><stop offset=".74" stop-color="#cdd1d4"/><stop offset=".8" stop-color="#a5aab0"/><stop offset=".88" stop-color="#eef0f1"/><stop offset="1" stop-color="#8b9096"/></linearGradient>
+<pattern id="bead" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="1.5" cy="1.5" r="1" fill="#fff"/><circle cx="1.9" cy="2" r=".8" fill="#8d9298" fill-opacity=".5"/></pattern>
+</defs>`
+
 export const CASE = [
+  METAL,
   ...ROWS.map(row),
   DECK,
   SHADOWS,

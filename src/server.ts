@@ -44,8 +44,8 @@ const HEADERS = {
   ].join('; ')
 }
 
-const NOT_FOUND = `<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width"><title>Poker night</title>
-<p style="font:500 20px sans-serif;text-align:center;margin-top:40vh"><a href="/" style="color:#17181c">포커 한판 · Poker night</a>`
+const NOT_FOUND = `<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width"><title>Poker Night</title>
+<p style="font:500 20px sans-serif;text-align:center;margin-top:40vh"><a href="/" style="color:#17181c">포커 한판 · Poker Night</a>`
 
 const newToken = () => crypto.randomUUID().replaceAll('-', '')
 const permanent = TABLE_KEY ? { [idOf(TABLE_KEY)]: () => new Room() } : {}

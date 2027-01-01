@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { savedPractice } from '../talk/practice-save.ts'
 import { WordsContext, wordsIn } from '../table/words.ts'
 import type { Language } from '../words/words.ts'
 import {
@@ -20,6 +21,7 @@ import {
 /** The page at `/`, and the one you see when a link leads to no room any more. */
 export function TitleScreen({ roomIsGone }: { roomIsGone?: boolean }) {
   const [language, setLanguage] = useState(yourLanguage)
+  const [played, setPlayed] = useState(hasPlayed)
   const [rooms, setRooms] = useState(yourRooms)
   const [failure, setFailure] = useState<Failure | undefined>(
     roomIsGone ? 'roomIsGone' : undefined
@@ -33,12 +35,14 @@ export function TitleScreen({ roomIsGone }: { roomIsGone?: boolean }) {
 
   useEffect(() => {
     async function look() {
+      setPlayed(hasPlayed())
       setRooms(yourRooms())
       await askAboutRooms()
       setRooms(yourRooms())
     }
     const back = (e: PageTransitionEvent) => void (e.persisted && look())
     const changed = (e: StorageEvent) => {
+      setPlayed(hasPlayed())
       if (e.key === null || e.key === roomHistoryKey()) setRooms(yourRooms())
     }
     addEventListener('pageshow', back)
@@ -65,6 +69,7 @@ export function TitleScreen({ roomIsGone }: { roomIsGone?: boolean }) {
         language={language}
         onLanguage={onLanguage}
         rooms={rooms}
+        played={played}
         failure={failure}
         onOpen={key => go(() => openRoom(key))}
         onMake={() => go(makeRoom)}
@@ -73,3 +78,5 @@ export function TitleScreen({ roomIsGone }: { roomIsGone?: boolean }) {
     </WordsContext>
   )
 }
+
+const hasPlayed = () => !!savedPractice()?.table.hands

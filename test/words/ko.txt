@@ -281,11 +281,11 @@
 
 37. The title screen, back again
    포커 한판 · [한국어] · [English]
-   [Mom, Dad] · [방 만들기] · [혼자 하기]
+   [다시 입장 Mom, Dad] · [방 만들기] · [혼자 하기]
 
 38. The title screen, three rooms and long names
    포커 한판 · [한국어] · [English]
-   [할아버지할머니, Grandma Soonja, Maximiliana] · [엄마, 아빠] · [만들어 둔 방] · [방 만들기] · [혼자 하기]
+   [다시 입장 할아버지할머니, Grandma Soonja, Maximiliana] · [방 만들기] · [혼자 하기] · [다른 방]
 
 43. A link to a room that isn’t there any more
    포커 한판 · [한국어] · [English]
@@ -296,4 +296,4 @@
 
 45. The title screen, and one of the rooms is over
    포커 한판 · [한국어] · [English]
-   [Mom, Dad] · [방 만들기] · [혼자 하기] · [아빠, Sis, Kate · 끝났어요]
+   [다시 입장 Mom, Dad] · [방 만들기] · [혼자 하기] · [지난 기록]

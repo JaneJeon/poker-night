@@ -1,3 +1,10 @@
+.door.title {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  overflow: auto;
+}
+
 /* The title: the open case at the top, and the ways on below it. On a laptop they're side by side. */
 .case {
   position: relative;
@@ -91,36 +98,38 @@
   flex: 1 0 auto;
   flex-direction: column;
   justify-content: center;
+  align-items: center;
   gap: 10px;
   min-width: 0;
-  padding: calc(21.6vw + 38px) 22px calc(24px + env(safe-area-inset-bottom));
+  padding: calc(21.6vw + 27px) clamp(16px, 5vw, 62px)
+    calc(16px + env(safe-area-inset-bottom));
   font-size: 18px;
 }
 
-@media (min-width: 800px) and (min-aspect-ratio: 1/1) {
-  .title {
-    --case: min(56vw, 88vh);
+@media (min-width: 560px) and (min-aspect-ratio: 1/1) {
+  .door.title {
+    --case: min(54vw, 85dvh);
     display: grid;
     grid-template-columns: minmax(0, var(--case)) minmax(0, 1fr);
     column-gap: 2vw;
   }
   .case {
     align-self: start;
-    padding: 34px 40px 0;
+    padding: clamp(12px, 3vh, 34px) 30px 0;
   }
   .case h1 {
-    font-size: 84px;
+    font-size: clamp(37px, min(9vh, 8vw), 84px);
   }
   .case-inside {
     height: auto;
-    margin: 2vh -40px calc(var(--case) * -0.113);
+    margin: 2vh -30px calc(var(--case) * -0.113);
   }
   .case-things {
     height: auto;
     clip-path: none;
   }
   .title-ways {
-    padding-top: 16px;
+    padding: 16px clamp(16px, 4vw, 52px);
   }
 }
 @media (max-height: 600px) and (max-aspect-ratio: 1/1), (max-width: 350px) {
@@ -131,6 +140,7 @@
     font-size: 40px;
   }
   .case-inside {
+    height: clamp(42vw, 100dvh - 172px - var(--ways) * 56px, 76.9vw);
     margin-top: 6px;
   }
 }

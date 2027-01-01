@@ -39,9 +39,9 @@ test('tab.names-the-game: single player marks an awaited action and clears it wh
       <Attention />
     </WordsContext>
   )
-  await check('Poker night', chip)
+  await check('Poker Night', chip)
   show('Choose two to show')
-  await check('Poker night (Pick two)', markedChip)
+  await check('Poker Night (Pick two)', markedChip)
   island(
     at,
     <WordsContext value={ko}>

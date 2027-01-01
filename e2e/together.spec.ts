@@ -134,14 +134,18 @@ test.describe('two people', { tag: '@phone' }, () => {
     await laptop.getByRole('button', { name: 'Menu' }).click()
     const menu = laptop.getByRole('dialog', { name: 'Menu' })
     await menu.getByRole('button', { name: 'Fold and leave' }).click()
-    await expect(table(laptop)).toContainText('Back to the room with 엄마')
+    await expect(
+      laptop.getByRole('button', { name: 'Resume Room 엄마' })
+    ).toBeVisible()
     await expect(table(page)).toContainText('자리에 없어요')
     await expect(table(page)).toContainText('땄어요')
 
     await laptop.goBack().catch(() => {}) // there may be nothing to go back to
     expect(laptop.url()).not.toContain('/t/')
     await laptop.goto('/')
-    await laptop.getByRole('button', { name: 'Back to' }).click()
+    await laptop
+      .getByRole('button', { name: 'Resume Room 엄마', exact: true })
+      .click()
     await expect(mySeat(laptop)).toBeVisible()
     await expect(table(page)).not.toContainText('자리에 없어요')
   })
@@ -155,7 +159,9 @@ test.describe('two people', { tag: '@phone' }, () => {
     const cards = await playUntilDadChooses(page, laptop)
     await laptop.goBack()
     await expect(table(page)).toContainText('자리에 없어요')
-    await laptop.getByRole('button', { name: 'Back to' }).click()
+    await laptop
+      .getByRole('button', { name: 'Resume Room 엄마', exact: true })
+      .click()
     await expect(cards).toBeVisible()
   })
 
@@ -194,8 +200,11 @@ test.describe('two people', { tag: '@phone' }, () => {
     await pressNewRoom(page)
     await expect(mySeat(page)).toBeVisible() // the name is known by now
     await page.goBack()
-    await expect(table(page)).toContainText('만들어 둔 방')
-    await page.getByRole('button', { name: 'Dad' }).click()
+    await expect(
+      page.getByRole('button', { name: '다시 입장', exact: true })
+    ).toBeVisible()
+    await page.getByRole('button', { name: '다른 방' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: /Dad/ }).click()
     await expect(mySeat(page)).toBeVisible()
     await expect(table(page)).toContainText('Dad')
   })

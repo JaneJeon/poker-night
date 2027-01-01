@@ -28,7 +28,13 @@ for (const [index, name] of [
       await expect(things).toHaveCount(7)
       const all = await things.count()
       const home = (await thing.boundingBox())!
-      const from = await middle(thing)
+      // WebKit can deliver integer mouse coordinates even when the middle
+      // of the case or a button lies between pixels. Send exact positions.
+      const pixel = ({ x, y }: { x: number; y: number }) => ({
+        x: Math.round(x),
+        y: Math.round(y)
+      })
+      const from = pixel(await middle(thing))
       const pointer = await hand(page, isMobile)
       const scrolls = () =>
         page.locator('main').evaluate(e => [e.scrollWidth, e.scrollHeight])
@@ -40,7 +46,9 @@ for (const [index, name] of [
       await expect(
         page.locator('.case-things [data-open] > .next-face')
       ).toBeVisible()
-      const to = await middle(page.getByRole('button', { name: 'New room' }))
+      const to = pixel(
+        await middle(page.getByRole('button', { name: 'New Room' }))
+      )
       await pointer.move(to)
       await expect(things).toHaveCount(all - 1)
       const above = item === 'chip' ? 54 : 0
@@ -61,9 +69,9 @@ for (const [index, name] of [
       await expect(things).toHaveCount(all)
       expect(await thing.boundingBox()).toEqual(home)
       expect(new URL(page.url()).pathname).toBe('/')
-      await expect(page.getByRole('button', { name: 'New room' })).toBeEnabled()
+      await expect(page.getByRole('button', { name: 'New Room' })).toBeEnabled()
       await expect(
-        page.getByRole('button', { name: 'Single player' })
+        page.getByRole('button', { name: 'Single Player' })
       ).toBeEnabled()
       await expect(page.getByRole('radio', { name: '한국어' })).toBeVisible()
     }
@@ -76,7 +84,7 @@ test(
     for (let i = 0; i < ROOMS_PER_HOUR; i++)
       await page.request.post('/rooms', { headers: extraHTTPHeaders })
     await page.goto('/?lang=en')
-    const newRoom = page.getByRole('button', { name: 'New room' })
+    const newRoom = page.getByRole('button', { name: 'New Room' })
     await newRoom.click()
     await expect(page.getByRole('alert')).toHaveText(
       'That’s a lot of new rooms. Try again in an hour.'
@@ -111,15 +119,15 @@ for (const lang of ['en', 'ko']) {
     async ({ page }) => {
       const url = `/?lang=${lang}`
       const open = page.getByRole('button', {
-        name: lang === 'en' ? 'Back to the room with One' : 'One',
+        name: lang === 'en' ? 'Resume Room One' : '다시 입장 One',
         exact: true
       })
       const expired = page.getByRole('button', {
-        name: lang === 'en' ? 'Back to the room with Gone' : 'Gone',
+        name: lang === 'en' ? 'Resume Room Gone' : '다시 입장 Gone',
         exact: true
       })
       const result = page.getByRole('button', {
-        name: lang === 'en' ? 'One · It’s over' : 'One · 끝났어요',
+        name: lang === 'en' ? 'Past Results' : '지난 기록',
         exact: true
       })
       await page.addInitScript(() => {
@@ -166,7 +174,11 @@ for (const lang of ['en', 'ko']) {
           })
         await page.goto(url)
         await expect(open).toBeVisible()
-        await expect(expired).toBeVisible()
+        await expect(
+          page.getByRole('button', {
+            name: lang === 'en' ? 'Other Rooms' : '다른 방'
+          })
+        ).toBeVisible()
         await expect.poll(() => requested).toBe(1)
         // Another real room page sees the sealed paper and updates this browser's history.
         await other.goto(`/t/dev?lang=${lang}`)
@@ -186,6 +198,7 @@ for (const lang of ['en', 'ko']) {
           .toBe(true)
         await page.bringToFront()
         await expect(result).toBeVisible()
+        await expect(expired).toBeVisible()
         release()
         // The response really took effect: the unchanged gone room was removed.
         await expect(expired).toHaveCount(0)
@@ -201,6 +214,10 @@ for (const lang of ['en', 'ko']) {
         await expect.poll(() => requested).toBeGreaterThan(1)
         await expect(result).toBeVisible()
         await result.click()
+        await page
+          .getByRole('dialog')
+          .getByRole('button', { name: /One/ })
+          .click()
         await expect(
           page.getByRole('button', {
             name: lang === 'en' ? 'Play again' : '한 판 더'
@@ -221,3 +238,51 @@ for (const lang of ['en', 'ko']) {
     }
   )
 }
+
+test(
+  'title.past-results: the same players on different evenings, and every other room, are reachable',
+  { tag: ['@laptop', '@finger'] },
+  async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 640 })
+    const rooms = Array.from({ length: 12 }, (_, i) => ({
+      key: 'test' + i,
+      who: i < 3 ? ['Player ' + i] : ['Alex', 'Jo'],
+      over: i >= 3,
+      at: Date.UTC(2026, 11, 30 - i, 12)
+    }))
+    await page.addInitScript(
+      rooms => localStorage.setItem('rooms', JSON.stringify(rooms)),
+      rooms
+    )
+    await page.route('**/rooms/known', r =>
+      r.fulfill({ json: rooms.map(room => (room.over ? 'over' : 'open')) })
+    )
+    await page.goto('/?lang=en')
+    await expect(
+      page.getByRole('heading', { name: 'Poker Night' })
+    ).toBeVisible()
+    await expect(
+      page.getByRole('button', { name: 'Resume Room Player 0' })
+    ).toBeVisible()
+    await expect(page.getByText(/Alex/)).toHaveCount(0)
+    const more = page.getByRole('button', { name: 'Other Rooms' })
+    await more.click()
+    const list = page.getByRole('dialog')
+    await expect(list.getByRole('button', { name: /Player/ })).toHaveCount(2)
+    await expect(list.getByText(/Alex/)).toHaveCount(0)
+    await page.goBack()
+    await expect(list).toHaveCount(0)
+    const scores = page.getByRole('button', { name: 'Past Results' })
+    await scores.focus()
+    await page.keyboard.press('Enter')
+    const entries = list.getByRole('button', { name: /Alex, Jo/ })
+    await expect(entries).toHaveCount(9)
+    expect(new Set(await entries.allInnerTexts()).size).toBe(9)
+    await page.keyboard.press('Escape')
+    await expect(list).toHaveCount(0)
+    await expect(scores).toBeFocused()
+    await scores.click()
+    await entries.last().click()
+    await expect(page).toHaveURL(url => url.pathname === '/t/test11')
+  }
+)

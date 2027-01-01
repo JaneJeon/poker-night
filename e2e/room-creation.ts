@@ -19,7 +19,7 @@ export async function pressNewRoom(page: Page) {
     r =>
       new URL(r.url()).pathname === '/rooms' && r.request().method() === 'POST'
   )
-  await page.getByRole('button', { name: /^(New room|방 만들기)$/ }).click()
+  await page.getByRole('button', { name: /^(New Room|방 만들기)$/ }).click()
   const made = await reply
   const status = made.status()
   expect(

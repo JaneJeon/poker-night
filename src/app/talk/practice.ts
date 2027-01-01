@@ -4,20 +4,11 @@ import { carry, choose, decide, STYLES } from '../../bot.ts'
 import * as E from '../../engine.ts'
 import { planExchange } from '../../exchange.ts'
 import type { Said } from '../things/said.ts'
+import { savedPractice, save, type Session } from './practice-save.ts'
 import type { Exchange, Hears, Say, Talk } from './talk.ts'
 
 const YOU = 'me'
 const BOTS = ['~0', '~1', '~2']
-// The old client can write any key starting with "solo", even from an open tab.
-const slot = () => new URLSearchParams(location.search).get('as') ?? ''
-const keptAs = () => `react-solo${slot()}`
-
-interface Session {
-  table: E.Table
-  /** What the bot whose turn it is wants. It stays with that, also after changing a chip for it. */
-  wants: { when: string; move: E.Move } | null
-}
-
 /** How long a bot takes, in milliseconds: long enough for you to see what happened last. */
 const TAKES = {
   dealFirst: 1600,
@@ -38,35 +29,6 @@ function fresh(): Session {
   return { table, wants: null }
 }
 
-// Where the browser won't keep anything, the game lasts as long as the page.
-function load(): Session {
-  try {
-    const kept = JSON.parse(
-      localStorage.getItem(keptAs()) ?? 'null'
-    ) as Partial<Session> | null
-    if (kept?.table) return { table: kept.table, wants: kept.wants ?? null }
-    // The old single player used Room.text() inside Memory's stored record.
-    const old = JSON.parse(localStorage.getItem(`solo${slot()}`) ?? 'null') as
-      (Partial<Session> & { text?: string }) | null
-    // The first React build also used the old storage key.
-    if (old?.table) return { table: old.table, wants: old.wants ?? null }
-    if (old && typeof old.text === 'string') {
-      const room = JSON.parse(old.text) as { t?: E.Table }
-      if (room.t) return { table: { ...E.newTable(), ...room.t }, wants: null }
-    }
-  } catch {
-    // It isn't there to read.
-  }
-  return fresh()
-}
-function save(session: Session) {
-  try {
-    localStorage.setItem(keptAs(), JSON.stringify(session))
-  } catch {
-    // It lasts as long as the page.
-  }
-}
-
 const dice: E.Rng = below => {
   const limit = Math.floor(2 ** 32 / below) * below
   const box = new Uint32Array(1)
@@ -76,7 +38,7 @@ const dice: E.Rng = below => {
 }
 
 export function practice(hears: Hears): Talk {
-  const session = load()
+  const session = savedPractice() ?? fresh()
   let timer: ReturnType<typeof setTimeout>
 
   function tell() {

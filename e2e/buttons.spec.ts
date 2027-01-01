@@ -126,7 +126,7 @@ for (const lang of ['en', 'ko']) {
       const en = lang === 'en'
       await page.goto('/?lang=' + lang)
       await primary(
-        page.getByRole('button', { name: en ? 'New room' : '방 만들기' })
+        page.getByRole('button', { name: en ? 'New Room' : '방 만들기' })
       )
       await page.goto('/solo?lang=' + lang)
       await primary(

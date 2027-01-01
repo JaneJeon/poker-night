@@ -4,9 +4,12 @@ export interface RoomWords {
   title: string
   makeRoom: string
   singlePlayer: string
-  /** A room this device has a place in, named by who else sits there. */
-  backTo: (names: string[]) => string
-  backToYourRoom: string
+  resumeRoom: string
+  resumePractice: string
+  otherRooms: string
+  pastResults: string
+  lastVisit: string
+  yourRoom: string
   roomIsGone: string
   tooManyRooms: string
   roomRateLimit: string
