@@ -4,6 +4,7 @@ import { chipSpot, spotOf, type Spot } from '../layout/spot.ts'
 import { lands, type Trip } from '../pace/trips.ts'
 import { aroundOf } from '../state/around.ts'
 import type { TableState } from '../state/state.ts'
+import { checked } from '../state/checked.ts'
 import { at, whose, type Place } from '../things/place.ts'
 import { HIGH, type Thing } from '../things/thing.ts'
 import {
@@ -49,7 +50,14 @@ export function heard(
     const stacks = { place: `stacks:${id}`, kind: 'red', spot: 0 } as const
     const spots = [chipSpot(layout, stacks, aroundOf(now, null))]
     const isYours = id === layout.me
-    return { things: [], ...soundFrom(spots, isYours, knuckles(random)) }
+    return {
+      things: [],
+      ...soundFrom(
+        spots,
+        isYours,
+        knuckles(random).map(k => ({ ...k, at: k.at + 210 }))
+      )
+    }
   })
   const contact = now.contact
   if (contact && contact !== was.contact) {
@@ -153,14 +161,4 @@ function knocksOf(group: Arrival[], random: Random): Knock[] {
     return chipsPushed(n, trip.delay + PUSHES, before(EARLY), random)
   const onCloth = group.some(a => a.thing.spot % HIGH === 0)
   return chipsPutDown(n, onCloth, before(EARLY), random)
-}
-
-/** Who has just checked. Whoever comes back to a table doesn't hear what was said there before: that isn't a step. */
-function checked(was: TableState, now: TableState) {
-  if (!now.quiet || now.soundAct !== 'say' || now.table === was.table) return []
-  const before = new Map(was.table?.hand?.seats.map(s => [s.id, s.last?.k]))
-  const seats = now.table?.hand?.seats ?? []
-  return seats
-    .filter(s => s.last?.k === 'check' && before.get(s.id) !== 'check')
-    .map(s => s.id)
 }
