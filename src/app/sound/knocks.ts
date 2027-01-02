@@ -10,8 +10,8 @@ const ON_CLOTH: Way[] = [
 ]
 const CARD: Way = { recording: 'card', loud: 0.36, speed: 1, dull: 0 }
 const SWEEP: Way = { recording: 'shove', loud: 0.34, speed: 1, dull: 0 }
-const KNUCKLES: Way = { recording: 'knock', loud: 0.85, speed: 0.9, dull: 9 }
-const TABLE_GIVES: Way = { recording: 'thud', loud: 0.7, speed: 0.85, dull: 5 }
+const KNUCKLES: Way = { recording: 'knock', loud: 0.51, speed: 0.9, dull: 9 }
+const TABLE_GIVES: Way = { recording: 'thud', loud: 0.42, speed: 0.85, dull: 5 }
 
 const play = (way: Way, at: number, loud = 1): Knock => {
   return { ...way, at, loud: way.loud * loud }
@@ -19,7 +19,7 @@ const play = (way: Way, at: number, loud = 1): Knock => {
 /** A number near 1, at most this far from it. */
 const uneven = (random: Random, by: number) => 1 + (random() * 2 - 1) * by
 
-export const chipsTakenUp = (at: number) => [play(ON_CHIPS, at, 0.35)]
+export const chipsTakenUp = (at: number) => [play(ON_CHIPS, at, 0.5)]
 
 /** A quick sweep through the stack gives a few separate clicks. A mouse wobble
  * must not pile up a new recording on each pointer frame. */
@@ -34,8 +34,8 @@ export function gripClicks() {
   }
 }
 
-const bottomChip = (onCloth: boolean, at: number) =>
-  (onCloth ? ON_CLOTH : [ON_CHIPS]).map(way => play(way, at, 0.95))
+export const chipContact = (onCloth: boolean, at: number, loud = 0.95) =>
+  (onCloth ? ON_CLOTH : [ON_CHIPS]).map(way => play(way, at, loud))
 
 /** The bottom chip meets what it lies on. The ones above it follow in quick, uneven clicks that die away. */
 export function chipsPutDown(
@@ -49,7 +49,7 @@ export function chipsPutDown(
     when += (34 + i * 9) * uneven(random, 0.45)
     return play(ON_CHIPS, when, 0.75 * 0.8 ** i * uneven(random, 0.25))
   })
-  return [...bottomChip(onCloth, at), ...others]
+  return [...chipContact(onCloth, at), ...others]
 }
 /** Chips pushed over the cloth rub against each other all the way, until they lie still. */
 export function chipsPushed(
@@ -64,7 +64,7 @@ export function chipsPushed(
     const when = from + (i + random()) * each
     return play(ON_CHIPS, when, 0.75 * uneven(random, 0.25))
   })
-  return [...bottomChip(true, from), ...rubbing, ...bottomChip(true, to)]
+  return [...chipContact(true, from), ...rubbing, ...chipContact(true, to)]
 }
 /** So many clicks can be told apart when this many chips move together. */
 function clicksOf(chips: number, random: Random) {

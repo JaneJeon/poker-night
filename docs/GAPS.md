@@ -17,6 +17,10 @@ An outline at an empty stack suggested chips could go there during a hand. Break
 
 In practice two identical outlines beside the heap could mean different things. A player who wanted to set a chip aside could pay it instead. Breaks `cloth.apart-from-bet-spot` and `chip.outline-where-it-can-go`. Carrying now shows one intended landing at a time for those two acts. The middle accepts chips near the pile. The stacks already bet, words and outstanding call remain at their owners’ places.
 
+## Hearing chips and checks together
+
+A check stood out sharply next to chips and cards. In a WebKit rendering of twenty variations, the strongest tenth of a second of a check was typically 10 dB above a chip landing on a stack. Picking up a chip was another 10 dB below that landing. The two tables now use the same quieter knocks and a clearer pickup. Breaks `sound.balance`.
+
 ## Seeing the maximum in round one
 
 The heap alone leaves out bets in front of players. The right button was missing, so a player had to add up the table to find the largest raise. Breaks `button.keeps-its-place`. The button now quotes the limit for the round and, after an earlier payment, the amount to add.
