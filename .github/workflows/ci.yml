@@ -149,8 +149,8 @@ jobs:
             minutes: 4
           # Record one deck transfer or return at a time so browsers do not compete for frames.
           # Keep their five-second deadline and run one browser at a time.
-          - name: Buttons and card returns
-            tests: e2e/buttons.spec.ts card-return.spec.ts things-deck-award --workers 1
+          - name: Deck transfers and card returns
+            tests: card-return.spec.ts things-deck-award --workers 1
             minutes: 5
           # Keep the room strip and scores alongside the room navigation cases.
           - name: Title and room entry
@@ -167,19 +167,19 @@ jobs:
           - name: Chips and cards in motion
             tests: things --grep-invert things-room-|things-card-return|things-showdown-sound|things-deck-award
             minutes: 5
-          - name: Dragging, peeking and reloading
-            tests: drag e2e/affordance.spec.ts e2e/peek-interruption.spec.ts together-gestures together-reload
-            minutes: 4
-          # Share the multi-stage room endings across these three jobs.
+          - name: Buttons, dragging, peeking and reloading
+            tests: drag e2e/buttons.spec.ts e2e/affordance.spec.ts e2e/peek-interruption.spec.ts together-gestures together-reload
+            minutes: 5
+          # Leave room for setup and artifact upload around the multi-stage room endings.
           - name: Table play, part 1
             tests: play e2e/things-room- --grep-invert things-room-card-return --shard 1/3
-            minutes: 4
+            minutes: 5
           - name: Table play, part 2
             tests: play e2e/things-room- --grep-invert things-room-card-return --shard 2/3
-            minutes: 4
+            minutes: 5
           - name: Table play, part 3
             tests: play e2e/things-room- --grep-invert things-room-card-return --shard 3/3
-            minutes: 4
+            minutes: 5
           - name: Playing together and reconnecting
             # A single hand uses multiple screens. Leave time for each one to paint.
             tests: together --grep-invert together-gestures|together-reload --workers 2
