@@ -350,13 +350,19 @@ function momIsOut() {
 const farthest = (l: Seen[]) => l.sort((a, b) => a.top - b.top)[0]
 
 test(
-  'lend.onto-the-outline: a chip carried onto the outline of somebody without chips is lent',
+  'out.lend-by-carrying: the loan appears only after you lift a chip',
   { tag: EVERYWHERE },
   async ({ page }) => {
     const errors = await openSolo(page, momIsOut())
     await untilYouAreAsked(page)
-    const [stood] = await outlines(page)
-    await carry(page, 'black', () => Promise.resolve(stood))
+    const place = 'stacks:~0'
+    expect(await outlines(page, place)).toEqual([])
+    await expect(page.locator('[data-for="has ~0"]')).toHaveText('0')
+    await carry(page, 'black', async () => {
+      const offered = await outlines(page, place)
+      expect(offered).toHaveLength(1)
+      return offered[0]
+    })
     const { players } = await kept(page)
     expect(players.find(p => p.id === '~0')!.has).toEqual([1, 0, 0])
     expect(players.find(p => p.id === 'me')!.chips).toBe(550)
