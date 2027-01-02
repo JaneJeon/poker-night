@@ -41,7 +41,7 @@ The room's fan of four cards could also extend outside the player's column on a 
 
 - **Leave closes the corner without leaving the table.** The corner has a history step of its own. A first press on Leave goes back to the uncovered table, and reload or Forward can restore a corner history step without showing the corner. Breaks `leave.goes-to-title` and `corner.follows-history`. The single-player candidate follows the actual history entry and leaves the game intact. Duplicate corner entries already created by older builds may still require another browser Back press. Close and single-player Leave pass those entries in one press. See #108.
 
-- **A room can restore an open corner history entry with the corner closed.** The room deliberately closes the corner on reload, and Forward can restore its history entry without opening it. Breaks `corner.follows-history`. This room gap remains open. The direct invitation door has a separate Back issue, #190.
+- **A room can restore an open corner history entry with the corner closed.** The candidate follows the same corner history as single player, including an open hand rankings dialog. Breaks `corner.follows-history`. Live verification remains open. The direct invitation door has a separate Back issue, #190.
 
 ## What a carried chip can say
 

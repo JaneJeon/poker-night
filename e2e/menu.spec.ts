@@ -299,3 +299,76 @@ test('corner.modal: Korean words stay on both dialogs @finger', async ({
   await ranks.getByRole('button', { name: '닫기' }).tap()
   await expect(page.getByRole('dialog', { name: '메뉴' })).toBeVisible()
 })
+
+for (const scenario of [
+  'room rankings',
+  'practice rankings',
+  'practice restart'
+] as const) {
+  test(`corner.modal: ${scenario} follows Back, Forward and reload @phone @firefox @finger`, async ({
+    page
+  }) => {
+    if (scenario === 'room rankings') await table(page)
+    else await page.goto('/solo?lang=en')
+    await page.getByRole('button', { name: 'Menu' }).click()
+    const menu = page.getByRole('dialog', { name: 'Menu' })
+    const isRestart = scenario === 'practice restart'
+    const choice = isRestart ? 'Start over' : 'Hand Rankings'
+    const modal = isRestart
+      ? page.getByRole('alertdialog', { name: 'Start over with 300 each?' })
+      : page.getByRole('dialog', { name: 'Hand Rankings' })
+    const before = await page.evaluate(() => localStorage.getItem('react-solo'))
+    await menu.getByRole('button', { name: choice, exact: true }).click()
+    await expect(modal).toBeVisible()
+    await page.reload()
+    await expect(modal).toBeVisible()
+    await page.goBack()
+    await expect(modal).toHaveCount(0)
+    await expect(menu).toBeVisible()
+    await page.goBack()
+    await expect(menu).toHaveCount(0)
+    await page.goForward()
+    await expect(menu).toBeVisible()
+    await page.goForward()
+    await expect(modal).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(modal).toHaveCount(0)
+    await expect(menu).toBeVisible()
+    expect(await page.evaluate(() => localStorage.getItem('react-solo'))).toBe(
+      before
+    )
+    if (isRestart) {
+      await menu
+        .getByRole('button', { name: 'Start over', exact: true })
+        .click()
+      await page.reload()
+      await modal.getByRole('button', { name: 'Start over' }).click()
+      await expect(menu).toHaveCount(0)
+      await page.getByRole('button', { name: 'Menu' }).click()
+      await expect(menu).toBeVisible()
+      await expect(modal).toHaveCount(0)
+    }
+  })
+}
+
+test('corner.modal: a marker from the earlier build does not consume Back @phone @firefox @finger', async ({
+  page
+}) => {
+  await page.goto('/solo?lang=en')
+  await page.getByRole('button', { name: 'Menu' }).click()
+  const menu = page.getByRole('dialog', { name: 'Menu' })
+  await page.evaluate(() =>
+    history.pushState({ ...history.state, tableModal: '0.123abc' }, '')
+  )
+  await page.reload()
+  await expect(menu).toBeVisible()
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => (history.state as { tableModal?: string }).tableModal ?? null
+      )
+    )
+    .toBeNull()
+  await page.goBack()
+  await expect(menu).toHaveCount(0)
+})

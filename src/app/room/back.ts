@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 /** What history says while something lies over the page. */
 type Sheet = 'menu' | 'past' | 'others'
@@ -107,29 +107,8 @@ export function discardCorner() {
   delete rest.covered
   delete rest.corner
   delete rest.via
+  delete rest.tableModal
   history.replaceState(Object.keys(rest).length ? rest : null, '')
-}
-
-/** While something lies over the page, the browser's way back puts that away and goes nowhere. */
-export function useBackCloses(isOpen: boolean, close: () => void) {
-  const onBack = useEffectEvent(() => {
-    if (!isCovered()) close()
-  })
-  useEffect(() => {
-    if (!isOpen) return
-    history.pushState(
-      { ...(history.state as object), covered: true, corner: cornerHere },
-      ''
-    )
-    addEventListener('popstate', onBack)
-    return () => {
-      removeEventListener('popstate', onBack)
-      if (isCovered()) {
-        if (canCloseCorner()) history.back()
-        else discardCorner()
-      }
-    }
-  }, [isOpen])
 }
 
 /** Run an act once every open corner entry has been passed. Older builds could add several. */
@@ -170,9 +149,11 @@ export function useSheetHistory() {
   function show(next: Sheet | null) {
     if (next === currentSheet() || closing.current) return
     if (next) {
+      const state: Record<string, unknown> = { ...(history.state as object) }
+      delete state.tableModal
       history.pushState(
         {
-          ...(history.state as object),
+          ...state,
           covered: true,
           corner: cornerHere,
           sheet: next
@@ -192,7 +173,7 @@ export function useSheetHistory() {
   return [sheet, show] as const
 }
 
-export function useSoloCornerHistory() {
+export function useMenuHistory() {
   const [sheet, show] = useSheetHistory()
   return [
     sheet === 'menu',
