@@ -23,7 +23,7 @@ True at every moment, on every screen.
 | `chip.moves-from-where-it-is` | A chip that moves starts where it lay and ends where it will lie, on one path, and is at no moment shown twice or not at all. | both | |
 | `chip.only-listed-moves` | Every move of a chip is one of the moves listed in `MODEL.md`. | both | D |
 | `heap.number-is-the-heap` | The number by the heap counts the heap alone, on every device, and no total of the pile is shown during a round. | both | |
-| `drag.is-the-thing` | A thing being dragged is the thing itself: it is gone from its place from the moment it is taken, it is the only picture of itself on the screen, and it is under the hand until let go. | both | |
+| `drag.is-the-thing` | A thing being dragged is the thing itself: it is gone from its place from the moment it is taken, it is the only picture of itself on the screen, and it is under the hand until let go. Crossing a pile in either direction never shifts the grip to the far side of the pile. | both | |
 | `drag.never-a-signal` | Nothing jumps or flies from its old place to a new one after a drag ends where it was dropped; it is already there. | both | |
 | `drag.what-can-be-dragged` | Chips, cards, the top card of the deck, cards thrown in to fold, and the things in the case on the title are all dragged this way. | both | |
 | `number.counts-its-place` | Every number equals the chips of the one place it stands by on that screen, and changes only when chips arrive or leave. Closing gaps in the stacks leaves the count alone. | both | |

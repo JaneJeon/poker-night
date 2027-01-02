@@ -13,6 +13,7 @@ import {
 import { labels, type Label } from '../signs/labels.ts'
 import { lit } from '../signs/lit.ts'
 import { visibleOutlines } from '../signs/outlines.ts'
+import { fingersOf } from '../state/around.ts'
 import { paymentInHand, type Carrying } from '../state/target.ts'
 import type { ChipPlace } from '../things/place.ts'
 import { personOf, type Said } from '../things/said.ts'
@@ -110,7 +111,7 @@ export function written(at: Table): Written[] {
   }
   const heap = landed('heap')
   if (heap.length) {
-    const paying = !!paymentInHand(at) && at.target?.place === 'heap'
+    const paying = at.target?.place === 'heap' ? fingersOf(at) : null
     const { x, y, room } = besideHeap(layout, heap, paying)
     const n = line('heap', String(worthOf(heap)), 'count', layout.heapCount)
     out.push(fitted({ ...n, x, y }, room))

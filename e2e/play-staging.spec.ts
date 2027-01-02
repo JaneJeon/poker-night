@@ -68,8 +68,9 @@ test(
     await expect(aside).toHaveCount(0)
     await expect(mark.first()).toBeVisible()
     expect(await kept(page)).toEqual(game)
-    // Even a push over the pile itself must leave the old chips and number in view.
-    await hold.move(middleOf(pot[0]))
+    // A real handful can pass over the pile. The count must remain legible.
+    const center = middleOf(pot[0])
+    await hold.move(center)
     await expect(paying).toContainText('Bet 12')
     await settle(page)
     const amount = (await page.locator('[data-for="heap"]').boundingBox())!
@@ -77,8 +78,15 @@ test(
       ['fingers', 'cloth'].includes(c.at)
     )
     expect(carried).toHaveLength(3)
+    const gripped = carried.find(c => c.id === chip.id)!
+    expect(Math.abs(middleOf(gripped).x - center.x)).toBeLessThan(1)
     for (const c of carried)
-      expect(c.left).toBeGreaterThan(Math.max(edge, amount.x + amount.width))
+      expect(
+        c.left >= amount.x + amount.width ||
+          c.left + c.width <= amount.x ||
+          c.top >= amount.y + amount.height ||
+          c.top + c.height <= amount.y
+      ).toBe(true)
     await hold.move(near)
     await hold.up()
     await expect
@@ -112,6 +120,44 @@ test(
     await page.mouse.move(x, top.top - 45, { steps: 5 })
     await expect(page.locator('.thing[data-at=fingers]')).toHaveCount(1)
     await page.mouse.up()
+    expect(errors).toEqual([])
+  }
+)
+
+test(
+  'drag.is-the-thing: the same chip follows a sweep over the pile and back',
+  { tag: ['@phone', '@finger', '@laptop'] },
+  async ({ page }, info) => {
+    const touch = info.project.name === 'finger'
+    const game = yourTurn()
+    const errors = await openSolo(page, game)
+    await untilYouAreAsked(page)
+    const grip = await hand(page, touch)
+    const chip = (await mine(page, 'stacks', 'white'))[0]
+    const pile = (await things(page)).filter(c => c.at === 'heap')
+    const { x, y } = middleOf(pile[0])
+    const path = [
+      -1.6, -1, -0.6, -0.3, 0, 0.35, 0.7, 1.1, 0.7, 0, -0.4, -1
+    ].map(d => x + chip.width * d)
+    const observed: number[] = []
+    const lifted = page.locator(`.thing[data-id="${chip.id}"]`)
+    await grip.down(topOf(chip))
+    for (const target of path) {
+      await grip.move({ x: target, y })
+      const b = (await lifted.boundingBox())!
+      observed.push(b.x + b.width / 2)
+    }
+    await info.attach('Grip and chip centers', {
+      body: JSON.stringify({ path, observed }),
+      contentType: 'application/json'
+    })
+    expect(await kept(page)).toEqual(game)
+    const drift = Math.max(...path.map((x, i) => Math.abs(observed[i] - x)))
+    expect(drift).toBeLessThan(1)
+    await grip.move({ x, y })
+    await grip.up()
+    await settle(page)
+    expect((await mine(page, 'bet')).map(c => c.id)).toEqual([chip.id])
     expect(errors).toEqual([])
   }
 )
