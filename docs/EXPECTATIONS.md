@@ -26,7 +26,7 @@ True at every moment, on every screen.
 | `drag.is-the-thing` | A thing being dragged is the thing itself: it is gone from its place from the moment it is taken, it is the only picture of itself on the screen, and it is under the hand until let go. | both | |
 | `drag.never-a-signal` | Nothing jumps or flies from its old place to a new one after a drag ends where it was dropped; it is already there. | both | |
 | `drag.what-can-be-dragged` | Chips, cards, the top card of the deck, cards thrown in to fold, and the things in the case on the title are all dragged this way. | both | |
-| `number.counts-its-place` | Every number equals the chips of the one place it stands by on that screen, and changes when chips arrive or leave, not before. | both | |
+| `number.counts-its-place` | Every number equals the chips of the one place it stands by on that screen, and changes only when chips arrive or leave. Closing gaps in the stacks leaves the count alone. | both | |
 | `number.one-per-group` | Each group of chips has at most one number. | both | |
 | `stack.keeps-its-spot` | A stack that grows, shrinks or empties never makes another stack move. | both | |
 | `stack.ten-at-most` | No stack is higher than ten chips, so a full stack reads as ten at a glance. | both | D |
