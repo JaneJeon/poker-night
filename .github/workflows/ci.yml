@@ -161,10 +161,10 @@ jobs:
           # Use one browser at a time for the native audio checks.
           # The tests exercise actual output within a 400 ms contact window.
           - name: Table sounds
-            tests: e2e/sound.spec.ts e2e/sound-first-contact.spec.ts e2e/sound-stack.spec.ts --workers 1
+            tests: e2e/sound.spec.ts e2e/sound-first-contact.spec.ts e2e/sound-stack.spec.ts e2e/things-showdown-sound.spec.ts --workers 1
             minutes: 4
           - name: Chips and cards in motion
-            tests: things --grep-invert things-room-|things-card-return
+            tests: things --grep-invert things-room-|things-card-return|things-showdown-sound
             minutes: 5
           - name: Dragging, peeking and reloading
             tests: drag e2e/affordance.spec.ts e2e/peek-interruption.spec.ts together-gestures together-reload

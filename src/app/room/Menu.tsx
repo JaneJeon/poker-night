@@ -10,7 +10,7 @@ import type { Language } from '../words/words.ts'
 import type { Act } from '../ui/act.ts'
 import { IconButton } from '../ui/IconButton.tsx'
 import { MenuRow } from '../ui/MenuRow.tsx'
-import { useBackCloses } from './back.ts'
+import { useMenuHistory } from './back.ts'
 import { LanguageSwitch } from './Language.tsx'
 import { OrderOfHands } from './OrderOfHands.tsx'
 import { Paper, type PaperLine } from './Paper.tsx'
@@ -47,8 +47,7 @@ const corner = (lines: Element) => {
 
 /** Three lines, and the sheet of paper they open. A press beside the sheet puts it away and does what it does. */
 export function Menu(contents: MenuProps) {
-  const [isOpen, setOpen] = useState(false)
-  useBackCloses(isOpen, () => setOpen(false))
+  const [isOpen, setOpen] = useMenuHistory()
   return <ControlledMenu {...contents} isOpen={isOpen} setOpen={setOpen} />
 }
 
@@ -119,6 +118,13 @@ export function ControlledMenu({
   )
 }
 
+function currentModal(canRestart: boolean): 'scores' | 'hands' | 'restart' {
+  const modal = (history.state as { tableModal?: unknown } | null)?.tableModal
+  return modal === 'hands' || (modal === 'restart' && canRestart)
+    ? modal
+    : 'scores'
+}
+
 /** What everybody here shares, what is only yours, and the way out, with a line between them. The order of hands opens over the paper. */
 function Contents({
   close,
@@ -135,23 +141,46 @@ function Contents({
   onLeave
 }: MenuProps & { close: () => void }) {
   const words = useWords().room
-  const [page, show] = useState<'scores' | 'hands' | 'restart'>('scores')
+  const [page, show] = useState<'scores' | 'hands' | 'restart'>(() =>
+    currentModal(!!onStartOver)
+  )
   const rankings = useRef<HTMLButtonElement>(null)
   const restart = useRef<HTMLButtonElement>(null)
+  const closing = useRef(false)
   useEffect(() => {
-    if (page === 'scores') return
-    const marker = Math.random().toString(36)
-    history.pushState({ ...history.state, tableModal: marker }, '')
-    const onBack = () => show('scores')
-    addEventListener('popstate', onBack)
-    return () => {
-      removeEventListener('popstate', onBack)
+    const sync = () => {
+      const state = history.state as {
+        covered?: boolean
+        tableModal?: unknown
+      } | null
+      // Older builds wrote a random marker without saying which modal it was.
+      // That marker was pushed over the scores, so pass it without opening a guess.
       if (
-        (history.state as { tableModal?: string } | null)?.tableModal === marker
-      )
-        history.back()
+        state?.covered &&
+        typeof state.tableModal === 'string' &&
+        /^0\.[a-z0-9]+$/.test(state.tableModal)
+      ) {
+        if (!closing.current) {
+          closing.current = true
+          history.back()
+        }
+        return
+      }
+      closing.current = false
+      show(currentModal(!!onStartOver))
     }
-  }, [page])
+    addEventListener('popstate', sync)
+    addEventListener('pageshow', sync)
+    sync()
+    return () => {
+      removeEventListener('popstate', sync)
+      removeEventListener('pageshow', sync)
+    }
+  }, [onStartOver])
+  const open = (modal: 'hands' | 'restart') => {
+    history.pushState({ ...history.state, tableModal: modal }, '')
+    show(modal)
+  }
   const thenClose = (act: Act) => () => {
     close()
     return act()
@@ -159,7 +188,11 @@ function Contents({
   const cross = (
     <IconButton key="close" icon="close" name={words.close} slot="close" />
   )
-  const back = () => show('scores')
+  const back = () => {
+    if (closing.current) return
+    closing.current = true
+    history.back()
+  }
   return (
     <>
       <header>
@@ -198,7 +231,7 @@ function Contents({
               {linkCopied ? words.linkCopied : words.sendLink}
             </MenuRow>
           )}
-          <MenuRow ref={rankings} opensPage onPress={() => show('hands')}>
+          <MenuRow ref={rankings} opensPage onPress={() => open('hands')}>
             {words.orderOfHands}
           </MenuRow>
           {onLanguage && (
@@ -210,7 +243,7 @@ function Contents({
         </div>
         <footer>
           {onStartOver && (
-            <MenuRow ref={restart} costs onPress={() => show('restart')}>
+            <MenuRow ref={restart} costs onPress={() => open('restart')}>
               {words.startOver}
             </MenuRow>
           )}

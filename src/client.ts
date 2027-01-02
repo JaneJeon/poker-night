@@ -20,7 +20,7 @@ import { wordsIn } from './app/table/words.ts'
 import type { PaperLine } from './app/room/Paper.tsx'
 import { Sealed } from './app/room/Sealed.tsx'
 import { TitleScreen } from './app/room/TitleScreen.tsx'
-import { canBackWithinDocument, discardCorner, rememberTitleEntry, titleBehind } from './app/room/back.ts'
+import { canBackWithinDocument, rememberTitleEntry, titleBehind } from './app/room/back.ts'
 import { nameTab } from './app/room/tab.ts'
 import { Buttons } from './app/table/Buttons.tsx'
 import type { TableButton } from './app/signs/buttons.ts'
@@ -1997,7 +1997,6 @@ export function client() {
   function pass(k: string) { try { const was = sessionStorage.getItem(k); sessionStorage.removeItem(k); return was } catch { return null } }
   let going = false
   if (key) rememberTitleEntry()
-  if (history.state?.covered) { if (canBackWithinDocument()) history.back(); else discardCorner() } // the page was loaded anew with the menu open, and now it's closed
   const seat = () => { if (!history.state?.seat && location.protocol !== 'file:') history.pushState({ seat: 1 }, '') }
   function goHome() {
     if (going) return
