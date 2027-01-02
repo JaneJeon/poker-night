@@ -5,6 +5,10 @@ The model is `MODEL.md`. Each break names the line of `docs/EXPECTATIONS.md` it 
 This page names observed breaks in the live app and the status of candidate corrections. Issues use the same names from the expectations.
 
 
+## Counting chips between hands
+
+After a loss, pressing Next hand made a count of 297 drop to 288, rise to 297, then drop to 296 for the ante. Nine chips had changed spots within the same stacks. Breaks `number.counts-its-place`. The candidate keeps those chips in the count while incoming chips still wait to land.
+
 ## What a press will pay
 
 A player who had paid three, faced twelve and picked four could see Call 9 but could not tell whether the button would supply the other five. Breaks `bet.payment-before-press`. The call and raise now show the payment from the same move the button sends. A drag still offers only what the hand carries and has laid out. In a room, Arrow Up could take several whites at once to fill a call. It now takes one per press.

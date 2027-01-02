@@ -28,11 +28,23 @@ export function contactsFor(
       going: ReadonlyMap<string, Trip>,
       more: Partial<TableState>
     ) {
-      const now = new Map([...store.getState().trips, ...going])
+      const previous = store.getState()
+      const now = new Map(previous.trips)
+      const sent = new Map<string, Trip>()
+      for (const [id, trip] of going) {
+        const old = previous.trips.get(id)
+        // A chip that was still arriving has not reached this place merely
+        // because its destination changed to another spot in the same place.
+        if (trip.within && old && !old.within) {
+          const { within: _, ...incoming } = trip
+          sent.set(id, incoming)
+        } else sent.set(id, trip)
+        now.set(id, sent.get(id)!)
+      }
       store.setState({ ...more, things, trips: now })
-      const times = [...new Set([...going.values()].map(lands))]
+      const times = [...new Set([...sent.values()].map(lands))]
       for (const time of times)
-        after(time, () => land([...going].filter(([, t]) => lands(t) === time)))
+        after(time, () => land([...sent].filter(([, t]) => lands(t) === time)))
       return Math.max(0, ...times)
     },
     start(step: Step | null) {
@@ -69,7 +81,8 @@ export function contactsFor(
     ) {
       const state = store.getState()
       const next = new Map(things.map(t => [t.id, t]))
-      const moved = movedBetween(state.things, next).map(m => m.id)
+      const moves = movedBetween(state.things, next)
+      const moved = moves.map(m => m.id)
       const pending =
         more.said ||
         state.said ||
@@ -85,7 +98,18 @@ export function contactsFor(
         ms,
         ...(silent ? { sound: 'silent' } : pending ? { sound: 'pending' } : {})
       }
-      return new Map([...moved, ...released].map(id => [id, trip]))
+      return new Map(
+        [...moved, ...released].map(id => {
+          const move = moves.find(m => m.id === id)
+          const chip = next.get(id)?.is === 'chip'
+          return [
+            id,
+            chip && move && move.from === move.to
+              ? { ...trip, within: true as const }
+              : trip
+          ]
+        })
+      )
     }
   }
 }

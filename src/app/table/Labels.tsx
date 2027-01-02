@@ -4,6 +4,7 @@ import { aroundOf } from '../state/around.ts'
 import { heldAt } from '../state/grip.ts'
 import { stackFromTop } from '../things/hand.ts'
 import { chipsIn, worthOf } from '../things/thing.ts'
+import { presentChips } from '../pace/trips.ts'
 import { useLayout, useTable } from './context.ts'
 import { useWords } from './words.ts'
 import { Refusal } from './Refusal.tsx'
@@ -29,7 +30,7 @@ export function Labels() {
     revealing: reveal?.stage === 'turning',
     words,
     // A number counts the chips that have landed there.
-    landed: place => chipsIn(things, place).filter(c => !trips.has(c.id))
+    landed: place => presentChips(things, place, trips)
   })
   return (
     <>
