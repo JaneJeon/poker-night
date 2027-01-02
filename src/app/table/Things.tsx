@@ -17,11 +17,12 @@ import { checked } from '../state/checked.ts'
 import { HIGH, type Card, type Chip, type Thing } from '../things/thing.ts'
 import { aroundOf } from '../state/around.ts'
 import { SHIFTS } from '../pace/trips.ts'
-import { TableContext, useLayout, useTable } from './context.ts'
+import { CallPreview, TableContext, useLayout, useTable } from './context.ts'
 import './things.css'
 
 /** Every chip and card there is, each drawn once, in one layer. When one of them changes its place it goes there by itself. */
 export function Things() {
+  const { extra } = useContext(CallPreview)
   const things = useTable(s => s.things)
   const table = useTable(s => s.table)
   const back = useTable(useShallow(s => comingBack(s, s.target?.place ?? null)))
@@ -118,7 +119,9 @@ export function Things() {
             thing={t}
             raised={
               face === null
-                ? back.includes(t.id) || unsaid.includes(t.id)
+                ? back.includes(t.id) ||
+                  unsaid.includes(t.id) ||
+                  (t.place === `stacks:${table?.me}` && extra.includes(t.id))
                 : lifted.has(face)
             }
             shaded={face !== null && shaded.has(face)}

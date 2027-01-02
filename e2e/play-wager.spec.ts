@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import * as E from '../src/engine.ts'
-import { Room, type Message } from '../src/room.ts'
+import { open, openRoom, state } from './wager-page.ts'
 import {
   roundOne,
   roundTwo,
@@ -8,41 +8,10 @@ import {
   COVERING,
   ME
 } from '../test/wager-fixture.ts'
-import {
-  openSolo,
-  kept,
-  untilYouAreAsked,
-  mine,
-  things,
-  worthOf
-} from './solo.ts'
+import { mine, things, worthOf } from './solo.ts'
 import { settle } from './table.ts'
 
 const DESKTOP = ['@laptop', '@firefox']
-
-// The built room client sends its actual messages to the same Room used by the server.
-async function openRoom(page: Page, table: E.Table, lang: string) {
-  const room = new Room()
-  room.t = table
-  for (const player of table.players) {
-    room.playerOf[player.id] = player.id
-    room.heard[`${player.id} socket`] = room.now
-  }
-  await page.routeWebSocket(/\/ws\//, ws => {
-    const view = () => ws.send(JSON.stringify(room.view(ME)))
-    ws.onMessage(raw => {
-      const message = JSON.parse(String(raw)) as Message
-      if (message.t === 'hi') return ws.send('{"hi":1}')
-      if (message.t === 'hold' || message.t === 'look') return
-      room.take(ME, message)
-      view()
-    })
-    view()
-  })
-  await page.clock.install()
-  await page.goto('/t/dev?lang=' + lang)
-  await settle(page)
-}
 
 const action = (page: Page, side: 'middle' | 'right') =>
   page.locator(`:is(.buttons,.bar) [data-side=${side}] button`)
@@ -62,27 +31,6 @@ async function insideFace(page: Page, side: 'middle' | 'right') {
   })
   expect(fits).toBe(true)
 }
-
-async function open(
-  page: Page,
-  client: 'room' | 'solo',
-  table: E.Table,
-  lang: string
-) {
-  if (client === 'room') {
-    await openRoom(page, table, lang)
-    return
-  }
-  await page.addInitScript(
-    language => localStorage.setItem('langme', language),
-    lang
-  )
-  await openSolo(page, table, `?lang=${lang}`)
-  await untilYouAreAsked(page)
-}
-
-const state = (page: Page, client: 'room' | 'solo', t: E.Table) =>
-  client === 'room' ? Promise.resolve(t) : kept(page)
 
 for (const client of ['solo', 'room'] as const) {
   for (const lang of ['en', 'ko']) {

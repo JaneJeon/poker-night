@@ -9,7 +9,14 @@ export function Refusal({ labels }: { labels: Written[] }) {
   const { mine, bigLetters } = useLayout()
   const words = useWords()
   const table = useTable(s => s.table)
-  const why = useTable(s => s.why)
+  const why = useTable(s => {
+    const offer = s.target?.offer
+    return s.hand?.moved &&
+      offer?.does === 'nothing' &&
+      offer.why?.why === 'more to call'
+      ? offer.why
+      : s.why
+  })
   if (!table || !why) return null
   const name = (id: string) =>
     displayName(words, table.players.find(p => p.id === id)?.name ?? '')

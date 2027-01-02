@@ -14,6 +14,7 @@ import { lowerPeek } from '../state/peek.ts'
 import { takeSeat } from '../state/seat.ts'
 import type { Hears, Say, Talk } from '../talk/talk.ts'
 import { createTouch, type Pointer } from '../touch/touch.ts'
+import { CallPreview } from './context.ts'
 import { Choices } from './Choices.tsx'
 import { useAttention } from './attention.ts'
 import { useTableKeyboard } from './keyboard.ts'
@@ -29,6 +30,7 @@ interface PlayingTableProps {
 /** A table you sit at: you hear what's said there, and your hand and your buttons say something back. */
 export function PlayingTable({ join, children }: PlayingTableProps) {
   const screen = useScreen()
+  const [extra, show] = useState<string[]>([])
   const [{ table, arrive, say }] = useState(() => takeSeat(join))
   useEffect(arrive, [arrive])
   useTableKeyboard(table)
@@ -69,30 +71,32 @@ export function PlayingTable({ join, children }: PlayingTableProps) {
   }, [table, touch])
 
   return (
-    <Table
-      table={table}
-      screen={screen}
-      data-cursor={cursor}
-      onPointerDown={e => {
-        if (e.button) return
-        if (notCloth(e.target)) return touch.clearHover()
-        const holds = touch.down(pointer(e))
-        if (holds) e.currentTarget.setPointerCapture(e.pointerId)
-      }}
-      onPointerMove={e => {
-        if (!table.store.getState().hand && notCloth(e.target))
-          touch.clearHover()
-        else touch.move(pointer(e))
-      }}
-      onPointerLeave={() => touch.clearHover()}
-      onPointerUp={e => touch.up(pointer(e))}
-      onPointerCancel={e => touch.cancel(e.pointerId)}
-      onLostPointerCapture={e => touch.cancel(e.pointerId)}
-      onContextMenu={e => e.preventDefault()}
-    >
-      <Choices say={say} />
-      {children(say)}
-    </Table>
+    <CallPreview value={{ extra, show }}>
+      <Table
+        table={table}
+        screen={screen}
+        data-cursor={cursor}
+        onPointerDown={e => {
+          if (e.button) return
+          if (notCloth(e.target)) return touch.clearHover()
+          const holds = touch.down(pointer(e))
+          if (holds) e.currentTarget.setPointerCapture(e.pointerId)
+        }}
+        onPointerMove={e => {
+          if (!table.store.getState().hand && notCloth(e.target))
+            touch.clearHover()
+          else touch.move(pointer(e))
+        }}
+        onPointerLeave={() => touch.clearHover()}
+        onPointerUp={e => touch.up(pointer(e))}
+        onPointerCancel={e => touch.cancel(e.pointerId)}
+        onLostPointerCapture={e => touch.cancel(e.pointerId)}
+        onContextMenu={e => e.preventDefault()}
+      >
+        <Choices say={say} />
+        {children(say)}
+      </Table>
+    </CallPreview>
   )
 }
 function pointer(e: React.PointerEvent): Pointer {

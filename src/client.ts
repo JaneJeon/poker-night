@@ -24,7 +24,7 @@ import { canBackWithinDocument, rememberTitleEntry, titleBehind } from './app/ro
 import { nameTab } from './app/room/tab.ts'
 import { Buttons } from './app/table/Buttons.tsx'
 import type { TableButton } from './app/signs/buttons.ts'
-import { cappedWager, mainWager, type WagerChoice } from './app/signs/wager.ts'
+import { cappedWager, mainWager, paymentFor, type WagerChoice } from './app/signs/wager.ts'
 import { limitFor } from './app/things/limits.ts'
 import { whyNot } from './app/words/words.ts'
 import { STACK_HEIGHT, addStacks, chooseStacks, countAt, removeStacks, stackLayout, type StackLayout } from './stack-layout.ts'
@@ -522,7 +522,8 @@ export function client() {
   function wagerButton(side: 'middle' | 'right', wager: WagerChoice | null): TableButton | null {
     if (!wager) return null
     const moment = at(), says = wager.says
-    return { side, says, onPress() {
+    const payment = 'move' in wager ? paymentFor(S, wager.move, ui.bag) : undefined
+    return { side, says, payment, onPress() {
       if (!S.options || ui.sent || ui.hand || peel || S.hand.no !== moment.no || S.hand.n !== moment.n) return
       const current = side === 'middle' ? mainWager(S, ui.bag) : cappedWager(S, ui.bag)
       if (JSON.stringify(wager) !== JSON.stringify(current)) return
@@ -1348,7 +1349,7 @@ export function client() {
   // ------------------------------------------------------------------ keeping a human pace
   // At a table one thing happens at a time: someone acts, everyone sees it, and only then is it the next
   // person's turn. So nothing is drawn the moment it arrives. It waits in line, and every move gets its own moment.
-  type EndStage = 'turning' | 'marking' | 'award' | 'deck' | 'return'
+  type EndStage = 'turning' | 'marking' | 'award' | 'deck' | 'return' | 'deal'
   type Step = [Any, number, boolean?, EndStage?]
   let steps: Step[] = [], beat: Any = 0, newest: Any = null
   let presenting: (() => void) | null = null
@@ -1522,7 +1523,8 @@ export function client() {
         for (const { id, change: x } of b.changed) if (has[id] && has[x.who]) { has[id] = plus(plus(has[id], x.give, -1), x.get); has[x.who] = plus(plus(has[x.who], x.get, -1), x.give) }
         steps.push([{ ...beforeDeal, ...still, players: beforeDeal.players.map((p: Any) => ({ ...p, has: has[p.id], chips: worth(has[p.id]) })) }, 1100])
       }
-      if (newest && sawDeal) steps.push([{ ...m, ...still }, 500 + b.seats.length * 4 * DEAL + 640])
+      // Wait for the dealt cards to settle, just as we wait for the returned cards.
+      if (newest && sawDeal) steps.push([{ ...m, ...still }, 0, undefined, 'deal'])
     } else {
       const did = b.did, gone = b.seats.filter((s: Any) => !s.folded)
       // The table as it was before the pile went to anyone.
@@ -1947,7 +1949,7 @@ export function client() {
     // A touch on the empty spots brings what's missing, when it's your turn.
     fill() { const n = S.options.call - worth(ui.fore), left = plus(mine(), ui.fore, -1), c = lacks(n, left); if (n > 0) c.every((n, i) => n <= left[i]) ? hold(both(ui.out, off0(c, stackLayout(mine(), S.players.find((p: Any) => p.id === S.me).localColumns), ui.out))) : ui.buttons.find((b: TableButton) => b.says.is === 'exchange')?.onPress() },
     // Up and down on the keyboard: one more, one fewer.
-    add(k: string, b: Any) { if (S.options && !busy()) grabbed(b, (ui.lift[b.dataset.col] ?? 0) + Math.max(1, ui.x < S.options.call ? lacks()[KINDS.indexOf(k)] : 1)); else hop(b) },
+    add(k: string, b: Any) { if (S.options && !busy()) grabbed(b, (ui.lift[b.dataset.col] ?? 0) + 1); else hop(b) },
     // One of them comes back to your stack.
     unfore(k: string) { const col = Object.keys(ui.out).filter(c => c[0] === k).sort().at(-1); if (col) hold(both(ui.out, { [col]: 1 }, -1), ui.lift) },
     stack() {

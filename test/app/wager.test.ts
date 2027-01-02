@@ -3,6 +3,7 @@ import * as E from '../../src/engine.ts'
 import {
   cappedWager,
   mainWager,
+  paymentFor,
   type WagerChoice
 } from '../../src/app/signs/wager.ts'
 import { labels } from '../../src/app/signs/labels.ts'
@@ -12,6 +13,7 @@ import {
   COVERING,
   ME,
   roundOne,
+  raisedToTwelve,
   roundTwo,
   owes,
   current
@@ -277,4 +279,35 @@ test('allin.chips-on-bet-spot: a short call after an earlier bet names the remai
   commit(t, choice)
   expect(E.player(t, ME).chips).toBe(0)
   expect(t.hand!.did).toMatchObject({ k: 'call', allin: true, n: 17 })
+})
+
+test('bet.payment-before-press: the split adds up to the actual call or raise, even across colours', () => {
+  const t = raisedToTwelve()
+  const view = see(t)
+  for (let n = 0; n <= 9; n++) {
+    const picked: E.Chips = [0, 0, n]
+    const call = main(t, picked)
+    if (!call || !('move' in call)) throw Error('missing Call')
+    expect(paymentFor(view, call.move, picked)).toEqual({
+      kind: 'call',
+      picked: n,
+      extra: [0, 0, 9 - n]
+    })
+  }
+  const raise = main(t, [0, 1, 0])
+  if (!raise || !('move' in raise)) throw Error('missing Raise')
+  expect(raise.says).toEqual({ is: 'raise', from: 12, to: 13 })
+  expect(paymentFor(view, raise.move, [0, 1, 0])).toEqual({
+    kind: 'raise',
+    pay: 10
+  })
+  const mixed = owes(roundTwo(), 13)
+  const call = main(mixed, [0, 1, 0])
+  if (!call || !('move' in call)) throw Error('missing mixed call')
+  expect(paymentFor(see(mixed), call.move, [0, 1, 0])).toEqual({
+    kind: 'call',
+    picked: 10,
+    extra: [0, 0, 3]
+  })
+  expect(paymentFor(view, { k: 'call', c: [0, 1, 0] }, E.NONE)).toBeUndefined()
 })

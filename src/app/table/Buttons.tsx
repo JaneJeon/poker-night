@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { Chips } from '../../engine.ts'
+import { worth, type Chips } from '../../engine.ts'
 import { ChipPicture } from '../draw/ChipPicture.tsx'
 import { placeOf, type Saying, type TableButton } from '../signs/buttons.ts'
 import { KINDS } from '../things/thing.ts'
@@ -29,24 +29,39 @@ export function Buttons({ buttons, isWaiting }: ButtonsProps) {
 }
 
 function Place({
-  button: { says, side, onPress },
+  button: { says, side, onPress, payment, onPressChange },
   isWaiting
 }: {
   button: TableButton
   isWaiting: boolean
 }) {
   const isNew = useIsNew()
+  const words = useWords()
+  const price =
+    payment?.kind === 'raise'
+      ? words.payment(payment.pay)
+      : payment?.kind === 'call' && payment.picked && worth(payment.extra)
+        ? words.partCall(payment.picked, worth(payment.extra))
+        : null
   return (
     <div className="button-place" data-side={side}>
       {/* With other words it's another button, so a press that began on the old one is over. */}
       <Button
-        key={JSON.stringify(says)}
+        key={JSON.stringify([says, payment])}
         look={LOOKS[side]}
         shortcut={side === 'left' ? 'F' : side === 'right' ? 'A' : 'Space'}
         isDisabled={isNew || isWaiting}
+        onPressChange={onPressChange}
         onPress={onPress}
       >
-        <Words says={says} />
+        {price ? (
+          <span className="priced-action">
+            <Words says={says} />
+            <small>{price}</small>
+          </span>
+        ) : (
+          <Words says={says} />
+        )}
       </Button>
     </div>
   )

@@ -34,6 +34,8 @@ function hand(best: Best): string {
 
 export const ko: Words = {
   language: 'ko',
+  payment: n => `지금 ${n}`,
+  partCall: (chosen, extra) => `선택 ${chosen} · 내 칩에서 ${extra}`,
   bet: ({ n }) => `베팅 ${n}`,
   raisedTo: ({ n }) => `레이즈 ${n}`,
   called: () => '콜',

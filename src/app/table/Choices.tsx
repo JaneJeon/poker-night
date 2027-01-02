@@ -8,7 +8,10 @@ import type { TableState } from '../state/state.ts'
 import type { Say } from '../talk/talk.ts'
 import { displayName } from '../words/words.ts'
 import { Buttons } from './Buttons.tsx'
-import { useLayout, useTable } from './context.ts'
+import { useContext } from 'react'
+import { paymentFor } from '../signs/wager.ts'
+import { chipsIn, count, KINDS } from '../things/thing.ts'
+import { CallPreview, useLayout, useTable } from './context.ts'
 import { useWords } from './words.ts'
 import './choices.css'
 
@@ -18,14 +21,37 @@ export function Choices({ say }: { say: (say: Say) => Promise<void> }) {
   const words = useWords()
   const now = useTable(s => s)
   const peeking = now.hand?.grip.is === 'peek'
-  const buttons = shown(now).map(({ says, hears, side }) => ({
-    says:
-      says.is === 'exchange' && says.name
-        ? { ...says, name: displayName(words, says.name) }
-        : says,
-    side,
-    onPress: () => say(hears)
-  }))
+  const { show } = useContext(CallPreview)
+  const buttons = shown(now).map(({ says, hears, side }) => {
+    const payment =
+      now.table && !now.hand && hears.t === 'act'
+        ? paymentFor(now.table, hears.move, count(chipsIn(now.things, 'cloth')))
+        : undefined
+    const onPressChange =
+      payment?.kind === 'call'
+        ? (pressed: boolean) => {
+            const ids = pressed
+              ? KINDS.flatMap((kind, i) =>
+                  chipsIn(now.things, `stacks:${now.table!.me}`, kind)
+                    .sort((a, b) => b.spot - a.spot)
+                    .slice(0, payment.extra[i])
+                    .map(c => c.id)
+                )
+              : []
+            show(ids)
+          }
+        : undefined
+    return {
+      payment,
+      onPressChange,
+      says:
+        says.is === 'exchange' && says.name
+          ? { ...says, name: displayName(words, says.name) }
+          : says,
+      side,
+      onPress: () => say(hears)
+    }
+  })
   return (
     <div
       className="buttons"

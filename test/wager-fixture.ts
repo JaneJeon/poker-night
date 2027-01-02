@@ -58,3 +58,10 @@ export function owes(t: E.Table, n: number) {
   while (current(t) !== ME) E.act(t, current(t), { k: 'call' })
   return t
 }
+
+/** Three players. You opened for 3, your two opponents raised to 6 and 12. */
+export function raisedToTwelve() {
+  const t = roundOne(3)
+  for (const to of [3, 6, 12]) E.act(t, current(t), { k: 'raise', to })
+  return t
+}
