@@ -139,25 +139,25 @@
 
 18. Everybody is all in
    Round 2 · [Menu]
-   Mom · All in 295 · 5 of clubs · 9 of spades · 2 of clubs · 7 of clubs · A of clubs · 5 of diamonds
-   Dad · All in 295 · 2 of hearts · A of spades · 4 of hearts · 8 of spades · 10 of hearts · 9 of clubs
-   Sis · All in 295 · 7 of hearts · 5 of spades · J of hearts · 6 of diamonds · 8 of diamonds · 9 of diamonds
+   Mom · All in 295 · 0 · 5 of clubs · 9 of spades · 2 of clubs · 7 of clubs · A of clubs · 5 of diamonds
+   Dad · All in 295 · 0 · 2 of hearts · A of spades · 4 of hearts · 8 of spades · 10 of hearts · 9 of clubs
+   Sis · All in 295 · 0 · 7 of hearts · 5 of spades · J of hearts · 6 of diamonds · 8 of diamonds · 9 of diamonds
    Pot 1200
-   All in 295 · 9 of hearts · 2 of spades · 4 of clubs · 8 of clubs · 6 of clubs · K of clubs
+   All in 295 · 9 of hearts · 2 of spades · 4 of clubs · 8 of clubs · 6 of clubs · K of clubs · 0
 
 19. Three are out of chips
    [Menu]
-   Mom · Pair of fives · Pair of fives
-   Dad · Ace high · Ace high
+   Mom · Pair of fives · 0 · Pair of fives
+   Dad · Ace high · 0 · Ace high
    Sis · Straight · Won 1200 · Straight to the nine
-   Pair of twos · Pair of twos · 2 of diamonds · 6 of clubs · K of clubs · Out of chips
+   Pair of twos · Pair of twos · 2 of diamonds · 6 of clubs · K of clubs · 0
    [Start over]
 
 20. Sis is out of chips
    Round 1 · [Menu]
    Mom · 299 · 9 of hearts · 6 of diamonds · 5 of spades
    Dad · 599 · 4 of hearts · 2 of clubs · K of clubs
-   Sis · Out of chips
+   Sis · 0
    Pot 3
    1st · Your turn · J of hearts · 8 of spades · A of spades · [Look at your card] · [Black 50, ×4] · [Red 10, ×8] · [White 1, ×10] · [White 1, ×9] · 299
    [Fold] · [Check]

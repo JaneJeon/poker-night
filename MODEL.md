@@ -154,7 +154,7 @@ A person is **here** or **not here**. The browser's back, closing the page and a
 | "Fold and leave" | Stays yours. Your cards are folded, unless you are all in | Stay | Nothing |
 | Come back, on any device ("That's me") | Your own. During a hand, hidden cards show only in the browser they were dealt to | As they lie | Nothing |
 | Lend, to someone with no chips | | From your stacks to their outline. Never handed back during play | Both lines: lent, borrowed |
-| Lose everything | Stays yours, with the outline of a stack | | Your line shows it |
+| Lose everything | Stays yours, with a count of 0 | | Your line shows it |
 | Free the place of someone not here (anyone at the table, while that person holds no cards) | Free | Small ones exchanged first, then all to the case | Their line: got up with 420 |
 | Come back after your place was freed | A free one | 420 from the case | The same line goes on |
 | Someone else sits where a person sat before | Theirs | 300 from the case | A new line. Never the old one |
@@ -241,7 +241,7 @@ On the title, the front chip of each row in the open case and the top card of th
 - **What it costs you.** The outline of the very chips "Call" would pay, colour by colour, on your bet spot. Its number counts those additional chips, whether or not any are laid out on your cloth. Keep the word for the earlier paid bet by its chips. If there is one, the amount awaited has a plus sign. The cloth’s separate count follows the chips that actually lie there. If you can Call with an exact mix, the outline shows that whole mix at the paid spot. When the main action is an exchange or a payment with change, the outline does not promise an exact Call. From another seat, the outline shows what a direct Call could pay from the known stacks. In practice, pick chips from one or several stacks. A tap, or a short pull onto your own side, sets them together above your cards. Tap a colour there to return one chip of it, or take the whole group home. The outline for setting chips aside gives way to the outline for paying as you reach the middle. Your bet spot and the heap both take the same payment. As you reach the pile with a legal bet, the chips you laid out join the ones you are carrying. One count shows the whole payment and the betting button goes down. When you draw back, your earlier choices lie where you put them. Until you let go you can draw your chips back. When you let it go, the table again shows what is awaited.
 - **Exchange.** One act, two halves, both shown before and while it happens, on a real stack or the heap. The chips shown coming back are the very colours and counts the exchange delivers. The word is "Exchange", with whom. When a bot needs different chips for its bet, it makes the exchange first, and then the bet it can pay.
 - **Winner.** Where the pile went. Once every shown card lies face up, the counting cards of each shown hand are lifted, the rest shaded, and the hand named. Then the pile goes. After a winner stacks their heap, the same "Won" word stands by their place, beside their hand's name if shown, until the next deal. It says how much they won in this hand. The stack count still counts the chips lying there now.
-- **Out of chips.** No stacks. An outline of a stack stands where they stood.
+- **Out of chips.** The count is 0. The cloth stays bare until someone carries chips they can lend. Only those chips have an outline.
 
 ## Every word on the table, and the thing it labels
 

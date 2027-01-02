@@ -276,7 +276,7 @@ function aboutPerson(at: Table, who: string, said: Label[]): Written[] {
   const count = worthOf(landed(`stacks:${who}`))
   const number = line(
     `has ${who}`,
-    count ? String(count) : '',
+    count || personOf(table, who)?.chips === 0 ? String(count) : '',
     'count',
     stackCount ?? box,
     compactResult ? 0.65 : undefined
@@ -304,7 +304,8 @@ function aboutPerson(at: Table, who: string, said: Label[]): Written[] {
       gap
     : box.width
   room =
-    Math.min(room, box.width) - (count && !stackCount ? number.width + gap : 0)
+    Math.min(room, box.width) -
+    (number.text && !stackCount ? number.width + gap : 0)
   const beside = new Map<Written, Written>()
   for (const tag of tags) {
     const available = room - gap - leastOf(name)
@@ -327,7 +328,7 @@ function aboutPerson(at: Table, who: string, said: Label[]): Written[] {
     (stackCount && who !== layout.me
       ? Math.max(0, (box.width - groupWidth) / 2)
       : 0)
-  if (stackCount && count) out.push(fitted(number, stackCount.width))
+  if (stackCount && number.text) out.push(fitted(number, stackCount.width))
   for (const w of group) {
     if (!w.text) continue
     out.push({ ...w, x })

@@ -136,3 +136,19 @@ test('card.awaited-spots: only missing or currently held cards have a landing ou
   expect(cardSpots()).toEqual([])
   table.stop()
 })
+
+test('out.outline-of-a-stack: zero chips alone never invite a loan during a hand', () => {
+  const game = E.newTable()
+  for (const id of [me, 'other', 'empty']) E.sit(game, id, id)
+  const [mine, , empty] = game.players
+  mine.has = E.plus(mine.has, empty.has)
+  mine.chips += empty.chips
+  empty.has = E.NONE
+  empty.chips = 0
+  E.deal(game, n => n - 1, 0, me)
+  const table = createTable()
+  table.hear(saidTo(me, game), false)
+  const state = table.store.getState()
+  expect(visibleOutlines(state).stacks.has('stacks:empty')).toBe(false)
+  expect(visibleOutlines(state).awaited.some(o => o.of === 'cards')).toBe(true)
+})

@@ -5,6 +5,10 @@ The model is `MODEL.md`. Each break names the line of `docs/EXPECTATIONS.md` it 
 This page names observed breaks in the live app and the status of candidate corrections. Issues use the same names from the expectations.
 
 
+## When a player has no chips
+
+An outline at an empty stack suggested chips could go there during a hand. Breaks `sign.outline-only-awaited`. The count now says 0. The lending outline waits for a legal handful and shows those chips.
+
 ## Preparing or paying a bet
 
 In practice two identical outlines beside the heap could mean different things. A player who wanted to set a chip aside could pay it instead. Breaks `cloth.apart-from-bet-spot` and `chip.outline-where-it-can-go`. Carrying now shows one intended landing at a time for those two acts. The middle accepts chips near the pile. The stacks already bet, words and outstanding call remain at their owners’ places.

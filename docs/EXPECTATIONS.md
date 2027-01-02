@@ -328,12 +328,12 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 
 | Name | Expectation | With | |
 |---|---|---|---|
-| `out.outline-of-a-stack` | Where the stacks of someone with no chips stood, the outline of a stack stands, and no words say they are out. | both | |
+| `out.outline-of-a-stack` | A player with no chips has a count of 0 and bare cloth. Only chips someone can lend and is carrying have an outline there. | both | |
 | `out.name-not-grey` | The name of someone out of chips looks like every other name. | both | |
-| `out.lend-by-carrying` | Someone with chips who is not in a hand can carry chips onto that outline, and that is lending. | both | |
+| `out.lend-by-carrying` | A player outside the hand can lend chips by carrying them to someone else outside the hand who has none. | both | |
 | `out.lender-keeps-some` | Carrying everything you have onto the outline sends the chips back. | both | |
 | `out.not-dealt-in` | Someone with no chips gets no cards and puts in no ante. | both | |
-| `out.one-has-everything` | When one person has every chip, the outlines at the other places and "Start over" are what there is to do, and no sentence says who has everything. | both | |
+| `out.one-has-everything` | When one person has every chip, they can lend chips to the others or choose "Start over", and no sentence says who has everything. | both | |
 | `out.no-case` | Nothing brings chips from the case to someone who is out. | both | |
 
 ## Leaving
