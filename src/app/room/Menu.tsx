@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { TableModal, ConfirmAction } from '../ui/TableModal.tsx'
 import { STACK } from '../../engine.ts'
 import { UNSAFE_PortalProvider } from 'react-aria/PortalProvider'
 import { useInteractOutside } from 'react-aria/useInteractOutside'
@@ -74,6 +75,7 @@ export function ControlledMenu({
     ref: sheet,
     isDisabled: !isOpen,
     onInteractOutside: e => {
+      if ((e.target as Element)?.closest?.('.table-shade')) return
       if (!lines.current?.contains(e.target as Element)) close()
     }
   })
@@ -90,6 +92,7 @@ export function ControlledMenu({
           data-practice={!!contents.onStartOver || undefined}
           style={
             {
+              zIndex: 'var(--layer-sheet)',
               '--header-inset': `${HEADER_INSET}px`,
               '--place-top':
                 contents.paperBottom === undefined
@@ -116,7 +119,7 @@ export function ControlledMenu({
   )
 }
 
-/** What everybody here shares, what is only yours, and the way out, with a line between them. The order of hands is a page of its own. */
+/** What everybody here shares, what is only yours, and the way out, with a line between them. The order of hands opens over the paper. */
 function Contents({
   close,
   lines,
@@ -135,15 +138,19 @@ function Contents({
   const [page, show] = useState<'scores' | 'hands' | 'restart'>('scores')
   const rankings = useRef<HTMLButtonElement>(null)
   const restart = useRef<HTMLButtonElement>(null)
-  const cancel = useRef<HTMLButtonElement>(null)
-  const previous = useRef(page)
-  useLayoutEffect(() => {
-    if (page === 'restart') cancel.current?.focus()
-    if (page === 'scores') {
-      if (previous.current === 'hands') rankings.current?.focus()
-      if (previous.current === 'restart') restart.current?.focus()
+  useEffect(() => {
+    if (page === 'scores') return
+    const marker = Math.random().toString(36)
+    history.pushState({ ...history.state, tableModal: marker }, '')
+    const onBack = () => show('scores')
+    addEventListener('popstate', onBack)
+    return () => {
+      removeEventListener('popstate', onBack)
+      if (
+        (history.state as { tableModal?: string } | null)?.tableModal === marker
+      )
+        history.back()
     }
-    previous.current = page
   }, [page])
   const thenClose = (act: Act) => () => {
     close()
@@ -153,44 +160,32 @@ function Contents({
     <IconButton key="close" icon="close" name={words.close} slot="close" />
   )
   const back = () => show('scores')
-  if (page === 'hands')
-    return (
-      <>
-        <header>
-          <IconButton icon="back" name={words.back} autoFocus onPress={back} />
-          <h2>{words.orderOfHands}</h2>
-          {cross}
-        </header>
-        <div className="scrolls">
-          <OrderOfHands />
-        </div>
-      </>
-    )
-
-  if (page === 'restart' && onStartOver)
-    return (
-      <>
-        <header>
-          <h2>{words.restart(STACK)}</h2>
-          {cross}
-        </header>
-        <footer>
-          <MenuRow ref={cancel} onPress={back}>
-            {words.cancel}
-          </MenuRow>
-          <MenuRow costs onPress={thenClose(onStartOver)}>
-            {words.startOver}
-          </MenuRow>
-        </footer>
-      </>
-    )
-
   return (
     <>
       <header>
         {!!lines?.length && <h2>{words.scores}</h2>}
         {cross}
       </header>
+      {page === 'restart' && onStartOver && (
+        <ConfirmAction
+          title={words.restart(STACK)}
+          returnTo={restart}
+          dismiss={back}
+          cancel={words.cancel}
+          confirm={words.startOver}
+          accept={thenClose(onStartOver)}
+        />
+      )}
+      {page === 'hands' && (
+        <TableModal
+          title={words.orderOfHands}
+          returnTo={rankings}
+          closeLabel={words.close}
+          dismiss={back}
+        >
+          <OrderOfHands />
+        </TableModal>
+      )}
       <div className="menu-body">
         {!!lines?.length && (
           <div className="scrolls">

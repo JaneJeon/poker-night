@@ -2623,7 +2623,7 @@ export function client() {
   const MAIN = '.bar :is([data-side=middle],[data-side=whole]) button', KEYS: Any = { ' ': MAIN, Enter: MAIN, f: '.bar [data-side=left] button', a: '.bar [data-side=right] button', p: '.touch' }
   addEventListener('keydown', e => {
     const el = doc.activeElement as HTMLElement | null
-    if (el?.closest('[role=dialog]')) return // the keys are for what lies over the table
+    if (doc.querySelector('.table-shade') || el?.closest('[role=dialog],[role=alertdialog]')) return // the keys are for what lies over the table
     if (peel && /^( |Enter|[fap1234]|ArrowUp|ArrowDown)$/i.test(e.key)) { e.preventDefault(); return }
     if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || el?.matches('input,a')) return
     if ((e.key === ' ' || e.key === 'Enter') && el?.matches('button') && el.matches(':focus-visible,[data-focus-visible]')) return // someone moving about with Tab
@@ -2637,7 +2637,7 @@ export function client() {
   })
   // The ring round whatever has the focus is only for people moving about with Tab.
   addEventListener('keydown', e => { if (e.key === 'Tab') doc.documentElement.classList.add('typing') }); addEventListener('pointerdown', () => doc.documentElement.classList.remove('typing'))
-  doc.addEventListener('click', () => { const el = doc.activeElement as HTMLElement | null; if (el?.matches('button') && !el.closest('[role=dialog]') && !doc.documentElement.classList.contains('typing')) el.blur() })
+  doc.addEventListener('click', () => { const el = doc.activeElement as HTMLElement | null; if (el?.matches('button') && !el.closest('[role=dialog],[role=alertdialog]') && !doc.documentElement.classList.contains('typing')) el.blur() })
   addEventListener('resize', () => { if (S?.returning) retargetReturns(spot(root.querySelector('.deck'))!) })
   wide.addEventListener('change', () => { if (S) draw() })
   doc.addEventListener('contextmenu', e => { if (!(e.target as HTMLElement).closest('input,dialog,a')) e.preventDefault() })
