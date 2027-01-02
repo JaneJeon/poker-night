@@ -51,6 +51,7 @@ export const ko: Words = {
   reason: {
     'no black in round 1': () => '첫 베팅 때는 검은 칩 못 써요',
     'at most this to open': ({ n }) => `첫 베팅은 ${n}개까지예요`,
+    'including the call': ({ n }) => `콜 포함 최대 ${n}`,
     'no all-in in round 1': ({ who, has }, name) => {
       const rule = '첫 베팅 때는 올인 못 해요'
       return who ? `${name(who)} 칩이 ${has}밖에 안 남았어요. ${rule}` : rule

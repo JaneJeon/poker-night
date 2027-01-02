@@ -201,6 +201,16 @@ function witnesses(see: (view: View) => void) {
     }
   }
   {
+    // Two players borrow just enough for the next ante. The winner still has 897.
+    const ids = ['me', 'mom', 'dad']
+    const { room, t, winner, loser } = game(ids)
+    for (const id of ids) if (id !== winner) E.lend(t, winner, id, [0, 0, 1])
+    E.deal(t, () => 0, room.now, winner, ids)
+    for (const seat of t.hand!.seats) E.pick(t, seat.id, seat.down.slice(0, 2))
+    E.nextCard(t)
+    see(room.view(loser))
+  }
+  {
     const { room, t, sit, loser, winner } = game()
     const dad = sit('dad')
     E.lend(t, dad, loser, [0, 0, 1])

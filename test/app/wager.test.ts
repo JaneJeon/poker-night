@@ -190,6 +190,24 @@ test.each([2, 3, 4])(
   }
 )
 
+test('bet.round1-limits: six in the middle pays for the call and raise together', () => {
+  const t = roundOne(3, '~1')
+  E.act(t, '~1', { k: 'raise', to: 3 })
+  expect(current(t)).toBe(ME)
+  expect(limitFor(see(t), 'white')).toEqual({
+    most: 6,
+    why: { why: 'including the call', n: 6 }
+  })
+  expect(main(t, [0, 0, 7])).toBeNull()
+  const choice = main(t, [0, 0, 6])
+  expect(choice).toMatchObject({ says: { is: 'raise', from: 3, to: 6 } })
+  commit(t, choice)
+  expect(E.worth(t.hand!.pot)).toBe(12)
+  const bot = current(t)
+  const planned = carry(t, bot, { k: 'raise', to: 15 })
+  expect(planned.move).toMatchObject({ k: 'raise', to: 12 })
+})
+
 test('bet.round1-limits: a player who can only spare one chip caps the opening before the pile does', () => {
   const t = roundOne(3)
   const short = t.players.find(p => p.id !== ME && p.chips)!

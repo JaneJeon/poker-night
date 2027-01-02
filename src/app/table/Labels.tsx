@@ -6,6 +6,7 @@ import { stackFromTop } from '../things/hand.ts'
 import { chipsIn, worthOf } from '../things/thing.ts'
 import { useLayout, useTable } from './context.ts'
 import { useWords } from './words.ts'
+import { Refusal } from './Refusal.tsx'
 import { LEADING, written } from './written.ts'
 
 /** Every word and number on the table, each beside the thing it labels. */
@@ -50,6 +51,7 @@ export function Labels() {
         </span>
       ))}
       <HeldCount />
+      <Refusal labels={all} />
     </>
   )
 }

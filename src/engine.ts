@@ -864,8 +864,9 @@ export function options(t: Table, id: string): Options | null {
   const chips = chipsOf(t, s)
   const all = s.bet + chips
   let max = all
-  // An opening doubles the pile. Raises have a separate unresolved question about the call.
-  if (h.high === 0 && h.street === 1) max = Math.min(max, worth(h.pot))
+  // The call is part of this payment. Only the chips already paid by this
+  // player are added to turn the payment limit into a round total.
+  if (h.street === 1) max = Math.min(max, s.bet + worth(h.pot))
   // Nothing to gain from betting more than anyone still in could match.
   const rival = Math.max(
     0,

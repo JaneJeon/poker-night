@@ -78,7 +78,7 @@ Never: taken from the middle of a stack. Moved by anyone but the owner. Left lyi
 
 A change made entirely from the loose heap leaves the chips on every bet spot where they lie.
 
-The first bet of round 1 can be at most the worth of all the chips already in the middle. That includes the ante of anyone who has folded. Opening for that amount doubles the pile. The other limits in `RULES.md` still apply.
+In round 1, the most you can put in on one turn is the worth of the pile when your turn starts. Count every ante and every bet already paid, even by someone who folded. Count the call in what you put in. With six in the middle and three to call, you can put in six altogether. The pile is then twelve. The other limits in `RULES.md` still apply.
 
 Where you bring your chips and what the table offers you there determine what letting go says. If a place moves under your chips, or an offered exchange can no longer return the same chips, that does not choose a new act. The offer goes away. Your chips stay in your hand until you bring them to a place again or let go. A wobble of your hand cannot choose a new act. If the table already knows the offer cannot be kept, or cannot be reached, letting go cannot say it. An exchange already offered on the heap stays the same exchange, even when it becomes your turn, as long as the same chips can come back. Carrying them away and back on your turn offers a bet.
 
