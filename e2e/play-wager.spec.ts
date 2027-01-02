@@ -41,6 +41,10 @@ for (const client of ['solo', 'room'] as const) {
         const t = roundOne(3, '~1')
         E.act(t, '~1', { k: 'raise', to: 3 })
         await open(page, client, t, lang)
+        await expect(action(page, 'right')).toContainText(
+          lang === 'en' ? 'Max raise to 6' : '최대 6까지'
+        )
+        await insideFace(page, 'right')
         for (let n = 0; n < 7; n++) {
           await page.keyboard.press('ArrowUp')
           await settle(page)
@@ -82,6 +86,9 @@ for (const client of ['solo', 'room'] as const) {
       async ({ page }, info) => {
         const t = roundOne(3)
         await open(page, client, t, lang)
+        await expect(action(page, 'right')).toContainText(
+          lang === 'en' ? 'Max bet 3' : '최대 베팅 3'
+        )
         for (let n = 1; n <= 3; n++) {
           await page.keyboard.press('ArrowUp')
           await settle(page)

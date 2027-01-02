@@ -143,8 +143,9 @@ export const ko: Words = {
     fold: () => '다이',
     check: () => '체크',
     call: ({ n }) => ['콜 ', n],
-    bet: ({ n }) => ['베팅 ', n],
-    raise: ({ from, to }) => [from, ' 받고 ', to - from, ' 더'],
+    bet: ({ n, max }) => [max ? '최대 베팅 ' : '베팅 ', n],
+    raise: ({ from, to, max }) =>
+      max ? ['최대 ', to, '까지'] : [from, ' 받고 ', to - from, ' 더'],
     'all in': ({ n }) => `올인 ${n}`,
     exchange: ({ name }) => (name ? `${name}한테서 바꾸기` : '판돈에서 바꾸기'),
     lend: ({ n }) => `${n} 빌려주기`,

@@ -178,7 +178,7 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 | `turn.lit-line` | "Your turn" stands lit where your name would be, exactly while the table waits for your bet. | both | |
 | `turn.only-betting` | "Your turn" is never shown for choosing two, dealing, or anything but betting. | both | |
 | `button.each-is-sayable` | Every button is one thing you could say now: Fold, Check or Call, a bet or raise, All in. | both | |
-| `button.keeps-its-place` | Fold always stands at the left, what goes on in the middle and the legal cap at the right when you can pay it exactly. No button moves or grows when its words change or another one is missing. | both | D |
+| `button.keeps-its-place` | Fold always stands at the left, what goes on in the middle and the legal cap at the right when you can pay it exactly. Round 1 shows the maximum bet or raise in that same place, without using black chips. No button moves or grows when its words change or another one is missing. | both | D |
 | `table.sideways` | Turn the phone on its side in practice. Each player still has a separate place, and all the buttons remain in reach below your cards. | both | D |
 | `button.centered` | The center of the middle button is the center of the table. The keys, the words and the presence or absence of a side button do not move it. | both | |
 | `place.faces-the-pile` | On a laptop the far player's name, chips and cards each sit across from you, centered over the heap. The side places are equally far from it. | both | D |

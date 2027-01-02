@@ -155,3 +155,12 @@ html[data-drag='fold'] .button-place[data-side='left'] .button {
   color: #28345a;
   font-variant-numeric: tabular-nums;
 }
+
+/* A maximum raise can also have a line for the amount to pay now. */
+.button-place[data-max='true'] {
+  container-type: size;
+}
+.button-place[data-max='true'] .button {
+  font-size: min(1em, 17cqw, 28cqh);
+  line-height: 1.03;
+}
