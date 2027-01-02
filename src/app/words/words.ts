@@ -14,6 +14,8 @@ export type Words = {
   [Say in Word['say']]: (word: Extract<Word, { say: Say }>) => string
 } & {
   language: Language
+  payment: (n: number) => string
+  partCall: (chosen: number, extra: number) => string
   /** Why something you tried can't be done, as someone at the table would put it. */
   reason: {
     [Why in Reason['why']]: (

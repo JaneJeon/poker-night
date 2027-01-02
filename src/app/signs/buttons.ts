@@ -1,4 +1,5 @@
 // What you could say right now with a button.
+import type { Payment } from './wager.ts'
 import type { Chips } from '../../engine.ts'
 
 /** `n` counts chips, and `name` is somebody at the table. */
@@ -28,6 +29,8 @@ export interface TableButton {
   side: 'left' | 'middle' | 'right' | 'whole'
   /** If it takes a while it returns a promise, and the button stays down until that's kept. */
   onPress: () => void | Promise<void>
+  payment?: Payment
+  onPressChange?: (pressed: boolean) => void
 }
 
 /** Laying out chips changes what the main button says. It's still the button that stood there. */

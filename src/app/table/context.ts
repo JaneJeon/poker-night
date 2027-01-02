@@ -4,6 +4,11 @@ import type { Layout } from '../layout/layout.ts'
 import type { PlayedTable } from '../state/play.ts'
 import type { TableState } from '../state/state.ts'
 
+export const CallPreview = createContext<{
+  extra: string[]
+  show: (ids: string[]) => void
+}>({ extra: [], show: () => {} })
+
 export interface AtTable {
   table: PlayedTable
   layout: Layout

@@ -6,6 +6,7 @@ import './button.css'
 export interface ButtonProps {
   onPress: Act
   onPressStart?: () => void
+  onPressChange?: (pressed: boolean) => void
   look: 'goes on' | 'dark' | 'light'
   isDisabled?: boolean
   /** The keyboard's own "go" presses it too, from a field in the same form. */
@@ -18,6 +19,7 @@ export interface ButtonProps {
 export function Button({
   onPress,
   onPressStart,
+  onPressChange,
   look,
   isDisabled,
   isSubmit,
@@ -33,6 +35,7 @@ export function Button({
       isDisabled={isDisabled && !act.isPending}
       preventFocusOnPress // the space bar does the main thing, not the last one you touched
       onPressStart={onPressStart}
+      onPressChange={onPressChange}
       {...act}
     >
       {shortcut ? (

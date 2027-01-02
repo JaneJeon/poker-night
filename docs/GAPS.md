@@ -5,6 +5,10 @@ The model is `MODEL.md`. Each break names the line of `docs/EXPECTATIONS.md` it 
 This page names observed breaks in the live app and the status of candidate corrections. Issues use the same names from the expectations.
 
 
+## What a press will pay
+
+A player who had paid three, faced twelve and picked four could see Call 9 but could not tell whether the button would supply the other five. Breaks `bet.payment-before-press`. The call and raise now show the payment from the same move the button sends. A drag still offers only what the hand carries and has laid out. In a room, Arrow Up could take several whites at once to fill a call. It now takes one per press.
+
 ## Checking in single player
 
 A check sounds twice but the checker’s stacks and cards stay still in single player. The room moves them with the knocks. Breaks `check.things-bounce`. The candidate moves the checker’s things in single player too, with the knocks. Browser tests cover your check, a bot’s check, returning and reduced motion. Live verification remains open.

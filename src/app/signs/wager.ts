@@ -14,6 +14,32 @@ type WagerMove = Extract<Move, { k: 'check' | 'call' | 'raise' }>
 export type WagerChoice =
   { says: Saying; move: WagerMove } | { says: Saying; change: Change }
 
+export type Payment =
+  | { kind: 'raise'; pay: number }
+  | { kind: 'call'; picked: number; extra: Chips }
+
+/** A button quotes the same move it will send. A swap or call with change
+ * must never promise a mix that cannot go straight into the bet. */
+export function paymentFor(
+  table: Said,
+  move: Move,
+  chosen: Chips
+): Payment | undefined {
+  const seat = seatOf(table, table.me)
+  if (!seat || !table.options) return
+  if (
+    move.k === 'raise' &&
+    seat.bet &&
+    move.to - seat.bet < personOf(table, table.me!)!.chips
+  )
+    return { kind: 'raise', pay: move.to - seat.bet }
+  if (move.k !== 'call' || !move.c || worth(move.c) !== table.options.call)
+    return
+  const extra = plus(move.c, chosen, -1)
+  if (extra.some(n => n < 0)) return
+  return { kind: 'call', picked: worth(chosen), extra }
+}
+
 export function wagerSaying(table: Said, move: WagerMove): Saying {
   if (move.k === 'check') return { is: 'check' }
   const n =

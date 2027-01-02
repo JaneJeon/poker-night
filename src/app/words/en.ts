@@ -38,6 +38,8 @@ function hand(best: Best): string {
 
 export const en: Words = {
   language: 'en',
+  payment: n => `Pay ${n}`,
+  partCall: (chosen, extra) => `${chosen} picked · ${extra} from stack`,
   bet: ({ n }) => `Bet ${n}`,
   raisedTo: ({ n }) => `Raised to ${n}`,
   called: () => 'Called',

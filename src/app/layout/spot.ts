@@ -67,7 +67,9 @@ export function spotOf(l: Layout, t: Thing, around: Around): Spot {
   const spot = t.is === 'chip' ? chipSpot(l, t, around) : cardSpot(l, t, around)
   if (!around.raised) return spot
   const isTheirs = t.is === 'card' && !!l.others[whose(t.place)]
-  const up = t.is === 'chip' ? 0.3 : isTheirs ? 0.06 : 0.16
+  // Your stacks reach the line with your name on an upright phone.
+  const atHome = l.bigLetters && t.place === `stacks:${l.me}`
+  const up = t.is === 'chip' ? (atHome ? 0.11 : 0.3) : isTheirs ? 0.06 : 0.16
   return { ...spot, y: spot.y - spot.width * up }
 }
 

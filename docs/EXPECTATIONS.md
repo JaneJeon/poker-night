@@ -184,6 +184,7 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 | `place.faces-the-pile` | On a laptop the far player's name, chips and cards each sit across from you, centered over the heap. The side places are equally far from it. | both | D |
 | `button.says-the-cloth` | The main button names what lies on your cloth: nothing there is "Check" or "Call 4", chips there are "Bet 6" or "Raise to 12". | both | D |
 | `bet.button-uses-the-chosen-chips` | A wager button commits the stated amount using every chip already selected. If the rest cannot be counted from your stacks, a different wager is not offered in its place. | both | D |
+| `bet.payment-before-press` | The button distinguishes the amount owed now from the total bet for the round. A partial call shows both the chosen amount and the rest it will take. Each arrow press adds or removes one white. In practice holding Call lifts the extra chips the press would take. Letting go elsewhere pays nothing. | both | D |
 | `bet.said-goes-to-spot` | When you say a bet, the chips go from your cloth or stacks to your bet spot, and the word for it stands by them there. | both | |
 | `bet.spot-holds-what-was-bet` | The chips on a bet spot are worth exactly what that person bet this round. | both | D |
 | `bet.no-taking-back` | Chips on a bet spot cannot be touched by anyone. | both | |
