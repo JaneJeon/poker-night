@@ -60,7 +60,7 @@
    Sis · Called · 295 · J of hearts · 6 of diamonds · 8 of diamonds
    Pot 16
    Your turn · 4 · 9 of hearts · 2 of spades · 4 of clubs · [Look at your card] · [Black 50, ×4] · [Red 10, ×8] · [White 1, ×10] · [White 1, ×9] · 299
-   [Fold] · [Call 4]
+   [Fold] · [Call 4] · [Max raise to 16]
 
 9. You raised to 12
    Round 1 · [Menu]
@@ -126,7 +126,7 @@
    Sis · 1st · Checked · 299 · 2 of clubs · 7 of clubs · A of clubs
    Pot 4
    Your turn · 4 of hearts · 8 of spades · 10 of hearts · [Look at your card] · [Black 50, ×4] · [Red 10, ×8] · [White 1, ×10] · [White 1, ×9] · 299
-   [Fold] · [Check]
+   [Fold] · [Check] · [Max bet 4]
 
 17. 4 to call and no whites
    Round 1 · [Menu]
@@ -160,14 +160,14 @@
    Sis · Out of chips
    Pot 3
    1st · Your turn · J of hearts · 8 of spades · A of spades · [Look at your card] · [Black 50, ×4] · [Red 10, ×8] · [White 1, ×10] · [White 1, ×9] · 299
-   [Fold] · [Check]
+   [Fold] · [Check] · [Max bet 3]
 
 21. Only two of you
    Round 1 · [Send the link] · [Menu]
    Mom · 1st · Checked · 299 · 8 of spades · A of hearts · 5 of spades
    Pot 2
    Your turn · 3 of hearts · 9 of spades · 6 of spades · [Look at your card] · [Black 50, ×4] · [Red 10, ×8] · [White 1, ×10] · [White 1, ×9] · 299
-   [Fold] · [Check]
+   [Fold] · [Check] · [Max bet 2]
 
 22. 6 to call and 3 whites
    Round 2 · [Menu]
@@ -185,7 +185,7 @@
    Maximiliana · Called · 296 · J of hearts · 6 of diamonds · 8 of diamonds
    Pot 13
    Your turn · 3 · 9 of hearts · 2 of spades · 4 of clubs · [Look at your card] · [Black 50, ×4] · [Red 10, ×8] · [White 1, ×10] · [White 1, ×9] · 299
-   [Fold] · [Call 3]
+   [Fold] · [Call 3] · [Max raise to 13]
 
 24. The end, with long names
    [Menu]

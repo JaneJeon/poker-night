@@ -44,7 +44,11 @@ function Place({
         ? words.partCall(payment.picked, worth(payment.extra))
         : null
   return (
-    <div className="button-place" data-side={side}>
+    <div
+      className="button-place"
+      data-side={side}
+      data-max={'max' in says ? says.max : undefined}
+    >
       {/* With other words it's another button, so a press that began on the old one is over. */}
       <Button
         key={JSON.stringify([says, payment])}

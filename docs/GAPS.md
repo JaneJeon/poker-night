@@ -5,6 +5,10 @@ The model is `MODEL.md`. Each break names the line of `docs/EXPECTATIONS.md` it 
 This page names observed breaks in the live app and the status of candidate corrections. Issues use the same names from the expectations.
 
 
+## Seeing the maximum in round one
+
+The heap alone leaves out bets in front of players. The right button was missing, so a player had to add up the table to find the largest raise. Breaks `button.keeps-its-place`. The button now quotes the limit for the round and, after an earlier payment, the amount to add.
+
 ## Counting chips between hands
 
 After a loss, pressing Next hand made a count of 297 drop to 288, rise to 297, then drop to 296 for the ante. Nine chips had changed spots within the same stacks. Breaks `number.counts-its-place`. The candidate keeps those chips in the count while incoming chips still wait to land.
