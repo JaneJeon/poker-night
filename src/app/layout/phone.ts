@@ -90,6 +90,12 @@ export function phone({ width, height }: Screen, people: string[]): Layout {
       width: right - 50 - betX,
       height: wordHeight
     },
+    handName: {
+      x: left,
+      y: cardsTop - ownCard * 0.16 - LINE - 3,
+      width: betX - left - gap,
+      height: LINE
+    },
     won: wonHeap(bet),
     wonWord: { x: betX, y: middle, width: right - betX, height: wordHeight },
     deck: {

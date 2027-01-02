@@ -5,6 +5,10 @@ The model is `MODEL.md`. Each break names the line of `docs/EXPECTATIONS.md` it 
 This page names observed breaks in the live app and the status of candidate corrections. Issues use the same names from the expectations.
 
 
+## Reading your hand at the end
+
+The name of your hand appeared below the cards on an upright phone. High stacks could cover the end of the name. Breaks `end.hand-is-named`. The phone now sets aside space above your cards, clear of the winnings.
+
 ## When a player has no chips
 
 An outline at an empty stack suggested chips could go there during a hand. Breaks `sign.outline-only-awaited`. The count now says 0. The lending outline waits for a legal handful and shows those chips.

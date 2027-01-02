@@ -388,7 +388,7 @@ function fitted(w: Written, room: number): Written {
 const HAND_AT_LEAST = 12.5
 /** What their cards make goes on in the line of the name, or has a place of its own. */
 function handName({ layout }: Table, who: string, text: string) {
-  const place = layout.others[who]?.handName
+  const place = layout.seats[who].handName
   if (place && 'width' in place)
     return { text, inName: false as const, box: place }
   const { name } = layout.seats[who]

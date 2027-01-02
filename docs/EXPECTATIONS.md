@@ -310,7 +310,7 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 | `end.all-turn-at-once` | After the last bet all hidden cards of everyone still in turn over together. | both | |
 | `end.cards-stay` | Every card stays in the place and order it lay in. | both | |
 | `end.counting-cards-lifted` | In each shown hand the five cards that count are lifted and the other two are in shade. | both | |
-| `end.hand-is-named` | Once every shown card lies face up, the name of each shown hand stands by its lifted cards. | both | |
+| `end.hand-is-named` | Once every shown card lies face up, the name of each shown hand stands by its lifted cards. On an upright phone each hand name is above its cards, including yours. | both | |
 | `end.read-before-chips` | No chip of the pile moves until the hands lie lifted and named. | both | |
 | `end.pile-goes-whole` | The very chips of the pile go to the winner's place as one heap. | both | |
 | `end.won-stays-a-heap` | The won heap lies beside the winner's stacks with "Won 136" on it until the next deal, and the winner's own stacks and their number are unchanged. | both | |
