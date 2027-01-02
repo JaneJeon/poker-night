@@ -72,11 +72,11 @@ export interface Seat {
   deck: CardGround
   /** What can be done about this place when its owner is away or out of chips. */
   action: Box
+  /** A shown hand has its own space or shares the line with its player's name. */
+  handName?: Box | { inNameUpTo: number }
 }
 export interface TheirSeat extends Seat {
   cards: RowGround
-  /** What their cards make, once hands are compared. On a phone it goes on in the line of the name, which then reaches to here. */
-  handName: Box | { inNameUpTo: number }
 }
 export interface MySeat extends Seat {
   /** Chips still yours, laid out before saying the bet. */

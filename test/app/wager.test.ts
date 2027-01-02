@@ -174,7 +174,11 @@ test.each([2, 3, 4])(
   count => {
     const t = roundOne(count)
     const view = see(t)
-    expect(cappedWager(view, E.NONE)).toBeNull()
+    expect(cappedWager(view, E.NONE)).toEqual({
+      says: { is: 'bet', n: count, max: true },
+      move: { k: 'raise', to: count, c: [0, 0, count] }
+    })
+    expect(cappedWager(view, [1, 0, 0])).toBeNull()
     expect(mainWager(view, [0, 0, count + 1])).toBeNull()
     expect(mainWager(view, [1, 0, 0])).toBeNull()
     expect(limitFor(view, 'white')).toEqual({
@@ -201,6 +205,10 @@ test('bet.round1-limits: six in the middle pays for the call and raise together'
     why: { why: 'including the call', n: 6 }
   })
   expect(main(t, [0, 0, 7])).toBeNull()
+  expect(right(t, [0, 0, 2])).toMatchObject({
+    says: { is: 'raise', from: 3, to: 6, max: true },
+    move: { k: 'raise', to: 6, c: [0, 0, 6] }
+  })
   const choice = main(t, [0, 0, 6])
   expect(choice).toMatchObject({ says: { is: 'raise', from: 3, to: 6 } })
   commit(t, choice)

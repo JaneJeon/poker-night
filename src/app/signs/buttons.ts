@@ -11,9 +11,9 @@ export type Saying =
   | { is: 'fold' }
   | { is: 'check' }
   | { is: 'call'; n: number }
-  | { is: 'bet'; n: number }
+  | { is: 'bet'; n: number; max?: true }
   /** The highest bet so far, and what yours comes to. */
-  | { is: 'raise'; from: number; to: number }
+  | { is: 'raise'; from: number; to: number; max?: true }
   | { is: 'all in'; n: number }
   /** Without a name it's with the pile. */
   | { is: 'exchange'; name?: string; give: Chips; get: Chips }

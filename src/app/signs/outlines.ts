@@ -15,11 +15,9 @@ export type Outline =
   | { of: 'chips'; place: Theirs<'bet'>; chips: Chips }
   /** The cards you still have to choose, in the two spots. */
   | { of: 'cards'; place: 'spots'; spots: number[] }
-  /** Where the stacks of somebody without chips stood. Chips carried there are lent. */
-  | { of: 'stack'; place: Theirs<'stacks'> }
 
 export function outlines(said: Said, things: Things): Outline[] {
-  return [...owed(said, things), ...spots(said, things), ...outOfChips(said)]
+  return [...owed(said, things), ...spots(said, things)]
 }
 
 /** The outlines that are actually drawn, including an offer while you carry chips. */
@@ -47,10 +45,8 @@ export function visibleOutlines(state: Carrying & { quiet: boolean }) {
 }
 
 const more = (a: Chips, b: Chips) => a.map((n, i) => Math.max(n, b[i])) as Chips
-const A_STACK: Chips = [0, 0, 5]
 function asChips(o: Outline): { place: ChipPlace; chips: Chips }[] {
-  if (o.of === 'chips') return [{ place: o.place, chips: o.chips }]
-  return o.of === 'stack' ? [{ place: o.place, chips: A_STACK }] : []
+  return o.of === 'chips' ? [{ place: o.place, chips: o.chips }] : []
 }
 
 /** Everybody who still owes a call shows the chips that would land on their bet spot. */
@@ -97,16 +93,4 @@ function spots(said: Said, things: Things, held?: string): Outline[] {
   return available.length
     ? [{ of: 'cards', place: 'spots', spots: available }]
     : []
-}
-
-function outOfChips(said: Said): Outline[] {
-  return said.players
-    .filter(p => p.chips === 0 && !playsOn(said, p.id))
-    .map((p): Outline => ({ of: 'stack', place: `stacks:${p.id}` }))
-}
-/** All in: no chips in the stacks, but still in the hand, with everything on the bet spot or in the pile. */
-function playsOn(said: Said, who: string): boolean {
-  const hand = said.hand
-  const seat = hand?.seats.find(s => s.id === who)
-  return !!hand && !hand.over && !!seat && !seat.folded
 }

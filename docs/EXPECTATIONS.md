@@ -50,6 +50,7 @@ True at every moment, on every screen.
 | `app.no-thinking` | During a hand the app names no hand and marks no card. | both | |
 | `app.no-clock` | Nothing counts down and nothing happens because time passed. | both | |
 | `sound.table-only` | The only sounds are the ones chips, cards and knuckles make on a table. | both | |
+| `sound.balance` | A pickup is quieter than a chip put down, and a check is easy to hear beside the sound of moving chips. | both | D |
 | `sound.first-contact` | Once someone has touched the page, a newly made contact can be heard even while the speaker is waking. Returning to a table replays no earlier sounds. | both | D |
 | `sound.card-bends` | Bending or settling your hidden cards makes a quiet card sound once for each deliberate bend and each return to flat, even though the cards stay in the same place. Nothing is heard on a rejected touch or from a restored view. | both | D |
 | `sound.card-turns` | When hidden cards turn face up for everyone, each card sounds once as it comes to rest. A restored view of open cards is silent. | both | D |
@@ -178,7 +179,7 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 | `turn.lit-line` | "Your turn" stands lit where your name would be, exactly while the table waits for your bet. | both | |
 | `turn.only-betting` | "Your turn" is never shown for choosing two, dealing, or anything but betting. | both | |
 | `button.each-is-sayable` | Every button is one thing you could say now: Fold, Check or Call, a bet or raise, All in. | both | |
-| `button.keeps-its-place` | Fold always stands at the left, what goes on in the middle and the legal cap at the right when you can pay it exactly. No button moves or grows when its words change or another one is missing. | both | D |
+| `button.keeps-its-place` | Fold always stands at the left, what goes on in the middle and the legal cap at the right when you can pay it exactly. Round 1 shows the maximum bet or raise in that same place, without using black chips. No button moves or grows when its words change or another one is missing. | both | D |
 | `table.sideways` | Turn the phone on its side in practice. Each player still has a separate place, and all the buttons remain in reach below your cards. | both | D |
 | `button.centered` | The center of the middle button is the center of the table. The keys, the words and the presence or absence of a side button do not move it. | both | |
 | `place.faces-the-pile` | On a laptop the far player's name, chips and cards each sit across from you, centered over the heap. The side places are equally far from it. | both | D |
@@ -310,7 +311,7 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 | `end.all-turn-at-once` | After the last bet all hidden cards of everyone still in turn over together. | both | |
 | `end.cards-stay` | Every card stays in the place and order it lay in. | both | |
 | `end.counting-cards-lifted` | In each shown hand the five cards that count are lifted and the other two are in shade. | both | |
-| `end.hand-is-named` | Once every shown card lies face up, the name of each shown hand stands by its lifted cards. | both | |
+| `end.hand-is-named` | Once every shown card lies face up, the name of each shown hand stands by its lifted cards. On an upright phone each hand name is above its cards, including yours. | both | |
 | `end.read-before-chips` | No chip of the pile moves until the hands lie lifted and named. | both | |
 | `end.pile-goes-whole` | The very chips of the pile go to the winner's place as one heap. | both | |
 | `end.won-stays-a-heap` | The won heap lies beside the winner's stacks with "Won 136" on it until the next deal, and the winner's own stacks and their number are unchanged. | both | |
@@ -328,12 +329,12 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 
 | Name | Expectation | With | |
 |---|---|---|---|
-| `out.outline-of-a-stack` | Where the stacks of someone with no chips stood, the outline of a stack stands, and no words say they are out. | both | |
+| `out.outline-of-a-stack` | A player with no chips has a count of 0 and bare cloth. Only chips someone can lend and is carrying have an outline there. | both | |
 | `out.name-not-grey` | The name of someone out of chips looks like every other name. | both | |
-| `out.lend-by-carrying` | Someone with chips who is not in a hand can carry chips onto that outline, and that is lending. | both | |
-| `out.lender-keeps-some` | Carrying everything you have onto the outline sends the chips back. | both | |
+| `out.lend-by-carrying` | A player outside the hand can lend chips by carrying them to someone else outside the hand who has none. | both | |
+| `out.lender-keeps-some` | If you carry every chip you have, no loan is possible. The other place stays bare and dropping there returns the chips. | both | |
 | `out.not-dealt-in` | Someone with no chips gets no cards and puts in no ante. | both | |
-| `out.one-has-everything` | When one person has every chip, the outlines at the other places and "Start over" are what there is to do, and no sentence says who has everything. | both | |
+| `out.one-has-everything` | When one person has every chip, they can lend chips to the others or choose "Start over", and no sentence says who has everything. | both | |
 | `out.no-case` | Nothing brings chips from the case to someone who is out. | both | |
 
 ## Leaving
@@ -379,7 +380,7 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 | `seal.midnight-means-nothing` | A room that runs past midnight is one room and one paper. | both | D |
 | `seal.unfinished-hand-given-back` | A hand still running when the room is sealed is given back first: everyone takes back what they put in. | both | |
 | `seal.counts-and-settles` | At sealing every chip is counted onto its owner's line and goes to the case, and each line shows its final up or down with borrowing settled. | both | |
-| `seal.start-over-when-one-has-all` | While one person has every chip on the table, everyone here has "Start over" beside the outlines for lending. | both | |
+| `seal.start-over-when-one-has-all` | While one person has every chip on the table, everyone here has "Start over". The other stacks are bare until someone carries chips they can lend. | both | |
 | `seal.start-over-seals` | "Start over" seals the room with one press. | both | |
 | `seal.start-over-not-otherwise` | "Start over" is not there while a second person has a chip, also one who is not here. | both | D |
 | `seal.no-other-way` | Nothing else seals a room: no other button, no leaving, no midnight. | both | |

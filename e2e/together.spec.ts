@@ -266,8 +266,6 @@ test.describe('two people', { tag: '@phone' }, () => {
     const own = (p: Page) => chips(p, '.me .purse g.c')
     const theirs = (p: Page) => chips(p, '.rival .own .stock g.c')
     const won = (p: Page) => chips(p, '.me .won .heap g.c')
-    const stackCount = (p: Page, at: string) =>
-      p.locator(at).evaluate(e => Number(e.textContent))
 
     // Finish the first round normally and go all in when allowed. Stop before
     // either player can reset the room or deal a second hand.
@@ -308,7 +306,9 @@ test.describe('two people', { tag: '@phone' }, () => {
     expect(await own(loser)).toBe(0)
     expect(await own(holder)).toBe(0)
     await expect(button(holder, NEXT_HAND)).toHaveCount(0)
-    await expect(holder.locator('.rival .own .ghost').first()).toBeVisible()
+    await expect(holder.locator('.rival .own .ghost')).toHaveCount(0)
+    await expect(holder.locator('.rival .own .n')).toHaveText('0')
+    await expect(loser.locator('.purse .n')).toHaveText('0')
 
     // Lift a real chip off the won heap. It must be in the hand and the rest
     // must be in the winner's stacks before the loan is said.
@@ -316,18 +316,21 @@ test.describe('two people', { tag: '@phone' }, () => {
     const to = await middle(holder.locator('.rival .own'))
     await holder.mouse.move(from.x, from.y)
     await holder.mouse.down()
+    // Show the loan as soon as a chip is carried, before aiming at the empty place.
+    await holder.mouse.move(from.x, from.y + 35, { steps: 5 })
+    const outline = holder.locator('.rival .stock [data-aim]')
+    await expect(outline.first()).toBeVisible()
     await holder.mouse.move(to.x, to.y, { steps: 12 })
     await expect(holder.locator('.hold g.c')).toHaveCount(1)
     const loan = await chips(holder, '.hold g.c')
     expect([1, 10, 50]).toContain(loan)
     expect(await won(holder)).toBe(0)
     expect(await own(holder)).toBe(600 - loan)
-    const outline = holder.locator('.rival .stock [data-aim]')
     await expect(outline.first()).toBeVisible()
     // Keep the hand still while the other browser receives the stack action and its chips land.
     await expect(loser.locator('.rival .won')).toHaveCount(0)
     await expect.poll(() => theirs(loser)).toBe(600)
-    await expect.poll(() => stackCount(loser, '.rival .own .n')).toBe(600)
+    await expect(loser.locator('.rival .own .n')).toHaveText('600')
     await expect(outline.first()).toBeVisible()
     await expect(holder.locator('.hold g.c')).toHaveCount(1)
     expect(await chips(holder, '.hold g.c')).toBe(loan)
@@ -338,15 +341,13 @@ test.describe('two people', { tag: '@phone' }, () => {
     await expect(loser.locator('[data-fly]')).toHaveCount(0)
     await expect.poll(() => theirs(loser)).toBe(600 - loan)
     await expect.poll(() => theirs(holder)).toBe(loan)
-    await expect.poll(() => stackCount(loser, '.purse .n')).toBe(loan)
-    await expect
-      .poll(() => stackCount(loser, '.rival .own .n'))
-      .toBe(600 - loan)
+    await expect(loser.locator('.purse .n')).toHaveText(String(loan))
+    await expect(loser.locator('.rival .own .n')).toHaveText(String(600 - loan))
     await expect(loser.locator('.rival .won')).toHaveCount(0)
     await holder.reload()
     await expect(mySeat(holder)).toBeVisible()
     await expect.poll(() => own(holder)).toBe(600 - loan)
-    await expect.poll(() => stackCount(holder, '.purse .n')).toBe(600 - loan)
+    await expect(holder.locator('.purse .n')).toHaveText(String(600 - loan))
     await expect.poll(() => theirs(holder)).toBe(loan)
     await expect(holder.locator('.me .won')).toHaveCount(0)
     await expect(holder.locator('.me .word.result')).toHaveText(/600/)

@@ -387,3 +387,31 @@ test('wait.you-deal: the dealer and observer see who deals before and after acti
       )
   }
 })
+
+test('end.hand-is-named: on an upright phone your result sits above the cards even when you win', () => {
+  let winners = 0
+  let others = 0
+  for (const said of moments.filter(s => s.hand?.over)) {
+    const s = heard(said, NAMES.bots)
+    for (const screen of [PHONE, { width: 320, height: 568 }]) {
+      const { things } = lying(s, screen)
+      for (const language of [en, ko]) {
+        const name = words(s, screen, language).find(
+          w => w.key === 'hand ' + ME
+        )
+        if (!name) continue
+        const cards = things.filter(
+          t => t.place === 'open:' + ME || t.place === 'hidden:' + ME
+        )
+        expect(cards.length).toBe(7)
+        expect(name.y + name.height).toBeLessThanOrEqual(
+          Math.min(...cards.map(c => c.y))
+        )
+        if (said.hand?.over?.gain[ME]) winners++
+        else others++
+      }
+    }
+  }
+  expect(winners).toBeGreaterThan(0)
+  expect(others).toBeGreaterThan(0)
+})

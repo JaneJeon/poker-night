@@ -24,15 +24,22 @@ export function finishedForReturn(seed: number) {
   return table
 }
 
-// A full return and a four-player deal can finish near the end of the
-// five seconds. Keep looking through the last second as well as the first.
+// Observe the prompt on the page's own frames. Each remote isVisible()
+// poll captures another trace snapshot of the entire moving table.
 export async function expectPickTwo(page: Page) {
-  const prompt = page.getByText('Pick two', { exact: true })
-  await expect
-    .poll(() => prompt.isVisible(), {
-      intervals: [50],
-      timeout: 5000,
-      message: 'Pick two appears after the return and the new deal'
-    })
-    .toBe(true)
+  await page.waitForFunction(
+    () => {
+      const label = document.querySelector<HTMLElement>(
+        '.me .say b, [data-for="name me"]'
+      )
+      return (
+        label?.innerText.trim() === 'Pick two' &&
+        label.getClientRects().length > 0 &&
+        getComputedStyle(label).visibility === 'visible'
+      )
+    },
+    undefined,
+    { timeout: 5000, polling: 'raf' }
+  )
+  await expect(page.getByText('Pick two', { exact: true })).toBeVisible()
 }

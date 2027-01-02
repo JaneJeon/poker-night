@@ -116,15 +116,23 @@ function callChange(table: Said, left: Chips): Change | null {
   )
 }
 
-/** From round two, offer the capped wager only if every selected chip can be part of it. */
+/** Offer the capped wager only if every selected chip can be part of it. */
 export function cappedWager(table: Said, selected: Chips): WagerChoice | null {
   const o = table.options
-  if (!o || !table.me || table.hand!.street < 2) return null
+  if (!o || !table.me) return null
   const me = personOf(table, table.me)!
   const n = o.max - seatOf(table, me.id)!.bet
   if (n <= o.call || n <= worth(selected)) return null
-  const rest = exactRemainder(me.has, selected, n, true)
-  return rest
-    ? saidWager(table, { k: 'raise', to: o.max, c: plus(selected, rest) })
-    : null
+  const first = table.hand!.street === 1
+  const rest = exactRemainder(me.has, selected, n, !first)
+  if (!rest) return null
+  const wager = saidWager(table, {
+    k: 'raise',
+    to: o.max,
+    c: plus(selected, rest)
+  })
+  const { says } = wager
+  return first && (says.is === 'bet' || says.is === 'raise')
+    ? { ...wager, says: { ...says, max: true } }
+    : wager
 }
