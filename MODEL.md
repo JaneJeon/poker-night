@@ -66,7 +66,7 @@ These are all the moves there are. Anything else is a fault.
 | Cloth, fingers or stacks to bet spot | You say a bet: the button, or putting the chips on your bet spot or the heap. A Call button takes the amount it names. A drag puts in only the chips being carried and any already laid out. If that is too little, the carried chips go back. Only on your turn, only an amount the rules allow |
 | Fingers to another person's stacks, and equal worth back from there | An exchange. Any time. Both halves at once |
 | Fingers to the heap, and equal worth back from it | An exchange, when it is not your turn. On your turn a fresh entry onto the heap offers a bet that goes to your bet spot |
-| Fingers to the outline of someone who is out of chips | Lending |
+| Fingers to the empty place in front of someone with no chips | Lending |
 | Stacks to heap | The ante, when the next hand starts |
 | Bet spot to heap | When the next card is dealt, or the last bet is answered |
 | Bet spot to its owner's stacks | Chips nobody matched, as soon as that round of betting is over |
@@ -153,7 +153,7 @@ A person is **here** or **not here**. The browser's back, closing the page and a
 | Go back, close the page, lose the connection | Stays yours | Stay | Nothing |
 | "Fold and leave" | Stays yours. Your cards are folded, unless you are all in | Stay | Nothing |
 | Come back, on any device ("That's me") | Your own. During a hand, hidden cards show only in the browser they were dealt to | As they lie | Nothing |
-| Lend, to someone with no chips | | From your stacks to their outline. Never handed back during play | Both lines: lent, borrowed |
+| Lend, to someone with no chips | | From your stacks to their empty place. As you lift a legal amount, its outline appears there. A loan stays on the paper until the room is sealed | Both lines: lent, borrowed |
 | Lose everything | Stays yours, with a count of 0 | | Your line shows it |
 | Free the place of someone not here (anyone at the table, while that person holds no cards) | Free | Small ones exchanged first, then all to the case | Their line: got up with 420 |
 | Come back after your place was freed | A free one | 420 from the case | The same line goes on |
