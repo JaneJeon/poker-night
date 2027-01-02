@@ -20,10 +20,11 @@ export function useTableKeyboard(table: PlayedTable) {
         event.defaultPrevented
       )
         return
+      if (document.querySelector('.table-shade')) return
       if (
         target instanceof Element &&
         target.closest(
-          'input,textarea,select,a,[contenteditable], [role="dialog"]'
+          'input,textarea,select,a,[contenteditable], [role="dialog"], [role="alertdialog"]'
         )
       )
         return

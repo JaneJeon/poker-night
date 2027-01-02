@@ -3,7 +3,7 @@ import { useWords } from '../table/words.ts'
 import type { Say } from '../talk/talk.ts'
 import { displayName, type Language } from '../words/words.ts'
 import { ControlledMenu } from './Menu.tsx'
-import { useSoloCornerHistory } from './back.ts'
+import { useMenuHistory } from './back.ts'
 import type { PaperLine } from './Paper.tsx'
 import './solo-menu.css'
 
@@ -15,7 +15,7 @@ interface SoloMenuProps {
 }
 /** The menu at the end of the strip, with the practice scores and no room link. */
 export function SoloMenu(props: SoloMenuProps) {
-  const [isOpen, setOpen] = useSoloCornerHistory()
+  const [isOpen, setOpen] = useMenuHistory()
   return <ControlledSoloMenu {...props} isOpen={isOpen} setOpen={setOpen} />
 }
 

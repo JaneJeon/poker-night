@@ -48,7 +48,7 @@ for (const lang of ['en', 'ko']) {
 
       E.deal(table, () => 0)
       await page.reload()
-      await menu.click()
+      await expect(paper).toBeVisible()
       await expect(cells(alex)).toHaveText(['299', '0'])
       await expect(cells(jamie)).toHaveText(['299', '0'])
       E.abandon(table)
@@ -61,7 +61,7 @@ for (const lang of ['en', 'ko']) {
       loser.chips = 0
       E.lend(table, 'a', 'b', [1, 0, 0])
       await page.reload()
-      await menu.click()
+      await expect(paper).toBeVisible()
       await expect(cells(alex)).toHaveText(['550', '+300'])
       await expect(cells(jamie)).toHaveText(['50', '−300'])
       await expect(alex).toContainText(
@@ -73,14 +73,14 @@ for (const lang of ['en', 'ko']) {
 
       E.leave(table, 'b')
       await page.reload()
-      await menu.click()
+      await expect(paper).toBeVisible()
       await expect(cells(jamie)).toHaveText(['—', '−300'])
       await expect(jamie).toContainText(
         lang === 'en' ? 'got up with 50' : '50 갖고 일어났어요'
       )
       E.sit(table, 'b2', 'Jamie')
       await page.reload()
-      await menu.click()
+      await expect(paper).toBeVisible()
       await expect(cells(jamie)).toHaveText(['50', '−300'])
       await expect(jamie).toContainText(
         lang === 'en' ? 'borrowed 50 from Alex' : 'Alex한테 50 빌렸어요'

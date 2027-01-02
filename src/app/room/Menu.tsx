@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { TableModal, ConfirmAction } from '../ui/TableModal.tsx'
 import { STACK } from '../../engine.ts'
 import { UNSAFE_PortalProvider } from 'react-aria/PortalProvider'
 import { useInteractOutside } from 'react-aria/useInteractOutside'
@@ -9,7 +10,7 @@ import type { Language } from '../words/words.ts'
 import type { Act } from '../ui/act.ts'
 import { IconButton } from '../ui/IconButton.tsx'
 import { MenuRow } from '../ui/MenuRow.tsx'
-import { useBackCloses } from './back.ts'
+import { useMenuHistory } from './back.ts'
 import { LanguageSwitch } from './Language.tsx'
 import { OrderOfHands } from './OrderOfHands.tsx'
 import { Paper, type PaperLine } from './Paper.tsx'
@@ -46,8 +47,7 @@ const corner = (lines: Element) => {
 
 /** Three lines, and the sheet of paper they open. A press beside the sheet puts it away and does what it does. */
 export function Menu(contents: MenuProps) {
-  const [isOpen, setOpen] = useState(false)
-  useBackCloses(isOpen, () => setOpen(false))
+  const [isOpen, setOpen] = useMenuHistory()
   return <ControlledMenu {...contents} isOpen={isOpen} setOpen={setOpen} />
 }
 
@@ -74,6 +74,7 @@ export function ControlledMenu({
     ref: sheet,
     isDisabled: !isOpen,
     onInteractOutside: e => {
+      if ((e.target as Element)?.closest?.('.table-shade')) return
       if (!lines.current?.contains(e.target as Element)) close()
     }
   })
@@ -90,6 +91,7 @@ export function ControlledMenu({
           data-practice={!!contents.onStartOver || undefined}
           style={
             {
+              zIndex: 'var(--layer-sheet)',
               '--header-inset': `${HEADER_INSET}px`,
               '--place-top':
                 contents.paperBottom === undefined
@@ -116,7 +118,14 @@ export function ControlledMenu({
   )
 }
 
-/** What everybody here shares, what is only yours, and the way out, with a line between them. The order of hands is a page of its own. */
+function currentModal(canRestart: boolean): 'scores' | 'hands' | 'restart' {
+  const modal = (history.state as { tableModal?: unknown } | null)?.tableModal
+  return modal === 'hands' || (modal === 'restart' && canRestart)
+    ? modal
+    : 'scores'
+}
+
+/** What everybody here shares, what is only yours, and the way out, with a line between them. The order of hands opens over the paper. */
 function Contents({
   close,
   lines,
@@ -132,19 +141,46 @@ function Contents({
   onLeave
 }: MenuProps & { close: () => void }) {
   const words = useWords().room
-  const [page, show] = useState<'scores' | 'hands' | 'restart'>('scores')
+  const [page, show] = useState<'scores' | 'hands' | 'restart'>(() =>
+    currentModal(!!onStartOver)
+  )
   const rankings = useRef<HTMLButtonElement>(null)
   const restart = useRef<HTMLButtonElement>(null)
-  const cancel = useRef<HTMLButtonElement>(null)
-  const previous = useRef(page)
-  useLayoutEffect(() => {
-    if (page === 'restart') cancel.current?.focus()
-    if (page === 'scores') {
-      if (previous.current === 'hands') rankings.current?.focus()
-      if (previous.current === 'restart') restart.current?.focus()
+  const closing = useRef(false)
+  useEffect(() => {
+    const sync = () => {
+      const state = history.state as {
+        covered?: boolean
+        tableModal?: unknown
+      } | null
+      // Older builds wrote a random marker without saying which modal it was.
+      // That marker was pushed over the scores, so pass it without opening a guess.
+      if (
+        state?.covered &&
+        typeof state.tableModal === 'string' &&
+        /^0\.[a-z0-9]+$/.test(state.tableModal)
+      ) {
+        if (!closing.current) {
+          closing.current = true
+          history.back()
+        }
+        return
+      }
+      closing.current = false
+      show(currentModal(!!onStartOver))
     }
-    previous.current = page
-  }, [page])
+    addEventListener('popstate', sync)
+    addEventListener('pageshow', sync)
+    sync()
+    return () => {
+      removeEventListener('popstate', sync)
+      removeEventListener('pageshow', sync)
+    }
+  }, [onStartOver])
+  const open = (modal: 'hands' | 'restart') => {
+    history.pushState({ ...history.state, tableModal: modal }, '')
+    show(modal)
+  }
   const thenClose = (act: Act) => () => {
     close()
     return act()
@@ -152,45 +188,37 @@ function Contents({
   const cross = (
     <IconButton key="close" icon="close" name={words.close} slot="close" />
   )
-  const back = () => show('scores')
-  if (page === 'hands')
-    return (
-      <>
-        <header>
-          <IconButton icon="back" name={words.back} autoFocus onPress={back} />
-          <h2>{words.orderOfHands}</h2>
-          {cross}
-        </header>
-        <div className="scrolls">
-          <OrderOfHands />
-        </div>
-      </>
-    )
-
-  if (page === 'restart' && onStartOver)
-    return (
-      <>
-        <header>
-          <h2>{words.restart(STACK)}</h2>
-          {cross}
-        </header>
-        <footer>
-          <MenuRow ref={cancel} onPress={back}>
-            {words.cancel}
-          </MenuRow>
-          <MenuRow costs onPress={thenClose(onStartOver)}>
-            {words.startOver}
-          </MenuRow>
-        </footer>
-      </>
-    )
-
+  const back = () => {
+    if (closing.current) return
+    closing.current = true
+    history.back()
+  }
   return (
     <>
       <header>
         {!!lines?.length && <h2>{words.scores}</h2>}
         {cross}
       </header>
+      {page === 'restart' && onStartOver && (
+        <ConfirmAction
+          title={words.restart(STACK)}
+          returnTo={restart}
+          dismiss={back}
+          cancel={words.cancel}
+          confirm={words.startOver}
+          accept={thenClose(onStartOver)}
+        />
+      )}
+      {page === 'hands' && (
+        <TableModal
+          title={words.orderOfHands}
+          returnTo={rankings}
+          closeLabel={words.close}
+          dismiss={back}
+        >
+          <OrderOfHands />
+        </TableModal>
+      )}
       <div className="menu-body">
         {!!lines?.length && (
           <div className="scrolls">
@@ -203,7 +231,7 @@ function Contents({
               {linkCopied ? words.linkCopied : words.sendLink}
             </MenuRow>
           )}
-          <MenuRow ref={rankings} opensPage onPress={() => show('hands')}>
+          <MenuRow ref={rankings} opensPage onPress={() => open('hands')}>
             {words.orderOfHands}
           </MenuRow>
           {onLanguage && (
@@ -215,7 +243,7 @@ function Contents({
         </div>
         <footer>
           {onStartOver && (
-            <MenuRow ref={restart} costs onPress={() => show('restart')}>
+            <MenuRow ref={restart} costs onPress={() => open('restart')}>
               {words.startOver}
             </MenuRow>
           )}
