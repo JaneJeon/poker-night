@@ -5,6 +5,10 @@ The model is `MODEL.md`. Each break names the line of `docs/EXPECTATIONS.md` it 
 This page names observed breaks in the live app and the status of candidate corrections. Issues use the same names from the expectations.
 
 
+## Following a chip across the pile
+
+Entering the pile could move a carried chip to the far side of the count. Moving back could send the chip across the table again. Breaks `drag.is-the-thing`. The count must leave room for the hand. The hand cannot move to make room for the count.
+
 ## Reading your hand at the end
 
 The name of your hand appeared below the cards on an upright phone. High stacks could cover the end of the name. Breaks `end.hand-is-named`. The phone now sets aside space above your cards, clear of the winnings.
