@@ -1,4 +1,4 @@
-import { memo, useLayoutEffect, useRef } from 'react'
+import { memo, useContext, useLayoutEffect, useRef } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { CardBack } from '../draw/CardBack.tsx'
 import { CardFace } from '../draw/CardFace.tsx'
@@ -12,11 +12,12 @@ import { peekCards } from '../state/peek.ts'
 import { liftedChips } from '../state/lifted.ts'
 import { carriesCard } from '../state/grip.ts'
 import type { Reveal, TableState } from '../state/state.ts'
-import { at } from '../things/place.ts'
+import { at, whose } from '../things/place.ts'
+import { checked } from '../state/checked.ts'
 import { HIGH, type Card, type Chip, type Thing } from '../things/thing.ts'
 import { aroundOf } from '../state/around.ts'
 import { SHIFTS } from '../pace/trips.ts'
-import { useLayout, useTable } from './context.ts'
+import { TableContext, useLayout, useTable } from './context.ts'
 import './things.css'
 
 /** Every chip and card there is, each drawn once, in one layer. When one of them changes its place it goes there by itself. */
@@ -40,6 +41,66 @@ export function Things() {
   const pointingAtEdges = useTable(s => !s.hand && s.hover?.is === 'peek')
   const reveal = useTable(s => s.reveal)
   const layer = useRef<HTMLDivElement>(null)
+  const here = useContext(TableContext)!
+  useLayoutEffect(() => {
+    const animations = new Set<Animation>()
+    const cancel = () => {
+      animations.forEach(a => a.cancel())
+      animations.clear()
+    }
+    const unsubscribe = here.table.store.subscribe((now, was) => {
+      if (now.soundEpoch !== was.soundEpoch) cancel()
+      if (
+        document.hidden ||
+        matchMedia('(prefers-reduced-motion: reduce)').matches
+      )
+        return
+      const people = checked(was, now)
+      if (!people.length) return
+      const ids = new Set(
+        now.things
+          .filter(t => {
+            const place = at(t.place)
+            const owner = place === 'spots' ? now.table?.me : whose(t.place)
+            return (
+              people.includes(owner ?? '') &&
+              (place === 'stacks' ||
+                place === 'hand' ||
+                place === 'spots' ||
+                place === 'open' ||
+                place === 'hidden' ||
+                place === 'folded')
+            )
+          })
+          .map(t => t.id)
+      )
+      for (const element of layer.current?.querySelectorAll<HTMLElement>(
+        '.thing'
+      ) ?? []) {
+        if (!ids.has(element.dataset.id!)) continue
+        const animation = element.animate(
+          [
+            { translate: '0 0', easing: 'ease-out' },
+            { translate: '0 -9px', offset: 0.22, easing: 'ease-in' },
+            { translate: '0 0', offset: 0.42, easing: 'ease-out' },
+            { translate: '0 -6px', offset: 0.62, easing: 'ease-in' },
+            { translate: '0 0', offset: 0.8 },
+            { translate: '0 0' }
+          ],
+          { duration: 520 }
+        )
+        animations.add(animation)
+        animation.finished.then(
+          () => animations.delete(animation),
+          () => animations.delete(animation)
+        )
+      }
+    })
+    return () => {
+      unsubscribe()
+      cancel()
+    }
+  }, [here.table])
   useLayoutEffect(() => {
     if (reveal) return waitForHands(layer.current, reveal)
   }, [reveal])

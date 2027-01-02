@@ -189,6 +189,7 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 | `bet.one-press` | One press says a bet; nothing asks you to confirm. | both | |
 | `bet.round1-limits` | In round 1 the opening and every raise can at most double the pile. Count the call in the payment. Chips already paid by this player count in the pile and in their bet for the round. The table refuses any excess, black chips and All in, and gives the reason. | both |
 | `bet.cap` | Chips beyond what the richest other player still in could match go back. | both | |
+| `check.things-bounce` | When someone checks, their stacks and cards lift and settle twice with two knocks. Returning does not replay it; reduced motion keeps them still. | both | D |
 | `check.two-raps` | Two raps with the mouse on the bare cloth in front of you say "Check", only while Check is there; taps of a finger never do. | mouse | |
 | `fold.cards-stay-folded` | When someone folds, their cards lie face down and squared at their place, with "Folded" by them, until the next deal. | both | D |
 | `fold.by-throwing-in` | Dragging your cards away from your place toward the middle says "Fold", and they lie folded where the model says. | both | D |
