@@ -84,7 +84,7 @@ function aimAt(
   at: Point,
   promised?: DropTarget | null
 ) {
-  const place = placeUnder(layout, at)
+  const place = placeUnder(layout, at, !!state.table?.options)
   const keep =
     promised?.place === place && canDrop(promised.entry)
       ? promised.offer
@@ -125,6 +125,16 @@ export function carriedTo(
   const { place, offer, aim } = aimAt(state, layout, at, before)
   const wobble = hand.by === 'mouse' ? 5 : layout.mine.stacks.size / 4
   return { place, offer, entry: enterDrop(before?.entry, aim, at, wobble) }
+}
+
+/** What would enter the pile now, including the chips already laid out. */
+export function paymentInHand({
+  hand,
+  target
+}: Pick<Carrying, 'hand' | 'target'>) {
+  return hand?.moved && target?.offer.does === 'bet' && canDrop(target.entry)
+    ? target.offer.chips
+    : null
 }
 
 /** Release, its words, the active outline and the returning chips all use the same entered offer. */

@@ -2,20 +2,24 @@
 import { RISE } from '../draw/chip-shape.ts'
 import type { StackGround } from '../layout/layout.ts'
 
-const TOP_FACE = 0.384 // from the foot of a chip up to the middle of its face, for a chip 1 wide
-const STICKS = 0.68 // so many chips further before it means another one
+const STICKS = 0.16 // keep the current grip near the boundary between two edges
 
-/** On the top chip's face it's one, at the foot of the stack it's all of them, and in between it's even: each chip gets more room than its
- * edge has on the screen. */
+/** The whole face belongs to the top chip. Below it each visible edge adds one. */
 export function chipsPointedAt(
   y: number,
   high: number,
-  { floor, size }: StackGround,
+  { floor, size }: Pick<StackGround, 'floor' | 'size'>,
   before: number | null
 ): number {
-  const top = floor - size * (TOP_FACE + ((high - 1) * RISE) / 100)
-  const each = (floor - 3 - top) / Math.max(1, high - 0.5)
-  const n = (y - top) / each + 1
-  if (before && Math.abs(n - before) < STICKS) return before
-  return Math.max(1, Math.min(high, Math.round(n)))
+  const edge = (size * RISE) / 100
+  const below = (y - (floor - high * edge)) / edge
+  if (below <= 0) return 1
+  const n = Math.min(high, 1 + Math.ceil(below))
+  if (
+    before &&
+    Math.abs(before - n) === 1 &&
+    Math.abs(below - (Math.min(before, n) - 1)) < STICKS
+  )
+    return before
+  return n
 }

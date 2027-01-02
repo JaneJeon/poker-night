@@ -84,8 +84,8 @@ export function returnChips(
 
 /** The place the chips are over, not the fingertip. */
 function placeOf({ table, layout }: Hands): ChipPlace | null {
-  const { hand } = table.store.getState()
-  return hand && placeUnder(layout(), heldAt(hand))
+  const { hand, table: said } = table.store.getState()
+  return hand && placeUnder(layout(), heldAt(hand), !!said?.options)
 }
 
 const heldCard = (s: TableState): Card | undefined => {

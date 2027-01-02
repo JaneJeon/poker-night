@@ -1,4 +1,5 @@
 import { AT_REST, type Around } from '../layout/spot.ts'
+import { paymentInHand } from './target.ts'
 import { at, whose } from '../things/place.ts'
 import { between } from '../things/said.ts'
 import {
@@ -25,15 +26,23 @@ export function aroundOf(
     (t.hand?.due ||
       (between(t) && t.players.filter(p => p.on && p.chips > 0).length > 1))
   const fingers = s.hand ? heldAt(s.hand) : s.released?.at
+  const payment = paymentInHand(s)
+  const held = fingers && count(chipsIn(s.things, 'fingers'))
   return {
     dealer: s.table?.dealer ?? null,
     looseDeck: dealReady ? cardsIn(s.things, 'deck').at(-1)?.spot : undefined,
-    fingers: fingers
-      ? {
-          ...fingers,
-          chips: count(chipsIn(s.things, 'fingers'))
-        }
-      : null,
+    fingers:
+      fingers && held
+        ? {
+            ...fingers,
+            chips: payment ?? held,
+            together: payment ? held : undefined,
+            pile:
+              payment && s.target?.place === 'heap'
+                ? chipsIn(s.things, 'heap')
+                : undefined
+          }
+        : null,
     carried: carries ? carried(s.hand!) : null,
     parted: s.pointed,
     row:

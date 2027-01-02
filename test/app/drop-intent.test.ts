@@ -4,7 +4,7 @@ import { layoutFor } from '../../src/app/layout/layout.ts'
 import { AT_REST, chipSpot, type Point } from '../../src/app/layout/spot.ts'
 import { placeUnder } from '../../src/app/layout/under.ts'
 import { createTable } from '../../src/app/state/play.ts'
-import { heldAt, type Hand } from '../../src/app/state/grip.ts'
+import { aboveFinger, heldAt, type Hand } from '../../src/app/state/grip.ts'
 import { carriedTo } from '../../src/app/state/target.ts'
 import { dropChoice } from '../../src/app/signs/choices.ts'
 import { createTouch, type Pointer } from '../../src/app/touch/touch.ts'
@@ -59,7 +59,10 @@ function tableWith(game: E.Table, by: Pointer['by'] = 'mouse') {
     table.stop()
   })
   const p = ({ x, y }: Point): Pointer => ({ x, y, by, id: 1 })
-  const held = (p: Point) => ({ ...p, y: p.y + (by === 'finger' ? 54 : 0) })
+  const held = (p: Point) => ({
+    ...p,
+    y: p.y + (by === 'finger' ? aboveFinger(681) : 0)
+  })
   return {
     state,
     table,
@@ -106,8 +109,10 @@ function movedHeap(rig: ReturnType<typeof tableWith>) {
   const after = layoutFor({ width: 402, height: 611 }, people)
   return points().find(
     p =>
-      placeUnder(before, p) === null &&
-      [p, { x: p.x + 1, y: p.y }].every(p => placeUnder(after, p) === 'heap')
+      placeUnder(before, p, true) === null &&
+      [p, { x: p.x + 1, y: p.y }].every(
+        p => placeUnder(after, p, true) === 'heap'
+      )
   )!
 }
 
@@ -140,7 +145,7 @@ describe('chip.keeps-entered-offer', () => {
       rig.resize(611)
       const away = points().find(
         p =>
-          placeUnder(rig.lay(), p) === null &&
+          placeUnder(rig.lay(), p, true) === null &&
           Math.hypot(p.x - into.x, p.y - into.y) > 60
       )!
       rig.move(away)
@@ -159,8 +164,8 @@ describe('chip.keeps-entered-offer', () => {
     const after = layoutFor({ width: 402, height: 681 }, [YOU, '~0', '~2'])
     const point = points(402, 681).find(
       p =>
-        placeUnder(before, p) === 'stacks:~1' &&
-        placeUnder(after, p) === 'stacks:~2'
+        placeUnder(before, p, true) === 'stacks:~1' &&
+        placeUnder(after, p, true) === 'stacks:~2'
     )!
     expect(point).toBeDefined()
     rig.pickRed()
@@ -200,7 +205,7 @@ describe('chip.keeps-entered-offer', () => {
     other.chips = 60
     const rig = tableWith(game)
     const at = points(402, 681).find(
-      p => placeUnder(rig.lay(), p) === 'stacks:~0'
+      p => placeUnder(rig.lay(), p, true) === 'stacks:~0'
     )!
     const hand: Hand = {
       pointer: 1,
@@ -247,7 +252,7 @@ it('unsaid.untouched-by-others: a source chip needed by another accepted act ret
   own.chips = 10
   const rig = tableWith(game)
   const into = points(402, 681).find(
-    p => placeUnder(rig.lay(), p) === 'stacks:~0'
+    p => placeUnder(rig.lay(), p, true) === 'stacks:~0'
   )!
   rig.pickRed()
   rig.move(into)
@@ -294,7 +299,7 @@ describe('cloth.carried-as-one', () => {
   it('chip.back-if-nowhere: restores the entire unsaid bet to its own places when dropped nowhere', () => {
     const rig = tableWith(onSecondRound())
     const before = takeCloth(rig)
-    const away = points().find(p => placeUnder(rig.lay(), p) === null)!
+    const away = points().find(p => placeUnder(rig.lay(), p, true) === null)!
     rig.move(away)
     expect(rig.held()).toBe(11)
     rig.release(away)
@@ -316,7 +321,7 @@ describe('cloth.carried-as-one', () => {
     const rig = tableWith(onSecondRound())
     takeCloth(rig)
     const stacks = points(402, 681).find(
-      p => placeUnder(rig.lay(), p) === `stacks:${YOU}`
+      p => placeUnder(rig.lay(), p, true) === `stacks:${YOU}`
     )!
     rig.move(stacks)
     expect(rig.held()).toBe(11)
@@ -363,4 +368,42 @@ describe('cloth.carried-as-one', () => {
     rig.release(rig.lay().heap)
     expect(rig.sends).toEqual([])
   })
+})
+
+it('heap.number-is-the-heap: a payment leaves the chips already there in sight', () => {
+  for (const [width, height] of [
+    [320, 568],
+    [393, 725],
+    [1280, 800]
+  ]) {
+    const l = layoutFor({ width, height }, people)
+    for (const n of [4, 28, 80]) {
+      const pile = Array.from({ length: n }, (_, spot) => ({
+        is: 'chip' as const,
+        kind: 'white' as const,
+        id: 'white' + spot,
+        place: 'heap' as const,
+        spot,
+        from: null
+      }))
+      const edge = Math.max(
+        ...pile.map(c => {
+          const box = chipSpot(l, c, AT_REST)
+          return box.x + box.width
+        })
+      )
+      for (const kind of ['red', 'white'] as const) {
+        const s = chipSpot(
+          l,
+          { place: 'fingers', kind, spot: 0 },
+          {
+            ...AT_REST,
+            fingers: { x: l.heap.x, y: l.heap.y, chips: [0, 1, 2], pile }
+          }
+        )
+        expect(s.x).toBeGreaterThan(edge)
+        expect(s.x + s.width).toBeLessThanOrEqual(width + 0.01)
+      }
+    }
+  }
 })

@@ -1,11 +1,13 @@
 // Which spot of its place a thing lies in. A chip that's there and the outline of one that's awaited ask the same function.
 import { CHIP_HEIGHT, RISE } from '../draw/chip-shape.ts'
+import { textWidth } from './text.ts'
 import { returnOffset } from './return-pile.ts'
 import type { Chips } from '../../engine.ts'
 import { at, whose, type ChipPlace } from '../things/place.ts'
 import {
   HIGH,
   KINDS,
+  worthOf,
   type Card,
   type Chip,
   type Kind,
@@ -43,7 +45,7 @@ export interface Around {
   /** The deck is waiting to be dealt. Its loose top card keeps its own identity. */
   looseDeck?: number
   /** Where the chips in your fingers are. */
-  fingers: (Point & { chips: Chips }) | null
+  fingers: (Point & { chips: Chips; together?: Chips; pile?: Chip[] }) | null
   /** How far this card has been carried. */
   carried: Point | null
   /** Where a mouse parts one of your stacks: the chips from this level up stand a little apart. */
@@ -77,6 +79,10 @@ type Lying = Pick<Chip, 'place' | 'kind' | 'spot'>
 export function chipSpot(l: Layout, chip: Lying, around: Around): Spot {
   if (chip.place === 'case') return away(l, l.mine.stacks.size)
   if (chip.place === 'fingers') return inFingers(l, chip, around.fingers)
+  if (chip.place === 'cloth' && around.fingers?.together) {
+    const offset = around.fingers.together[KINDS.indexOf(chip.kind)]
+    return inFingers(l, { ...chip, spot: chip.spot + offset }, around.fingers)
+  }
   if (chip.place === 'cloth') return inStack(l.mine.cloth, chip, 0)
   const ground = chipGround(l, chip.place)
   if (!ground) return away(l, l.mine.stacks.size)
@@ -167,6 +173,39 @@ function inHeap(g: HeapGround, { kind, spot }: Lying): Spot {
   )
 }
 
+/** A count sits beside its pile unless a payment needs that space. */
+export const COUNT = 0.83 // how high a number is in its line
+export function besideHeap(l: Layout, pile: Chip[], paying = true) {
+  const { heap, heapCount: box } = l
+  const spots = pile.map(c => inHeap(heap, c))
+  const right = Math.max(heap.x, ...spots.map(s => s.x + s.width))
+  const top = Math.min(...spots.map(s => s.y))
+  const bottom = Math.max(...spots.map(s => s.y + s.height))
+  const width = textWidth(String(worthOf(pile)), box.height * COUNT)
+  const x = right + heap.size * 0.12
+  const end = x + width + 4
+  if (box.at === 'below')
+    return {
+      x: box.x + (box.width - width) / 2,
+      y: box.y,
+      clear: x,
+      room: width
+    }
+  if (paying && end > l.width - l.mine.stacks.size)
+    return {
+      x: heap.x - width / 2,
+      y: top - box.height - 2,
+      clear: x,
+      room: width
+    }
+  return {
+    x,
+    y: (top + bottom - box.height) / 2,
+    clear: end,
+    room: box.x + box.width - x
+  }
+}
+
 /** Your fingers hold one stack, or everything that lay on the cloth, colour by colour. The hand is where the bottom chips are. */
 function inFingers(l: Layout, { kind, spot }: Lying, hand: Around['fingers']) {
   const { size } = l.mine.stacks
@@ -177,10 +216,17 @@ function inFingers(l: Layout, { kind, spot }: Lying, hand: Around['fingers']) {
   const total = columns.reduce((sum, n) => sum + n, 0)
   const kindAt = KINDS.indexOf(kind)
   const column = columns.slice(0, kindAt).reduce((sum, n) => sum + n, 0) + stack
-  const step = size * (1 + GAP)
+  // Bring a payment up against the pile's edge, leaving the earlier chips
+  // and their count visible. A wide handful fans out over its own chips.
+  const left = hand.pile ? besideHeap(l, hand.pile).clear : 0
+  const step = Math.min(
+    size * (1 + GAP),
+    Math.max(0, l.width - left - size) / Math.max(1, total - 1)
+  )
   const width = size + Math.max(0, total - 1) * step
+  const x = Math.max(left + width / 2, Math.min(l.width - width / 2, hand.x))
   return chipBox(
-    hand.x - width / 2 + column * step,
+    x - width / 2 + column * step,
     hand.y - size * (CHIP_HEIGHT / 100 / 2 + (level * RISE) / 100),
     size,
     900 + KINDS.indexOf(kind) * HIGH + level

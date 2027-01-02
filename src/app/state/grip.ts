@@ -24,17 +24,20 @@ export interface Hand {
   grip: Grip
   start: Point
   at: Point
+  /** Fixed when a grip starts so rotating cannot move it to a different offer. */
+  above?: number
   /** Whether it has carried what it holds anywhere yet. Until then it may be a tap. */
   moved: boolean
 }
 
 /** A fingertip hides what it touches, so chips are held above it. In pixels. */
-const ABOVE = 54
-export function heldAt({ by, at, grip }: Hand): Point {
+export const aboveFinger = (height: number) =>
+  Math.min(54, Math.round(height * 0.05))
+export function heldAt({ by, at, grip, above = 54 }: Hand): Point {
   const raised =
     by === 'finger' &&
     (grip.is === 'chips' || grip.is === 'cloth' || grip.is === 'won')
-  return { x: at.x, y: at.y - (raised ? ABOVE : 0) }
+  return { x: at.x, y: at.y - (raised ? above : 0) }
 }
 /** How far a card has come from where it lay. */
 export const carried = ({ start, at }: Hand): Point => {

@@ -6,6 +6,7 @@ import courts from '../art/courts.webp'
 import { exact, MAX_PLAYERS, NONE, plus, worth, type Chips as Mix } from './engine.ts'
 import { gives, planExchange, SWAPS } from './exchange.ts'
 import { readGrip } from './grip.ts'
+import { chipsPointedAt } from './app/touch/pointed.ts'
 import { canDrop, enterDrop, observeDrop, type DropAim, type DropEntry } from './drop-intent.ts'
 import { GLIMPSE_AGAIN, Glimpses } from './glimpses.ts'
 import { island } from './app/island.tsx'
@@ -2182,9 +2183,7 @@ export function client() {
       while (i < all - 1 && foot - y > high[i + 1]) i++
       return i >= all - up ? all - i - 1 : all - i
     }
-    // On the top chip's face it's one, at the foot of the stack it's all of them, and evenly in between. It sticks a little.
-    const top = foot - w * (0.384 + ((all - 1) * RISE) / 100), step = (foot - 3 - top) / Math.max(1, all - 0.5), at = (y - top) / step + 1
-    return n && Math.abs(at - n) < 0.68 ? n : Math.max(1, Math.min(all, Math.round(at)))
+    return chipsPointedAt(y, all, { floor: foot, size: w }, n)
   }
   // On your turn only as many come as could go in.
   const able = (b: Any, n: number) => { if (!S.options) return n; const rest = plus(ui.bag, one(b.dataset.arg), -lift1(b)); return Math.max(Math.min(1, n), Math.min(n, Math.floor((limit(b.dataset.arg).most - worth(rest)) / VAL[b.dataset.arg]))) }
@@ -2347,7 +2346,7 @@ export function client() {
     const own = root.querySelector('.purse')!.getBoundingClientRect()
     g.home = y > own.top - (g.mouse ? 6 : 20) && x > own.left - 20
     const over = (at: string, y: number) => {
-      const el = placeOf(at), boxes = (at === 'pot' ? (wide.matches ? [...root.querySelectorAll('.pot .heap,.pot .side.b,.pot .words')] : [el]) : at === 'fore' ? [...root.querySelectorAll('.me .lane,.me .hand')] : [...(el?.querySelectorAll('.who,.cards,.lane') ?? [])]).filter(Boolean).map((e: Any) => e.getBoundingClientRect()), pad = at === 'pot' ? (wide.matches ? 14 : 2) : 10
+      const el = placeOf(at), boxes = (at === 'pot' ? (wide.matches ? [...root.querySelectorAll('.pot .heap,.pot .side.b,.pot .words')] : [el]) : at === 'fore' ? [...root.querySelectorAll('.me .lane,.me .hand')] : [...(el?.querySelectorAll('.who,.cards,.lane') ?? [])]).filter(Boolean).map((e: Any) => e.getBoundingClientRect()), pad = at === 'pot' ? (S.options ? (wide.matches ? 21 : 12) : wide.matches ? 14 : 2) : 10
       return !g.home && boxes.some((r: Any) => x > r.left - pad && x < r.right + pad && y > r.top - pad && y < r.bottom + pad)
     }
     // An entered exchange keeps its exact return while it remains possible. Only leaving asks for a fresh one.

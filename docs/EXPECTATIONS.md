@@ -209,11 +209,12 @@ The screens are the title, a room's door, a table (a room's, or the single playe
 | `chip.held-stays-visible` | The chips you carry are never hidden under the finger or the arrow. | both | D |
 | `chip.lands-where-it-is` | The place that answers and takes the chips is the one the carried chips are over. | both | D |
 | `chip.keeps-entered-offer` | While you carry chips, a change to the table can withdraw the offer you chose, but cannot choose a new place or act for you. Letting go or a wobble cannot say the new act. Bringing the chips to a place again asks for a fresh offer. Letting go says the entered act only while the table can still make it. | both | |
-| `chip.outline-where-it-can-go` | While you carry, each place that would take the chips shows their exact landing outline on itself. Resting outlines give way to these offers until you let go. No boxes, zones or separate labels. | both | |
+| `chip.outline-where-it-can-go` | While you carry, the table shows where the chips would land. In practice, putting chips aside and paying them never offer two indistinguishable outlines at once. A legal payment presses the betting button before release. No boxes, zones or separate labels. | both | |
 | `chip.home-shows-while-carried` | While you carry chips, the stack they came from shows their outline, also when it is now empty. | both | D |
 | `chip.empty-spot-is-bare` | An emptied stack leaves a bare spot with no outline when nothing is carried. | both | D |
 | `chip.back-if-nowhere` | Chips let go where nothing takes them go back to where you took them from, while they can still lie there. | both | |
 | `chip.one-colour-in-fingers` | The fingers hold chips from one stack at a time; colours are mixed on the cloth. | both | D |
+| `cloth.from-several-stacks` | Tap or bring chips from several stacks to your side. They form one unsaid bet. Tap one colour to return one of it. The next chip pushed into the middle pays together with the whole group. No chips leave your ownership until that payment. | both | D |
 | `cloth.fixed-spots` | Each colour has one fixed spot on your cloth, no words share that ground, and nothing there moves unless you move it. Your cloth, bet spot and the heap keep their ground when someone joins. | both | |
 | `cloth.only-on-turn` | The cloth takes chips only on your turn, and only chips that may be bet now. | both | D |
 | `cloth.has-one-number` | The chips on your cloth show one number, their worth. | both | |

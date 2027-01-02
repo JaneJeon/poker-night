@@ -3,11 +3,17 @@
 import { NONE, worth as worthOfMix, type Chips } from '../../engine.ts'
 import type { Box, Layout } from '../layout/layout.ts'
 import { linesOf, textWidth } from '../layout/text.ts'
-import { AT_REST, chipSpot, widthOf } from '../layout/spot.ts'
+import {
+  AT_REST,
+  besideHeap,
+  chipSpot,
+  COUNT,
+  widthOf
+} from '../layout/spot.ts'
 import { labels, type Label } from '../signs/labels.ts'
 import { lit } from '../signs/lit.ts'
 import { visibleOutlines } from '../signs/outlines.ts'
-import type { Carrying } from '../state/target.ts'
+import { paymentInHand, type Carrying } from '../state/target.ts'
 import type { ChipPlace } from '../things/place.ts'
 import { personOf, type Said } from '../things/said.ts'
 import { chipsIn, free, KINDS, worthOf, type Chip } from '../things/thing.ts'
@@ -83,7 +89,7 @@ export function written(at: Table): Written[] {
   }
 
   const laid = landed('cloth')
-  if (laid.length) {
+  if (laid.length && !paymentInHand(at)) {
     const box = layout.mine.clothCount
     const count = line('cloth', String(worthOf(laid)), 'count', box)
     const spots = laid.map(chip => chipSpot(layout, chip, AT_REST))
@@ -103,7 +109,12 @@ export function written(at: Table): Written[] {
     )
   }
   const heap = landed('heap')
-  if (heap.length) out.push(byHeap(layout, heap))
+  if (heap.length) {
+    const paying = !!paymentInHand(at) && at.target?.place === 'heap'
+    const { x, y, room } = besideHeap(layout, heap, paying)
+    const n = line('heap', String(worthOf(heap)), 'count', layout.heapCount)
+    out.push(fitted({ ...n, x, y }, room))
+  }
   return out.filter((w, i) => out.findLastIndex(o => o.key === w.key) === i)
 }
 
@@ -220,22 +231,6 @@ function byWon(at: Table, label: Label, word: string): Written {
     : fixed
 }
 
-/** The heap count follows its occupied ground, including only chips already there. */
-function byHeap(layout: Layout, chips: Chip[]): Written {
-  const { heapCount, heap } = layout
-  const count = line('heap', String(worthOf(chips)), 'count', heapCount)
-  if (heapCount.at === 'below') {
-    return { ...count, x: heapCount.x + (heapCount.width - count.width) / 2 }
-  }
-  const spots = chips.map(chip => chipSpot(layout, chip, AT_REST))
-  const right = Math.max(...spots.map(spot => spot.x + spot.width))
-  const top = Math.min(...spots.map(spot => spot.y))
-  const bottom = Math.max(...spots.map(spot => spot.y + spot.height))
-  const x = right + heap.size * 0.12
-  const y = (top + bottom - count.height) / 2
-  return fitted({ ...count, x, y }, heapCount.x + heapCount.width - x)
-}
-
 /** Who starts, who is away and what somebody's cards make are about the person and about no chip. */
 const BY_NAME = new Set([
   'first',
@@ -249,7 +244,6 @@ const standsByName = (l: Label) => BY_NAME.has(l.word.say)
 /** You have no name on your own screen. These stand where it would. */
 const FOR_YOUR_NAME = new Set(['yourTurn', 'pickTwo', 'youDeal'])
 
-const COUNT = 0.83 // how high a number is in its line
 const WORD = 0.72
 const TAG = 0.56
 const PAD = 0.3 // beside the letters of a lit name and of a tag

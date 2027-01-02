@@ -5,6 +5,10 @@ The model is `MODEL.md`. Each break names the line of `docs/EXPECTATIONS.md` it 
 This page names observed breaks in the live app and the status of candidate corrections. Issues use the same names from the expectations.
 
 
+## Preparing or paying a bet
+
+In practice two identical outlines beside the heap could mean different things. A player who wanted to set a chip aside could pay it instead. Breaks `cloth.apart-from-bet-spot` and `chip.outline-where-it-can-go`. Carrying now shows one intended landing at a time for those two acts. The middle accepts chips near the pile. The stacks already bet, words and outstanding call remain at their owners’ places.
+
 ## What a press will pay
 
 A player who had paid three, faced twelve and picked four could see Call 9 but could not tell whether the button would supply the other five. Breaks `bet.payment-before-press`. The call and raise now show the payment from the same move the button sends. A drag still offers only what the hand carries and has laid out. In a room, Arrow Up could take several whites at once to fill a call. It now takes one per press.
