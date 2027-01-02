@@ -364,3 +364,45 @@ test(
     expect(frames.slice(gathered, dealt).every(f => !f.canAct)).toBe(true)
   }
 )
+
+test(
+  'card.returns-separately: a slow last card finishes before choosing even with another player ready',
+  { tag: '@phone' },
+  async ({ page }) => {
+    const { room, open, take } = showdownRoom(finishedForReturn(1))
+    await open(page, 'me')
+    await expect(button(page, 'Next hand')).toBeEnabled()
+    await page.evaluate(() => {
+      const animate = Reflect.get(Element.prototype, 'animate')
+      Element.prototype.animate = function (frames, options) {
+        const motion = animate.call(this, frames, options)
+        if (
+          this.matches('.cards li[data-at]') &&
+          this.querySelector('button')
+        ) {
+          motion.effect!.updateTiming({ duration: 2000 })
+          motion.id = 'slow-deal'
+        }
+        return motion
+      }
+    })
+    await button(page, 'Next hand').tap()
+    await page.waitForFunction(() =>
+      document.getAnimations().some(a => a.id === 'slow-deal')
+    )
+    const h = room.t.hand!
+    for (const s of h.seats.filter(s => s.id !== 'me'))
+      take(s.id, { t: 'pick', cards: s.down.slice(0, 2), no: h.no })
+    const prompt = page.getByText('Pick two', { exact: true })
+    await expect(prompt).toBeVisible()
+    expect(
+      await page.evaluate(
+        () =>
+          document
+            .getAnimations()
+            .filter(a => a.id === 'slow-deal' && a.playState === 'running')
+            .length
+      )
+    ).toBe(0)
+  }
+)

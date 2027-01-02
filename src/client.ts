@@ -1349,7 +1349,7 @@ export function client() {
   // ------------------------------------------------------------------ keeping a human pace
   // At a table one thing happens at a time: someone acts, everyone sees it, and only then is it the next
   // person's turn. So nothing is drawn the moment it arrives. It waits in line, and every move gets its own moment.
-  type EndStage = 'turning' | 'marking' | 'award' | 'deck' | 'return'
+  type EndStage = 'turning' | 'marking' | 'award' | 'deck' | 'return' | 'deal'
   type Step = [Any, number, boolean?, EndStage?]
   let steps: Step[] = [], beat: Any = 0, newest: Any = null
   let presenting: (() => void) | null = null
@@ -1523,7 +1523,8 @@ export function client() {
         for (const { id, change: x } of b.changed) if (has[id] && has[x.who]) { has[id] = plus(plus(has[id], x.give, -1), x.get); has[x.who] = plus(plus(has[x.who], x.get, -1), x.give) }
         steps.push([{ ...beforeDeal, ...still, players: beforeDeal.players.map((p: Any) => ({ ...p, has: has[p.id], chips: worth(has[p.id]) })) }, 1100])
       }
-      if (newest && sawDeal) steps.push([{ ...m, ...still }, 500 + b.seats.length * 4 * DEAL + 640])
+      // Wait for the dealt cards to settle, just as we wait for the returned cards.
+      if (newest && sawDeal) steps.push([{ ...m, ...still }, 0, undefined, 'deal'])
     } else {
       const did = b.did, gone = b.seats.filter((s: Any) => !s.folded)
       // The table as it was before the pile went to anyone.
