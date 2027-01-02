@@ -829,6 +829,28 @@ test(`${HANDS} random hands: every colour adds up after every step, nobody is ev
   const note = (k: string) => {
     did[k] = (did[k] ?? 0) + 1
   }
+  function tryRaise(t: E.Table, to: number, ok: () => void) {
+    const h = t.hand!
+    const me = h.seats[h.turn]
+    const id = me.id
+    const p = E.player(t, id)
+    const black = h.street > 1
+    if (!E.exact(p.has, to - me.bet, black)) {
+      nope(() => E.act(t, id, { k: 'raise', to }), 'change')
+      note('changed to raise')
+    }
+    for (let c, n = 0; (c = E.needs(t, id, to - me.bet, black)); ok()) {
+      expect(n++).toBeLessThan(40)
+      E.swap(t, id, c.k, c.who)
+    }
+    if (E.exact(p.has, to - me.bet, black)) E.act(t, id, { k: 'raise', to })
+    else {
+      expect([black, E.changer(t, id, 0)]).toEqual([false, null])
+      nope(() => E.act(t, id, { k: 'raise', to }), 'size')
+      note('not enough small chips to raise in round 1')
+      E.act(t, id, { k: 'fold' })
+    }
+  }
   let hands = 0
   let name = 0
   while (hands < HANDS) {
@@ -981,29 +1003,14 @@ test(`${HANDS} random hands: every colour adds up after every step, nobody is ev
           const me = h.seats[h.turn]
           const p = E.player(t, id)
           const black = h.street > 1
-          if (h.high === 0 && h.street === 1)
-            expect(o.max).toBeLessThanOrEqual(E.worth(h.pot))
+          if (h.street === 1 && o.max)
+            expect(o.max - me.bet).toBeLessThanOrEqual(E.worth(h.pot))
           const had = h.street === 1 ? t.players.filter(p => p.chips > 0) : []
           if (roll < 7 && o.max) {
             const to =
               o.min +
               rng(rng(3) ? Math.min(6, o.max - o.min + 1) : o.max - o.min + 1)
-            if (!E.exact(p.has, to - me.bet, black)) {
-              nope(() => E.act(t, id, { k: 'raise', to }), 'change')
-              note('changed to raise')
-            }
-            for (let c, n = 0; (c = E.needs(t, id, to - me.bet, black)); ok()) {
-              expect(n++).toBeLessThan(40)
-              E.swap(t, id, c.k, c.who)
-            }
-            if (E.exact(p.has, to - me.bet, black))
-              E.act(t, id, { k: 'raise', to })
-            else {
-              expect([black, E.changer(t, id, 0)]).toEqual([false, null])
-              nope(() => E.act(t, id, { k: 'raise', to }), 'size')
-              note('not enough small chips to raise in round 1')
-              E.act(t, id, { k: 'fold' })
-            }
+            tryRaise(t, to, ok)
           } else if (o.check) E.act(t, id, { k: rng(12) ? 'check' : 'fold' })
           else if (roll < 17) {
             for (let c, n = 0; (c = E.view(t, id, on1).pay!.change); ok()) {
@@ -1079,6 +1086,22 @@ test(`${HANDS} random hands: every colour adds up after every step, nobody is ev
       note('new room')
     }
   }
+  // Keep the random hands intact. Also play the long sequence of raises
+  // it now takes to exhaust the smaller chips before a black can be split.
+  {
+    const t = E.newTable()
+    for (const id of ['a', 'b']) E.sit(t, id, id)
+    E.deal(t, seeded(1), 0, 'a')
+    chooseAll(t)
+    const before = E.total(t)
+    const ok = () => sound(t, before)
+    for (const to of [2, 4, 10, 20, 42, 84, 170, 298]) {
+      expect(E.options(t, turn(t))!.max).toBe(to)
+      tryRaise(t, to, ok)
+      ok()
+    }
+    expect(t.hand!.over?.showdown).toBe(false)
+  }
   if (HANDS < 20000) return
   console.log(did)
   for (const k of [
@@ -1101,7 +1124,7 @@ test(`${HANDS} random hands: every colour adds up after every step, nobody is ev
     'called with a black in round 1',
     'not enough small chips to raise in round 1'
   ])
-    expect([k, did[k] ?? 0]).not.toEqual([k, 0])
+    expect(did[k] ?? 0, k).toBeGreaterThan(0)
 }, 300000)
 
 test('the chips each of them put in this round are known, until the next card', () => {
