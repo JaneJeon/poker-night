@@ -10,7 +10,7 @@ import { canDrop, enterDrop, observeDrop, type DropAim, type DropEntry } from '.
 import { GLIMPSE_AGAIN, Glimpses } from './glimpses.ts'
 import { island } from './app/island.tsx'
 import { returnOffset } from './app/layout/return-pile.ts'
-import { cardEdge, gripClicks } from './app/sound/knocks.ts'
+import { cardEdge, chipContact, chipsTakenUp, gripClicks, knuckles } from './app/sound/knocks.ts'
 import { speaker, gestureWake } from './app/sound/speaker.ts'
 import type { Recording } from './app/sound/sound.ts'
 import { Door } from './app/room/Door.tsx'
@@ -956,7 +956,7 @@ export function client() {
         }
         seen.set(svg, Math.min(seen.get(svg) ?? 1e9, end))
       })
-      if (b === 'h') { clack(0, 0.35); continue }
+      if (b === 'h') { clack(0, 'lift'); continue }
       // On its own it lands on the cloth. On top of others it clicks.
       const end = wait + ms, n = l.length
       hear(z.x); if (b[0] === 'w') clatter(wait + 120, end, 14, true); else if (n < 2) clack(end - 20, 0.95, first); else clatter(end - 20, end, n, first)
@@ -1171,7 +1171,7 @@ export function client() {
       if (!calm.matches) for (const e of box.querySelectorAll('.own,.purse,.hand .cards')) e.animate([{ translate: '0 0', easing: 'ease-out' }, { translate: '0 -9px', offset: 0.22, easing: 'ease-in' }, { translate: '0 0', offset: 0.42, easing: 'ease-out' }, { translate: '0 -6px', offset: 0.62, easing: 'ease-in' }, { translate: '0 0', offset: 0.8 }, { translate: '0 0' }], { duration: 520 })
       const word = box.querySelector('.word')
       if (word) move(word, [{ scale: 1.6, opacity: 0 }, { scale: 1, opacity: 1 }], { duration: 240, delay: 190, easing: 'ease-in', fill: 'backwards' })
-      hear(spot(box)?.x); knock(210); knock(410 + Math.random() * 40, 1)
+      hear(spot(box)?.x); speaker.play({ things: [], side: from0, knocks: knuckles(Math.random) }, 210)
     }
     // One card, one movement: it goes straight to where it now belongs, and if it also shows its other side, it turns on the way.
     const turned = new Set<Any>()
@@ -1327,16 +1327,14 @@ export function client() {
     speaker.play({ things: [], side: from0, knocks: [{ recording, at: 0, loud, speed: o.slow ?? 1, dull: o.dull ?? 0 }] }, ms, o.current)
   }
   // A chip put down: on other chips it clicks, on the cloth it's a dull knock with the table under it.
-  function clack(ms: number, loud: number, cloth = false, current?: () => boolean) {
+  function clack(ms: number, loud: number | 'lift', cloth = false, current?: () => boolean) {
     const at = performance.now() + ms
     if (Math.abs(at - lastClack) < 16) return
     lastClack = at
-    sound('chip', ms, loud * (cloth ? 0.42 : 0.6), { dull: cloth ? 11 : 0, slow: cloth ? 0.93 : 1, current })
-    if (cloth) sound('thud', ms, loud * 0.5, { dull: 6, current })
+    const knocks = loud === 'lift' ? chipsTakenUp(0) : chipContact(cloth, 0, loud)
+    speaker.play({ things: [], side: from0, knocks }, ms, current)
   }
   const flick = (ms: number) => sound('card', ms, 0.36), riffle = (ms: number) => sound('riffle', ms, 0.4), sweep = (ms: number) => sound('shove', ms, 0.34)
-  // Knuckles on a table with a cloth over it.
-  const knock = (ms: number, second = 0) => { sound('knock', ms, second ? 0.62 : 0.85, { dull: 9, slow: 0.9 }); sound('thud', ms, 0.7, { dull: 5, slow: 0.85 }) }
   // A handful set down: the bottom chip meets the cloth, the ones on top of it settle in a few quick, uneven clicks, each a
   // little softer than the one before.
   function clatter(from: number, to: number, n: number, cloth = false) {
@@ -2197,7 +2195,7 @@ export function client() {
     const n = able(b, deep(b, e.clientY)), changed = n !== over0.n
     if (changed || !b.classList.contains('open')) {
       over0.n = n; paint(b, n)
-      if (changed && n > 0 && hearGrip()) { const { s, w } = feet(b), col = b.dataset.col; hear(s.x + w / 2); clack(0, 0.35, false, () => over0?.col === col && over0.n === n) }
+      if (changed && n > 0 && hearGrip()) { const { s, w } = feet(b), col = b.dataset.col; hear(s.x + w / 2); clack(0, 'lift', false, () => over0?.col === col && over0.n === n) }
     }
   })
   doc.addEventListener('pointerleave', leave)

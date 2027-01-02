@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { partsPort } from '../test/ports.ts'
 import { button } from './buttons.ts'
 import { middleOf, mine } from './solo.ts'
 import { hand, middle } from './hand.ts'
@@ -305,4 +306,67 @@ test('sound.card-bends: a room has the same quiet tap, drag and return @phone @f
   // Peeking never says a move or changes what lies on the table.
   expect(room.t.hand?.street).toBe(1)
   expect(room.t.hand?.seats.find(s => s.id === 'me')?.down).toHaveLength(2)
+})
+
+test('sound.balance: a pickup, a landing and a check through the same speaker @phone', async ({
+  page
+}, info) => {
+  await page.goto(`http://localhost:${partsPort}/part?quick`)
+  const levels = await page.evaluate(async () => {
+    const source = '/src/app/sound/'
+    const { createTakes } = (await import(
+      source + 'takes.ts'
+    )) as typeof import('../src/app/sound/takes.ts')
+    const { loadRecordings, playKnock } = (await import(
+      source + 'tape.ts'
+    )) as typeof import('../src/app/sound/tape.ts')
+    const { chipsTakenUp, chipsPutDown, knuckles } = (await import(
+      source + 'knocks.ts'
+    )) as typeof import('../src/app/sound/knocks.ts')
+    const tape = await loadRecordings()
+    const neutral = () => 0.5
+    const rate = 44100
+    const trials = 20
+    const span = Math.round(rate * 0.7)
+    // Compare the loudest tenth of a second, through the real filters and gains.
+    const level = async (sounds: ReturnType<typeof knuckles>) => {
+      const ctx = new OfflineAudioContext(2, span * trials, rate)
+      const take = createTakes(neutral)
+      for (let i = 0; i < trials; i++)
+        for (const sound of sounds)
+          playKnock(
+            ctx,
+            tape,
+            sound,
+            take(sound.recording),
+            0,
+            (i * span) / rate + sound.at / 1000
+          )
+      const samples = (await ctx.startRendering()).getChannelData(0)
+      const highs = Array.from({ length: trials }, (_, i) => {
+        let sum = 0
+        let high = 0
+        for (let j = i * span; j < (i + 1) * span; j++) {
+          sum += samples[j] ** 2
+          if (j >= i * span + rate / 10) sum -= samples[j - rate / 10] ** 2
+          high = Math.max(sum, high)
+        }
+        return 10 * Math.log10(high / (rate / 10))
+      }).sort((a, b) => a - b)
+      return (highs[trials / 2 - 1] + highs[trials / 2]) / 2
+    }
+    return {
+      pickup: await level(chipsTakenUp(0)),
+      stack: await level(chipsPutDown(1, false, 0, neutral)),
+      check: await level(knuckles(neutral))
+    }
+  })
+  await info.attach('Median level in dB', {
+    body: JSON.stringify(levels),
+    contentType: 'application/json'
+  })
+  expect(levels.pickup).toBeLessThan(levels.stack)
+  expect(levels.stack - levels.pickup).toBeLessThan(9)
+  expect(levels.check).toBeGreaterThan(levels.stack)
+  expect(levels.check - levels.stack).toBeLessThan(9)
 })
