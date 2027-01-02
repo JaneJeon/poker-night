@@ -7,6 +7,7 @@ import type { Kind } from './thing.ts'
 export type Reason =
   | { why: 'no black in round 1' }
   | { why: 'at most this to open'; n: number }
+  | { why: 'including the call'; n: number }
   | { why: 'no all-in in round 1'; who: string; has: number }
   | { why: 'they only have'; who: string; has: number }
   | { why: 'more to call'; n: number }
@@ -29,9 +30,12 @@ export function limitFor(t: Said, kind: Kind): Limit | null {
   const first = h.street === 1
   if (first && kind === 'black')
     return { most: 0, why: { why: 'no black in round 1' } }
-  return { most: Math.max(o.max - mine.bet, o.call), why: whyNotMore(t) }
+  return {
+    most: Math.max(o.max - mine.bet, o.call),
+    why: whyNotMore(t, mine.bet)
+  }
 }
-function whyNotMore(t: Said): Reason | null {
+function whyNotMore(t: Said, paid: number): Reason | null {
   const h = t.hand!
   const inPlay = h.seats
     .filter(s => !s.folded)
@@ -43,14 +47,16 @@ function whyNotMore(t: Said): Reason | null {
     .sort((a, b) => a.could - b.could)
   if (h.street === 1) {
     const [poorest] = inPlay
-    const openingCap = worth(h.pot)
-    if (h.high > 0 || poorest.could <= openingCap)
+    const pile = worth(h.pot)
+    if (poorest.could <= paid + pile)
       return {
         why: 'no all-in in round 1',
         who: poorest.id === t.me ? '' : poorest.id,
         has: poorest.has
       }
-    return { why: 'at most this to open', n: openingCap }
+    return h.high
+      ? { why: 'including the call', n: pile }
+      : { why: 'at most this to open', n: pile }
   }
   const richest = inPlay.filter(s => s.id !== t.me).at(-1)
   return richest

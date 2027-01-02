@@ -87,6 +87,48 @@ const state = (page: Page, client: 'room' | 'solo', t: E.Table) =>
 for (const client of ['solo', 'room'] as const) {
   for (const lang of ['en', 'ko']) {
     test(
+      `bet.round1-limits: ${client} counts the call in a raise of six (${lang})`,
+      { tag: '@phone' },
+      async ({ page }) => {
+        const t = roundOne(3, '~1')
+        E.act(t, '~1', { k: 'raise', to: 3 })
+        await open(page, client, t, lang)
+        for (let n = 0; n < 7; n++) {
+          await page.keyboard.press('ArrowUp')
+          await settle(page)
+        }
+        const reason = page.getByText(
+          lang === 'en' ? '6 max, call included' : '콜 포함 최대 6',
+          { exact: true }
+        )
+        await expect(reason).toBeVisible()
+        if (client === 'solo') {
+          const tag = await page
+            .locator('[data-for="tag me first"]')
+            .boundingBox()
+          expect((await reason.boundingBox())!.x).toBeGreaterThan(
+            tag!.x + tag!.width
+          )
+        }
+        await expect(action(page, 'middle')).toContainText(
+          lang === 'en' ? 'Raise to 6' : '3 받고 3 더'
+        )
+        await action(page, 'middle').click()
+        await expect
+          .poll(
+            async () =>
+              (await state(page, client, t)).hand!.seats.find(s => s.id === ME)!
+                .bet
+          )
+          .toBe(6)
+      }
+    )
+  }
+}
+
+for (const client of ['solo', 'room'] as const) {
+  for (const lang of ['en', 'ko']) {
+    test(
       `bet.round1-limits: ${client} caps the opening when only three players paid antes (${lang})`,
       { tag: DESKTOP },
       async ({ page }, info) => {

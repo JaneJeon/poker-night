@@ -366,14 +366,35 @@ describe('betting', () => {
     expect(E.worth(restored.hand!.pot)).toBe(15)
     expect(E.total(restored)).toEqual(E.total(t))
   })
-  test('round one raises retain the previous rule until the call is settled', () => {
+  test('bet.round1-limits: the call counts in each payment, including a second raise by the opener', () => {
     const t = table([200, 200, 200])
     chooseAll(t)
-    act(t, turn(t), { k: 'raise', to: 1 })
+    const total = E.total(t)
+    for (const [pot, call, target] of [
+      [3, 0, 3],
+      [6, 3, 6],
+      [12, 6, 12],
+      [24, 9, 27],
+      [48, 21, 54]
+    ]) {
+      const id = turn(t)
+      expect(E.options(t, id)).toMatchObject({ call, max: target })
+      const before = structuredClone(t)
+      nope(() => act(t, id, { k: 'raise', to: target + 1 }), 'size')
+      expect(t).toEqual(before)
+      act(t, id, { k: 'raise', to: target })
+      expect(E.worth(t.hand!.pot)).toBe(2 * pot)
+      expect(E.total(t)).toEqual(total)
+    }
+  })
+  test('bet.round1-limits: a smaller raise and a fold leave all paid chips in the limit', () => {
+    const t = table([200, 200, 200, 200])
+    chooseAll(t)
+    act(t, turn(t), { k: 'raise', to: 2 })
     act(t, turn(t), { k: 'raise', to: 5 })
-    act(t, turn(t), { k: 'raise', to: 60 })
-    nope(() => act(t, turn(t), { k: 'raise', to: 60 }), 'size')
-    expect(t.hand!.street).toBe(1)
+    act(t, turn(t), { k: 'fold' })
+    act(t, turn(t), { k: 'call' })
+    expect(E.options(t, turn(t))).toMatchObject({ call: 3, max: 18 })
   })
   test('nobody goes all in in round 1, by raising or by calling', () => {
     const t = table([30, 200, 200])
@@ -381,6 +402,9 @@ describe('betting', () => {
     chooseAll(t)
     to(t, 1)
     act(t, turn(t), { k: 'raise', to: 3 })
+    for (const amount of [6, 12, 24])
+      act(t, turn(t), { k: 'raise', to: amount })
+    expect(E.options(t, turn(t))!.max).toBe(28)
     nope(() => act(t, turn(t), { k: 'raise', to: 29 }), 'size') // p0 has 29 after the ante, so 29 would take all of it
     act(t, turn(t), { k: 'raise', to: 28 })
     while (h.street === 1) act(t, turn(t), { k: 'call' })
@@ -391,15 +415,13 @@ describe('betting', () => {
     expect(t.players[0].chips).toBe(0)
   })
   test('in round 1, the limit goes up again once the person it protected folds', () => {
-    const t = table([10, 200, 100])
+    const t = table([7, 200, 100])
     chooseAll(t)
-    to(t, 1)
     act(t, turn(t), { k: 'raise', to: 3 })
-    while (turn(t) !== 'p0') act(t, turn(t), { k: 'call' })
-    expect(E.options(t, 'p0')!.max).toBe(8)
+    expect(turn(t)).toBe('p0')
+    expect(E.options(t, 'p0')!.max).toBe(5)
     act(t, 'p0', { k: 'fold' })
-    const o = t.hand!.street === 1 ? E.options(t, turn(t))! : null
-    if (o) expect(o.max).toBe(98)
+    expect(E.options(t, turn(t))!.max).toBe(6)
   })
   test('with one chip left after the ante, round 1 is only checks', () => {
     const t = table([2, 200, 200])
@@ -421,7 +443,7 @@ describe('betting', () => {
     act(t, a, { k: 'check' })
     act(t, turn(t), { k: 'raise', to: 2 })
     expect(turn(t)).toBe(a)
-    act(t, a, { k: 'raise', to: 30 })
+    act(t, a, { k: 'raise', to: 4 })
     act(t, turn(t), { k: 'call' })
     expect(t.hand!.street).toBe(2)
   })
@@ -659,7 +681,8 @@ test('an abandoned hand gives everyone their chips back', () => {
   const t = table([200, 200, 200])
   chooseAll(t)
   act(t, turn(t), { k: 'raise', to: 3 })
-  act(t, turn(t), { k: 'raise', to: 90 })
+  for (const amount of [6, 12, 27, 54, 90])
+    act(t, turn(t), { k: 'raise', to: amount })
   E.abandon(t)
   expect([t.hand, ...t.players.map(p => p.chips)]).toEqual([
     null,
@@ -1095,10 +1118,10 @@ test('the chips each of them put in this round are known, until the next card', 
   expect(put(a).put).toEqual([0, 0, 3])
   const b = turn(t)
   act(t, b, { k: 'call' })
-  act(t, turn(t), { k: 'raise', to: 12 })
+  act(t, turn(t), { k: 'raise', to: 9 })
   ok()
   act(t, a, { k: 'call' })
-  expect(put(a).put).toEqual([0, 0, 12]) // more of theirs on top of what stood there
+  expect(put(a).put).toEqual([0, 0, 9]) // more of theirs on top of what stood there
   E.act(t, b, { k: 'fold' })
   expect(put(b).put).toEqual([0, 0, 3]) // folded, but their chips are still in
   on(t)
@@ -1291,10 +1314,9 @@ describe('chips are real', () => {
     E.deal(t, seeded(3))
     chooseAll(t)
     act(t, turn(t), { k: 'raise', to: 3 })
-    const id = turn(t)
-    const p = E.player(t, id)
-    p.has = [5, 4, 9]
-    act(t, id, { k: 'raise', to: 12 })
+    act(t, turn(t), { k: 'call' })
+    act(t, turn(t), { k: 'raise', to: 9 })
+    act(t, turn(t), { k: 'raise', to: 15 })
     const next = turn(t)
     const q = E.player(t, next)
     q.has = [5, 4, 0]
@@ -1308,10 +1330,10 @@ describe('chips are real', () => {
     nope(() => act(t, next, { k: 'call', c: [0, 3, 0] }), 'bad') // one more than it takes
     nope(() => act(t, next, { k: 'call', c: [0, 1, 0] }), 'bad')
     act(t, next, { k: 'call', c: [0, 2, 0] })
-    expect([q.has, q.chips, t.hand!.pot]).toEqual([[5, 2, 8], 278, [0, 3, 0]])
+    expect([q.has, q.chips, t.hand!.pot]).toEqual([[5, 2, 8], 278, [0, 3, 12]])
     expect(t.hand!.did).toMatchObject({
       k: 'call',
-      bet: 12,
+      bet: 15,
       c: [0, 2, 0],
       back: [0, 0, 8]
     })
@@ -1542,6 +1564,17 @@ describe('chips are real', () => {
     E.swap(t, 'a', 2, 'pot')
     expect(t.hand!.pot).toEqual([0, 0, 12])
   })
+  test('bet.round1-limits: a large enough pile still cannot take a black chip', () => {
+    const t = two()
+    E.deal(t, seeded(3))
+    chooseAll(t)
+    for (const amount of [3, 6, 12, 27, 54])
+      act(t, turn(t), { k: 'raise', to: amount })
+    const id = turn(t)
+    expect(E.options(t, id)!.max).toBeGreaterThanOrEqual(62)
+    nope(() => act(t, id, { k: 'raise', to: 62, c: [1, 0, 0] }), 'bad')
+    act(t, id, { k: 'raise', to: 62, c: [0, 5, 0] })
+  })
   test('the very chips you push in are the ones that lie there, and the winner gets exactly those', () => {
     const t = two()
     E.deal(t, seeded(3))
@@ -1551,14 +1584,15 @@ describe('chips are real', () => {
     nope(() => act(t, id, { k: 'raise', to: 3, c: [0, 0, 2] }), 'bad')
     act(t, id, { k: 'raise', to: 3, c: [0, 0, 3] })
     expect(t.hand!.pot).toEqual([0, 0, 6]) // three whites from the start, and now these
+    act(t, turn(t), { k: 'raise', to: 6, c: [0, 0, 6] })
+    act(t, turn(t), { k: 'raise', to: 11, c: [0, 1, 1] })
     const next = turn(t)
-    nope(() => act(t, next, { k: 'raise', to: 53, c: [1, 0, 3] }), 'bad') // no black in round 1
-    act(t, next, { k: 'raise', to: 13, c: [0, 1, 3] })
+    act(t, next, { k: 'raise', to: 21, c: [0, 1, 8] })
     while (!t.hand!.over) act(t, turn(t), { k: 'fold' })
     const o = t.hand!.over
     expect(o.back).toEqual({ id: next, n: 10, c: [0, 1, 0] })
-    expect(o.got[next]).toEqual([0, 0, 9])
-    expect(E.player(t, next).has).toEqual([4, 8, 19 - 3 + 9])
+    expect(o.got[next]).toEqual([0, 1, 21])
+    expect(E.player(t, next).has).toEqual([4, 9, 19 - 11 + 21])
     expect(was[2]).toBe(19)
   })
 })

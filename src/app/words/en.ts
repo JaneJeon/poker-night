@@ -55,6 +55,7 @@ export const en: Words = {
   reason: {
     'no black in round 1': () => 'No black in round 1',
     'at most this to open': ({ n }) => `${n} at most to open round 1`,
+    'including the call': ({ n }) => `${n} max, call included`,
     'no all-in in round 1': ({ who, has }, name) => {
       const rule = 'No all-ins in round 1'
       return who ? `${name(who)} has ${has} left. ${rule}` : rule
