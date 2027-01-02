@@ -4,6 +4,11 @@ The model is `MODEL.md`. Each break names the line of `docs/EXPECTATIONS.md` it 
 
 This page names observed breaks in the live app and the status of candidate corrections. Issues use the same names from the expectations.
 
+
+## Checking in single player
+
+A check sounds twice but the checker’s stacks and cards stay still in single player. The room moves them with the knocks. Breaks `check.things-bounce`. The candidate moves the checker’s things in single player too, with the knocks. Browser tests cover your check, a bot’s check, returning and reduced motion. Live verification remains open.
+
 ## Keeping the corner in reach
 
 With Scores open, widening a practice table from 390 to 1440 pixels could leave the sheet 1026 pixels away from the corner. Breaks `strip.corner-is-three-lines`. The practice sheet now uses the same corner insets as its opener. A room still follows its own strip, which can move to the left.
