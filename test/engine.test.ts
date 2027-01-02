@@ -242,6 +242,53 @@ describe('the deal', () => {
       expect([0, 1, 2].map(i => h.seats[(lead + i) % 3].up[3])).toEqual(next)
     })
   })
+  test('deal.starts-at-best-open: changing hidden cards cannot choose who receives a card or bets first', () => {
+    for (const [hidden, last] of [
+      ['Qh Qs', 'Kh Ks Js'],
+      ['2d 3c', '4s 7h 4d']
+    ]) {
+      const room = new Room()
+      const t = room.t
+      const players = ['a', 'b', 'c']
+      for (const id of players) {
+        E.sit(t, id, id)
+        room.playerOf[id] = id
+        room.heard[id + ' 1'] = room.now
+      }
+      E.deal(t, seeded(7), 0, 'a')
+      const h = t.hand!
+      const hands = [c('Kd 9c ' + hidden), c('8c Tc 2c 3h'), c('5h Jd 4h 6h')]
+      const next = c('6c As Ah 6s 9d 8s ' + last)
+      const used = new Set([...hands.flat(), ...next])
+      expect(used.size).toBe(21)
+      h.deck = [
+        ...Array.from({ length: 52 }, (_, n) => n).filter(n => !used.has(n)),
+        ...next.reverse()
+      ]
+      h.seats.forEach((seat, i) => {
+        seat.down = hands[i]
+        E.pick(t, seat.id, seat.down.slice(0, 2))
+      })
+      // K-9 receives first, A-J beats A-10 for the first wager. A pair
+      // of nines leads the next wager and the last hidden deal changes nothing.
+      for (const [first, lead] of [
+        ['a', 'c'],
+        ['c', 'a'],
+        ['a', 'a']
+      ]) {
+        E.nextCard(t)
+        for (const id of [...players, 'watching']) {
+          const view = room.view(id)
+          if (!view.hand) throw Error('Expected a live hand')
+          expect(view.hand).toMatchObject({ first, lead, turn: lead })
+          expect(!!view.options).toBe(id === lead)
+          for (const s of view.hand.seats)
+            if (s.id !== id) expect(s.down).toBeNull()
+        }
+        while (!h.over && !h.due) E.act(t, turn(t), { k: 'check' })
+      }
+    }
+  })
   test('best face-up hand bets first: pair over ace, then suit', () => {
     const t = table([200, 200, 200])
     const h = t.hand!
