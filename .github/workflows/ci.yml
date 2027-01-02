@@ -147,16 +147,17 @@ jobs:
           - name: Presses, grips, and carried chips
             tests: press grip carry
             minutes: 4
-          # Record one return at a time so the browsers do not compete for frames.
+          # Record one deck transfer or return at a time so browsers do not compete for frames.
           # Keep their five-second deadline and run one browser at a time.
           - name: Buttons and card returns
-            tests: e2e/buttons.spec.ts card-return.spec.ts --workers 1
+            tests: e2e/buttons.spec.ts card-return.spec.ts things-deck-award --workers 1
             minutes: 5
+          # Keep the room strip and scores alongside the room navigation cases.
           - name: Title and room entry
-            tests: e2e/title.spec.ts e2e/door.spec.ts e2e/menu-navigation.spec.ts
+            tests: e2e/title.spec.ts e2e/door.spec.ts e2e/menu-navigation.spec.ts e2e/room-strip.spec.ts e2e/menu-paper.spec.ts
             minutes: 4
           - name: Menu controls
-            tests: e2e/menu.spec.ts e2e/menu-use.spec.ts e2e/menu-paper.spec.ts e2e/room-strip.spec.ts
+            tests: e2e/menu.spec.ts e2e/menu-use.spec.ts
             minutes: 4
           # Use one browser at a time for the native audio checks.
           # The tests exercise actual output within a 400 ms contact window.
@@ -164,7 +165,7 @@ jobs:
             tests: e2e/sound.spec.ts e2e/sound-first-contact.spec.ts e2e/sound-stack.spec.ts e2e/things-showdown-sound.spec.ts --workers 1
             minutes: 4
           - name: Chips and cards in motion
-            tests: things --grep-invert things-room-|things-card-return|things-showdown-sound
+            tests: things --grep-invert things-room-|things-card-return|things-showdown-sound|things-deck-award
             minutes: 5
           - name: Dragging, peeking and reloading
             tests: drag e2e/affordance.spec.ts e2e/peek-interruption.spec.ts together-gestures together-reload
