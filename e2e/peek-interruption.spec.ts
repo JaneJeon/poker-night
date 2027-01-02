@@ -33,8 +33,10 @@ async function atTable(page: Page, solo: boolean) {
   await expect(buttons.first()).toBeEnabled()
   // Unsaid chips already chosen must still be there after looking elsewhere.
   await page.keyboard.press('ArrowUp')
-  await expect(buttons.last()).toContainText('Bet')
-  await expect(buttons.last()).toBeEnabled()
+  const chosen = page.locator(':is(.buttons,.bar) [data-side=middle] button')
+  await expect(chosen).toContainText('Bet 1')
+  await expect(chosen).toBeEnabled()
+  await expect(buttons.last()).toContainText('Max bet 4')
   await page.waitForTimeout(500)
   const before = { moment: await moment(), words: await words() }
   return { at, buttons, moment, bends, words, before }
