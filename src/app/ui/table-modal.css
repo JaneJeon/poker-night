@@ -1,0 +1,132 @@
+:root {
+  --layer-sheet: 1300;
+  --layer-dialog: calc(var(--layer-sheet) + 1);
+}
+.table-modal .order-of-hands {
+  padding: 6px 19px 18px;
+}
+.table-modal .order-of-hands li {
+  min-height: 34px;
+  align-items: center;
+}
+.table-modal .modal-scroll {
+  touch-action: pan-y;
+}
+.table-shade {
+  position: fixed;
+  inset: 0;
+  z-index: var(--layer-dialog);
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  background: rgb(17 20 34 / 0.38);
+  padding: 14px;
+  touch-action: none;
+}
+.table-modal {
+  --rule: #23253c30;
+  --sheet-padding: 19px;
+  --section: var(--rule);
+  width: min(400px, calc(100vw - 28px));
+  max-height: calc(100dvh - 28px);
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: 15px;
+  box-shadow:
+    0 1px 3px #11131c33,
+    0 12px 50px #10142138;
+  overflow: hidden;
+}
+.table-modal[data-decision] {
+  width: min(336px, calc(100vw - 42px));
+}
+.table-modal [role='dialog'],
+.table-modal [role='alertdialog'] {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 28px);
+  outline: 0;
+}
+.table-modal header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 58px;
+  padding: 8px 9px 7px 20px;
+  gap: 8px;
+}
+.table-modal h2 {
+  font: inherit;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.28;
+  letter-spacing: -0.025em;
+  padding-top: 0.1em;
+  text-wrap: balance;
+}
+.table-modal[data-decision] header {
+  justify-content: center;
+  text-align: center;
+  padding: 29px 21px 25px;
+}
+.table-modal[data-decision] h2 {
+  max-width: 15em;
+  font-size: clamp(18px, 5vw, 21px);
+}
+.table-modal footer {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-top: 1px solid var(--rule);
+}
+.table-modal footer button {
+  font: inherit;
+  font-weight: 700;
+  color: var(--navy);
+  min-height: 54px;
+  padding: 4px 4px 1px;
+  cursor: pointer;
+  outline-offset: -4px;
+}
+.table-modal footer button[data-costs] {
+  color: var(--red);
+  border-left: 1px solid var(--rule);
+}
+.table-modal footer button[data-hovered] {
+  background: var(--hover);
+}
+.table-modal footer button[data-pressed] {
+  background: var(--pressed);
+}
+.table-modal footer button[data-focus-visible] {
+  outline: 2px solid var(--navy);
+  border-radius: 9px;
+}
+.table-modal .modal-scroll {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  border-top: 1px solid var(--rule);
+}
+.table-modal .icon-button {
+  background: transparent;
+  border-color: transparent;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .table-shade[data-entering] {
+    animation: paper-opacity 0.14s ease-out;
+  }
+  .table-modal[data-entering] {
+    animation: paper-up 0.18s ease-out;
+  }
+  @keyframes paper-opacity {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes paper-up {
+    from {
+      translate: 0 6px;
+    }
+  }
+}

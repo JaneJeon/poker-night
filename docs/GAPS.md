@@ -4,7 +4,6 @@ The model is `MODEL.md`. Each break names the line of `docs/EXPECTATIONS.md` it 
 
 This page names observed breaks in the live app and the status of candidate corrections. Issues use the same names from the expectations.
 
-
 ## Keeping the corner in reach
 
 With Scores open, widening a practice table from 390 to 1440 pixels could leave the sheet 1026 pixels away from the corner. Breaks `strip.corner-is-three-lines`. The practice sheet now uses the same corner insets as its opener. A room still follows its own strip, which can move to the left.
@@ -22,6 +21,8 @@ An enabled button could still look disabled. Breaks `button.ready`. A button may
 The title once put finished games beside games you could still play and cut off the list on small screens. Breaks `title.lists-your-rooms` and `title.past-results`. The title now offers the most recent open room first. Other Rooms and Past Results each open their own list. A saved practice hand changes the Single Player choice to Resume Single Player. A list that only listened for Back left an invisible page after Forward or reload. The browser entry now identifies the open list.
 
 ## Opening the corner
+
+Hand rankings and the Start over confirmation replace the scores while they are open. The candidate opens each over the unchanged score sheet and returns there on dismissal. Breaks `corner.modal`. Live verification remains open.
 
 On a 402 × 681 phone the three lines start 2 pixels below the edge. Close appears 12 pixels lower. The last score heading touches the cross, the scores run together, and the language switch shares a line with the order of hands. On a laptop neither the lines nor a row responds to the pointer before a press. Breaks `strip.corner-is-three-lines`, `corner.what-it-holds` and `paper.line-says`. See #152 and #206. The candidate gives the lines and cross the same 44-pixel target on both tables and keeps Enter and Space on the focused control. Each score now has a ruled row, with notes under the name and both amounts aligned. The language switch has its own row and starting practice over asks before clearing the saved game.
 

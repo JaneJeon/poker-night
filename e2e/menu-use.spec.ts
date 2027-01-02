@@ -1,7 +1,8 @@
 // A menu must fit the space that belongs to it, even after the table moves.
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { moments } from './moments.ts'
-import { yourTurn } from './solo.ts'
+import { mine, yourTurn } from './solo.ts'
+import { hand } from './hand.ts'
 
 const bounds = async (target: Locator) => (await target.boundingBox())!
 const view = moments.find(m => m.name === 'Your turn, 4 to call')!.view
@@ -87,16 +88,21 @@ test(
     await expect(check).toBeEnabled()
     const before = await page.evaluate(() => localStorage.getItem('react-solo'))
     await page.getByRole('button', { name: 'Menu' }).click()
-    const sheet = page.getByRole('dialog')
+    const sheet = page.getByRole('dialog', {
+      name: 'Menu',
+      includeHidden: true
+    })
     const restart = sheet.getByRole('button', {
       name: 'Start over',
       exact: true
     })
     await restart.click()
     await expect(
-      sheet.getByRole('heading', { name: 'Start over with 300 each?' })
+      page.getByRole('heading', { name: 'Start over with 300 each?' })
     ).toBeVisible()
-    const cancel = sheet.getByRole('button', { name: 'Cancel' })
+    const cancel = page
+      .getByRole('alertdialog')
+      .getByRole('button', { name: 'Cancel' })
     await expect(cancel).toBeFocused()
     await page.keyboard.press('Enter')
     await expect(restart).toBeFocused()
@@ -105,7 +111,10 @@ test(
     )
     await expect(check).toBeEnabled()
     await restart.click()
-    await restart.click()
+    await page
+      .getByRole('alertdialog')
+      .getByRole('button', { name: 'Start over' })
+      .click()
     await expect(sheet).toHaveCount(0)
     await expect(
       page.getByRole('button', { name: 'Deal', exact: true })
@@ -129,11 +138,16 @@ test(
     const open = page.getByRole('button', { name: 'Menu' })
     await open.focus()
     await page.keyboard.press('Enter')
-    const sheet = page.getByRole('dialog')
+    const sheet = page.getByRole('dialog', {
+      name: 'Menu',
+      includeHidden: true
+    })
     const ranks = sheet.getByRole('button', { name: 'Hand Rankings' })
     await ranks.focus()
     await page.keyboard.press('Enter')
-    const back = sheet.getByRole('button', { name: 'Back' })
+    const back = page
+      .getByRole('dialog', { name: 'Hand Rankings' })
+      .getByRole('button', { name: 'Close' })
     await expect(back).toBeFocused()
     await page.keyboard.press('Enter')
     await expect(ranks).toBeFocused()
@@ -267,3 +281,118 @@ for (const mode of ['practice', 'room'] as const)
       await expect(page.getByRole('dialog')).toHaveCount(0)
     }
   )
+
+for (const mode of ['practice', 'room'] as const) {
+  test(`corner.modal: ${mode} rankings return to the scores @finger @phone @laptop @firefox`, async ({
+    page
+  }, testInfo) => {
+    await page.setViewportSize({ width: 320, height: 568 })
+    if (mode === 'practice') {
+      await page.addInitScript(
+        s => localStorage.setItem('react-solo', s),
+        JSON.stringify({ table: yourTurn(), wants: null })
+      )
+      await page.goto('/solo?lang=en')
+    } else {
+      const state = moments.find(m => m.name === 'Your turn, 4 to call')!.view
+      await page.routeWebSocket(/\/ws\//, ws => {
+        ws.onMessage(text => {
+          if (String(text).includes('"hi"')) ws.send('{"hi":1}')
+        })
+        ws.send(JSON.stringify({ ...(state as object), needed: true }))
+      })
+      await page.goto('/t/dev?lang=en')
+    }
+    await page.getByRole('button', { name: 'Menu' }).click()
+    const menu = page.getByRole('dialog', { name: 'Menu', includeHidden: true })
+    const ranks = menu.getByRole('button', { name: 'Hand Rankings' })
+    await ranks.click()
+    const modal = page.getByRole('dialog', { name: 'Hand Rankings' })
+    await expect(modal).toBeVisible()
+    expect(
+      await page.evaluate(() => {
+        const box = document
+          .querySelector('.table-modal')!
+          .getBoundingClientRect()
+        const top = document.elementFromPoint(
+          box.left + box.width / 2,
+          box.top + 20
+        )
+        return !!top?.closest('.table-modal')
+      })
+    ).toBe(true)
+    await expect(modal.getByRole('button', { name: 'Close' })).toBeFocused()
+    if (testInfo.project.name === 'finger') {
+      const scroll = modal.locator('.modal-scroll')
+      const box = (await scroll.boundingBox())!
+      const finger = await hand(page, true)
+      await finger.down({
+        x: box.x + box.width / 2,
+        y: box.y + box.height - 30
+      })
+      await finger.move({ x: box.x + box.width / 2, y: box.y + 30 })
+      await finger.up()
+      await expect
+        .poll(() => scroll.evaluate(e => e.scrollTop))
+        .toBeGreaterThan(0)
+    }
+    await page.keyboard.press('1')
+    await page.keyboard.press('Escape')
+    await expect(modal).toHaveCount(0)
+    await expect(ranks).toBeFocused()
+    await ranks.click()
+    await page.goBack()
+    await expect(modal).toHaveCount(0)
+    await expect(menu).toBeVisible()
+    await ranks.click()
+    if (testInfo.project.name === 'finger' || testInfo.project.name === 'phone')
+      await page.locator('.table-shade').tap({ position: { x: 3, y: 3 } })
+    else await page.locator('.table-shade').click({ position: { x: 3, y: 3 } })
+    await expect(modal).toHaveCount(0)
+    await expect(menu).toBeVisible()
+  })
+}
+
+test('corner.modal: dismissal never restarts or plays through the confirmation @finger @phone @laptop @firefox', async ({
+  page
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.addInitScript(
+    s => localStorage.setItem('react-solo', s),
+    JSON.stringify({ table: yourTurn(), wants: null })
+  )
+  await page.goto('/solo?lang=en')
+  const before = await page.evaluate(() => localStorage.getItem('react-solo'))
+  await page.getByRole('button', { name: 'Menu' }).click()
+  const menu = page.getByRole('dialog', { name: 'Menu', includeHidden: true })
+  const restart = menu.getByRole('button', { name: 'Start over', exact: true })
+  for (const method of ['escape', 'outside', 'back'] as const) {
+    await restart.click()
+    await expect(page.getByRole('alertdialog')).toBeVisible()
+    await page.keyboard.press('1')
+    await page.keyboard.press('ArrowUp')
+    await page.evaluate(() =>
+      document.body.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true })
+      )
+    )
+    if (method === 'escape') await page.keyboard.press('Escape')
+    else if (method === 'outside')
+      await page.locator('.table-shade').click({ position: { x: 3, y: 3 } })
+    else await page.goBack()
+    await expect(page.getByRole('alertdialog')).toHaveCount(0)
+    await expect(menu).toBeVisible()
+    await expect(restart).toBeFocused()
+    expect(await page.evaluate(() => localStorage.getItem('react-solo'))).toBe(
+      before
+    )
+    expect(await mine(page, 'cloth')).toHaveLength(0)
+  }
+  await menu.getByRole('button', { name: 'Close' }).click()
+  await page.evaluate(() =>
+    document.body.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true })
+    )
+  )
+  await expect.poll(async () => (await mine(page, 'cloth')).length).toBe(1)
+})

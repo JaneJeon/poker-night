@@ -280,3 +280,22 @@ test(
     await expect(leave).toBeVisible()
   }
 )
+
+test('corner.modal: Korean words stay on both dialogs @finger', async ({
+  page
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.goto('/solo?lang=ko')
+  await page.getByRole('button', { name: '메뉴' }).tap()
+  await page.getByRole('button', { name: '처음부터 다시', exact: true }).tap()
+  const confirmation = page.getByRole('alertdialog', {
+    name: '300개씩 받고 다시 할까요?'
+  })
+  await expect(confirmation).toBeVisible()
+  await confirmation.getByRole('button', { name: '취소' }).tap()
+  await page.getByRole('button', { name: '족보' }).tap()
+  const ranks = page.getByRole('dialog', { name: '족보' })
+  await expect(ranks).toBeVisible()
+  await ranks.getByRole('button', { name: '닫기' }).tap()
+  await expect(page.getByRole('dialog', { name: '메뉴' })).toBeVisible()
+})
