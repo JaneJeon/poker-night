@@ -78,10 +78,14 @@ for (const mode of ['room', 'single player'] as const) {
           contentType: 'image/png'
         })
       await menu.getByRole('button', { name: 'Hand Rankings' }).click()
-      await boxOf(menu.getByRole('button', { name: 'Back' }))
-      const ranksCross = await boxOf(cross)
-      expect(Math.abs(ranksCross.x - box.x)).toBeLessThanOrEqual(1)
-      expect(Math.abs(ranksCross.y - box.y)).toBeLessThanOrEqual(1)
+      const rankings = page.getByRole('dialog', { name: 'Hand Rankings' })
+      const ranksCross = rankings.getByRole('button', { name: 'Close' })
+      await expect(ranksCross).toBeInViewport()
+      await boxOf(ranksCross)
+      await ranksCross.click()
+      const returnedCross = await boxOf(cross)
+      expect(Math.abs(returnedCross.x - box.x)).toBeLessThanOrEqual(1)
+      expect(Math.abs(returnedCross.y - box.y)).toBeLessThanOrEqual(1)
       await press(edge)
       await expect(menu).toHaveCount(0)
     }
@@ -215,20 +219,22 @@ test(
 )
 
 test(
-  'the order of hands is a page of the menu, with a way back and the same cross',
+  'the order of hands opens over the scores and returns to them',
   { tag },
   async ({ page }) => {
     const { lines, menu } = await table(page)
     const orderOfHands = menu.getByRole('button', { name: 'Hand Rankings' })
+    const rankings = page.getByRole('dialog', { name: 'Hand Rankings' })
     await lines.click()
     await orderOfHands.click()
-    await expect(menu.getByText('Royal flush')).toBeInViewport()
-    await expect(menu.getByText('High card')).toBeInViewport()
-    await menu.getByRole('button', { name: 'Back' }).click()
+    await expect(rankings.getByText('Royal flush')).toBeInViewport()
+    await rankings.getByText('High card').scrollIntoViewIfNeeded()
+    await expect(rankings.getByText('High card')).toBeInViewport()
+    await rankings.getByRole('button', { name: 'Close' }).click()
+    await expect(orderOfHands).toBeVisible()
     await orderOfHands.click()
     await page.keyboard.press('Escape')
-    await expect(menu).toHaveCount(0)
-    await lines.click()
+    await expect(rankings).toHaveCount(0)
     await expect(orderOfHands).toBeVisible()
   }
 )
