@@ -48,7 +48,11 @@ const heapBox = (g: HeapGround): Box => {
   }
 }
 /** The place for chips that this point is over, with a little margin. The nearer ones come first. */
-export function placeUnder(l: Layout, point: Point): ChipPlace | null {
+export function placeUnder(
+  l: Layout,
+  point: Point,
+  betting = false
+): ChipPlace | null {
   const { mine, me, heap } = l
   const others = Object.entries(l.seats).filter(
     ([id]) => id !== me && !isFreePlace(id)
@@ -69,6 +73,35 @@ export function placeUnder(l: Layout, point: Point): ChipPlace | null {
     .filter(([, box]) => inside(point, box))
     .sort((a, b) => distance(a[1]) - distance(b[1]))[0]
   if (directly) return directly[0]
+  if (betting) {
+    const rim = mine.stacks.size * 0.42
+    if (l.bigLetters) {
+      // A short pull over your own cards is still on your side. Leave the
+      // space above the open cards for chips you can still take back.
+      const edge = mine.bet.x - mine.stacks.size * 0.18
+      if (
+        point.x >= edge &&
+        point.x <= l.width - 5 &&
+        point.y >= mine.word.y &&
+        point.y <= mine.open.y
+      ) {
+        return point.x < (mine.bet.x + widthOf(mine.bet) + heap.x) / 2
+          ? `bet:${me}`
+          : 'heap'
+      }
+      if (
+        point.x >= mine.open.x &&
+        point.x <= l.width - mine.open.x &&
+        point.y >= mine.word.y &&
+        point.y <= mine.name.y + mine.name.height
+      )
+        return 'cloth'
+    } else {
+      if (inside(point, heapBox(heap), rim)) return 'heap'
+      if (inside(point, groundBox(mine.bet), rim * 0.5)) return `bet:${me}`
+      if (inside(point, groundBox(mine.cloth), rim * 0.5)) return 'cloth'
+    }
+  }
   // A generous reversible place is useful; dropping just beside somebody else's money must not commit an act.
   const margin = mine.stacks.size / 5
   return (

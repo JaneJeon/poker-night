@@ -1,9 +1,10 @@
 import { useShallow } from 'zustand/react/shallow'
 import { spotOf } from '../layout/spot.ts'
 import { aroundOf } from '../state/around.ts'
-import { heldAt } from '../state/grip.ts'
+import { paymentInHand } from '../state/target.ts'
 import { stackFromTop } from '../things/hand.ts'
 import { chipsIn, worthOf } from '../things/thing.ts'
+import { presentChips } from '../pace/trips.ts'
 import { useLayout, useTable } from './context.ts'
 import { useWords } from './words.ts'
 import { Refusal } from './Refusal.tsx'
@@ -29,7 +30,7 @@ export function Labels() {
     revealing: reveal?.stage === 'turning',
     words,
     // A number counts the chips that have landed there.
-    landed: place => chipsIn(things, place).filter(c => !trips.has(c.id))
+    landed: place => presentChips(things, place, trips)
   })
   return (
     <>
@@ -70,14 +71,15 @@ function HeldCount() {
               s.pointed.kind,
               s.pointed.stack
             ).slice(0, s.pointed.n)
-          : chipsIn(s.things, 'fingers')
+          : paymentInHand(s)
+            ? [...chipsIn(s.things, 'fingers'), ...chipsIn(s.things, 'cloth')]
+            : chipsIn(s.things, 'fingers')
       if (!chips.length) return { n: 0, x: 0, y: 0 }
       const boxes = chips.map(chip => spotOf(layout, chip, aroundOf(s, chip)))
-      const x = s.hand
-        ? heldAt(s.hand).x
-        : (Math.min(...boxes.map(b => b.x)) +
-            Math.max(...boxes.map(b => b.x + b.width))) /
-          2
+      const x =
+        (Math.min(...boxes.map(b => b.x)) +
+          Math.max(...boxes.map(b => b.x + b.width))) /
+        2
       const top = Math.min(...boxes.map(box => box.y))
       return {
         n: worthOf(chips),

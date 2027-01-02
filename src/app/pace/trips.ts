@@ -2,7 +2,8 @@
 // names, sounds.
 import type { Act } from '../things/moves.ts'
 import type { Moved, Settled } from '../things/settle.ts'
-import { cardsIn } from '../things/thing.ts'
+import { cardsIn, chipsIn, type Things } from '../things/thing.ts'
+import type { ChipPlace } from '../things/place.ts'
 
 /** In milliseconds, from the moment the step begins. */
 export interface Trip {
@@ -12,10 +13,22 @@ export interface Trip {
   covered?: true
   /** The collection or return of the cards before a deal. */
   returning?: true
+  /** The thing is changing spots without leaving its place. */
+  within?: true
   /** A speculative or cancelled movement is not an accepted contact. */
   sound?: 'pending' | 'silent'
 }
 export const lands = (t: Trip) => t.delay + t.ms
+
+/** Chips still in this place, including those changing spots within it. */
+export const presentChips = (
+  things: Things,
+  place: ChipPlace,
+  going: ReadonlyMap<string, Trip>
+) =>
+  chipsIn(things, place).filter(
+    chip => !going.has(chip.id) || going.get(chip.id)?.within
+  )
 
 /** The same duration used for a small change of place on the drawn table. */
 export const SHIFTS = 120
@@ -44,6 +57,7 @@ export function trips(
         m.id,
         {
           ...(isCard ? cardTrip(m, act, cards++) : chipTrip(act)),
+          ...(!isCard && m.from === m.to ? { within: true as const } : {}),
           ...(act === 'refused' || act === 'home'
             ? { sound: 'silent' as const }
             : {})

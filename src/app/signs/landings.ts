@@ -1,4 +1,4 @@
-// While you carry chips: their outline in every place that would take them. The place itself answers, with nothing beside it.
+// A single personal landing distinguishes what you are laying out from what you are paying.
 import type { Chips } from '../../engine.ts'
 import { offeredAt, type Carrying } from '../state/target.ts'
 import type { ChipPlace } from '../things/place.ts'
@@ -21,18 +21,32 @@ export function landings(state: Carrying): Landing[] {
   const me = table.me
   const chips = count(chipsIn(things, 'fingers'))
   const others = table.players.filter(p => p.id !== me)
+  const over = state.target?.place
+  const paying = over === 'heap' || over === `bet:${me}`
+  const personal: ChipPlace =
+    paying || hand.grip.is === 'cloth' ? `bet:${me}` : 'cloth'
   const places: ChipPlace[] = [
     `stacks:${me}`,
-    'cloth',
-    `bet:${me}`,
+    personal,
     'heap',
     ...others.map((p): ChipPlace => `stacks:${p.id}`)
   ]
   return places.flatMap(place => {
-    const offer = offeredAt(state, place)
-    if (offer.does === 'nothing') return []
-    if (offer.does === 'bet')
-      return [{ place: `bet:${me}`, chips: offer.chips }]
+    const offer = offeredAt(state, place === personal && paying ? over : place)
+    if (
+      offer.does === 'nothing' ||
+      (paying && place === personal && offer.does !== 'bet')
+    )
+      return []
+    if (offer.does === 'bet') {
+      // One offer, even if the bet can be put on the pile or in front of you.
+      if (
+        place !== personal ||
+        (over && offeredAt(state, over).does === 'exchange')
+      )
+        return []
+      return [{ place, chips: offer.chips }]
+    }
     return [{ place, chips }]
   })
 }

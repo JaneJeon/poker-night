@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { layoutFor } from '../src/app/layout/layout.ts'
+import { aboveFinger } from '../src/app/state/grip.ts'
 import { placeUnder } from '../src/app/layout/under.ts'
 import { onSecondRound } from '../test/app/evening.ts'
 import { hand } from './hand.ts'
@@ -26,14 +27,14 @@ test(
     ).flat()
     const point = points.find(
       p =>
-        placeUnder(before, p) === null &&
-        placeUnder(after, p) === 'heap' &&
-        placeUnder(after, { ...p, x: p.x + 1 }) === 'heap'
+        placeUnder(before, p, true) === null &&
+        placeUnder(after, p, true) === 'heap' &&
+        placeUnder(after, { ...p, x: p.x + 1 }, true) === 'heap'
     )!
     expect(point).toBeDefined()
     const finger = ({ x, y }: { x: number; y: number }) => ({
       x,
-      y: y + (touch ? 54 : 0)
+      y: y + (touch ? aboveFinger(original.height) : 0)
     })
     const preview = page.locator('.buttons[data-preview="true"] button')
     const takeRed = async () => {
@@ -76,7 +77,7 @@ test(
     await resize()
     const away = points.find(
       p =>
-        placeUnder(after, p) === null &&
+        placeUnder(after, p, true) === null &&
         Math.hypot(p.x - point.x, p.y - point.y) > 60
     )!
     await grip.move(finger(away))
@@ -106,13 +107,15 @@ test(
       (_, i) =>
         Array.from({ length: 70 }, (_, j) => ({ x: 30 + 5 * j, y: 30 + 5 * i }))
     ).flat()
-    const away = points.find(p => placeUnder(layout, p) === null)!
-    const stocks = points.find(p => placeUnder(layout, p) === 'stacks:me')!
+    const away = points.find(p => placeUnder(layout, p, true) === null)!
+    const stocks = points.find(
+      p => placeUnder(layout, p, true) === 'stacks:me'
+    )!
     expect(away).toBeDefined()
     expect(stocks).toBeDefined()
     const beneath = ({ x, y }: { x: number; y: number }) => ({
       x,
-      y: y + (finger ? 54 : 0)
+      y: y + (finger ? aboveFinger(screen.height) : 0)
     })
     for (const kind of ['red', 'white'] as const) {
       const [top] = await mine(page, 'stacks', kind)

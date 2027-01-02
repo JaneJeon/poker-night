@@ -9,6 +9,7 @@ import type { Say } from '../talk/talk.ts'
 import { displayName } from '../words/words.ts'
 import { Buttons } from './Buttons.tsx'
 import { useContext } from 'react'
+import { paymentInHand } from '../state/target.ts'
 import { paymentFor } from '../signs/wager.ts'
 import { chipsIn, count, KINDS } from '../things/thing.ts'
 import { CallPreview, useLayout, useTable } from './context.ts'
@@ -22,10 +23,15 @@ export function Choices({ say }: { say: (say: Say) => Promise<void> }) {
   const now = useTable(s => s)
   const peeking = now.hand?.grip.is === 'peek'
   const { show } = useContext(CallPreview)
+  const combined = paymentInHand(now)
   const buttons = shown(now).map(({ says, hears, side }) => {
     const payment =
-      now.table && !now.hand && hears.t === 'act'
-        ? paymentFor(now.table, hears.move, count(chipsIn(now.things, 'cloth')))
+      now.table && (!now.hand || combined) && hears.t === 'act'
+        ? paymentFor(
+            now.table,
+            hears.move,
+            combined ?? count(chipsIn(now.things, 'cloth'))
+          )
         : undefined
     const onPressChange =
       payment?.kind === 'call'
@@ -56,6 +62,7 @@ export function Choices({ say }: { say: (say: Say) => Promise<void> }) {
     <div
       className="buttons"
       data-preview={!!now.released || (!peeking && !!now.hand?.moved)}
+      data-paying={!!combined}
       data-peeking={peeking}
       style={{ left: x, top: y, width, height, fontSize: height * 0.36 }}
     >

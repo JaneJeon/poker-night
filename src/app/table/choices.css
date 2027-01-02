@@ -13,3 +13,18 @@
 .buttons[data-peeking='true'] .button[data-disabled] {
   opacity: 1;
 }
+
+/* Reaching the middle says the same thing as pressing the main action. */
+.buttons[data-paying='true'] [data-side='middle'] .button {
+  opacity: 1;
+  background: var(--navy);
+  color: #fff;
+  box-shadow: none;
+  transform: translateY(var(--depth));
+}
+.buttons[data-paying='true'] .priced-action small {
+  color: inherit;
+}
+.thing[data-at='fingers'] {
+  filter: drop-shadow(2px 5px 3px #15162765);
+}

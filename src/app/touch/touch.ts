@@ -8,7 +8,7 @@ import { chipsIn } from '../things/thing.ts'
 import { dropCard, dropChips, dropDeck, returnChips, tapCard } from './drop.ts'
 import { bendPeek, finishPeek } from '../state/peek.ts'
 import { gripClicks } from '../sound/knocks.ts'
-import type { Hand } from '../state/grip.ts'
+import { aboveFinger, type Hand } from '../state/grip.ts'
 import { carriedTo, observedTarget } from '../state/target.ts'
 import { chipsPointedAt } from './pointed.ts'
 import { readGrip } from './read-grip.ts'
@@ -66,6 +66,7 @@ export function createTouch({ table, layout, say }: Hands): Touch {
     const hand: Hand = {
       pointer: p.id,
       by: p.by,
+      above: aboveFinger(layout().height),
       grip,
       start: at,
       at,
